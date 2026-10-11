@@ -1,0 +1,198 @@
+/**
+ * @fileoverview
+ * @summary Turns a loaded config into the options of `generateSite`: the theme, the header, the social links and the news.
+ * @description
+ * The config file uses the names of the user (section 19 of `docs/ARCHITECTURE.md`). The
+ * generator and the theme use their own option shapes. This file maps one to the other:
+ *
+ * | Config                      | Generator option                                       |
+ * | --------------------------- | ------------------------------------------------------ |
+ * | `theme.fonts.stylesheet`    | `theme.fonts` (URL, or `false` for no link)            |
+ * | `theme.fonts.heading` …     | the tokens `font.family.heading`, `.body`, `.code`     |
+ * | `theme.tokens`              | `theme.tokens`: the default token set with the values  |
+ * | `theme.icons`, `iconOverrides`, `css` | paths from the config folder; `css` is read |
+ * | `site.header.links`, `site.social` | `headerLinks`, `social`                         |
+ * | `site.news.feed`            | `news`: the entries that `loadNews` reads now          |
+ *
+ * @example
+ * Make the generator options of a config
+ * ```ts
+ * const { options, warnings } = await siteOptions(await loadConfig('/repo'));
+ * ```
+ * @author MathAid
+ */
+
+import { readFileSync } from 'node:fs';
+
+import { loadNews, type IGenerateOptions } from '@altjsdoc/site';
+import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@altjsdoc/theme';
+
+import { ConfigError, configPath, type ILoadedConfig } from './config.ts';
+
+/**
+ * @summary The generator options of a config, and the warnings for the user.
+ * @public
+ */
+export interface ISiteOptions {
+  /** The options of `generateSite` that the config sets. */
+  readonly options: IGenerateOptions;
+  /** The warnings, for example a news feed that cannot be read. */
+  readonly warnings: readonly string[];
+}
+
+/**
+ * @summary The token modes of the config and of a token set.
+ * @type {ReadonlyArray<'dark' | 'contrast' | 'darkContrast'>}
+ */
+const MODES: ReadonlyArray<'dark' | 'contrast' | 'darkContrast'> = [
+  'dark',
+  'contrast',
+  'darkContrast',
+];
+
+/**
+ * @summary Makes the token set of a config: the default set, with the token values and the font families of the config.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {ITokenSet} The token set.
+ * @throws {ConfigError} When the config names a token that the theme does not have.
+ */
+function tokensOf(loaded: ILoadedConfig): ITokenSet {
+  const theme = loaded.config.theme ?? {};
+  const overrides = theme.tokens ?? {};
+  const unknown = [
+    ...Object.keys(overrides.base ?? {}).map((name) => ['base', name] as const),
+    ...MODES.flatMap((mode) =>
+      Object.keys(overrides[mode] ?? {}).map((name) => [mode, name] as const),
+    ),
+  ].filter(([, name]) => !Object.hasOwn(DOCS_TOKENS.base, name));
+  if (unknown.length > 0) {
+    throw new ConfigError(
+      loaded.file ?? loaded.dir,
+      unknown.map(([mode, name]) => `/theme/tokens/${mode}: the theme has no token "${name}"`),
+    );
+  }
+  const fonts = theme.fonts === false || theme.fonts === undefined ? {} : theme.fonts;
+  const families: Record<string, string> = {};
+  if (fonts.heading !== undefined) {
+    families['font.family.heading'] = fonts.heading;
+  }
+  if (fonts.body !== undefined) {
+    families['font.family.body'] = fonts.body;
+    families['font.family.sans'] = fonts.body;
+  }
+  if (fonts.code !== undefined) {
+    families['font.family.code'] = fonts.code;
+    families['font.family.mono'] = fonts.code;
+  }
+  const modes = DOCS_TOKENS.modes ?? {};
+  return {
+    base: { ...DOCS_TOKENS.base, ...families, ...overrides.base },
+    modes: {
+      ...modes,
+      dark: { ...modes.dark, ...overrides.dark },
+      contrast: { ...modes.contrast, ...overrides.contrast },
+      darkContrast: { ...modes.darkContrast, ...overrides.darkContrast },
+    },
+  };
+}
+
+/**
+ * @summary Makes the theme options of a config.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {IThemeOptions} The theme options.
+ * @throws {ConfigError} When a token is unknown or the CSS file cannot be read.
+ */
+function themeOf(loaded: ILoadedConfig): IThemeOptions {
+  const theme = loaded.config.theme ?? {};
+  const stylesheet = theme.fonts === false ? false : theme.fonts?.stylesheet;
+  let css: string | undefined;
+  if (theme.css !== undefined) {
+    const path = configPath(loaded, theme.css);
+    try {
+      css = readFileSync(path, 'utf8');
+    } catch (error) {
+      throw new ConfigError(loaded.file ?? loaded.dir, [
+        `/theme/css: the file ${path} cannot be read: ${(error as Error).message}`,
+      ]);
+    }
+  }
+  return {
+    tokens: tokensOf(loaded),
+    ...(stylesheet === undefined ? {} : { fonts: stylesheet }),
+    ...(theme.accents === undefined ? {} : { accents: theme.accents }),
+    ...(theme.icons === undefined ? {} : { icons: configPath(loaded, theme.icons) }),
+    ...(theme.iconOverrides === undefined
+      ? {}
+      : {
+          iconOverrides: Object.fromEntries(
+            Object.entries(theme.iconOverrides).map(([name, path]) => [
+              name,
+              configPath(loaded, path),
+            ]),
+          ),
+        }),
+    ...(css === undefined ? {} : { css }),
+  };
+}
+
+/**
+ * @summary Makes the options of `generateSite` from a loaded config.
+ *
+ * @description
+ * The function maps the theme, the header links, the social links, the footer, the locale
+ * and the title of the config (see the table of this file). It reads the news feed now,
+ * so the pages have the entries with no script. A feed that cannot be read gives a warning
+ * and no news. The version and the output folder stay with the caller, because the command
+ * line can override them.
+ *
+ * @example
+ * Example 1: Build with the config of a workspace
+ * ```ts
+ * const { options } = await siteOptions(await loadConfig(root));
+ * generateSite(model, { ...options, version: '1.0.0' });
+ * ```
+ *
+ * @example
+ * Example 2: Print the warnings
+ * ```ts
+ * for (const warning of (await siteOptions(loaded)).warnings) console.warn(warning);
+ * ```
+ *
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {Promise<ISiteOptions>} The options and the warnings.
+ *
+ * @throws {ConfigError} When a token is unknown or the CSS file cannot be read.
+ *
+ * @public
+ */
+export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> {
+  const config = loaded.config;
+  const site = config.site ?? {};
+  const warnings: string[] = [];
+  let news: IGenerateOptions['news'];
+  if (site.news !== undefined) {
+    const remote = /^https?:/i.test(site.news.feed);
+    const source = remote ? site.news.feed : configPath(loaded, site.news.feed);
+    const loadedNews = await loadNews(source);
+    if (loadedNews.warning !== undefined) {
+      warnings.push(loadedNews.warning);
+    }
+    news = {
+      ...(remote ? { url: site.news.feed } : {}),
+      items: loadedNews.items,
+      ...(site.news.count === undefined ? {} : { count: site.news.count }),
+    };
+  }
+  return {
+    options: {
+      theme: themeOf(loaded),
+      ...(config.title === undefined ? {} : { title: config.title }),
+      ...(config.locale === undefined ? {} : { locale: config.locale }),
+      ...(config.footer === undefined ? {} : { footer: config.footer }),
+      ...(site.header?.links === undefined ? {} : { headerLinks: site.header.links }),
+      ...(site.social === undefined ? {} : { social: site.social }),
+      ...(news === undefined ? {} : { news }),
+    },
+    warnings,
+  };
+}

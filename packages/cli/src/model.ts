@@ -48,6 +48,8 @@ export interface ICreateModelOptions {
   readonly typescriptFrom?: string;
   /** Glob of project folders to role, as in `discoverWorkspace`. */
   readonly roles?: Readonly<Record<string, ProjectRole>>;
+  /** Project folder to tsconfig or jsconfig, both relative to the root, for projects whose config is not found. */
+  readonly configs?: Readonly<Record<string, string>>;
   /** Plugins with workspace hooks. */
   readonly plugins?: readonly IPlugin[];
 }
@@ -86,6 +88,7 @@ export async function createModel(
 ): Promise<IDocModel> {
   const workspace = discoverWorkspace(root, {
     ...(options.roles === undefined ? {} : { roles: options.roles }),
+    ...(options.configs === undefined ? {} : { configs: options.configs }),
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
   });
   const documented = workspace.projects.filter(

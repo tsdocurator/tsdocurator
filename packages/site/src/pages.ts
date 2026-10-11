@@ -353,8 +353,9 @@ function moduleTreeHtml(
         return `<li>${link}</li>`;
       }
       // A branch opens when it holds the current module, so the reader sees where the page is.
+      // The toggle is its own control beside the link: a link in a summary is a nested control.
       const open = containsModule(node, shell.module) ? ' open' : '';
-      return `<li><details${open}><summary>${link}</summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
+      return `<li class="ajd-branch">${link}<details${open}><summary><span class="ajd-visually-hidden">Show what is under ${escapeHtml(label)}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
     })
     .join('');
 }
@@ -399,8 +400,8 @@ function barSectionHtml(
   const title = `<span class="ajd-bar-label">${icon(kind)}${escapeHtml(label)}</span>`;
   return `<div class="ajd-bar-section ajd-${kind}">
 ${kind === 'packages' ? title : ''}<ul class="ajd-tabs">${tabs}</ul>
-<details class="ajd-more"><summary aria-label="All ${escapeHtml(label.toLowerCase())}">${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
-<div class="ajd-more-menu"><ul class="ajd-more-list">${menu}</ul></div>
+<details class="ajd-more"><summary>${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-visually-hidden">All ${escapeHtml(label.toLowerCase())}</span><span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
+<div class="ajd-more-menu"><ul class="ajd-more-list${kind === 'modules' ? ' ajd-tree-list' : ''}">${menu}</ul></div>
 </details>
 ${kind === 'modules' ? title : ''}</div>`;
 }
@@ -818,7 +819,9 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   symbol.signatures?.forEach((signature, index) => {
     const own = signature.doc;
     if (signatures.length > 1 && own !== undefined) {
-      parts.push(`<pre class="ajd-signature"><code>${signatures[index] ?? ''}</code></pre>`);
+      parts.push(
+        `<pre class="ajd-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
+      );
       parts.push(summaryHtml(own, renderContext(site, path, signature.source.file)));
       parts.push(
         parametersHtml(
@@ -834,7 +837,9 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   )) {
     parts.push(
       signatures
-        .map((signature) => `<pre class="ajd-signature"><code>${signature}</code></pre>`)
+        .map(
+          (signature) => `<pre class="ajd-signature" tabindex="0"><code>${signature}</code></pre>`,
+        )
         .join(''),
     );
     parts.push(lead ? '' : summaryHtml(doc, context));

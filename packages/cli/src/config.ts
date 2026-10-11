@@ -1,0 +1,376 @@
+/**
+ * @fileoverview
+ * @summary The altjsdoc config file: its types, `defineConfig`, and the loader for JSON, YAML, TypeScript and JavaScript.
+ * @description
+ * A workspace keeps its options in one file at its root (P-018, section 19 of
+ * `docs/ARCHITECTURE.md`). The loader looks for these names, in this order:
+ *
+ * ```text
+ *   altjsdoc.config.ts   altjsdoc.config.mts   altjsdoc.config.mjs   altjsdoc.config.js
+ *   altjsdoc.config.json altjsdoc.config.yaml  altjsdoc.config.yml
+ * ```
+ *
+ * The JSON Schema of the file (`schema/config.schema.json` of this package) is generated
+ * from {@linkcode IAltjsdocConfig} by `scripts/build-schemas.ts`, so the types and the
+ * schema cannot drift. The loader checks every config against the schema, so a typo in a
+ * key is an error with its path, not an option that does nothing.
+ *
+ * Editor completion:
+ *
+ * | Format | How                                                                                   |
+ * | ------ | ------------------------------------------------------------------------------------- |
+ * | JSON   | `"$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json"`                 |
+ * | YAML   | `# yaml-language-server: $schema=./node_modules/@altjsdoc/cli/schema/config.schema.json` |
+ * | TS/JS  | `export default defineConfig({ ... })`                                                |
+ *
+ * Paths in the config are relative to the folder of the config file.
+ *
+ * @example
+ * A TypeScript config
+ * ```ts
+ * import { defineConfig } from '@altjsdoc/cli';
+ *
+ * export default defineConfig({ title: 'Strata', site: { news: { feed: 'https://example.com/news.json' } } });
+ * ```
+ * @author MathAid
+ */
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import type { ProjectRole } from '@altjsdoc/core/model';
+import type { IHeaderLink, ISocialLinks } from '@altjsdoc/site';
+import type { IAccent } from '@altjsdoc/theme';
+import Ajv from 'ajv';
+import { parse as parseYaml } from 'yaml';
+
+/**
+ * @summary The options of the workspace: project roles and project configs.
+ * @public
+ */
+export interface IWorkspaceConfig {
+  /** The role of the project folders that match a glob, for example `{ "examples/*": "ignored" }`. It wins over every other source of a role. */
+  readonly roles?: Readonly<Record<string, ProjectRole>>;
+  /** The tsconfig or jsconfig of a project folder, both relative to the workspace root, for a project whose config is not found. */
+  readonly configs?: Readonly<Record<string, string>>;
+}
+
+/**
+ * @summary The fonts of the site: the style sheet that loads them, and the family of each role.
+ * @public
+ */
+export interface IFontsConfig {
+  /** The URL of a font style sheet, or `false` for no font link (system fonts, or faces in `theme.css`). Default: Google Fonts. */
+  readonly stylesheet?: string | false;
+  /** The font family of headings. Default: Instrument Serif. */
+  readonly heading?: string;
+  /** The font family of body text. Default: Wire One. */
+  readonly body?: string;
+  /** The font family of code. Default: JetBrains Mono. */
+  readonly code?: string;
+}
+
+/**
+ * @summary Token values that replace the values of the default theme, by mode.
+ * @public
+ */
+export interface ITokenOverrides {
+  /** The values of the light theme, by token name, for example `{ "color.primary": "#7a3db8" }`. */
+  readonly base?: Readonly<Record<string, string>>;
+  /** The values of the dark theme. */
+  readonly dark?: Readonly<Record<string, string>>;
+  /** The values of the light high-contrast theme. */
+  readonly contrast?: Readonly<Record<string, string>>;
+  /** The values of the dark high-contrast theme. */
+  readonly darkContrast?: Readonly<Record<string, string>>;
+}
+
+/**
+ * @summary The options of the design system.
+ * @public
+ */
+export interface IThemeConfig {
+  /** The fonts, or `false` for no font link and the default families. */
+  readonly fonts?: IFontsConfig | false;
+  /** Token values that replace the values of the default theme. A token name must exist in the theme. */
+  readonly tokens?: ITokenOverrides;
+  /** The accents that a reader can pick in the Appearance panel, by name (lower case). Default: six accents. */
+  readonly accents?: Readonly<Record<string, IAccent>>;
+  /** A folder with one `<name>.svg` file for every icon name. It replaces the default icons. */
+  readonly icons?: string;
+  /** SVG files that replace single icons, by icon name. */
+  readonly iconOverrides?: Readonly<Record<string, string>>;
+  /** A CSS file to add after the theme. Its rules win over the theme. */
+  readonly css?: string;
+}
+
+/**
+ * @summary The header of the site.
+ * @public
+ */
+export interface IHeaderConfig {
+  /** The links of the header, such as a store or a blog. */
+  readonly links?: readonly IHeaderLink[];
+}
+
+/**
+ * @summary The news of the site.
+ * @public
+ */
+export interface INewsConfig {
+  /** The address or the file of the feed: JSON, Markdown with front matter, or an HTML fragment. A web address is also loaded again in the browser. */
+  readonly feed: string;
+  /**
+   * The number of entries to show.
+   * @minimum 1
+   */
+  readonly count?: number;
+}
+
+/**
+ * @summary The options of the generated site.
+ * @public
+ */
+export interface ISiteConfig {
+  /** The header of the site. */
+  readonly header?: IHeaderConfig;
+  /** The social links of the floating pill. */
+  readonly social?: ISocialLinks;
+  /** The news feed. */
+  readonly news?: INewsConfig;
+}
+
+/**
+ * @summary The altjsdoc config of a workspace, in `altjsdoc.config.{ts,mts,mjs,js,json,yaml,yml}`.
+ * @public
+ */
+export interface IAltjsdocConfig {
+  /** The JSON Schema of this file, for editor completion. */
+  readonly $schema?: string;
+  /** The title of the site. Default: the name in the root package.json, else "Documentation". */
+  readonly title?: string;
+  /** The output folder of `altjsdoc build`. Default: `docs-out`. */
+  readonly out?: string;
+  /** The version folder of the site. Default: the version in the root package.json, else "current". */
+  readonly version?: string;
+  /** The language of the pages. Default: `en`. */
+  readonly locale?: string;
+  /** The text of the footer. Default: "Made with altjsdoc." */
+  readonly footer?: string;
+  /** A package name or path of the TypeScript to use. Default: the TypeScript of each project. */
+  readonly typescript?: string;
+  /**
+   * The number of worker threads that read projects. 0 reads them in one thread.
+   * @minimum 0
+   */
+  readonly workers?: number;
+  /** The options of the workspace. */
+  readonly workspace?: IWorkspaceConfig;
+  /** The options of the design system. */
+  readonly theme?: IThemeConfig;
+  /** The options of the generated site. */
+  readonly site?: ISiteConfig;
+}
+
+/**
+ * @summary A config that the loader read, with where it came from.
+ * @public
+ */
+export interface ILoadedConfig {
+  /** The config. Empty when the workspace has no config file. */
+  readonly config: IAltjsdocConfig;
+  /** The path of the config file, when there is one. */
+  readonly file?: string;
+  /** The folder that relative paths of the config start from. */
+  readonly dir: string;
+}
+
+/**
+ * @summary The names of a config file, in the order the loader looks for them.
+ * @type {readonly string[]}
+ * @public
+ */
+export const CONFIG_FILES: readonly string[] = [
+  'altjsdoc.config.ts',
+  'altjsdoc.config.mts',
+  'altjsdoc.config.mjs',
+  'altjsdoc.config.js',
+  'altjsdoc.config.json',
+  'altjsdoc.config.yaml',
+  'altjsdoc.config.yml',
+];
+
+/**
+ * @summary Returns a config as it is, with its type, for editor completion in a TypeScript or JavaScript config file.
+ *
+ * @description
+ * The function does nothing at run time. Its type gives completion and hover docs for
+ * every option. The loader still checks the config against the schema.
+ *
+ * @example
+ * Example 1: A config with a news feed
+ * ```ts
+ * export default defineConfig({ site: { news: { feed: 'docs/news.md', count: 3 } } });
+ * ```
+ *
+ * @example
+ * Example 2: A brand accent
+ * ```ts
+ * export default defineConfig({ theme: { tokens: { base: { 'color.primary': '#7a3db8' } } } });
+ * ```
+ *
+ * @param {IAltjsdocConfig} config The config.
+ * @returns {IAltjsdocConfig} The same config.
+ *
+ * @public
+ */
+export function defineConfig(config: IAltjsdocConfig): IAltjsdocConfig {
+  return config;
+}
+
+/**
+ * @summary An error in a config file: it cannot be read, or it breaks the schema.
+ * @public
+ */
+export class ConfigError extends Error {
+  /** The path of the config file. */
+  readonly file: string;
+
+  /** The problems, one line each, such as `/theme/fonts: must be object`. */
+  readonly problems: readonly string[];
+
+  /**
+   * @summary Makes the error.
+   * @param {string} file The path of the config file.
+   * @param {readonly string[]} problems The problems.
+   */
+  constructor(file: string, problems: readonly string[]) {
+    super(
+      `The config ${file} has problems:\n${problems.map((problem) => `  ${problem}`).join('\n')}`,
+    );
+    this.name = 'ConfigError';
+    this.file = file;
+    this.problems = problems;
+  }
+}
+
+/**
+ * @summary The validator of the config schema, made on first use.
+ * @type {((value: unknown) => string[]) | undefined}
+ */
+let validator: ((value: unknown) => string[]) | undefined;
+
+/**
+ * @summary Checks a value against the config schema.
+ * @param {unknown} value The value.
+ * @returns {string[]} The problems, as `path: message`. Empty when the value is valid.
+ * @public
+ */
+export function configProblems(value: unknown): string[] {
+  if (validator === undefined) {
+    const schema: object = JSON.parse(
+      readFileSync(new URL('../schema/config.schema.json', import.meta.url), 'utf8'),
+    );
+    const ajv = new Ajv.default({ allErrors: true, strict: false });
+    const validate = ajv.compile(schema);
+    validator = (input) =>
+      validate(input)
+        ? []
+        : (validate.errors ?? []).map((error) => {
+            const extra =
+              error.keyword === 'additionalProperties'
+                ? ` "${String((error.params as Readonly<Record<string, unknown>>)['additionalProperty'])}"`
+                : '';
+            return `${error.instancePath === '' ? '/' : error.instancePath}: ${error.message ?? 'is not valid'}${extra}`;
+          });
+  }
+  return validator(value);
+}
+
+/**
+ * @summary Reads a config file of any supported format.
+ * @param {string} file The path of the file.
+ * @returns {Promise<unknown>} The value in the file.
+ * @throws {ConfigError} When the file cannot be read or parsed.
+ */
+async function readConfigFile(file: string): Promise<unknown> {
+  try {
+    if (/\.(ts|mts|mjs|js)$/.test(file)) {
+      const module = (await import(pathToFileURL(file).href)) as {
+        /** The config as the default export. */
+        readonly default?: unknown;
+        /** The config as a named export. */
+        readonly config?: unknown;
+      };
+      return module.default ?? module.config;
+    }
+    // A byte order mark at the start is not part of the JSON or the YAML.
+    const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+    return /\.ya?ml$/.test(file) ? parseYaml(text) : JSON.parse(text);
+  } catch (error) {
+    throw new ConfigError(file, [`It cannot be read: ${(error as Error).message}`]);
+  }
+}
+
+/**
+ * @summary Finds, reads and checks the config of a workspace.
+ *
+ * @description
+ * With `file`, the function reads that file. Without it, it reads the first file of
+ * {@linkcode CONFIG_FILES} in the workspace root. A workspace with no config file gets an
+ * empty config. The function checks the config against the schema and throws a
+ * {@linkcode ConfigError} with every problem when it breaks it.
+ *
+ * A TypeScript config runs through the type stripping of Node.js, so it can use only
+ * syntax that Node.js can strip (no `enum`, no `namespace`).
+ *
+ * @example
+ * Example 1: The config of a workspace
+ * ```ts
+ * const { config, file } = await loadConfig('/repo');
+ * ```
+ *
+ * @example
+ * Example 2: A config file named on the command line
+ * ```ts
+ * await loadConfig('/repo', 'configs/docs.yaml');
+ * ```
+ *
+ * @param {string} root The workspace root.
+ * @param {string} [file] The path of the config file, relative to the current folder.
+ * @returns {Promise<ILoadedConfig>} The config, its file and the folder of its paths.
+ *
+ * @throws {ConfigError} When the file is missing, cannot be read, or breaks the schema.
+ *
+ * @public
+ */
+export async function loadConfig(root: string, file?: string): Promise<ILoadedConfig> {
+  const path =
+    file === undefined
+      ? CONFIG_FILES.map((name) => join(resolve(root), name)).find((each) => existsSync(each))
+      : resolve(file);
+  if (path === undefined) {
+    return { config: {}, dir: resolve(root) };
+  }
+  if (!existsSync(path)) {
+    throw new ConfigError(path, ['The file does not exist.']);
+  }
+  const value = (await readConfigFile(path)) ?? {};
+  const problems = configProblems(value);
+  if (problems.length > 0) {
+    throw new ConfigError(path, problems);
+  }
+  return { config: value as IAltjsdocConfig, file: path, dir: dirname(path) };
+}
+
+/**
+ * @summary Resolves a path of a config against the folder of the config file.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @param {string} path The path, relative or absolute.
+ * @returns {string} The absolute path.
+ * @public
+ */
+export function configPath(loaded: ILoadedConfig, path: string): string {
+  return isAbsolute(path) ? path : resolve(loaded.dir, path);
+}

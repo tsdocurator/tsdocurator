@@ -12,7 +12,8 @@
     ".": "./src/index.ts"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
   ],
   "publishConfig": {
     "main": "./dist/index.js",
@@ -31,7 +32,10 @@
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/program": "workspace:*",
     "@altjsdoc/site": "workspace:*",
-    "@altjsdoc/workspace": "workspace:*"
+    "@altjsdoc/theme": "workspace:*",
+    "@altjsdoc/workspace": "workspace:*",
+    "ajv": "8.20.0",
+    "yaml": "2.9.1"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

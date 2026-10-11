@@ -8,7 +8,7 @@
  * | --------------------------------- | -------------------------------------------------------- |
  * | text                              | paragraphs (an empty line starts a new one)              |
  * | code span, `{@code}`              | `<code>`                                                 |
- * | code fence                        | `<pre><code>` with the language in `data-language`       |
+ * | code fence                        | `<pre tabindex="0"><code>` with the language in `data-language`; focusable, so a keyboard can scroll it |
  * | `{@link}`, `{@linkplain}`, `{@linkcode}`, `{@value}` | `<a>` to the target of the model; plain text when unresolved |
  * | `{@literal}` and other text tags  | escaped text                                             |
  *
@@ -67,7 +67,7 @@ export function inlineHtml(nodes: readonly IInlineNode[], context: IRenderContex
         html += `<code>${escapeHtml(node.code)}</code>`;
         break;
       case 'codeFence':
-        html += `</p><pre class="ajd-code"${node.language === '' ? '' : ` data-language="${escapeHtml(node.language)}"`}><code>${escapeHtml(node.code)}</code></pre><p>`;
+        html += `</p><pre class="ajd-code" tabindex="0"${node.language === '' ? '' : ` data-language="${escapeHtml(node.language)}"`}><code>${escapeHtml(node.code)}</code></pre><p>`;
         break;
       case 'inlineTag':
         html += inlineTagHtml(node, context);

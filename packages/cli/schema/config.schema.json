@@ -1,0 +1,317 @@
+{
+  "$id": "https://altjsdoc.invalid/schema/config.schema.json",
+  "title": "altjsdoc config (placeholder name)",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/IAltjsdocConfig",
+  "definitions": {
+    "IAltjsdocConfig": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "The JSON Schema of this file, for editor completion."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the site. Default: the name in the root package.json, else \"Documentation\"."
+        },
+        "out": {
+          "type": "string",
+          "description": "The output folder of `altjsdoc build`. Default: `docs-out`."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version folder of the site. Default: the version in the root package.json, else \"current\"."
+        },
+        "locale": {
+          "type": "string",
+          "description": "The language of the pages. Default: `en`."
+        },
+        "footer": {
+          "type": "string",
+          "description": "The text of the footer. Default: \"Made with altjsdoc.\""
+        },
+        "typescript": {
+          "type": "string",
+          "description": "A package name or path of the TypeScript to use. Default: the TypeScript of each project."
+        },
+        "workers": {
+          "type": "number",
+          "description": "The number of worker threads that read projects. 0 reads them in one thread.",
+          "minimum": 0
+        },
+        "workspace": {
+          "$ref": "#/definitions/IWorkspaceConfig",
+          "description": "The options of the workspace."
+        },
+        "theme": {
+          "$ref": "#/definitions/IThemeConfig",
+          "description": "The options of the design system."
+        },
+        "site": {
+          "$ref": "#/definitions/ISiteConfig",
+          "description": "The options of the generated site."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IWorkspaceConfig": {
+      "type": "object",
+      "properties": {
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ProjectRole"
+          },
+          "description": "The role of the project folders that match a glob, for example `{ \"examples/*\": \"ignored\" }`. It wins over every other source of a role."
+        },
+        "configs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The tsconfig or jsconfig of a project folder, both relative to the workspace root, for a project whose config is not found."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectRole": {
+      "type": "string",
+      "enum": [
+        "library",
+        "application",
+        "tool",
+        "ignored"
+      ],
+      "description": "`library`: documented by its public API. `application`: documented by its source\nfolders. `tool`: like an application, with CLI commands after alpha. `ignored`: not\ndocumented."
+    },
+    "IThemeConfig": {
+      "type": "object",
+      "properties": {
+        "fonts": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/IFontsConfig"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ],
+          "description": "The fonts, or `false` for no font link and the default families."
+        },
+        "tokens": {
+          "$ref": "#/definitions/ITokenOverrides",
+          "description": "Token values that replace the values of the default theme. A token name must exist in the theme."
+        },
+        "accents": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/IAccent"
+          },
+          "description": "The accents that a reader can pick in the Appearance panel, by name (lower case). Default: six accents."
+        },
+        "icons": {
+          "type": "string",
+          "description": "A folder with one `<name>.svg` file for every icon name. It replaces the default icons."
+        },
+        "iconOverrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "SVG files that replace single icons, by icon name."
+        },
+        "css": {
+          "type": "string",
+          "description": "A CSS file to add after the theme. Its rules win over the theme."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IFontsConfig": {
+      "type": "object",
+      "properties": {
+        "stylesheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ],
+          "description": "The URL of a font style sheet, or `false` for no font link (system fonts, or faces in `theme.css`). Default: Google Fonts."
+        },
+        "heading": {
+          "type": "string",
+          "description": "The font family of headings. Default: Instrument Serif."
+        },
+        "body": {
+          "type": "string",
+          "description": "The font family of body text. Default: Wire One."
+        },
+        "code": {
+          "type": "string",
+          "description": "The font family of code. Default: JetBrains Mono."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ITokenOverrides": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the light theme, by token name, for example `{ \"color.primary\": \"#7a3db8\" }`."
+        },
+        "dark": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the dark theme."
+        },
+        "contrast": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the light high-contrast theme."
+        },
+        "darkContrast": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the dark high-contrast theme."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IAccent": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "The name to show in the Appearance panel, for example `Periwinkle`."
+        },
+        "light": {
+          "type": "string",
+          "description": "The accent in the light theme. It needs 4.5:1 contrast on the light panels."
+        },
+        "dark": {
+          "type": "string",
+          "description": "The accent in the dark theme, and the underline color in both themes."
+        }
+      },
+      "required": [
+        "label",
+        "light",
+        "dark"
+      ],
+      "additionalProperties": false
+    },
+    "ISiteConfig": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "$ref": "#/definitions/IHeaderConfig",
+          "description": "The header of the site."
+        },
+        "social": {
+          "$ref": "#/definitions/ISocialLinks",
+          "description": "The social links of the floating pill."
+        },
+        "news": {
+          "$ref": "#/definitions/INewsConfig",
+          "description": "The news feed."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IHeaderConfig": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IHeaderLink"
+          },
+          "description": "The links of the header, such as a store or a blog."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IHeaderLink": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "The text of the link."
+        },
+        "href": {
+          "type": "string",
+          "description": "The address. A web address opens another site and shows the external-link icon."
+        },
+        "description": {
+          "type": "string",
+          "description": "The hover description of the link."
+        },
+        "icon": {
+          "type": "string",
+          "description": "The icon name of the icon map. Default: `external-link` for a web address, else none."
+        }
+      },
+      "required": [
+        "label",
+        "href"
+      ],
+      "additionalProperties": false
+    },
+    "ISocialLinks": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "description": "The source repository."
+        },
+        "chat": {
+          "type": "string",
+          "description": "The community chat."
+        },
+        "video": {
+          "type": "string",
+          "description": "The video channel."
+        },
+        "feed": {
+          "type": "string",
+          "description": "The news or release feed."
+        }
+      },
+      "additionalProperties": false
+    },
+    "INewsConfig": {
+      "type": "object",
+      "properties": {
+        "feed": {
+          "type": "string",
+          "description": "The address or the file of the feed: JSON, Markdown with front matter, or an HTML fragment. A web address is also loaded again in the browser."
+        },
+        "count": {
+          "type": "number",
+          "description": "The number of entries to show.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "feed"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

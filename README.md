@@ -38,20 +38,20 @@ The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau
 
 ## Documents
 
-| Document                                           | Contents                                            |
-| -------------------------------------------------- | --------------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols |
-| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site             |
-| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                         |
-| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                     |
-| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations      |
-| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared           |
-| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                   |
-| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                        |
-| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                          |
-| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                          |
-| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                         |
-| [`docs/schemas/`](docs/schemas/)                   | Draft JSON Schemas (the config)                     |
+| Document                                           | Contents                                              |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols   |
+| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site               |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                           |
+| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                       |
+| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations        |
+| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared             |
+| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                     |
+| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                          |
+| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                            |
+| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                            |
+| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                           |
+| [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options |
 
 Precedence when documents disagree: a decision in `OPEN-QUESTIONS.md` > an accepted proposal in `PROPOSALS.md` > `ARCHITECTURE.md` > `DESIGN.md`.
 

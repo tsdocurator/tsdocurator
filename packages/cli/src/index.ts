@@ -14,5 +14,23 @@
  * @author MathAid
  */
 
+export {
+  CONFIG_FILES,
+  ConfigError,
+  configPath,
+  configProblems,
+  defineConfig,
+  loadConfig,
+  type IAltjsdocConfig,
+  type IFontsConfig,
+  type IHeaderConfig,
+  type ILoadedConfig,
+  type INewsConfig,
+  type ISiteConfig,
+  type IThemeConfig,
+  type ITokenOverrides,
+  type IWorkspaceConfig,
+} from './config.ts';
 export { createModel, type ICreateModelOptions } from './model.ts';
+export { siteOptions, type ISiteOptions } from './site-options.ts';
 export { run, type IOutput, type IWritable } from './run.ts';

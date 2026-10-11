@@ -74,6 +74,11 @@
     opacity: var(--ds-text-opacity-prose);
   }
 
+  /* Muted text has its own color; the prose opacity on top would fail contrast (WCAG 1.4.3). */
+  .ajd-main :is(.ajd-kind, .ajd-source, .ajd-news-meta, .ajd-footer p, .ajd-muted) {
+    opacity: 1;
+  }
+
   h1,
   h2,
   h3,
@@ -337,15 +342,8 @@
     inset-inline: auto 0;
   }
 
-  .ajd-more-list,
-  .ajd-more-list ul {
+  .ajd-more-list {
     list-style: none;
-  }
-
-  .ajd-more-list ul {
-    margin-inline-start: 0.75rem;
-    padding-inline-start: 0.5rem;
-    border-inline-start: 1px solid var(--ds-color-border);
   }
 
   .ajd-more-list a,
@@ -354,16 +352,12 @@
     flex: 1;
     align-items: center;
     gap: var(--ds-space-2);
+    min-block-size: 1.5rem;
     padding: 0.25rem 0.5rem;
     border-radius: var(--ds-radius-md);
     color: var(--ds-color-text-muted);
     text-decoration: none;
     white-space: nowrap;
-  }
-
-  .ajd-more-list li > a,
-  .ajd-more-list li > .ajd-tree-label {
-    margin-inline-start: 1.25rem;
   }
 
   .ajd-more-list a:hover {
@@ -376,31 +370,70 @@
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-more-list summary {
+  /*
+   * Trees (the module dropdown and the module tree of the sidebar): a branch has its link,
+   * and a toggle of 24 by 24 pixels at its start. The toggle is not inside the link, so the
+   * two controls do not nest (WCAG 2.5.8 target size, ARIA nested controls).
+   */
+  .ajd-tree-list,
+  .ajd-tree-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ajd-tree-list ul {
+    margin-inline-start: 0.75rem;
+    padding-inline-start: 0.25rem;
+    border-inline-start: 1px solid var(--ds-color-border);
+  }
+
+  .ajd-tree-list li {
+    position: relative;
+    padding-inline-start: 1.5rem;
+  }
+
+  .ajd-tree-list li > a,
+  .ajd-tree-list li > span {
     display: flex;
     align-items: center;
+    min-block-size: 1.5rem;
+  }
+
+  .ajd-branch > details > summary {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--ds-radius-md);
     list-style: none;
     cursor: pointer;
   }
 
-  .ajd-more-list summary::-webkit-details-marker {
+  .ajd-branch > details > summary::-webkit-details-marker {
     display: none;
   }
 
-  /* The arrow of a branch of the module tree: right when closed, down when open. */
-  .ajd-more-list summary::before {
+  .ajd-branch > details > summary:hover {
+    background: var(--ds-color-panel-solid);
+  }
+
+  /* The arrow of a branch: right when closed, down when open. */
+  .ajd-branch > details > summary::before {
     content: '';
-    flex: none;
     inline-size: 0.4375rem;
     block-size: 0.4375rem;
-    margin-inline: 0.375rem 0.4375rem;
     border-inline-end: 1.5px solid currentColor;
     border-block-end: 1.5px solid currentColor;
     transform: rotate(-45deg);
     transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
   }
 
-  .ajd-more-list details[open] > summary::before {
+  .ajd-branch > details[open] > summary::before {
     transform: rotate(45deg);
   }
 
@@ -575,15 +608,6 @@
     padding-block-start: var(--ds-space-5);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-small);
-  }
-
-  .ajd-side-tree ul {
-    padding-inline-start: var(--ds-space-4);
-    list-style: none;
-  }
-
-  .ajd-side-tree > ul {
-    padding-inline-start: 0;
   }
 
   .ajd-side-tree a {
@@ -979,6 +1003,8 @@
 
   .ajd-banner p {
     flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   .ajd-banner button {
@@ -1484,7 +1510,15 @@
     }
 
     .ajd-sidebar:not(:target) .ajd-side-overview span:not(.ajd-icon),
-    .ajd-sidebar:not(:target) .ajd-side-group > h2 > span:not(.ajd-icon),
+    .ajd-sidebar:not(:target) .ajd-side-group > h2 > span:not(.ajd-icon) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .ajd-sidebar:not(:target) .ajd-side-list,
     .ajd-sidebar:not(:target) .ajd-side-tree {
       display: none;
@@ -1659,7 +1693,6 @@
     .ajd-social,
     .ajd-news,
     .ajd-kind,
-    .ajd-brand-name,
     .ajd-signature,
     .ajd-code,
     .ajd-params,
@@ -1673,6 +1706,16 @@
 
     .ajd-main {
       padding: var(--ds-space-3) var(--ds-space-4);
+    }
+
+    /* The site name stays for screen readers: the logo alone has no text. */
+    .ajd-brand-name {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .ajd-title h1 {

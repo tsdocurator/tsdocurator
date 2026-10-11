@@ -135,6 +135,7 @@
    */
   function treeList(nodes, here) {
     var list = document.createElement('ul');
+    list.className = 'ajd-tree-list';
     nodes.forEach(function (node) {
       var item = document.createElement('li');
       var label;
@@ -148,10 +149,16 @@
         label = document.createElement('span');
       }
       label.textContent = node.label;
+      item.appendChild(label);
       if (node.children && node.children.length > 0) {
+        // The toggle is its own control beside the link: a link in a summary is a nested control.
+        item.className = 'ajd-branch';
         var details = document.createElement('details');
         var summary = document.createElement('summary');
-        summary.appendChild(label);
+        var hidden = document.createElement('span');
+        hidden.className = 'ajd-visually-hidden';
+        hidden.textContent = 'Show what is under ' + node.label;
+        summary.appendChild(hidden);
         details.appendChild(summary);
         var children = treeList(node.children, here);
         details.appendChild(children);
@@ -159,8 +166,6 @@
           children.querySelector('[aria-current="page"]') !== null ||
           label.getAttribute('aria-current') === 'page';
         item.appendChild(details);
-      } else {
-        item.appendChild(label);
       }
       list.appendChild(item);
     });

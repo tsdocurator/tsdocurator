@@ -34,7 +34,9 @@ import { runDoctor } from '@altjsdoc/program';
 import { generateSite, serveSite, writeSite } from '@altjsdoc/site';
 import { discoverWorkspace } from '@altjsdoc/workspace';
 
+import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
+import { siteOptions } from './site-options.ts';
 
 /**
  * @summary A stream that the CLI can write text to, such as `process.stdout`.
@@ -82,7 +84,11 @@ Options:
   --workers <n>         The number of worker threads. 0 runs in one thread.
   --typescript <name>   A package name or path of the TypeScript to use. It resolves
                         from the current folder.
+  --config <file>       The config file. Default: the first of altjsdoc.config.ts,
+                        .mts, .mjs, .js, .json, .yaml and .yml in the root.
   --help                Show this text.
+
+Options on the command line win over the config file.
 `;
 
 /**
@@ -195,6 +201,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         'version-name': { type: 'string' },
         title: { type: 'string' },
         port: { type: 'string' },
+        config: { type: 'string' },
         help: { type: 'boolean', default: false },
       },
     });
@@ -214,12 +221,34 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     output.stderr.write('--workers must be a whole number, 0 or more.\n');
     return 2;
   }
+  let loaded: ILoadedConfig = { config: {}, dir: root };
+  if (command !== 'serve') {
+    try {
+      loaded = await loadConfig(root, values.config);
+    } catch (error) {
+      output.stderr.write(`${(error as Error).message}\n`);
+      return 2;
+    }
+  }
+  const config = loaded.config;
+  const workspace = config.workspace ?? {};
+  // A TypeScript named on the command line resolves from the folder where the user runs
+  // it; one named in the config resolves from the folder of the config.
+  const typescript =
+    values.typescript !== undefined
+      ? { typescript: values.typescript, typescriptFrom: process.cwd() }
+      : config.typescript !== undefined
+        ? { typescript: config.typescript, typescriptFrom: loaded.dir }
+        : {};
+  const discovery = {
+    ...(workspace.roles === undefined ? {} : { roles: workspace.roles }),
+    ...(workspace.configs === undefined ? {} : { configs: workspace.configs }),
+  };
+  const workerCount = workers ?? config.workers;
   const options = {
-    ...(workers === undefined ? {} : { workers }),
-    // A TypeScript named on the command line resolves from the folder where the user runs it.
-    ...(values.typescript === undefined
-      ? {}
-      : { typescript: values.typescript, typescriptFrom: process.cwd() }),
+    ...(workerCount === undefined ? {} : { workers: workerCount }),
+    ...typescript,
+    ...discovery,
   };
 
   switch (command) {
@@ -259,12 +288,13 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       return count('error') > 0 || (values.strict && count('warning') > 0) ? 1 : 0;
     }
     case 'doctor': {
-      const workspace = discoverWorkspace(root);
+      const found = discoverWorkspace(root, discovery);
       let failed = false;
-      output.stdout.write(
-        `Workspace: ${workspace.manager}, ${workspace.projects.length} projects.\n`,
-      );
-      for (const problem of workspace.diagnostics) {
+      output.stdout.write(`Workspace: ${found.manager}, ${found.projects.length} projects.\n`);
+      if (loaded.file !== undefined) {
+        output.stdout.write(`Config: ${loaded.file}\n`);
+      }
+      for (const problem of found.diagnostics) {
         failed ||= problem.severity === 'error';
         output.stdout.write(
           `${problem.severity} ${problem.code} ${problem.project ?? ''} ${problem.message}\n`,
@@ -272,17 +302,15 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       }
       const configs = [
         ...new Set(
-          workspace.projects.flatMap((project) =>
+          found.projects.flatMap((project) =>
             project.config === undefined || project.role === 'ignored' ? [] : [project.config],
           ),
         ),
       ];
       const findings = runDoctor(
         configs.map((config) => ({
-          config: join(workspace.root, config),
-          ...(values.typescript === undefined
-            ? {}
-            : { typescript: values.typescript, typescriptFrom: process.cwd() }),
+          config: join(found.root, config),
+          ...typescript,
         })),
       );
       findings.forEach((finding, index) => {
@@ -294,16 +322,35 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       return failed ? 1 : 0;
     }
     case 'build': {
+      let fromConfig;
+      try {
+        fromConfig = await siteOptions(loaded);
+      } catch (error) {
+        if (error instanceof ConfigError) {
+          output.stderr.write(`${error.message}\n`);
+          return 2;
+        }
+        throw error;
+      }
       const model = await createModel(root, options);
       const manifest = rootManifest(root);
-      const version = values['version-name'] ?? manifest.version;
-      const title = values.title ?? manifest.name;
-      const site = generateSite(model, { version, ...(title === undefined ? {} : { title }) });
-      const out = resolve(values.out ?? 'docs-out');
+      const version = values['version-name'] ?? config.version ?? manifest.version;
+      const title = values.title ?? config.title ?? manifest.name;
+      const site = generateSite(model, {
+        ...fromConfig.options,
+        version,
+        ...(title === undefined ? {} : { title }),
+      });
+      const out =
+        values.out !== undefined
+          ? resolve(values.out)
+          : config.out !== undefined
+            ? resolve(loaded.dir, config.out)
+            : resolve('docs-out');
       try {
         const count = writeSite(site.files, out, { replace: [version] });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
-        for (const warning of site.warnings) {
+        for (const warning of [...fromConfig.warnings, ...site.warnings]) {
           output.stderr.write(`warning: ${warning}\n`);
         }
       } catch (error) {

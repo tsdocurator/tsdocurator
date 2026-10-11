@@ -197,7 +197,8 @@ describe('the static site of the pnpm fixture', () => {
     );
     expect(packages.match(/<li><a href=/g)?.length).toBe(2 * 5);
     expect(packages).toContain(
-      '<summary aria-label="All packages"><span class="ajd-more-current">@fx/lib-barrels</span>',
+      // The visible label is part of the name of the control (WCAG 2.5.3).
+      '<summary><span class="ajd-more-current">@fx/lib-barrels</span><span class="ajd-visually-hidden">All packages</span>',
     );
     const modules = html.slice(
       html.indexOf('<div class="ajd-bar-section ajd-modules">'),
@@ -210,7 +211,18 @@ describe('the static site of the pnpm fixture', () => {
     );
     const root = file('1.0.0/en/api/@fx/lib-barrels/index.html');
     expect(root).toContain(
-      '<details open><summary><a href="index.html" aria-current="page" title="@fx/lib-barrels">',
+      // The toggle of a branch is beside its link, not around it (no nested controls).
+      '<li class="ajd-branch"><a href="index.html" aria-current="page" title="@fx/lib-barrels">',
+    );
+  });
+
+  it('lets a keyboard scroll the code blocks and open the branches of the module tree', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain('<pre class="ajd-signature" tabindex="0">');
+    expect(html).toContain('<pre class="ajd-code" tabindex="0" data-language="ts">');
+    // The module tree names the branch that its toggle opens.
+    expect(html).toContain(
+      '<details open><summary><span class="ajd-visually-hidden">Show what is under .</span></summary>',
     );
   });
 

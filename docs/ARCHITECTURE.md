@@ -256,6 +256,7 @@ dist/docs/
 - **Header links** (Store, Blog …) and their hover descriptions come from the config. Labels are translation keys.
 - **News feed.** A URL that returns JSON (altjsdoc's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
 - **Responsive** from watch size to 4K, in the four themes of the design deck ([`DESIGN.md`](DESIGN.md)).
+- **Checked in a browser.** `pnpm check:site` opens a built site in Chrome at the four sizes in the four themes, runs axe-core (WCAG 2.2 A and AA) and a sideways-scroll check, and writes a review page with the deck slides (M5.5).
 
 ### 9.3 Components
 
@@ -436,7 +437,7 @@ Formats **(P-018)**: `altjsdoc.config.json`, `altjsdoc.config.yaml` / `.yml`, an
 - YAML: the Red Hat YAML extension reads `# yaml-language-server: $schema=<path>` and SchemaStore.
 - TS/JS: `defineConfig` gives types and hover docs.
 
-A draft schema is in [`schemas/altjsdoc.config.schema.json`](schemas/altjsdoc.config.schema.json).
+**Built in M5.5.** The loader is `loadConfig` of `@altjsdoc/cli`. The schema `packages/cli/schema/config.schema.json` is generated from `IAltjsdocConfig` by `scripts/build-schemas.ts`, and `pnpm check` checks that it is up to date. Every config is checked against it. The options of the user guide are in [`CONFIG.md`](CONFIG.md). The draft schema of the planning phase is replaced: its sections for later milestones (search, locales, versions, resources, examples, the playground, sign-in) come back with those milestones.
 
 ## 20. TypeScript version and runtime
 
@@ -450,7 +451,7 @@ A draft schema is in [`schemas/altjsdoc.config.schema.json`](schemas/altjsdoc.co
 ## 21. Repository layout (planned)
 
 ```text
-docs/                   these documents; docs/schemas/ holds draft schemas
+docs/                   these documents; CONFIG.md is the guide to the config file
 packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ site/ theme/ cli/
 packages/plugin-*/      built-in plugins
 packages/app-*/         framework project templates

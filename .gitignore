@@ -23,3 +23,6 @@ Thumbs.db
 
 # Test output
 coverage/
+
+# Output of scripts/check-site.ts
+.site-check/
