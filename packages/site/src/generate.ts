@@ -55,6 +55,7 @@ import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { findRelations } from './relations.ts';
 import { summaryText } from './render-doc.ts';
+import { searchIndexScript } from './search.ts';
 import { vendorFiles } from './vendor.ts';
 
 /**
@@ -376,6 +377,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     }
   }
   files.set(`${version}/data/cards.js`, cardsScript(model, plan));
+  files.set(`${version}/data/search/${locale}.js`, searchIndexScript(site));
   for (const project of documented) {
     files.set(
       `${version}/data/nav/${navFileOf(project)}`,

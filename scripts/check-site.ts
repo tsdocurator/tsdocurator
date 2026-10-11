@@ -223,6 +223,163 @@ async function runAxe(page: Page, axe: string): Promise<IViolation[]> {
 }
 
 /**
+ * @summary The data that the base script shares on `window.__AJD__`, as far as the check reads it.
+ */
+interface ISharedData {
+  /** The number of searches that rendered their results. */
+  readonly searchCount?: number;
+  /** The time of the last search, from the input to the rendered results, in milliseconds. */
+  readonly searchTiming?: number;
+  /** The search index, when the page loaded it (from disk; over HTTP the worker has it). */
+  readonly search?: ISearchRows;
+}
+
+/**
+ * @summary The window of a page, as far as the check reads it.
+ */
+interface IWindowData {
+  /** The data that the base script shares. */
+  readonly __AJD__?: ISharedData;
+}
+
+/**
+ * @summary The rows of the search index, as far as the check reads them.
+ */
+interface ISearchRows {
+  /** The rows; the first cell is the name. */
+  readonly entries: ReadonlyArray<readonly [string]>;
+}
+
+/**
+ * @summary The result of the search timing on a slowed phone.
+ */
+interface ISearchTiming {
+  /** The number of queries. */
+  readonly queries: number;
+  /** The median time from the input to the results, in milliseconds. */
+  readonly median: number;
+  /** The 95th percentile, in milliseconds. */
+  readonly p95: number;
+  /** The slowest query, in milliseconds. */
+  readonly max: number;
+  /** The axe violations with the search open and its results shown. */
+  readonly violations: readonly IViolation[];
+}
+
+/**
+ * @summary The M6 exit budget of a search on a mid-range phone, in milliseconds.
+ * @type {number}
+ */
+const SEARCH_BUDGET = 50;
+
+/**
+ * @summary The names to type when the page has no copy of the index (the worker has it).
+ * @type {readonly string[]}
+ */
+const FALLBACK_WORDS: readonly string[] = [
+  'queue',
+  'store',
+  'kernel',
+  'packet',
+  'stor',
+  'auth',
+  'sync',
+  'log',
+  'net',
+  'set',
+  'option',
+  'control',
+  'data',
+  'error',
+  'create',
+  'state',
+  'view',
+  'unit',
+  'host',
+  'port',
+];
+
+/**
+ * @summary Times the symbol search on a phone with a slowed CPU (M6 exit: under 50 ms).
+ *
+ * @description
+ * The page is a phone of 390 by 844 pixels, with the CPU four times slower, which is the
+ * "mid-tier mobile" setting of the Chrome DevTools. The function types partial names into
+ * the search field, one at a time, and reads the time from the input to the rendered
+ * results that the base script records. The first query loads the index and is not
+ * counted.
+ *
+ * The search opens through the search button of the phone, as a reader opens it, and axe
+ * checks the page with the results shown.
+ *
+ * @param {Browser} browser The browser.
+ * @param {string} url The URL of a page of the site.
+ * @param {string} axe The source of axe-core.
+ * @returns {Promise<ISearchTiming | undefined>} The timing, or `undefined` when the site has no search.
+ */
+async function timeSearch(
+  browser: Browser,
+  url: string,
+  axe: string,
+): Promise<ISearchTiming | undefined> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const shared = (): ISharedData => (window as unknown as IWindowData).__AJD__ ?? {};
+  try {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    if ((await page.$('#ajd-search-input')) === null) {
+      return undefined;
+    }
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const type = async (text: string): Promise<number> => {
+      const before = await page.evaluate(`(${shared.toString()})().searchCount ?? 0`);
+      await page.evaluate((value) => {
+        const input = document.querySelector<HTMLInputElement>('#ajd-search-input');
+        if (input !== null) {
+          input.value = value;
+          input.dispatchEvent(new Event('input'));
+        }
+      }, text);
+      await page.waitForFunction(
+        `((${shared.toString()})().searchCount ?? 0) > ${Number(before)}`,
+        undefined,
+        {
+          timeout: 30_000,
+        },
+      );
+      return Number(await page.evaluate(`(${shared.toString()})().searchTiming ?? 0`));
+    };
+    await page.click('.ajd-search-open');
+    await type('a');
+    const names = (await page.evaluate(
+      `((${shared.toString()})().search?.entries ?? []).map((entry) => entry[0])`,
+    )) as string[];
+    const step = Math.max(1, Math.floor(names.length / 40));
+    const words =
+      names.length > 0 ? names.filter((_, position) => position % step === 0) : [...FALLBACK_WORDS];
+    const times: number[] = [];
+    for (const word of words.slice(0, 40)) {
+      times.push(await type(word.slice(0, Math.max(3, Math.ceil(word.length / 2)))));
+    }
+    times.sort((a, b) => a - b);
+    const at = (fraction: number): number =>
+      times[Math.min(times.length - 1, Math.floor(times.length * fraction))] ?? 0;
+    // The results of the last query are open now: check them as a reader meets them.
+    const violations = await runAxe(page, axe);
+    return {
+      queries: times.length,
+      median: at(0.5),
+      p95: at(0.95),
+      max: times[times.length - 1] ?? 0,
+      violations,
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+/**
  * @summary Renders the slides of the deck as screenshots, for the review page.
  * @param {Browser} browser The browser.
  * @param {string} deck The folder with the slide HTML files.
@@ -332,6 +489,7 @@ async function main(): Promise<number> {
       : { executablePath: process.env['ALTJSDOC_CHROME'] },
   );
   const results: IResult[] = [];
+  let search: ISearchTiming | undefined;
   try {
     for (const theme of THEMES) {
       for (const size of SIZES) {
@@ -379,16 +537,33 @@ async function main(): Promise<number> {
         ? new Map<string, string>()
         : await renderDeck(browser, resolve(values.deck), out);
     writeReview(out, results, deck);
+    const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
+    search =
+      searchPage === undefined
+        ? undefined
+        : await timeSearch(browser, `${server.url}${searchPage}`, axe);
   } finally {
     await browser.close();
     await server.close();
   }
-  writeFileSync(join(out, 'report.json'), `${JSON.stringify(results, null, 2)}\n`);
+  writeFileSync(
+    join(out, 'report.json'),
+    `${JSON.stringify({ pages: results, search }, null, 2)}\n`,
+  );
   const failed = results.filter((result) => result.violations.length > 0 || result.overflow > 0);
   console.log(
     `\n${results.length - failed.length} of ${results.length} page views pass. Review: ${join(out, 'index.html')}`,
   );
-  return failed.length > 0 ? 1 : 0;
+  const slow = search !== undefined && (search.p95 > SEARCH_BUDGET || search.violations.length > 0);
+  if (search !== undefined) {
+    const problems = search.violations
+      .map((violation) => `${violation.rule} (${violation.count})`)
+      .join(', ');
+    console.log(
+      `${slow ? 'FAIL' : 'ok  '} search on a phone with a 4x slower CPU: median ${search.median.toFixed(1)} ms, p95 ${search.p95.toFixed(1)} ms, max ${search.max.toFixed(1)} ms (${search.queries} queries, budget ${SEARCH_BUDGET} ms)${problems === '' ? '' : `; axe with the results open: ${problems}`}`,
+    );
+  }
+  return failed.length > 0 || slow ? 1 : 0;
 }
 
 process.exitCode = await main();

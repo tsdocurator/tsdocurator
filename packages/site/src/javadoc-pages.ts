@@ -54,8 +54,9 @@ const USE_SECTIONS: ReadonlyArray<readonly [kind: UseKind, title: string]> = [
 
 /**
  * @summary One symbol or member that the site shows, with its page path.
+ * @internal
  */
-interface IShownSymbol {
+export interface IShownSymbol {
   /** The symbol. */
   readonly symbol: IDocSymbol;
   /** The top-level symbol of its page. The symbol itself for a top-level symbol. */
@@ -80,8 +81,9 @@ interface IOutsideGroup {
  * @summary Lists every symbol and member that the site shows, in model order.
  * @param {ISiteContext} site The site.
  * @returns {IShownSymbol[]} The symbols.
+ * @internal
  */
-function shownSymbols(site: ISiteContext): IShownSymbol[] {
+export function shownSymbols(site: ISiteContext): IShownSymbol[] {
   const shown: IShownSymbol[] = [];
   const visit = (symbol: IDocSymbol, top: IDocSymbol): void => {
     const path = site.plan.pathOf({ ref: symbol.id });

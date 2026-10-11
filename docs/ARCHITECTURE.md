@@ -327,6 +327,13 @@ Pages show an icon as `<span class="ajd-icon ajd-i-<name>">`. The CSS paints `as
 
 Built at generate time, one index per locale and version, over **symbols, surfaces and local resources**. It loads on first use and runs in a worker **(P-008)**. Remote resources are a later option.
 
+**Built in M6.**
+
+- **Index:** `<version>/data/search/<locale>.js`, a classic script with compact tables (kinds, pages, places) and one row for each package, module, site page, symbol and member: `[name, owner, kind, page, anchor, place]`. Private members are left out, as on the pages. Surfaces and resource headings join as new kinds when they are built.
+- **Engine:** `assets/js/search-core.js`, a small custom engine. A term matches the whole name, its start, the start of a word in it (camelCase, `_`, `.`), its initials (`pq` → `PriorityQueue`), a part of it, the owner of a member, or the module. Every term must match. Main kinds rank first, then shorter names.
+- **Where it runs:** from disk, on the page. Over HTTP, the enhanced layer runs it in a worker (`search-worker.js`) that also loads the hover-card data, so the summaries of the results come from the worker and the page parses nothing large while the reader types.
+- **Interface:** the search field of the deck header (a search landmark, a labelled field, a status line for screen readers, and the results as links; arrow keys, Escape, `/` and Ctrl+K). On tablets and phones a button opens it. With no script, the form opens the A–Z index.
+
 ## 12. Internationalization and localization
 
 - **All text is translatable:** UI, doc comments and resources **(P-019)**.

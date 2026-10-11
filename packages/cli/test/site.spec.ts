@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestones M5.1 to M5.4: the static site of the pnpm fixture, its theme, and the `build` command.
+ * @summary End-to-end tests of milestones M5.1 to M6: the static site of the pnpm fixture, its theme, and the `build` command.
  * @author MathAid
  */
 
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite, type IGeneratedSite } from '@altjsdoc/site';
+import { generateSite, type IGeneratedSite, type ISearchIndex } from '@altjsdoc/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -473,6 +473,58 @@ describe('the review fixes after M5.4', () => {
       /\.ajd-more-menu \{[^}]*background: var\(--ds-color-surface\);[^}]*saturate\(var\(--ds-glass-saturate\)\)/,
     );
     expect(css).toContain('--ds-glass-saturate:180%');
+  });
+});
+
+describe('the symbol search (M6)', () => {
+  /**
+   * @summary Reads the search index of the fixture site.
+   * @returns {ISearchIndex} The index.
+   */
+  function searchIndex(): ISearchIndex {
+    const script = file('1.0.0/data/search/en.js');
+    return JSON.parse(
+      script
+        .slice(script.indexOf('.search = ') + '.search = '.length)
+        .trim()
+        .replace(/;$/, ''),
+    ) as ISearchIndex;
+  }
+
+  it('indexes the packages, the modules, the site pages and every shown symbol and member', () => {
+    const index = searchIndex();
+    expect(index.prefix).toBe('1.0.0/en');
+    const names = index.entries.map((entry) =>
+      entry[1] === '' ? entry[0] : `${entry[1]}.${entry[0]}`,
+    );
+    expect(names).toContain('@fx/lib-barrels');
+    expect(names).toContain('@fx/lib-barrels/collections');
+    expect(names).toContain('Hierarchy');
+    expect(names).toContain('PriorityQueue');
+    expect(names).toContain('PriorityQueue.peek');
+    expect(names.some((name) => name.includes('#heap'))).toBe(false);
+    for (const entry of index.entries) {
+      expect(site.files.has(`${index.prefix}/${index.pages[entry[3]]}`), entry[0]).toBe(true);
+    }
+  });
+
+  it('has a search form in the header that works with no script, and a button for small screens', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain(
+      '<form class="ajd-search" role="search" action="../../../index-all.html" method="get" data-search-index="../../../../data/search/en.js">',
+    );
+    expect(html).toContain(
+      '<label class="ajd-visually-hidden" for="ajd-search-input">Search symbols, packages and guides</label>',
+    );
+    expect(html).toContain(
+      '<p class="ajd-visually-hidden" id="ajd-search-status" role="status"></p>',
+    );
+    expect(html).toContain(
+      '<a class="ajd-search-open" href="../../../index-all.html" aria-label="Search">',
+    );
+    for (const path of ['assets/js/search-core.js', 'assets/js/search-worker.js']) {
+      expect(site.files.has(path), path).toBe(true);
+    }
   });
 });
 

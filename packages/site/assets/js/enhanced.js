@@ -234,6 +234,55 @@ async function refreshNews() {
   }
 }
 
+/**
+ * @summary Runs the symbol search in a worker, so a large index never blocks typing.
+ * @description
+ * The worker loads the same engine and index as the page. The base script asks
+ * `window.__AJD__.searchProvider` first; when the worker fails, it removes the provider and
+ * searches on the page.
+ * @returns {void}
+ */
+function startSearchWorker() {
+  const form = document.querySelector('.ajd-search');
+  if (!form || typeof Worker !== 'function') {
+    return;
+  }
+  const worker = new Worker(new URL('search-worker.js', import.meta.url));
+  const pending = new Map();
+  let next = 0;
+  worker.onmessage = (event) => {
+    const done = pending.get(event.data.id);
+    pending.delete(event.data.id);
+    done?.resolve(event.data.results);
+  };
+  worker.onerror = () => {
+    // The page searches by itself from now on.
+    delete shared.searchProvider;
+    for (const done of pending.values()) {
+      done.reject(new Error('The search worker failed.'));
+    }
+    pending.clear();
+  };
+  worker.postMessage({
+    type: 'load',
+    core: new URL('search-core.js', import.meta.url).href,
+    index: new URL(form.getAttribute('data-search-index'), location.href).href,
+    cards: root.getAttribute('data-cards')
+      ? new URL(root.getAttribute('data-cards'), location.href).href
+      : undefined,
+  });
+  shared.searchProvider = {
+    query(text) {
+      return new Promise((resolve, reject) => {
+        next += 1;
+        pending.set(next, { resolve, reject });
+        worker.postMessage({ type: 'query', id: next, text, limit: 20 });
+      });
+    },
+  };
+}
+
+startSearchWorker();
 startAppearance().catch((error) => {
   // The base layer keeps every option working without WebKrnl.
   console.warn('altjsdoc: the enhanced layer did not start.', error);

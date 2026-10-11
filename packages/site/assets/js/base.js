@@ -798,8 +798,259 @@
     }
   }
 
+  /** The callbacks of the classic scripts that are loading, by URL. */
+  var loading = {};
+
+  /**
+   * @summary Loads a classic script once, and calls a function when it is there.
+   * @param {string} url The URL of the script.
+   * @param {() => void} then The function to call.
+   * @returns {void}
+   */
+  function loadScript(url, then) {
+    if (loading[url] === true) {
+      then();
+      return;
+    }
+    if (loading[url]) {
+      loading[url].push(then);
+      return;
+    }
+    loading[url] = [then];
+    var script = document.createElement('script');
+    script.src = url;
+    script.onload = function () {
+      var waiting = loading[url];
+      loading[url] = true;
+      waiting.forEach(function (callback) {
+        callback();
+      });
+    };
+    script.onerror = function () {
+      delete loading[url];
+    };
+    document.head.appendChild(script);
+  }
+
+  /**
+   * @summary Shows the symbol search: loads the index on first use, finds names as the reader types, and lists the results as links.
+   * @description
+   * The engine is `search-core.js`. Over HTTP the enhanced layer runs it in a worker and
+   * puts it in `window.__AJD__.searchProvider`; from disk it runs on the page. Arrow keys
+   * move between the results, Escape closes them, and `/` or Ctrl+K moves to the field.
+   * @returns {void}
+   */
+  function setUpSearch() {
+    var form = document.querySelector('.ajd-search');
+    if (!form) {
+      return;
+    }
+    var input = form.querySelector('.ajd-search-input');
+    var panel = form.querySelector('.ajd-search-panel');
+    var list = form.querySelector('.ajd-search-list');
+    var status = document.getElementById('ajd-search-status');
+    var opener = document.querySelector('.ajd-search-open');
+    var shared = (window.__AJD__ = window.__AJD__ || {});
+    var sequence = 0;
+    var shown = [];
+
+    /** Finds results on the page, with the index and the engine as classic scripts. */
+    var pageProvider = {
+      query: function (text) {
+        return new Promise(function (resolve) {
+          loadScript(base + 'assets/js/search-core.js', function () {
+            loadScript(form.getAttribute('data-search-index'), function () {
+              resolve(window.AJDSearch.query(shared.search, text, 20));
+            });
+          });
+        });
+      },
+    };
+
+    var close = function () {
+      panel.hidden = true;
+    };
+
+    var render = function (results, text) {
+      shown = results;
+      list.textContent = '';
+      var cards = shared.cards || {};
+      results.forEach(function (result) {
+        var item = document.createElement('li');
+        var link = document.createElement('a');
+        link.className = 'ajd-search-hit';
+        link.href = base + result.path;
+        var icon = document.createElement('span');
+        icon.className =
+          'ajd-icon ajd-icon-small ajd-i-' + (/^[a-z-]+$/.test(result.kind) ? result.kind : 'info');
+        icon.setAttribute('aria-hidden', 'true');
+        link.appendChild(icon);
+        var name = document.createElement('span');
+        name.className = 'ajd-search-name';
+        if (result.owner) {
+          var owner = document.createElement('span');
+          owner.className = 'ajd-search-owner';
+          owner.textContent = result.owner + '.';
+          name.appendChild(owner);
+        }
+        // Mark the matched parts of the name. Text nodes only, so a name cannot add markup.
+        var marks = result.ranges.slice().sort(function (a, b) {
+          return a[0] - b[0];
+        });
+        var at = 0;
+        marks.forEach(function (range) {
+          if (range[0] < at) {
+            return;
+          }
+          name.appendChild(document.createTextNode(result.name.slice(at, range[0])));
+          var mark = document.createElement('mark');
+          mark.textContent = result.name.slice(range[0], range[1]);
+          name.appendChild(mark);
+          at = range[1];
+        });
+        name.appendChild(document.createTextNode(result.name.slice(at)));
+        link.appendChild(name);
+        var place = document.createElement('span');
+        place.className = 'ajd-search-place';
+        place.textContent = result.kind + ' · ' + result.place;
+        link.appendChild(place);
+        // The worker sends the summary; from disk it comes from the card data of the page.
+        var card = cards[result.path];
+        var text = result.summary || (card && card[3]);
+        if (text) {
+          var summary = document.createElement('span');
+          summary.className = 'ajd-search-summary';
+          summary.textContent = text;
+          link.appendChild(summary);
+        }
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+      status.textContent =
+        results.length === 0
+          ? 'No results for “' + text + '”.'
+          : results.length === 1
+            ? '1 result.'
+            : results.length + ' results.';
+      panel.hidden = false;
+    };
+
+    var run = function () {
+      var text = input.value.trim();
+      var mine = (sequence += 1);
+      if (text === '') {
+        close();
+        status.textContent = '';
+        return;
+      }
+      var started = window.performance.now();
+      var provider = shared.searchProvider || pageProvider;
+      provider
+        .query(text)
+        .catch(function () {
+          // The worker failed: search on the page.
+          delete shared.searchProvider;
+          return pageProvider.query(text);
+        })
+        .then(function (results) {
+          if (mine !== sequence) {
+            return;
+          }
+          render(results, text);
+          // The time from the input to the results, for the M6 exit check.
+          shared.searchTiming = window.performance.now() - started;
+          shared.searchCount = (shared.searchCount || 0) + 1;
+        });
+    };
+
+    var links = function () {
+      return Array.prototype.slice.call(list.querySelectorAll('a'));
+    };
+
+    var open = function () {
+      form.setAttribute('data-open', '');
+      input.focus();
+    };
+
+    var warm = false;
+    var warmUp = function () {
+      if (warm) {
+        return;
+      }
+      warm = true;
+      // Start the downloads early, so the first results come at once. The worker of the
+      // enhanced layer has its own copy of the index, so the page loads it only without one.
+      if (!shared.searchProvider) {
+        loadScript(base + 'assets/js/search-core.js', function () {});
+        loadScript(form.getAttribute('data-search-index'), function () {});
+      }
+      // From disk, the results take their summaries from the hover-card data of the page.
+      // Over HTTP, the worker sends them, so the page does not parse that file while the
+      // reader types.
+      if (!shared.searchProvider) {
+        loadCards(function () {
+          if (!panel.hidden && shown.length > 0) {
+            render(shown, input.value.trim());
+          }
+        });
+      }
+    };
+    input.addEventListener('focus', warmUp);
+    input.addEventListener('input', function () {
+      warmUp();
+      run();
+    });
+    form.addEventListener('submit', function (event) {
+      var first = links()[0];
+      if (first) {
+        event.preventDefault();
+        window.location.href = first.href;
+      }
+    });
+    form.addEventListener('keydown', function (event) {
+      var all = links();
+      var index = all.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown' && all.length > 0) {
+        event.preventDefault();
+        all[Math.min(index + 1, all.length - 1)].focus();
+      } else if (event.key === 'ArrowUp' && index >= 0) {
+        event.preventDefault();
+        (index === 0 ? input : all[index - 1]).focus();
+      } else if (event.key === 'Escape') {
+        close();
+        form.removeAttribute('data-open');
+        input.focus();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (!form.contains(event.target) && !(opener && opener.contains(event.target))) {
+        close();
+        form.removeAttribute('data-open');
+      }
+    });
+    if (opener) {
+      opener.addEventListener('click', function (event) {
+        event.preventDefault();
+        open();
+      });
+    }
+    document.addEventListener('keydown', function (event) {
+      var target = event.target;
+      var typing =
+        target &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''));
+      var shortcut =
+        (event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && event.key === 'k');
+      if (shortcut) {
+        event.preventDefault();
+        open();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     revealTarget();
+    setUpSearch();
     window.addEventListener('hashchange', revealTarget);
     showFileBanner();
     setUpIconNotice();

@@ -12,6 +12,7 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 import type { IDocModel } from '@altjsdoc/core/model';
 import { generateSite } from '@altjsdoc/site';
@@ -59,5 +60,44 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     expect(site.plan.symbols.size).toBeGreaterThan(500);
     const problems = siteProblems(site.files);
     expect(problems.broken).toEqual([]);
+  }, 300_000);
+
+  it('keeps the search index in its budget, and finds a partial name in a few milliseconds', async () => {
+    model ??= await createModel(WEBKRNL_DIR as string);
+    const site = generateSite(model, { version: '0.0.0' });
+    const script = site.files.get('0.0.0/data/search/en.js') ?? '';
+    // R-20: the index is one file that every search loads; 200 KB keeps it light on phones.
+    expect(script.length).toBeLessThan(200_000);
+    const sandbox: Record<string, unknown> = {};
+    runInNewContext(`${site.files.get('assets/js/search-core.js') ?? ''}\n${script}`, {
+      globalThis: sandbox,
+    });
+    const engine = sandbox['AJDSearch'] as {
+      /** Finds the entries that match a query. */
+      readonly query: (
+        index: unknown,
+        text: string,
+      ) => ReadonlyArray<{ /** The name. */ readonly name: string }>;
+    };
+    const index = (
+      sandbox['__AJD__'] as {
+        /** The search index. */ readonly search: {
+          /** The rows. */ readonly entries: ReadonlyArray<readonly [string]>;
+        };
+      }
+    ).search;
+    expect(engine.query(index, 'queue')[0]?.name).toBe('Queue');
+    // Every fifth name, cut to its middle part: a partial name, as a reader types it.
+    const queries = index.entries
+      .filter((_, position) => position % 5 === 0)
+      .map((entry) => entry[0].slice(1, Math.max(3, Math.ceil(entry[0].length / 2))));
+    const started = performance.now();
+    for (const query of queries) {
+      expect(engine.query(index, query).length, query).toBeGreaterThan(0);
+    }
+    const average = (performance.now() - started) / queries.length;
+    // The exit budget is 50 ms on a mid-range phone (scripts/check-site.ts measures it in
+    // Chrome with a slowed CPU). A desktop Node.js must be far below it.
+    expect(average).toBeLessThan(10);
   }, 300_000);
 });

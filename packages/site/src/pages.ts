@@ -627,6 +627,32 @@ function socialHtml(site: ISiteContext): string {
 }
 
 /**
+ * @summary Writes the symbol search of the header (M6), and the search button of small screens.
+ *
+ * @description
+ * The form is a search landmark with a labelled search field, a status line that screen
+ * readers announce, and a panel of result links. The base script loads the index on first
+ * use and fills the panel. With no script, the form opens the A–Z index, where the browser
+ * can find a name. On tablets and phones, the search button opens the form.
+ *
+ * @param {ISiteContext} site The site.
+ * @param {(to: string) => string} url Makes the relative URL of a site path from the page.
+ * @returns {string} The HTML.
+ */
+function searchHtml(site: ISiteContext, url: (to: string) => string): string {
+  const prompt = 'Search symbols, packages and guides';
+  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}">
+<label class="ajd-visually-hidden" for="ajd-search-input">${prompt}</label>
+${icon('search')}
+<input class="ajd-search-input" id="ajd-search-input" type="search" name="q" placeholder="${prompt}" autocomplete="off" spellcheck="false" aria-controls="ajd-search-results" aria-describedby="ajd-search-status">
+<kbd class="ajd-search-key" aria-hidden="true">/</kbd>
+<p class="ajd-visually-hidden" id="ajd-search-status" role="status"></p>
+<div class="ajd-search-panel" id="ajd-search-results" hidden><ul class="ajd-search-list"></ul></div>
+</form>
+<a class="ajd-search-open" href="${url(site.plan.index)}" aria-label="Search">${icon('search')}</a>`;
+}
+
+/**
  * @summary Writes the shared layout of every page.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -674,6 +700,8 @@ ${navData}</head>
 ${notice}<header class="ajd-header">
 <a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">${icon('menu')}</a>
 <a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
+<span class="ajd-spacer"></span>
+${searchHtml(site, url)}
 <span class="ajd-spacer"></span>
 <nav class="ajd-header-links" aria-label="Site">
 ${headerLinksHtml(site)}

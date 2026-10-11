@@ -40,6 +40,12 @@ export {
   type ISitePlan,
   type ISymbolPage,
 } from './plan.ts';
+export {
+  buildSearchIndex,
+  searchIndexScript,
+  type ISearchIndex,
+  type SearchEntry,
+} from './search.ts';
 export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';
 export { anchorFor, fileNameFor, moduleFolder, relativeUrl } from './urls.ts';
 export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';

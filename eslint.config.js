@@ -59,7 +59,14 @@ export default tseslint.config(
     files: ['packages/site/assets/js/news.js', 'packages/site/assets/js/enhanced.js'],
     languageOptions: {
       sourceType: 'module',
-      globals: { localStorage: 'readonly', console: 'readonly' },
+      globals: { localStorage: 'readonly', console: 'readonly', Worker: 'readonly' },
+    },
+  },
+  {
+    // The search worker is a classic worker script.
+    files: ['packages/site/assets/js/search-worker.js'],
+    languageOptions: {
+      globals: { self: 'readonly', importScripts: 'readonly' },
     },
   },
   {
