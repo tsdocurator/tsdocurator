@@ -38,6 +38,16 @@ export default tseslint.config(
     },
   },
   {
+    // The browser scripts of the site are classic scripts, outside the TypeScript project.
+    files: ['packages/*/assets/**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      sourceType: 'script',
+      globals: { window: 'readonly', document: 'readonly', location: 'readonly' },
+    },
+  },
+  {
     files: ['**/*.ts'],
     plugins: { internal },
     rules: {

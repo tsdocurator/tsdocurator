@@ -1,0 +1,36 @@
+/**
+ * @fileoverview
+ * @summary The public entry point of `@altjsdoc/site`: the default generator of a static multi-page site.
+ * @description
+ * The package turns the linked model into HTML pages that work with no JavaScript, from a
+ * server or from disk. Use {@linkcode generateSite} to make the files in memory,
+ * {@linkcode writeSite} to write them, and {@linkcode serveSite} to read them in a browser.
+ *
+ * ```text
+ *   IDocModel --> generateSite --> files (Map) --> writeSite --> <out>/ --> serveSite
+ * ```
+ *
+ * @example
+ * Build and serve a site
+ * ```ts
+ * const model = await createModel('/repo');
+ * writeSite(generateSite(model, { version: '1.0.0' }).files, 'docs-out');
+ * await serveSite('docs-out');
+ * ```
+ * @author MathAid
+ */
+
+export { generateSite, type IGenerateOptions, type IGeneratedSite } from './generate.ts';
+export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
+export { navFileOf, type ISiteContext } from './pages.ts';
+export {
+  isPrivate,
+  planSite,
+  type IModulePage,
+  type IPlanOptions,
+  type ISitePlan,
+  type ISymbolPage,
+} from './plan.ts';
+export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';
+export { anchorFor, fileNameFor, moduleFolder, relativeUrl } from './urls.ts';
+export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';

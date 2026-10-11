@@ -251,6 +251,9 @@ importers:
       '@altjsdoc/program':
         specifier: workspace:*
         version: link:../program
+      '@altjsdoc/site':
+        specifier: workspace:*
+        version: link:../site
       '@altjsdoc/workspace':
         specifier: workspace:*
         version: link:../workspace
@@ -279,6 +282,12 @@ importers:
       typescript-5.8:
         specifier: npm:typescript@5.8.3
         version: typescript@5.8.3
+
+  packages/site:
+    dependencies:
+      '@altjsdoc/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/workspace:
     dependencies:

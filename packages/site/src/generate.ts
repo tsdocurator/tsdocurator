@@ -1,0 +1,256 @@
+/**
+ * @fileoverview
+ * @summary Makes every file of the static site from the linked model, in memory.
+ * @description
+ * {@linkcode generateSite} plans the pages, writes each page with the templates, adds the
+ * sidebar data of each project and the static assets, and returns all files in a map. It
+ * does not write to disk, so tests and other tools can read the result. `writeSite` writes
+ * the map to a folder.
+ *
+ * ```text
+ *   <out>/index.html                              redirect to the current version
+ *   <out>/assets/css/site.css, assets/js/base.js  shared by all versions
+ *   <out>/<version>/data/nav/<project>.js         the module tree of the sidebar
+ *   <out>/<version>/<locale>/index.html           overview
+ *   <out>/<version>/<locale>/guide/local-server.html
+ *   <out>/<version>/<locale>/api/<module>/...     module and symbol pages
+ * ```
+ *
+ * @example
+ * Make the site and count its files
+ * ```ts
+ * const site = generateSite(model, { version: '1.0.0' });
+ * site.files.size;
+ * ```
+ * @author MathAid
+ */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type {
+  IDocModel,
+  ILinkedReference,
+  ILinkTarget,
+  IProjectModel,
+  IViewNode,
+} from '@altjsdoc/core/model';
+
+import { escapeHtml, escapeUrl } from './html.ts';
+import {
+  guidePage,
+  modulePage,
+  navFileOf,
+  overviewPage,
+  symbolPage,
+  type ISiteContext,
+} from './pages.ts';
+import { planSite, type ISitePlan } from './plan.ts';
+
+/**
+ * @summary The options of {@linkcode generateSite}.
+ * @public
+ */
+export interface IGenerateOptions {
+  /** The version folder, for example `1.0.0`. Default: `current`. */
+  readonly version?: string;
+  /** The locale folder and the `lang` of the pages. Default: `en`. */
+  readonly locale?: string;
+  /** The title of the site. Default: `Documentation`. */
+  readonly title?: string;
+}
+
+/**
+ * @summary The result of {@linkcode generateSite}.
+ * @public
+ */
+export interface IGeneratedSite {
+  /** The plan of the pages. */
+  readonly plan: ISitePlan;
+  /** The content of every file, by its path in the output folder, with `/` separators. */
+  readonly files: ReadonlyMap<string, string>;
+}
+
+/**
+ * @summary One node of the sidebar data of a project.
+ */
+interface INavNode {
+  /** The text of the node. */
+  readonly label: string;
+  /** The path of the page of the node, relative to the output folder. */
+  readonly path?: string;
+  /** The child nodes. */
+  readonly children?: readonly INavNode[];
+}
+
+/**
+ * @summary The folder of the static assets of the package.
+ * @type {string}
+ */
+const ASSETS = fileURLToPath(new URL('../assets/', import.meta.url));
+
+/**
+ * @summary Reads every file under a folder, with paths relative to a base folder.
+ * @param {string} folder The folder.
+ * @param {string} base The base folder of the paths.
+ * @returns {Array<[string, string]>} The paths, with `/` separators, and the contents.
+ */
+function readTree(folder: string, base: string): Array<[string, string]> {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry): Array<[string, string]> => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory()
+      ? readTree(path, base)
+      : [[relative(base, path).split('\\').join('/'), readFileSync(path, 'utf8')]];
+  });
+}
+
+/**
+ * @summary Makes the sidebar data of a project from its Imports view.
+ * @param {ISitePlan} plan The plan.
+ * @param {IProjectModel} project The project.
+ * @param {readonly IViewNode[]} nodes The nodes of the view.
+ * @returns {INavNode[]} The sidebar nodes.
+ */
+function navNodes(
+  plan: ISitePlan,
+  project: IProjectModel,
+  nodes: readonly IViewNode[],
+): INavNode[] {
+  return nodes.map((node) => {
+    const record = project.tree?.modules[node.module];
+    const page = plan.modules.get(node.module);
+    const symbols = (page?.symbols ?? []).flatMap((symbol): INavNode[] => {
+      const path = plan.symbols.get(symbol.id)?.path;
+      return path === undefined ? [] : [{ label: symbol.page.name, path }];
+    });
+    const children = [...navNodes(plan, project, node.children), ...symbols];
+    return {
+      label: node.namespace ?? record?.importPath ?? record?.name ?? node.module,
+      ...(page === undefined ? {} : { path: page.path }),
+      ...(children.length === 0 ? {} : { children }),
+    };
+  });
+}
+
+/**
+ * @summary Makes the classic script that registers the sidebar data of a project.
+ * @description
+ * The script works from `file://` too, because it does not use `fetch`. It adds the data
+ * to `window.__AJD__.nav`, and the base script reads it there.
+ * @param {string} name The name of the project.
+ * @param {readonly INavNode[]} nodes The sidebar nodes.
+ * @returns {string} The script.
+ */
+function navScript(name: string, nodes: readonly INavNode[]): string {
+  // `<` is escaped, so a label cannot close a script element when a page inlines the data.
+  const json = JSON.stringify(nodes).replace(/</g, '\\u003c');
+  return `(window.__AJD__ = window.__AJD__ || {}).nav = window.__AJD__.nav || {};\nwindow.__AJD__.nav[${JSON.stringify(name)}] = ${json};\n`;
+}
+
+/**
+ * @summary Makes the root page, which sends the browser to the overview of the current version.
+ * @param {ISitePlan} plan The plan.
+ * @param {string} title The title of the site.
+ * @returns {string} The HTML document.
+ */
+function redirectPage(plan: ISitePlan, title: string): string {
+  const url = escapeUrl(plan.overview);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=${url}">
+<title>${escapeHtml(title)}</title>
+</head>
+<body>
+<p><a href="${url}">Open the documentation</a>.</p>
+</body>
+</html>
+`;
+}
+
+/**
+ * @summary Makes every file of the static site from the linked model.
+ *
+ * @description
+ * The function plans the pages with `planSite`, then writes the overview, the guide, one
+ * page for each planned module and symbol, the sidebar data of each documented project,
+ * the root redirect and the static assets. Links in comments use the resolved references
+ * of the model, so the function does not resolve anything again.
+ *
+ * The CLI `build` command calls this function and then `writeSite`. Other tools can call
+ * it to check pages in memory, or to add their own files to the map before they write it.
+ *
+ * @example
+ * Example 1: Make the site of a model
+ * ```ts
+ * const { files } = generateSite(model, { version: '1.0.0', title: 'Fixtures' });
+ * files.get('1.0.0/en/index.html');
+ * ```
+ *
+ * @example
+ * Example 2: Make the site and write it
+ * ```ts
+ * writeSite(generateSite(model).files, 'docs-out');
+ * ```
+ *
+ * @param {IDocModel} model The linked model.
+ * @param {IGenerateOptions} [options] The version, the locale and the title.
+ * @returns {IGeneratedSite} The plan and the files.
+ *
+ * @public
+ */
+export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
+  const version = options.version ?? 'current';
+  const locale = options.locale ?? 'en';
+  const documented = model.projects.filter((project) => project.status === 'documented');
+  const title = options.title ?? 'Documentation';
+  const plan = planSite(model, { version, locale });
+
+  // One index of every resolved reference, by file and source offset of the tag.
+  const links = new Map<string, ILinkTarget>();
+  const addLinks = (references: readonly ILinkedReference[]): void => {
+    for (const reference of references) {
+      if (reference.target !== undefined) {
+        links.set(`${reference.file}\0${reference.at}`, reference.target);
+      }
+    }
+  };
+  for (const symbol of Object.values(model.symbols)) {
+    addLinks(symbol.links);
+  }
+  for (const project of model.projects) {
+    for (const references of Object.values(project.moduleLinks ?? {})) {
+      addLinks(references);
+    }
+  }
+
+  const site: ISiteContext = {
+    model,
+    plan,
+    title,
+    locale,
+    linkAt: (file, at) => links.get(`${file}\0${at}`),
+  };
+  const files = new Map<string, string>();
+  for (const [path, content] of readTree(ASSETS, ASSETS)) {
+    files.set(`assets/${path}`, content);
+  }
+  files.set('index.html', redirectPage(plan, title));
+  files.set(plan.overview, overviewPage(site));
+  files.set(plan.guide, guidePage(site));
+  for (const [id, page] of plan.modules) {
+    files.set(page.path, modulePage(site, id, page));
+  }
+  for (const page of plan.symbols.values()) {
+    files.set(page.path, symbolPage(site, page));
+  }
+  for (const project of documented) {
+    files.set(
+      `${version}/data/nav/${navFileOf(project)}`,
+      navScript(project.info.name, navNodes(plan, project, project.tree?.imports ?? [])),
+    );
+  }
+  return { plan, files };
+}

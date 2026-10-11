@@ -30,6 +30,7 @@
   "dependencies": {
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/program": "workspace:*",
+    "@altjsdoc/site": "workspace:*",
     "@altjsdoc/workspace": "workspace:*"
   },
   "author": "MathAid",

@@ -1,0 +1,351 @@
+/*
+ * The structural style sheet of the static site.
+ *
+ * The colors are tokens on :root, from the light and dark themes of the design deck. A
+ * saved theme sets data-theme on the root element. With no saved theme, the system color
+ * scheme picks the theme. Milestone M5.2 adds the full theme tokens, the high-contrast
+ * themes, the fonts and the responsive layouts.
+ */
+
+:root {
+  color-scheme: light;
+  --ajd-page: #d2d5ee;
+  --ajd-surface: #ffffff;
+  --ajd-panel: #f0f1fa;
+  --ajd-text: #062e58;
+  --ajd-muted: rgba(6, 46, 88, 0.7);
+  --ajd-border: rgba(6, 46, 88, 0.2);
+  --ajd-accent: #4a55ad;
+  --ajd-accent-soft: #8d96d6;
+  --ajd-code-bg: #fefdfc;
+  --ajd-keyword: #0000ff;
+  --ajd-type: #267f99;
+  --ajd-name: #795e26;
+  --ajd-font-heading: 'Instrument Serif', Georgia, serif;
+  --ajd-font-body: 'Wire One', system-ui, sans-serif;
+  --ajd-font-code: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='hc-light']) {
+    color-scheme: dark;
+    --ajd-page: #262335;
+    --ajd-surface: #2a2139;
+    --ajd-panel: #241b2f;
+    --ajd-text: #f4eee4;
+    --ajd-muted: rgba(244, 238, 228, 0.7);
+    --ajd-border: rgba(244, 238, 228, 0.2);
+    --ajd-accent: #ff7edb;
+    --ajd-accent-soft: #36f9f6;
+    --ajd-code-bg: #241b2f;
+    --ajd-keyword: #fede5d;
+    --ajd-type: #fe4450;
+    --ajd-name: #36f9f6;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ajd-page: #262335;
+  --ajd-surface: #2a2139;
+  --ajd-panel: #241b2f;
+  --ajd-text: #f4eee4;
+  --ajd-muted: rgba(244, 238, 228, 0.7);
+  --ajd-border: rgba(244, 238, 228, 0.2);
+  --ajd-accent: #ff7edb;
+  --ajd-accent-soft: #36f9f6;
+  --ajd-code-bg: #241b2f;
+  --ajd-keyword: #fede5d;
+  --ajd-type: #fe4450;
+  --ajd-name: #36f9f6;
+}
+
+:root[data-theme='hc-light'] {
+  color-scheme: light;
+  --ajd-page: #fefdfc;
+  --ajd-surface: #fefdfc;
+  --ajd-panel: #fefdfc;
+  --ajd-text: #0a0a0a;
+  --ajd-muted: #0a0a0a;
+  --ajd-border: #0a0a0a;
+  --ajd-accent: #0f4a85;
+  --ajd-accent-soft: #0f4a85;
+  --ajd-code-bg: #fefdfc;
+}
+
+:root[data-theme='hc-dark'] {
+  color-scheme: dark;
+  --ajd-page: #000000;
+  --ajd-surface: #0a0a0a;
+  --ajd-panel: #0a0a0a;
+  --ajd-text: #fefdfc;
+  --ajd-muted: #fefdfc;
+  --ajd-border: #fefdfc;
+  --ajd-accent: #6fc3df;
+  --ajd-accent-soft: #6fc3df;
+  --ajd-code-bg: #000000;
+  --ajd-keyword: #569cd6;
+  --ajd-type: #4ec9b0;
+  --ajd-name: #dcdcaa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ajd-page);
+  color: var(--ajd-text);
+  font-family: var(--ajd-font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--ajd-accent);
+}
+
+code,
+pre {
+  font-family: var(--ajd-font-code);
+  font-size: 0.9em;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--ajd-font-heading);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.ajd-skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.ajd-skip:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 10;
+  padding: 8px 12px;
+  background: var(--ajd-surface);
+}
+
+.ajd-banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--ajd-panel);
+  border-bottom: 1px solid var(--ajd-border);
+}
+
+.ajd-banner p {
+  margin: 0;
+}
+
+.ajd-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ajd-border);
+  background: var(--ajd-surface);
+}
+
+.ajd-site-title {
+  font-family: var(--ajd-font-heading);
+  font-size: 1.5rem;
+  color: var(--ajd-text);
+  text-decoration: none;
+}
+
+.ajd-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ajd-muted);
+}
+
+.ajd-breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 4px;
+}
+
+.ajd-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) minmax(160px, 220px);
+  gap: 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.ajd-sidebar,
+.ajd-rail {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.ajd-sidebar ul,
+.ajd-rail ul {
+  margin: 0;
+  padding-left: 16px;
+  list-style: none;
+}
+
+.ajd-sidebar > ul,
+#ajd-tree > ul {
+  padding-left: 0;
+}
+
+.ajd-sidebar-title,
+.ajd-rail-title {
+  margin: 16px 0 4px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ajd-muted);
+}
+
+[aria-current='page'],
+[aria-current='true'] {
+  font-weight: 700;
+}
+
+.ajd-main {
+  min-width: 0;
+  padding: 24px;
+  background: var(--ajd-surface);
+  border: 1px solid var(--ajd-border);
+  border-radius: 12px;
+}
+
+.ajd-kind {
+  margin: 0;
+  color: var(--ajd-muted);
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+}
+
+.ajd-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ajd-badge {
+  padding: 0 8px;
+  border: 1px solid var(--ajd-border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.ajd-badge[data-badge='deprecated'] {
+  border-color: currentColor;
+  text-decoration: line-through;
+}
+
+.ajd-signature,
+.ajd-code {
+  overflow-x: auto;
+  padding: 12px 16px;
+  background: var(--ajd-code-bg);
+  border: 1px solid var(--ajd-border);
+  border-radius: 8px;
+}
+
+.ajd-keyword {
+  color: var(--ajd-keyword);
+}
+
+.ajd-name {
+  color: var(--ajd-name);
+}
+
+.ajd-callout {
+  padding: 8px 16px;
+  border-left: 4px solid var(--ajd-accent);
+  background: var(--ajd-panel);
+}
+
+.ajd-unlinked {
+  border-bottom: 1px dotted var(--ajd-muted);
+}
+
+.ajd-params,
+.ajd-projects-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ajd-params th,
+.ajd-params td,
+.ajd-projects-table th,
+.ajd-projects-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ajd-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ajd-member {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ajd-border);
+}
+
+.ajd-exports > li {
+  margin-bottom: 8px;
+}
+
+.ajd-exports > li > p {
+  display: inline;
+  margin-left: 8px;
+  color: var(--ajd-muted);
+}
+
+.ajd-source {
+  color: var(--ajd-muted);
+  font-size: 0.9rem;
+}
+
+.ajd-footer {
+  padding: 16px;
+  color: var(--ajd-muted);
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .ajd-layout {
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  }
+
+  .ajd-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .ajd-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ajd-main {
+    order: -1;
+    padding: 16px;
+  }
+}

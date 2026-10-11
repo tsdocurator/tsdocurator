@@ -1,0 +1,254 @@
+/**
+ * @fileoverview
+ * @summary Decides which pages the site has, where each page goes, and how a reference becomes a URL.
+ * @description
+ * {@linkcode planSite} reads the linked model once and makes a {@linkcode ISitePlan}:
+ *
+ * ```text
+ *   documented project --> its module pages: every entry point, and every module that holds a symbol page
+ *   top-level symbol   --> a symbol page in the folder of its page module, if the module is public
+ *                          (or the project is not a library)
+ *   member             --> an anchor on the page of its top-level symbol, if it is not private
+ * ```
+ *
+ * A symbol of an internal module of a library has no page, so links to it are plain text.
+ *
+ * @example
+ * Find the URL of a member
+ * ```ts
+ * const plan = planSite(model, { version: '1.0.0', locale: 'en' });
+ * plan.pathOf({ ref: '@fx/lib:PriorityQueue#peek' }); // '1.0.0/en/api/@fx/lib/PriorityQueue.html#peek'
+ * ```
+ * @author MathAid
+ */
+
+import type {
+  IDocModel,
+  IDocSymbol,
+  ILinkTarget,
+  IModuleRecord,
+  IProjectModel,
+  ModuleId,
+  SymbolRef,
+} from '@altjsdoc/core/model';
+
+import { anchorFor, fileNameFor, moduleFolder } from './urls.ts';
+
+/**
+ * @summary The options of {@linkcode planSite}.
+ * @public
+ */
+export interface IPlanOptions {
+  /** The version folder of the site, for example `1.0.0`. */
+  readonly version: string;
+  /** The locale folder of the site, for example `en`. */
+  readonly locale: string;
+}
+
+/**
+ * @summary One module page of the site.
+ * @public
+ */
+export interface IModulePage {
+  /** The path of the page in the output folder. */
+  readonly path: string;
+  /** The project of the module. */
+  readonly project: IProjectModel;
+  /** The module record. Not there for the page of a project with no root entry point. */
+  readonly record?: IModuleRecord;
+  /** The top-level symbols whose page is in this module, in model order. */
+  readonly symbols: readonly IDocSymbol[];
+}
+
+/**
+ * @summary One symbol page of the site.
+ * @public
+ */
+export interface ISymbolPage {
+  /** The path of the page in the output folder. */
+  readonly path: string;
+  /** The top-level symbol of the page. */
+  readonly symbol: IDocSymbol;
+  /** The id of the module of the page. */
+  readonly module: ModuleId;
+}
+
+/**
+ * @summary Every page of the site, and the URL of every target.
+ * @public
+ */
+export interface ISitePlan {
+  /** The folder of the pages of this version and locale, for example `1.0.0/en`. */
+  readonly prefix: string;
+  /** The version folder. */
+  readonly version: string;
+  /** The path of the overview page. */
+  readonly overview: string;
+  /** The path of the local-server guide page. */
+  readonly guide: string;
+  /** The module pages, by module id. The page of a project with no root entry point has the project name as id. */
+  readonly modules: ReadonlyMap<ModuleId, IModulePage>;
+  /** The symbol pages, by the reference of their top-level symbol. */
+  readonly symbols: ReadonlyMap<SymbolRef, ISymbolPage>;
+  /** Returns the output path of a target, with an anchor for a member, or `undefined` when it has no page. */
+  readonly pathOf: (target: ILinkTarget) => string | undefined;
+  /** Returns the path of the page of a project. */
+  readonly projectPath: (project: IProjectModel) => string;
+}
+
+/**
+ * @summary Tells if a member is private: it has the `private` modifier or a `#` name.
+ * @description
+ * As in Javadoc, private members are not part of the API. The pages do not show them, and
+ * links to them are plain text.
+ * @param {IDocSymbol} member The member.
+ * @returns {boolean} `true` when the member is private.
+ * @public
+ */
+export function isPrivate(member: IDocSymbol): boolean {
+  return member.modifiers.includes('private') || member.name.replace(/^"/, '').startsWith('#');
+}
+
+/**
+ * @summary Returns the top-level symbol of a symbol: the symbol itself, or the last parent.
+ * @param {IDocModel} model The model.
+ * @param {IDocSymbol} symbol The symbol.
+ * @returns {IDocSymbol} The top-level symbol.
+ */
+function topOf(model: IDocModel, symbol: IDocSymbol): IDocSymbol {
+  let current = symbol;
+  for (let parent = current.parent; parent !== undefined; parent = current.parent) {
+    const next = model.symbols[parent];
+    if (next === undefined) {
+      break;
+    }
+    current = next;
+  }
+  return current;
+}
+
+/**
+ * @summary Plans the pages of the site from the linked model.
+ *
+ * @description
+ * The function gives a page to every entry point of every documented project, to every
+ * public module that holds the page of a top-level symbol, and to every top-level symbol
+ * on such a module. In a project that is not a library, every module counts as public,
+ * because an application has no entry points. A project with no root entry point gets a
+ * project page at the folder of its name.
+ *
+ * @example
+ * Example 1: Count the pages
+ * ```ts
+ * const plan = planSite(model, { version: '1.0.0', locale: 'en' });
+ * plan.modules.size + plan.symbols.size;
+ * ```
+ *
+ * @example
+ * Example 2: The URL of a module
+ * ```ts
+ * plan.pathOf({ module: '@fx/lib/collections' }); // '1.0.0/en/api/@fx/lib/collections/index.html'
+ * ```
+ *
+ * @param {IDocModel} model The linked model.
+ * @param {IPlanOptions} options The version and the locale.
+ * @returns {ISitePlan} The plan.
+ *
+ * @public
+ */
+export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
+  const prefix = `${options.version}/${options.locale}`;
+  const modules = new Map<ModuleId, IModulePage>();
+  const symbols = new Map<SymbolRef, ISymbolPage>();
+  const usedNames = new Map<string, Set<string>>();
+  const folderPath = (id: ModuleId): string => `${prefix}/api/${moduleFolder(id)}`;
+
+  for (const project of model.projects) {
+    const tree = project.tree;
+    if (project.status !== 'documented' || tree === undefined) {
+      continue;
+    }
+    const library = project.info.role === 'library';
+    const pageable = (record: IModuleRecord | undefined): boolean =>
+      record !== undefined && (!library || record.visibility === 'public');
+    const symbolsOf = new Map<ModuleId, IDocSymbol[]>();
+    for (const symbol of Object.values(model.symbols)) {
+      if (
+        symbol.project === project.info.name &&
+        symbol.parent === undefined &&
+        pageable(tree.modules[symbol.page.module])
+      ) {
+        symbolsOf.set(symbol.page.module, [...(symbolsOf.get(symbol.page.module) ?? []), symbol]);
+      }
+    }
+    const ids = [
+      ...tree.imports.map((node) => node.module),
+      ...[...symbolsOf.keys()].filter((id) => !tree.imports.some((node) => node.module === id)),
+    ];
+    for (const id of ids) {
+      const record = tree.modules[id];
+      const folder = folderPath(id);
+      modules.set(id, {
+        path: `${folder}/index.html`,
+        project,
+        ...(record === undefined ? {} : { record }),
+        symbols: symbolsOf.get(id) ?? [],
+      });
+      const used = usedNames.get(folder) ?? new Set<string>(['index']);
+      usedNames.set(folder, used);
+      for (const symbol of symbolsOf.get(id) ?? []) {
+        symbols.set(symbol.id, {
+          path: `${folder}/${fileNameFor(symbol.page.name, used)}.html`,
+          symbol,
+          module: id,
+        });
+      }
+    }
+    if (!modules.has(project.info.name)) {
+      modules.set(project.info.name, {
+        path: `${folderPath(project.info.name)}/index.html`,
+        project,
+        symbols: [],
+      });
+    }
+  }
+
+  return {
+    prefix,
+    version: options.version,
+    overview: `${prefix}/index.html`,
+    guide: `${prefix}/guide/local-server.html`,
+    modules,
+    symbols,
+    projectPath: (project) => `${folderPath(project.info.name)}/index.html`,
+    pathOf: (target) => {
+      if (target.module !== undefined) {
+        return modules.get(target.module)?.path;
+      }
+      if (target.ref === undefined) {
+        return undefined;
+      }
+      const symbol = model.symbols[target.ref];
+      if (symbol === undefined) {
+        return undefined;
+      }
+      for (
+        let current: IDocSymbol | undefined = symbol;
+        current?.parent !== undefined;
+        current = model.symbols[current.parent]
+      ) {
+        if (isPrivate(current)) {
+          return undefined;
+        }
+      }
+      const top = topOf(model, symbol);
+      const page = symbols.get(top.id);
+      if (page === undefined) {
+        return undefined;
+      }
+      return top.id === symbol.id
+        ? page.path
+        : `${page.path}#${anchorFor(symbol.id.slice(top.id.length))}`;
+    },
+  };
+}

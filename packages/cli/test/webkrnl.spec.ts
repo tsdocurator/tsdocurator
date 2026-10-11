@@ -1,21 +1,24 @@
 /**
  * @fileoverview
- * @summary The exit test of milestone M4 for WebKrnl: the model validates, and every unresolved link is a real broken link.
+ * @summary The exit tests of milestones M4 and M5.1 for WebKrnl: the model validates, every unresolved link is a real broken link, and the site has no broken link.
  * @description
  * Set `WEBKRNL_DIR` to a WebKrnl checkout at the commit of the CI job `webkrnl`. The
  * test makes the linked model of WebKrnl with its own TypeScript and checks it against the
  * model schema. At that commit, WebKrnl has one broken link: `{@link idb.utils}` names a
- * file, not a symbol. The test fails when another link does not resolve.
+ * file, not a symbol. The test fails when another link does not resolve. The site test
+ * checks every link and anchor of the generated pages.
  * @author MathAid
  */
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { IDocModel } from '@altjsdoc/core/model';
+import { generateSite } from '@altjsdoc/site';
 import { describe, expect, it } from 'vitest';
 
 import { createModel } from '../src/index.ts';
-import { schemaErrors } from './helpers.ts';
+import { schemaErrors, siteProblems } from './helpers.ts';
 
 /**
  * @summary The folder of the WebKrnl checkout, from the `WEBKRNL_DIR` variable.
@@ -30,9 +33,15 @@ const WEBKRNL_DIR = process.env['WEBKRNL_DIR'];
 const READY =
   WEBKRNL_DIR !== undefined && existsSync(join(WEBKRNL_DIR, 'node_modules', 'typescript'));
 
+/**
+ * @summary The linked model of WebKrnl, made by the first test.
+ * @type {IDocModel | undefined}
+ */
+let model: IDocModel | undefined;
+
 describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
   it('validates, and its only unresolved link is the known broken one', async () => {
-    const model = await createModel(WEBKRNL_DIR as string);
+    model = await createModel(WEBKRNL_DIR as string);
     expect(schemaErrors(JSON.parse(JSON.stringify(model)))).toEqual([]);
     expect(Object.keys(model.symbols).length).toBeGreaterThan(2000);
     expect(model.diagnostics.filter((entry) => entry.severity === 'error')).toEqual([]);
@@ -42,5 +51,13 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     expect(unresolved).toEqual([
       'packages/storage/src/backends/idb/idb.backend.ts:96 The reference "idb.utils" does not resolve to a symbol, a module or a web address.',
     ]);
+  }, 300_000);
+
+  it('makes a site with no broken link or anchor', async () => {
+    model ??= await createModel(WEBKRNL_DIR as string);
+    const site = generateSite(model, { version: '0.0.0' });
+    expect(site.plan.symbols.size).toBeGreaterThan(500);
+    const problems = siteProblems(site.files);
+    expect(problems.broken).toEqual([]);
   }, 300_000);
 });

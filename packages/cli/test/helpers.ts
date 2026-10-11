@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import Ajv from 'ajv';
@@ -89,4 +89,66 @@ export function capture(): ICapture {
     out: () => out,
     err: () => err,
   };
+}
+
+/**
+ * @summary The problems that {@linkcode siteProblems} finds in the files of a site.
+ */
+export interface ISiteProblems {
+  /** The links whose file or anchor is not in the site, as `page -> href`. */
+  readonly broken: string[];
+  /** The texts of the references that are not links, as `page: text`. */
+  readonly unlinked: string[];
+}
+
+/**
+ * @summary Checks every relative link and anchor of the HTML files of a site, in memory.
+ * @description
+ * The function reads the `href` and `src` of each page, resolves them against the folder
+ * of the page, and checks that the file is in the map and that a fragment names an `id`
+ * of the target page. It skips web addresses.
+ * @param {ReadonlyMap<string, string>} files The files of the site, by path.
+ * @returns {ISiteProblems} The broken links and the unlinked references.
+ */
+export function siteProblems(files: ReadonlyMap<string, string>): ISiteProblems {
+  const broken: string[] = [];
+  const unlinked: string[] = [];
+  const ids = new Map<string, Set<string>>();
+  for (const [path, text] of files) {
+    if (path.endsWith('.html')) {
+      ids.set(
+        path,
+        new Set([...text.matchAll(/ id="([^"]+)"/g)].map((match) => match[1] as string)),
+      );
+    }
+  }
+  for (const [path, text] of files) {
+    if (!path.endsWith('.html')) {
+      continue;
+    }
+    for (const match of text.matchAll(/class="ajd-unlinked">(.*?)<\/span>/g)) {
+      unlinked.push(`${path}: ${match[1]}`);
+    }
+    for (const match of text.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      const href = (match[1] as string).replace(/&amp;/g, '&');
+      if (/^[a-z]+:/i.test(href)) {
+        continue;
+      }
+      const [file = '', fragment] = href.split('#');
+      const target =
+        file === ''
+          ? path
+          : posix.normalize(posix.join(posix.dirname(path), decodeURIComponent(file)));
+      const exists = files.has(target);
+      if (
+        !exists ||
+        (fragment !== undefined &&
+          target.endsWith('.html') &&
+          ids.get(target)?.has(fragment) !== true)
+      ) {
+        broken.push(`${path} -> ${href}`);
+      }
+    }
+  }
+  return { broken, unlinked };
 }

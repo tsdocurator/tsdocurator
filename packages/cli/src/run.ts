@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The commands of the `altjsdoc` CLI: `json`, `lint` and `doctor`.
+ * @summary The commands of the `altjsdoc` CLI: `json`, `lint`, `doctor`, `build` and `serve`.
  * @description
  * {@linkcode run} reads the arguments, runs one command, writes to the given streams, and
  * returns the exit code. It does not call `process.exit`, so tests and other tools can
@@ -11,8 +11,10 @@
  * | `json`   | Writes the linked model as JSON, to a file (`--out`) or to standard output    |
  * | `lint`   | Prints every problem of the build and the lint rules, with file and line      |
  * | `doctor` | Checks the workspace and each config before a build, and explains problems   |
+ * | `build`  | Writes the static site to a folder (`--out`, default `docs-out`)              |
+ * | `serve`  | Serves a built site on `127.0.0.1` (`--port`, default 4173)                    |
  *
- * Milestone M5 adds the config file and the `build` command.
+ * Milestone M5.5 adds the config file.
  *
  * @example
  * Run the CLI from a script
@@ -22,13 +24,14 @@
  * @author MathAid
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { lintModel } from '@altjsdoc/core/linker';
 import type { IModelDiagnostic } from '@altjsdoc/core/model';
 import { runDoctor } from '@altjsdoc/program';
+import { generateSite, serveSite, writeSite } from '@altjsdoc/site';
 import { discoverWorkspace } from '@altjsdoc/workspace';
 
 import { createModel } from './model.ts';
@@ -63,9 +66,17 @@ Commands:
   json                  Write the linked documentation model as JSON.
   lint                  Print the problems of the build and of the lint rules.
   doctor                Check the workspace and each config before a build.
+  build                 Write the static documentation site.
+  serve [folder]        Serve a built site on 127.0.0.1. Default folder: docs-out.
 
 Options:
-  --out <file>          json: write to this file instead of standard output.
+  --out <path>          json: write to this file instead of standard output.
+                        build: the output folder. Default: docs-out.
+  --version-name <v>    build: the version folder. Default: the version in the
+                        root package.json, else "current".
+  --title <text>        build: the title of the site. Default: the name in the
+                        root package.json, else "Documentation".
+  --port <n>            serve: the port. Default: 4173.
   --strict              lint: exit with code 1 also for warnings.
   --format <text|json>  lint: the output format. Default: text.
   --workers <n>         The number of worker threads. 0 runs in one thread.
@@ -101,13 +112,55 @@ function formatDiagnostic(diagnostic: IModelDiagnostic): string {
 }
 
 /**
+ * @summary The fields of the root `package.json` that the `build` command reads.
+ */
+interface IRootManifest {
+  /** The name of the workspace, for the title of the site. */
+  readonly name?: unknown;
+  /** The version of the workspace, for the version folder. */
+  readonly version?: unknown;
+}
+
+/**
+ * @summary The defaults of a build that come from the root `package.json`.
+ */
+interface IBuildDefaults {
+  /** The name of the workspace, when there is one. */
+  readonly name?: string;
+  /** The version of the workspace, or `current` when there is none. */
+  readonly version: string;
+}
+
+/**
+ * @summary Reads the name and the version of the root `package.json` of a workspace, for a build.
+ * @param {string} root The workspace root.
+ * @returns {IBuildDefaults} The name and the version.
+ */
+function rootManifest(root: string): IBuildDefaults {
+  let manifest: IRootManifest = {};
+  try {
+    manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as IRootManifest;
+  } catch {
+    // A workspace with no root package.json gets the defaults.
+  }
+  return {
+    ...(typeof manifest.name === 'string' && manifest.name !== '' ? { name: manifest.name } : {}),
+    version:
+      typeof manifest.version === 'string' && manifest.version !== ''
+        ? manifest.version
+        : 'current',
+  };
+}
+
+/**
  * @summary Runs one command of the CLI.
  *
  * @description
  * The first argument is the command. The next argument that is not an option is the
- * workspace root (default: the current folder). The function returns `0` on success, `1`
- * when `lint` finds an error (or a warning with `--strict`) or `doctor` finds a problem,
- * and `2` for wrong arguments.
+ * workspace root (default: the current folder). For `serve`, it is the site folder. The
+ * function returns `0` on success, `1` when `lint` finds an error (or a warning with
+ * `--strict`), `doctor` finds a problem or `build` cannot write its folder, and `2` for
+ * wrong arguments. `serve` returns only when the server stops.
  *
  * @example
  * Example 1: Write the model to a file
@@ -139,6 +192,9 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         format: { type: 'string', default: 'text' },
         workers: { type: 'string' },
         typescript: { type: 'string' },
+        'version-name': { type: 'string' },
+        title: { type: 'string' },
+        port: { type: 'string' },
         help: { type: 'boolean', default: false },
       },
     });
@@ -236,6 +292,33 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         );
       });
       return failed ? 1 : 0;
+    }
+    case 'build': {
+      const model = await createModel(root, options);
+      const manifest = rootManifest(root);
+      const version = values['version-name'] ?? manifest.version;
+      const title = values.title ?? manifest.name;
+      const site = generateSite(model, { version, ...(title === undefined ? {} : { title }) });
+      const out = resolve(values.out ?? 'docs-out');
+      try {
+        const count = writeSite(site.files, out, { replace: [version] });
+        output.stderr.write(`Wrote ${count} files to ${out}.\n`);
+      } catch (error) {
+        output.stderr.write(`${(error as Error).message}\n`);
+        return 1;
+      }
+      return 0;
+    }
+    case 'serve': {
+      const port = values.port === undefined ? 4173 : Number(values.port);
+      if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        output.stderr.write('--port must be a whole number from 0 to 65535.\n');
+        return 2;
+      }
+      const server = await serveSite(resolve(rootArgument ?? 'docs-out'), { port });
+      output.stdout.write(`Serving at ${server.url}. Press Ctrl+C to stop.\n`);
+      await new Promise((done) => server.server.once('close', done));
+      return 0;
     }
     default:
       output.stderr.write(`Unknown command "${command}".\n\n${HELP}`);
