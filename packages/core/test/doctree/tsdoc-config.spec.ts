@@ -49,6 +49,7 @@ describe('readTsdocConfig', () => {
         tagDefinitions: [
           { tagName: 'route', syntaxKind: 'block' },
           { tagName: '@x', syntaxKind: 'odd' },
+          { tagName: '@y', syntaxKind: 'constructor' },
         ],
       },
       () => {
@@ -57,7 +58,7 @@ describe('readTsdocConfig', () => {
     );
     expect(config.noStandardTags).toBe(true);
     expect(config.definitions).toEqual([]);
-    expect(config.problems).toHaveLength(4);
+    expect(config.problems).toHaveLength(5);
   });
 
   it('reports an extends entry when there is no loader', () => {

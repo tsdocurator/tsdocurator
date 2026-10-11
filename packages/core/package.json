@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./doctree": "./src/doctree/index.ts",
+    "./extractor": "./src/extractor/index.ts",
+    "./model": "./src/model/index.ts",
     "./plugin": "./src/plugin/index.ts"
   },
   "files": [
@@ -26,6 +28,14 @@
         "types": "./dist/doctree/index.d.ts",
         "import": "./dist/doctree/index.js"
       },
+      "./extractor": {
+        "types": "./dist/extractor/index.d.ts",
+        "import": "./dist/extractor/index.js"
+      },
+      "./model": {
+        "types": "./dist/model/index.d.ts",
+        "import": "./dist/model/index.js"
+      },
       "./plugin": {
         "types": "./dist/plugin/index.d.ts",
         "import": "./dist/plugin/index.js"
@@ -35,6 +45,15 @@
   "author": "MathAid",
   "license": "UNLICENSED",
   "devDependencies": {
-    "@webkrnl/platform": "catalog:webkrnl"
+    "@webkrnl/platform": "catalog:webkrnl",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.8.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   }
 }

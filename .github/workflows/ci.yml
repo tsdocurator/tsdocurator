@@ -37,6 +37,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  webkrnl:
+    name: WebKrnl monorepo (M2 exit test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check out and install WebKrnl
+        run: |
+          git clone --depth 1 https://github.com/tonyoruovo/WebKrnl.git "$RUNNER_TEMP/WebKrnl"
+          pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
+      - name: Extract WebKrnl with its own TypeScript
+        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts
+        env:
+          WEBKRNL_DIR: ${{ runner.temp }}/WebKrnl
+
   bun:
     name: Bun
     runs-on: ubuntu-latest

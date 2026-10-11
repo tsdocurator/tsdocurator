@@ -1,0 +1,43 @@
+{
+  "name": "@altjsdoc/program",
+  "version": "0.0.0",
+  "description": "Loads the TypeScript of each project, makes one program per project, and runs the extractor of altjsdoc (placeholder name).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@altjsdoc/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.8.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-5.8": "npm:typescript@5.8.3"
+  },
+  "author": "MathAid",
+  "license": "UNLICENSED"
+}

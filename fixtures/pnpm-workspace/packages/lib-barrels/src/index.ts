@@ -1,6 +1,7 @@
 /**
- * @packageDocumentation
  * Collections and text helpers. This is the root entry point of `@fx/lib-barrels`.
+ *
+ * @packageDocumentation
  */
 
 export * from './collections/index.ts';

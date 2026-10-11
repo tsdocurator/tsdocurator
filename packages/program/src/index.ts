@@ -1,0 +1,39 @@
+/**
+ * @fileoverview
+ * @summary The `@altjsdoc/program` entry point: the TypeScript loader, the program, the extraction pool and the doctor.
+ * @description
+ * This package runs steps 2 to 4 of the pipeline for each project (section 5 of
+ * `docs/ARCHITECTURE.md`). It loads the project's own TypeScript, makes one program for
+ * each project, skips projects with compile errors, and extracts the others, in parallel
+ * worker threads.
+ *
+ * | Export                | Use                                                 |
+ * | --------------------- | --------------------------------------------------- |
+ * | `extractProjects`     | Extract many projects, in parallel                  |
+ * | `extractProject`      | Extract one project in the current thread           |
+ * | `runDoctor`           | Check projects and explain each problem             |
+ * | `loadTypeScript`      | Load the TypeScript of a project                    |
+ * | `createProjectProgram`| Make the program of a project and collect errors    |
+ *
+ * @example
+ * Extract the projects of a workspace
+ * ```ts
+ * import { extractProjects } from '@altjsdoc/program';
+ *
+ * const results = await extractProjects([{ config: 'packages/core/tsconfig.json' }]);
+ * ```
+ * @author MathAid
+ */
+
+export { runDoctor, type DoctorCode, type IDoctorFinding } from './doctor.ts';
+export { extractProject, type IProjectRequest } from './extract-project.ts';
+export { extractProjects, type IPoolOptions } from './pool.ts';
+export { createProjectProgram, type IProjectProgram } from './program.ts';
+export {
+  TypeScriptLoadError,
+  loadTypeScript,
+  type ILoadOptions,
+  type ILoadedTypeScript,
+  type TypeScriptLoadErrorCode,
+} from './typescript.ts';
+export type { IWorkerReply, IWorkerTask } from './worker.ts';

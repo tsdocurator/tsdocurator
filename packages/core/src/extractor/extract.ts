@@ -1,0 +1,1245 @@
+/**
+ * @fileoverview
+ * @summary The extractor: reads the symbols of one TypeScript program with its type checker.
+ * @description
+ * {@linkcode extractProgram} is step 4 of the pipeline (section 5 of `docs/ARCHITECTURE.md`).
+ * It gets the TypeScript module of the project and a program that type-checked with no
+ * errors, and reads every source file of the project:
+ *
+ * ```text
+ *   source file --checker.getExportsOfModule--> exports --> symbol --> declarations
+ *        |                                                     |
+ *        +--> re-export statements                             +--> kind, modifiers, signatures,
+ *        +--> file overview comment                                 type, members, decorators, doc
+ * ```
+ *
+ * The extractor reads types as the source writes them. For a type that the source does
+ * not write, it asks the checker. A JSDoc type in a JavaScript file counts as written.
+ *
+ * The module gets the `ts` module as an argument, so `@altjsdoc/core` does not depend on
+ * one TypeScript version: the program package loads the project's own TypeScript.
+ *
+ * @example
+ * Extract a program
+ * ```ts
+ * const contents = extractProgram(ts, program, { projectDir: '/repo/packages/core' });
+ * Object.keys(contents.symbols).length;
+ * ```
+ *
+ * @see [Section 5: Pipeline](/docs/ARCHITECTURE.md)
+ * @author MathAid
+ */
+
+import type * as TS from 'typescript';
+
+import { parseDocComment } from '../doctree/parser.ts';
+import type { TagRegistry } from '../doctree/tags.ts';
+import type { IDocComment } from '../doctree/types.ts';
+import type {
+  IDecoratorUsage,
+  IDocProblem,
+  IExportEntry,
+  IHeritage,
+  IModuleExtraction,
+  IParameter,
+  IProjectExtraction,
+  IReexport,
+  ISignature,
+  ISourceLocation,
+  ITypeData,
+  ITypeParameter,
+  ITypeText,
+  Modifier,
+  SymbolId,
+  SymbolKind,
+} from '../model/types.ts';
+import { evaluate } from './evaluate.ts';
+
+/**
+ * @summary The options of {@linkcode extractProgram}.
+ * @public
+ */
+export interface IExtractOptions {
+  /** The folder of the project config. Only files in this folder belong to the project. */
+  readonly projectDir: string;
+  /** The tag definitions for the doc comments. Default: the standard tags. */
+  readonly registry?: TagRegistry;
+  /** Also read the top-level declarations that no module exports. Default: `false`. */
+  readonly includeNonExported?: boolean;
+}
+
+/**
+ * @summary The part of an {@linkcode IProjectExtraction} that the extractor makes.
+ * @description The program package adds the project path, the TypeScript version, the status and the compile errors.
+ * @public
+ */
+export type IProgramContents = Pick<IProjectExtraction, 'modules' | 'symbols' | 'docProblems'>;
+
+/**
+ * @summary The state of one extraction.
+ */
+interface IContext {
+  /** The TypeScript module of the project. */
+  readonly ts: typeof TS;
+  /** The type checker of the program. */
+  readonly checker: TS.TypeChecker;
+  /** The program. */
+  readonly program: TS.Program;
+  /** The folder of the project config, with `/` separators and a `/` at the end. */
+  readonly root: string;
+  /** The tag definitions for the doc comments. */
+  readonly registry: TagRegistry | undefined;
+  /** The symbols found so far, by id. */
+  readonly symbols: Map<SymbolId, ITypeData>;
+  /** The ids that the extractor has started, so a cycle does not loop. */
+  readonly started: Set<SymbolId>;
+  /** The doc comment problems found so far. */
+  readonly docProblems: IDocProblem[];
+}
+
+/**
+ * @summary The order of the modifiers in a symbol, the order of the {@linkcode Modifier} type.
+ * @type {readonly Modifier[]}
+ */
+const MODIFIER_ORDER: readonly Modifier[] = [
+  'private',
+  'protected',
+  'public',
+  'static',
+  'readonly',
+  'abstract',
+  'async',
+  'exported',
+];
+
+/**
+ * @summary The tags that mark a doc comment as the overview of a file.
+ * @type {RegExp}
+ */
+const OVERVIEW_TAG = /@(?:fileoverview|file|overview|module|packageDocumentation)\b/;
+
+/**
+ * @summary Turns a file name into a path relative to the project, with `/` separators.
+ * @param {IContext} context The extraction state.
+ * @param {string} fileName The file name from the program.
+ * @returns {string} The relative path.
+ */
+function relative(context: IContext, fileName: string): string {
+  const normal = fileName.replace(/\\/g, '/');
+  return normal.startsWith(context.root) ? normal.slice(context.root.length) : normal;
+}
+
+/**
+ * @summary Tells if a source file belongs to the project and is not a declaration file.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The file.
+ * @returns {boolean} `true` for a source file in the folder of the project.
+ */
+function inProject(context: IContext, file: TS.SourceFile): boolean {
+  const name = file.fileName.replace(/\\/g, '/');
+  return (
+    !file.isDeclarationFile &&
+    name.startsWith(context.root) &&
+    !name.slice(context.root.length).split('/').includes('node_modules')
+  );
+}
+
+/**
+ * @summary Returns the place of a node in its file.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The node.
+ * @returns {ISourceLocation} The file, line and column.
+ */
+function locationOf(context: IContext, node: TS.Node): ISourceLocation {
+  const file = node.getSourceFile();
+  const { line, character } = file.getLineAndCharacterOfPosition(node.getStart(file));
+  return { file: relative(context, file.fileName), line: line + 1, column: character + 1 };
+}
+
+/**
+ * @summary Returns the name of a declaration as the model writes it.
+ * @description
+ * An identifier or a `#private` name is kept as written. A string name that is not an
+ * identifier is quoted. A computed name keeps its brackets. A declaration with no name,
+ * such as `export default function () {}`, is `default`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Declaration} declaration The declaration.
+ * @returns {string} The name.
+ */
+function nameOf(context: IContext, declaration: TS.Declaration): string {
+  const { ts } = context;
+  if (ts.isConstructorDeclaration(declaration)) {
+    return 'constructor';
+  }
+  const name = ts.getNameOfDeclaration(declaration);
+  if (name === undefined) {
+    return 'default';
+  }
+  if (ts.isIdentifier(name) || ts.isPrivateIdentifier(name)) {
+    return name.text;
+  }
+  if (ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+    return /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u.test(name.text)
+      ? name.text
+      : JSON.stringify(name.text);
+  }
+  return name.getText();
+}
+
+/**
+ * @summary Tells if a class member is static.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Declaration} declaration The member.
+ * @returns {boolean} `true` for a static member.
+ */
+function isStatic(context: IContext, declaration: TS.Declaration): boolean {
+  return (context.ts.getCombinedModifierFlags(declaration) & context.ts.ModifierFlags.Static) !== 0;
+}
+
+/**
+ * @summary Returns the id of a declaration: its file, the names of its parents and its name.
+ * @description
+ * Instance members follow `#`. Static members, namespace members and enum members follow `.`.
+ * A parameter property belongs to its class.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Declaration} declaration The declaration.
+ * @returns {SymbolId} The id.
+ */
+function idOf(context: IContext, declaration: TS.Declaration): SymbolId {
+  const { ts } = context;
+  const name = nameOf(context, declaration);
+  const parent = declaration.parent;
+  // A variable sits in a declaration list, in a statement, in the block of its namespace.
+  const container = ts.isVariableDeclaration(declaration) ? parent.parent.parent : parent;
+  if (ts.isParameter(declaration) && ts.isConstructorDeclaration(parent)) {
+    return `${idOf(context, parent.parent)}#${name}`;
+  }
+  if (ts.isEnumMember(declaration) && ts.isEnumDeclaration(parent)) {
+    return `${idOf(context, parent)}.${name}`;
+  }
+  if (ts.isClassLike(parent) || ts.isInterfaceDeclaration(parent)) {
+    return `${idOf(context, parent)}${isStatic(context, declaration) ? '.' : '#'}${name}`;
+  }
+  if (ts.isTypeLiteralNode(parent) && ts.isTypeAliasDeclaration(parent.parent)) {
+    return `${idOf(context, parent.parent)}#${name}`;
+  }
+  if (ts.isModuleBlock(container)) {
+    return `${idOf(context, container.parent)}.${name}`;
+  }
+  return `${relative(context, declaration.getSourceFile().fileName)}:${name}`;
+}
+
+/**
+ * @summary Parses the doc comment that comes directly before a declaration.
+ * @description
+ * The comment of a variable is on its `const`, `let` or `var` statement. When there are
+ * several doc comments, the last one is the comment of the declaration.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The declaration.
+ * @returns {IDocComment | undefined} The parsed comment, or `undefined`.
+ */
+function docOf(context: IContext, node: TS.Node): IDocComment | undefined {
+  const { ts } = context;
+  if (ts.isParameter(node)) {
+    return undefined;
+  }
+  const comments = ts.getJSDocCommentsAndTags(node).filter((entry) => ts.isJSDoc(entry));
+  const comment = comments[comments.length - 1];
+  if (comment === undefined) {
+    return undefined;
+  }
+  return parseComment(context, node.getSourceFile(), comment.pos, comment.end);
+}
+
+/**
+ * @summary Parses one doc comment of a file and keeps its problems.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The file.
+ * @param {number} start The offset of `/**`.
+ * @param {number} end The offset after the closing delimiter.
+ * @returns {IDocComment} The parsed comment.
+ */
+function parseComment(
+  context: IContext,
+  file: TS.SourceFile,
+  start: number,
+  end: number,
+): IDocComment {
+  const result = parseDocComment(file.text, {
+    start,
+    end,
+    ...(context.registry === undefined ? {} : { registry: context.registry }),
+  });
+  for (const diagnostic of result.diagnostics) {
+    context.docProblems.push({ diagnostic, file: relative(context, file.fileName) });
+  }
+  return result.comment;
+}
+
+/**
+ * @summary Returns the text of a declaration up to its body, as written.
+ * @description
+ * The text has the modifiers but not the decorators. For a class, an interface, an enum
+ * or a namespace, the text ends before `{`. For a function, it ends before the body. For
+ * other declarations, it is the whole declaration with no `;` at the end.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The declaration.
+ * @returns {string} The text.
+ */
+function headerOf(context: IContext, node: TS.Node): string {
+  const { ts } = context;
+  const file = node.getSourceFile();
+  let start = node.getStart(file);
+  const decorators = ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : [];
+  const lastDecorator = decorators[decorators.length - 1];
+  if (lastDecorator !== undefined) {
+    start = lastDecorator.end + (/^\s*/.exec(file.text.slice(lastDecorator.end))?.[0].length ?? 0);
+  }
+  if (ts.isExportAssignment(node)) {
+    return 'default';
+  }
+  let end = node.end;
+  if (ts.isVariableDeclaration(node)) {
+    const flags = ts.getCombinedNodeFlags(node);
+    const keyword =
+      (flags & ts.NodeFlags.Const) !== 0
+        ? 'const'
+        : (flags & ts.NodeFlags.Let) !== 0
+          ? 'let'
+          : 'var';
+    const typeEnd = node.type?.end ?? node.name.end;
+    return `${keyword} ${file.text.slice(node.name.getStart(file), typeEnd)}`;
+  }
+  if ((ts.isPropertyDeclaration(node) || ts.isParameter(node)) && node.initializer !== undefined) {
+    end = node.initializer.pos;
+  } else if (
+    ts.isClassLike(node) ||
+    ts.isInterfaceDeclaration(node) ||
+    ts.isEnumDeclaration(node)
+  ) {
+    end = node.members.pos - 1;
+  } else if (ts.isModuleDeclaration(node) && node.body !== undefined) {
+    end = node.body.getStart(file);
+  } else if (ts.isFunctionLike(node) && 'body' in node && node.body !== undefined) {
+    end = (node.body as TS.Node).getStart(file);
+  }
+  return file.text
+    .slice(start, end)
+    .replace(/[\s;{=]+$/, '')
+    .replace(/^export\s+(?:default\s+)?/, '');
+}
+
+/**
+ * @summary Writes a type with the checker.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Type} type The type.
+ * @param {TS.Node} [enclosing] The node whose scope names the type.
+ * @returns {ITypeText} The type, marked as not written.
+ */
+function inferred(context: IContext, type: TS.Type, enclosing?: TS.Node): ITypeText {
+  const { ts, checker } = context;
+  const flags =
+    ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
+  return { text: checker.typeToString(type, enclosing, flags), written: false };
+}
+
+/**
+ * @summary Returns the type of a declaration as written, else as the checker infers it.
+ * @description A JSDoc type in a JavaScript file counts as written.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The declaration.
+ * @param {TS.TypeNode | undefined} typeNode The type annotation, when there is one.
+ * @returns {ITypeText} The type.
+ */
+function typeOf(context: IContext, node: TS.Node, typeNode: TS.TypeNode | undefined): ITypeText {
+  const { ts, checker } = context;
+  const javascript = /\.[cm]?jsx?$/.test(node.getSourceFile().fileName);
+  const written = typeNode ?? (javascript ? ts.getJSDocType(node) : undefined);
+  if (written !== undefined) {
+    return { text: written.getText(), written: true };
+  }
+  return inferred(context, checker.getTypeAtLocation(node), node);
+}
+
+/**
+ * @summary Reads the type parameters of a declaration.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The declaration.
+ * @returns {ITypeParameter[]} The type parameters, also from a JSDoc `@template`.
+ */
+function typeParametersOf(context: IContext, node: TS.Node): ITypeParameter[] {
+  const { ts } = context;
+  const parameters = ts.getEffectiveTypeParameterDeclarations(
+    node as TS.DeclarationWithTypeParameters,
+  );
+  return parameters.map((parameter) => ({
+    name: parameter.name.text,
+    ...(parameter.constraint === undefined ? {} : { constraint: parameter.constraint.getText() }),
+    ...(parameter.default === undefined ? {} : { default: parameter.default.getText() }),
+  }));
+}
+
+/**
+ * @summary Reads the decorators of a node.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The decorated node.
+ * @returns {IDecoratorUsage[]} One entry for each decorator, in source order.
+ */
+function decoratorsOf(context: IContext, node: TS.Node): IDecoratorUsage[] {
+  const { ts, checker } = context;
+  const decorators = ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : [];
+  return decorators.map((decorator) => {
+    const expression = decorator.expression;
+    const callee = ts.isCallExpression(expression) ? expression.expression : expression;
+    const args = ts.isCallExpression(expression) ? expression.arguments : [];
+    let symbol = checker.getSymbolAtLocation(callee);
+    if (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
+      symbol = checker.getAliasedSymbol(symbol);
+    }
+    const declaration = symbol?.declarations?.[0];
+    const target =
+      declaration !== undefined && inProject(context, declaration.getSourceFile())
+        ? idOf(context, declaration)
+        : undefined;
+    return {
+      name: callee.getText(),
+      ...(target === undefined ? {} : { target }),
+      arguments: args.map((argument) => {
+        const value = evaluate(ts, checker, argument);
+        return { text: argument.getText(), ...(value === undefined ? {} : { value }) };
+      }),
+    };
+  });
+}
+
+/**
+ * @summary Reads the modifiers of a declaration.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Declaration} declaration The declaration.
+ * @param {boolean} exported `true` when the module or the namespace exports the symbol.
+ * @param {readonly Modifier[]} [extra=[]] More modifiers, such as `readonly` for a getter with no setter.
+ * @returns {Modifier[]} The modifiers, in the order of the {@linkcode Modifier} type.
+ */
+function modifiersOf(
+  context: IContext,
+  declaration: TS.Declaration,
+  exported: boolean,
+  extra: readonly Modifier[] = [],
+): Modifier[] {
+  const { ts } = context;
+  const flags = ts.getCombinedModifierFlags(declaration);
+  const found = new Set<Modifier>(extra);
+  const name = ts.getNameOfDeclaration(declaration);
+  if (
+    (flags & ts.ModifierFlags.Private) !== 0 ||
+    (name !== undefined && ts.isPrivateIdentifier(name))
+  ) {
+    found.add('private');
+  }
+  if ((flags & ts.ModifierFlags.Protected) !== 0) {
+    found.add('protected');
+  }
+  if ((flags & ts.ModifierFlags.Public) !== 0) {
+    found.add('public');
+  }
+  if ((flags & ts.ModifierFlags.Static) !== 0) {
+    found.add('static');
+  }
+  if ((flags & ts.ModifierFlags.Readonly) !== 0) {
+    found.add('readonly');
+  }
+  if ((flags & ts.ModifierFlags.Abstract) !== 0) {
+    found.add('abstract');
+  }
+  if ((flags & ts.ModifierFlags.Async) !== 0) {
+    found.add('async');
+  }
+  if (exported) {
+    found.add('exported');
+  }
+  return MODIFIER_ORDER.filter((modifier) => found.has(modifier));
+}
+
+/**
+ * @summary Reads one signature of a function, a method, a constructor or a call signature.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SignatureDeclaration} declaration The declaration.
+ * @param {boolean} withDoc Keep the doc comment of this declaration (for overloads).
+ * @returns {ISignature} The signature.
+ */
+function signatureOf(
+  context: IContext,
+  declaration: TS.SignatureDeclaration,
+  withDoc: boolean,
+): ISignature {
+  const { ts, checker } = context;
+  const parameters: IParameter[] = declaration.parameters.map((parameter) => ({
+    name: parameter.name.getText(),
+    type: typeOf(context, parameter, parameter.type),
+    optional: checker.isOptionalParameter(parameter),
+    rest: parameter.dotDotDotToken !== undefined,
+    ...(parameter.initializer === undefined
+      ? {}
+      : { defaultValue: parameter.initializer.getText() }),
+    decorators: decoratorsOf(context, parameter),
+  }));
+  let returnType: ITypeText | undefined;
+  if (
+    !ts.isConstructorDeclaration(declaration) &&
+    !ts.isConstructSignatureDeclaration(declaration)
+  ) {
+    const javascript = /\.[cm]?jsx?$/.test(declaration.getSourceFile().fileName);
+    const written =
+      declaration.type ?? (javascript ? ts.getJSDocReturnType(declaration) : undefined);
+    if (written !== undefined) {
+      returnType = { text: written.getText(), written: true };
+    } else {
+      const signature = checker.getSignatureFromDeclaration(declaration);
+      if (signature !== undefined) {
+        returnType = inferred(context, checker.getReturnTypeOfSignature(signature), declaration);
+      }
+    }
+  }
+  const doc = withDoc ? docOf(context, declaration) : undefined;
+  return {
+    typeParameters: typeParametersOf(context, declaration),
+    parameters,
+    ...(returnType === undefined ? {} : { returnType }),
+    ...(doc === undefined ? {} : { doc }),
+    text: headerOf(context, declaration),
+    source: locationOf(context, declaration),
+  };
+}
+
+/**
+ * @summary Reads the signatures of a group of declarations of one function or method.
+ * @description
+ * With overloads, the declarations with no body are the signatures, and the
+ * implementation is not shown. Each overload keeps its own doc comment.
+ * @param {IContext} context The extraction state.
+ * @param {readonly TS.SignatureDeclaration[]} declarations The declarations.
+ * @returns {ISignature[]} The signatures.
+ */
+function signaturesOf(
+  context: IContext,
+  declarations: readonly TS.SignatureDeclaration[],
+): ISignature[] {
+  const overloads = declarations.filter(
+    (declaration) => !('body' in declaration) || declaration.body === undefined,
+  );
+  const shown = declarations.length > 1 && overloads.length > 0 ? overloads : declarations;
+  return shown.map((declaration) => signatureOf(context, declaration, shown.length > 1));
+}
+
+/**
+ * @summary The parts of a symbol that the caller of {@linkcode addSymbol} gives.
+ */
+interface ISymbolParts {
+  /** The name. */
+  readonly name: string;
+  /** The kind. */
+  readonly kind: SymbolKind;
+  /** The modifiers. */
+  readonly modifiers: readonly Modifier[];
+  /** The id of the parent symbol. */
+  readonly parent: SymbolId | undefined;
+  /** The declaration whose text, place, doc and decorators the symbol gets. */
+  readonly declaration: TS.Node;
+  /** The other members of {@linkcode ITypeData}, such as `signatures` or `type`. */
+  readonly extra: Partial<ITypeData>;
+}
+
+/**
+ * @summary Adds a symbol to the extraction state.
+ * @param {IContext} context The extraction state.
+ * @param {SymbolId} id The id of the symbol.
+ * @param {ISymbolParts} parts The parts of the symbol.
+ * @returns {SymbolId} The id.
+ */
+function addSymbol(context: IContext, id: SymbolId, parts: ISymbolParts): SymbolId {
+  const doc = parts.extra.doc ?? docOf(context, parts.declaration);
+  const symbol: ITypeData = {
+    id,
+    name: parts.name,
+    kind: parts.kind,
+    modifiers: parts.modifiers,
+    ...(parts.parent === undefined ? {} : { parent: parts.parent }),
+    decorators: decoratorsOf(context, parts.declaration),
+    text: headerOf(context, parts.declaration),
+    source: locationOf(context, parts.declaration),
+    ...parts.extra,
+    ...(doc === undefined ? {} : { doc }),
+  };
+  context.symbols.set(id, symbol);
+  return id;
+}
+
+/**
+ * @summary Reads the members of a class, an interface or an object type literal.
+ * @description
+ * Members with the same name and the same `static` flag are one symbol: the overloads of a
+ * method, or the `get` and `set` of an accessor. Parameter properties of the constructor
+ * become fields. Index signatures, static blocks and semicolons are skipped.
+ * @param {IContext} context The extraction state.
+ * @param {SymbolId} parentId The id of the class, the interface or the type alias.
+ * @param {readonly TS.Node[]} members The member nodes, in source order.
+ * @returns {SymbolId[]} The ids of the members, in source order.
+ */
+function readMembers(
+  context: IContext,
+  parentId: SymbolId,
+  members: readonly TS.Node[],
+): SymbolId[] {
+  const { ts } = context;
+  const groups = new Map<string, TS.Declaration[]>();
+  for (const member of members) {
+    if (
+      ts.isIndexSignatureDeclaration(member) ||
+      ts.isClassStaticBlockDeclaration(member) ||
+      ts.isSemicolonClassElement(member) ||
+      ts.isCallSignatureDeclaration(member) ||
+      ts.isConstructSignatureDeclaration(member)
+    ) {
+      continue;
+    }
+    const declaration = member as TS.Declaration;
+    const key = `${isStatic(context, declaration) ? '.' : '#'}${nameOf(context, declaration)}`;
+    groups.set(key, [...(groups.get(key) ?? []), declaration]);
+    if (ts.isConstructorDeclaration(member)) {
+      for (const parameter of member.parameters) {
+        if (
+          (ts.getCombinedModifierFlags(parameter) & ts.ModifierFlags.ParameterPropertyModifier) !==
+          0
+        ) {
+          groups.set(`#${parameter.name.getText()}`, [parameter]);
+        }
+      }
+    }
+  }
+  const ids: SymbolId[] = [];
+  for (const declarations of groups.values()) {
+    const first = declarations[0] as TS.Declaration;
+    const id = idOf(context, first);
+    const name = nameOf(context, first);
+    if (ts.isConstructorDeclaration(first)) {
+      ids.push(
+        addSymbol(context, id, {
+          name,
+          kind: 'constructor',
+          modifiers: modifiersOf(context, first, false),
+          parent: parentId,
+          declaration: first,
+          extra: { signatures: signaturesOf(context, declarations as TS.ConstructorDeclaration[]) },
+        }),
+      );
+    } else if (ts.isMethodDeclaration(first) || ts.isMethodSignature(first)) {
+      const generator = ts.isMethodDeclaration(first) && first.asteriskToken !== undefined;
+      ids.push(
+        addSymbol(context, id, {
+          name,
+          kind: generator ? 'generator' : 'method',
+          modifiers: modifiersOf(context, first, false),
+          parent: parentId,
+          declaration: first,
+          extra: { signatures: signaturesOf(context, declarations as TS.SignatureDeclaration[]) },
+        }),
+      );
+    } else if (ts.isGetAccessorDeclaration(first) || ts.isSetAccessorDeclaration(first)) {
+      const getter = declarations.find((declaration) =>
+        ts.isGetAccessorDeclaration(declaration),
+      ) as TS.GetAccessorDeclaration | undefined;
+      const setter = declarations.find((declaration) =>
+        ts.isSetAccessorDeclaration(declaration),
+      ) as TS.SetAccessorDeclaration | undefined;
+      const type =
+        getter !== undefined
+          ? (signatureOf(context, getter, false).returnType ??
+            inferred(context, context.checker.getTypeAtLocation(getter)))
+          : typeOf(context, setter as TS.SetAccessorDeclaration, setter?.parameters[0]?.type);
+      ids.push(
+        addSymbol(context, id, {
+          name,
+          kind: 'accessor',
+          modifiers: modifiersOf(context, first, false, setter === undefined ? ['readonly'] : []),
+          parent: parentId,
+          declaration: getter ?? first,
+          extra: { type },
+        }),
+      );
+    } else {
+      // Fields: property declarations, property signatures and parameter properties.
+      const node = first as TS.PropertyDeclaration | TS.PropertySignature | TS.ParameterDeclaration;
+      const initializer = 'initializer' in node ? node.initializer : undefined;
+      const value =
+        initializer !== undefined && isSimpleValue(context, initializer)
+          ? initializer.getText()
+          : undefined;
+      ids.push(
+        addSymbol(context, id, {
+          name,
+          kind: 'field',
+          modifiers: modifiersOf(context, first, false),
+          parent: parentId,
+          declaration: first,
+          extra: {
+            type: typeOf(context, node, node.type),
+            ...(value === undefined ? {} : { value }),
+          },
+        }),
+      );
+    }
+  }
+  return ids;
+}
+
+/**
+ * @summary Tells if an expression is a simple value to show: a literal or a negative number.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Expression} expression The expression.
+ * @returns {boolean} `true` for a string, number, boolean, `null` or plain template literal.
+ */
+function isSimpleValue(context: IContext, expression: TS.Expression): boolean {
+  const { ts } = context;
+  return (
+    ts.isStringLiteral(expression) ||
+    ts.isNumericLiteral(expression) ||
+    ts.isNoSubstitutionTemplateLiteral(expression) ||
+    expression.kind === ts.SyntaxKind.TrueKeyword ||
+    expression.kind === ts.SyntaxKind.FalseKeyword ||
+    expression.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isPrefixUnaryExpression(expression) && ts.isNumericLiteral(expression.operand))
+  );
+}
+
+/**
+ * @summary Reads one symbol and its members, once.
+ * @description
+ * The symbol can have several declarations: the overloads of a function, or merged
+ * declarations such as a function and a namespace of the same name. The kind comes from
+ * the strongest declaration (class, enum, interface, function, namespace, then variable).
+ * @param {IContext} context The extraction state.
+ * @param {TS.Symbol} symbol The symbol, with aliases already resolved.
+ * @param {boolean} exported `true` when the module or the namespace exports the symbol.
+ * @param {SymbolId} [parent] The id of the namespace that holds the symbol.
+ * @returns {SymbolId | undefined} The id, or `undefined` for a symbol with no declaration in the project.
+ */
+function readSymbol(
+  context: IContext,
+  symbol: TS.Symbol,
+  exported: boolean,
+  parent?: SymbolId,
+): SymbolId | undefined {
+  const { ts, checker } = context;
+  const declarations = (symbol.declarations ?? []).filter((declaration) =>
+    inProject(context, declaration.getSourceFile()),
+  );
+  const first = declarations[0];
+  if (first === undefined || ts.isSourceFile(first)) {
+    return undefined;
+  }
+  const id = idOf(context, first);
+  if (context.started.has(id)) {
+    return id;
+  }
+  context.started.add(id);
+  const name = ts.isExportAssignment(first) ? 'default' : nameOf(context, first);
+  const find = <T extends TS.Node>(test: (node: TS.Node) => node is T): T | undefined =>
+    declarations.find(test) as T | undefined;
+  const base = (
+    declaration: TS.Declaration,
+    kind: SymbolKind,
+    extra: Partial<ITypeData>,
+  ): SymbolId =>
+    addSymbol(context, id, {
+      name,
+      kind,
+      modifiers: modifiersOf(context, declaration, exported),
+      parent,
+      declaration,
+      extra,
+    });
+
+  // Namespace members, also for a function or class merged with a namespace.
+  const namespaceMembers = (): SymbolId[] => {
+    const namespaces = declarations.filter((declaration) => ts.isModuleDeclaration(declaration));
+    if (namespaces.length === 0) {
+      return [];
+    }
+    return checker
+      .getExportsOfModule(symbol)
+      .map((member) => readSymbol(context, resolveAlias(context, member), true, id))
+      .filter((memberId): memberId is SymbolId => memberId !== undefined);
+  };
+
+  const classNode = find(ts.isClassLike);
+  if (classNode !== undefined) {
+    const members = readMembers(context, id, classNode.members);
+    return base(classNode, 'class', {
+      typeParameters: typeParametersOf(context, classNode),
+      ...heritageOf(context, classNode),
+      members: [...members, ...namespaceMembers()],
+    });
+  }
+  const enumNode = find(ts.isEnumDeclaration);
+  if (enumNode !== undefined) {
+    const members = enumNode.members.map((member) => {
+      const memberId = idOf(context, member);
+      const constant = checker.getConstantValue(member);
+      const value =
+        member.initializer?.getText() ??
+        (constant === undefined ? undefined : JSON.stringify(constant));
+      return addSymbol(context, memberId, {
+        name: nameOf(context, member),
+        kind: 'enum-member',
+        modifiers: [],
+        parent: id,
+        declaration: member,
+        extra: value === undefined ? {} : { value },
+      });
+    });
+    return base(enumNode, 'enum', { members });
+  }
+  const interfaceNode = find(ts.isInterfaceDeclaration);
+  if (interfaceNode !== undefined) {
+    const allMembers = declarations
+      .filter(ts.isInterfaceDeclaration)
+      .flatMap((node) => [...node.members]);
+    const callSignatures = allMembers.filter(
+      (member): member is TS.CallSignatureDeclaration | TS.ConstructSignatureDeclaration =>
+        ts.isCallSignatureDeclaration(member) || ts.isConstructSignatureDeclaration(member),
+    );
+    return base(interfaceNode, 'interface', {
+      typeParameters: typeParametersOf(context, interfaceNode),
+      ...heritageOf(context, interfaceNode),
+      members: readMembers(context, id, allMembers),
+      ...(callSignatures.length === 0
+        ? {}
+        : { signatures: callSignatures.map((signature) => signatureOf(context, signature, true)) }),
+    });
+  }
+  const aliasNode = find(ts.isTypeAliasDeclaration);
+  if (aliasNode !== undefined) {
+    let typeNode = aliasNode.type;
+    while (ts.isParenthesizedTypeNode(typeNode)) {
+      typeNode = typeNode.type;
+    }
+    const kind: SymbolKind = ts.isUnionTypeNode(typeNode)
+      ? 'union'
+      : ts.isTypeLiteralNode(typeNode) || ts.isMappedTypeNode(typeNode)
+        ? 'object'
+        : 'type-alias';
+    return base(aliasNode, kind, {
+      typeParameters: typeParametersOf(context, aliasNode),
+      type: { text: aliasNode.type.getText(), written: true },
+      ...(ts.isTypeLiteralNode(typeNode)
+        ? { members: readMembers(context, id, typeNode.members) }
+        : {}),
+    });
+  }
+  const functions = declarations.filter((declaration): declaration is TS.FunctionDeclaration =>
+    ts.isFunctionDeclaration(declaration),
+  );
+  const functionNode = functions[0];
+  if (functionNode !== undefined) {
+    const doc = docOf(context, functionNode);
+    const decorator = doc?.blocks.some((block) => block.canonicalName === 'decorator') === true;
+    const kind: SymbolKind =
+      functionNode.asteriskToken !== undefined ? 'generator' : decorator ? 'decorator' : 'function';
+    const members = namespaceMembers();
+    return base(functionNode, kind, {
+      signatures: signaturesOf(context, functions),
+      ...(members.length === 0 ? {} : { members }),
+    });
+  }
+  const namespaceNode = find(ts.isModuleDeclaration);
+  if (namespaceNode !== undefined) {
+    return base(namespaceNode, 'namespace', { members: namespaceMembers() });
+  }
+  const variableNode = find(ts.isVariableDeclaration);
+  if (variableNode !== undefined) {
+    return readVariable(context, variableNode, base);
+  }
+  const typedef = find(
+    (node): node is TS.JSDocTypedefTag | TS.JSDocCallbackTag =>
+      ts.isJSDocTypedefTag(node) || ts.isJSDocCallbackTag(node),
+  );
+  if (typedef !== undefined) {
+    return readTypedef(context, id, name, typedef, exported, parent);
+  }
+  const assignment = find(ts.isExportAssignment);
+  if (assignment !== undefined) {
+    const kind: SymbolKind = ts.isObjectLiteralExpression(assignment.expression)
+      ? 'object'
+      : ts.isArrayLiteralExpression(assignment.expression)
+        ? 'array'
+        : 'variable';
+    return base(assignment, kind, {
+      type: inferred(context, checker.getTypeAtLocation(assignment.expression)),
+    });
+  }
+  return undefined;
+}
+
+/**
+ * @summary Reads a JSDoc `@typedef` or `@callback` of a JavaScript file.
+ * @description
+ * A `@typedef` with `@property` tags is an `object` whose properties are fields. Other
+ * typedefs and callbacks are type aliases. The doc comment of the symbol is the comment
+ * that holds the tag.
+ * @param {IContext} context The extraction state.
+ * @param {SymbolId} id The id of the symbol.
+ * @param {string} name The name of the symbol.
+ * @param {TS.JSDocTypedefTag | TS.JSDocCallbackTag} tag The tag.
+ * @param {boolean} exported `true` when the module exports the type.
+ * @param {SymbolId | undefined} parent The id of the namespace that holds the symbol.
+ * @returns {SymbolId} The id.
+ */
+function readTypedef(
+  context: IContext,
+  id: SymbolId,
+  name: string,
+  tag: TS.JSDocTypedefTag | TS.JSDocCallbackTag,
+  exported: boolean,
+  parent: SymbolId | undefined,
+): SymbolId {
+  const { ts, checker } = context;
+  const expression = tag.typeExpression;
+  const properties =
+    expression !== undefined && ts.isJSDocTypeLiteral(expression)
+      ? (expression.jsDocPropertyTags ?? [])
+      : [];
+  const members = properties.map((property) => {
+    const propertyName = property.name.getText();
+    return addSymbol(context, `${id}#${propertyName}`, {
+      name: propertyName,
+      kind: 'field',
+      modifiers: [],
+      parent: id,
+      declaration: property,
+      extra: {
+        type:
+          property.typeExpression === undefined
+            ? inferred(context, checker.getTypeAtLocation(property))
+            : { text: property.typeExpression.type.getText(), written: true },
+      },
+    });
+  });
+  const comment = tag.parent;
+  const doc = ts.isJSDoc(comment)
+    ? parseComment(context, tag.getSourceFile(), comment.pos, comment.end)
+    : undefined;
+  const type: ITypeText =
+    expression !== undefined &&
+    !ts.isJSDocTypeLiteral(expression) &&
+    ts.isJSDocTypeExpression(expression)
+      ? { text: expression.type.getText(), written: true }
+      : inferred(context, checker.getTypeAtLocation(tag), tag);
+  return addSymbol(context, id, {
+    name,
+    kind: properties.length > 0 ? 'object' : 'type-alias',
+    modifiers: exported ? ['exported'] : [],
+    parent,
+    declaration: tag,
+    extra: {
+      type,
+      ...(members.length === 0 ? {} : { members }),
+      ...(doc === undefined ? {} : { doc }),
+    },
+  });
+}
+
+/**
+ * @summary Reads a variable: a function when its value is a function, else a variable, an array or an object.
+ * @param {IContext} context The extraction state.
+ * @param {TS.VariableDeclaration} node The declaration.
+ * @param {Function} base Adds the symbol with its kind and extra members.
+ * @returns {SymbolId} The id.
+ */
+function readVariable(
+  context: IContext,
+  node: TS.VariableDeclaration,
+  base: (declaration: TS.Declaration, kind: SymbolKind, extra: Partial<ITypeData>) => SymbolId,
+): SymbolId {
+  const { ts, checker } = context;
+  let initializer = node.initializer;
+  while (
+    initializer !== undefined &&
+    (ts.isParenthesizedExpression(initializer) ||
+      ts.isAsExpression(initializer) ||
+      ts.isSatisfiesExpression(initializer))
+  ) {
+    initializer = initializer.expression;
+  }
+  if (
+    initializer !== undefined &&
+    (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
+  ) {
+    const generator =
+      ts.isFunctionExpression(initializer) && initializer.asteriskToken !== undefined;
+    return base(node, generator ? 'generator' : 'function', {
+      signatures: [signatureOf(context, initializer, false)],
+    });
+  }
+  const type = typeOf(context, node, node.type);
+  const checkerType = checker.getTypeAtLocation(node);
+  const typeNode = node.type;
+  const kind: SymbolKind =
+    (initializer !== undefined && ts.isArrayLiteralExpression(initializer)) ||
+    (typeNode !== undefined && (ts.isArrayTypeNode(typeNode) || ts.isTupleTypeNode(typeNode))) ||
+    checker.isArrayType(checkerType) ||
+    checker.isTupleType(checkerType)
+      ? 'array'
+      : (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) ||
+          (typeNode !== undefined && ts.isTypeLiteralNode(typeNode))
+        ? 'object'
+        : 'variable';
+  const constant = (ts.getCombinedNodeFlags(node) & ts.NodeFlags.Const) !== 0;
+  const value =
+    constant && initializer !== undefined && isSimpleValue(context, initializer)
+      ? initializer.getText()
+      : undefined;
+  return base(node, kind, { type, ...(value === undefined ? {} : { value }) });
+}
+
+/**
+ * @summary Reads the `extends` and `implements` clauses of a class or an interface.
+ * @param {IContext} context The extraction state.
+ * @param {TS.ClassLikeDeclaration | TS.InterfaceDeclaration} node The declaration.
+ * @returns {Pick<ITypeData, 'heritage'>} An object with the clauses, or an empty object when there are none.
+ */
+function heritageOf(
+  context: IContext,
+  node: TS.ClassLikeDeclaration | TS.InterfaceDeclaration,
+): Pick<ITypeData, 'heritage'> {
+  const { ts } = context;
+  const clauses = node.heritageClauses ?? [];
+  const texts = (token: TS.SyntaxKind): string[] =>
+    clauses
+      .filter((clause) => clause.token === token)
+      .flatMap((clause) => clause.types.map((type) => type.getText()));
+  const extendsTypes = texts(ts.SyntaxKind.ExtendsKeyword);
+  const implementsTypes = texts(ts.SyntaxKind.ImplementsKeyword);
+  const heritage: IHeritage = { extends: extendsTypes, implements: implementsTypes };
+  return extendsTypes.length === 0 && implementsTypes.length === 0 ? {} : { heritage };
+}
+
+/**
+ * @summary Follows an import or export alias to the symbol it names.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Symbol} symbol The symbol.
+ * @returns {TS.Symbol} The aliased symbol, or `symbol` when it is not an alias.
+ */
+function resolveAlias(context: IContext, symbol: TS.Symbol): TS.Symbol {
+  return (symbol.flags & context.ts.SymbolFlags.Alias) !== 0
+    ? context.checker.getAliasedSymbol(symbol)
+    : symbol;
+}
+
+/**
+ * @summary Describes where a declaration outside the project comes from.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Declaration | undefined} declaration The declaration.
+ * @returns {string} The package path after `node_modules/`, or the path relative to the project.
+ */
+function externalOf(context: IContext, declaration: TS.Declaration | undefined): string {
+  if (declaration === undefined) {
+    return 'unknown';
+  }
+  const name = declaration.getSourceFile().fileName.replace(/\\/g, '/');
+  const index = name.lastIndexOf('/node_modules/');
+  if (index >= 0) {
+    return name.slice(index + '/node_modules/'.length);
+  }
+  const from = context.root.split('/').filter(Boolean);
+  const to = name.split('/').filter(Boolean);
+  let shared = 0;
+  while (shared < from.length && shared < to.length && from[shared] === to[shared]) {
+    shared += 1;
+  }
+  return [...from.slice(shared).map(() => '..'), ...to.slice(shared)].join('/');
+}
+
+/**
+ * @summary Reads one source file: its overview, exports and re-export statements.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The source file.
+ * @param {boolean} includeNonExported Also read top-level declarations that the module does not export.
+ * @returns {IModuleExtraction} The module.
+ */
+function readModule(
+  context: IContext,
+  file: TS.SourceFile,
+  includeNonExported: boolean,
+): IModuleExtraction {
+  const { ts, checker } = context;
+  const exports: IExportEntry[] = [];
+  const moduleSymbol = checker.getSymbolAtLocation(file);
+  const exportedSymbols = new Set<TS.Symbol>();
+  for (const exportSymbol of moduleSymbol === undefined
+    ? []
+    : checker.getExportsOfModule(moduleSymbol)) {
+    const resolved = resolveAlias(context, exportSymbol);
+    exportedSymbols.add(resolved);
+    const declaration = resolved.declarations?.[0];
+    if (declaration !== undefined && ts.isSourceFile(declaration)) {
+      // `export * as name from` exports a whole module, not a symbol.
+      exports.push({
+        name: exportSymbol.name,
+        ...(inProject(context, declaration)
+          ? { module: relative(context, declaration.fileName) }
+          : { external: externalOf(context, declaration) }),
+        local: false,
+      });
+      continue;
+    }
+    const local =
+      (exportSymbol.flags & ts.SymbolFlags.Alias) === 0 && declaration?.getSourceFile() === file;
+    const target = readSymbol(context, resolved, true);
+    exports.push({
+      name: exportSymbol.name,
+      ...(target === undefined ? { external: externalOf(context, declaration) } : { target }),
+      local,
+    });
+  }
+  if (includeNonExported) {
+    for (const statement of file.statements) {
+      const declarations = ts.isVariableStatement(statement)
+        ? [...statement.declarationList.declarations]
+        : [statement];
+      for (const declaration of declarations) {
+        const name = ts.getNameOfDeclaration(declaration as TS.Declaration);
+        const symbol = name === undefined ? undefined : checker.getSymbolAtLocation(name);
+        if (symbol !== undefined && !exportedSymbols.has(symbol)) {
+          readSymbol(context, symbol, false);
+        }
+      }
+    }
+  }
+  return {
+    file: relative(context, file.fileName),
+    kind: /\.[cm]?jsx?$/.test(file.fileName) ? 'module-js' : 'module-ts',
+    ...overviewOf(context, file),
+    exports,
+    reexports: reexportsOf(context, file),
+  };
+}
+
+/**
+ * @summary Finds the file overview: the first doc comment with an overview tag.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The source file.
+ * @returns {Pick<IModuleExtraction, 'doc'>} An object with the parsed overview, or an empty object.
+ */
+function overviewOf(context: IContext, file: TS.SourceFile): Pick<IModuleExtraction, 'doc'> {
+  const { ts } = context;
+  const starts = [0, ...file.statements.map((statement) => statement.getFullStart())];
+  for (const start of starts) {
+    for (const range of ts.getLeadingCommentRanges(file.text, start) ?? []) {
+      const text = file.text.slice(range.pos, range.end);
+      if (text.startsWith('/**') && OVERVIEW_TAG.test(text)) {
+        return { doc: parseComment(context, file, range.pos, range.end) };
+      }
+    }
+  }
+  return {};
+}
+
+/**
+ * @summary Reads the re-export statements of a file, such as `export * from './a.ts'`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The source file.
+ * @returns {IReexport[]} The statements, in source order.
+ */
+function reexportsOf(context: IContext, file: TS.SourceFile): IReexport[] {
+  const { ts, checker } = context;
+  const result: IReexport[] = [];
+  for (const statement of file.statements) {
+    if (!ts.isExportDeclaration(statement) || statement.moduleSpecifier === undefined) {
+      continue;
+    }
+    const specifier = (statement.moduleSpecifier as TS.StringLiteral).text;
+    const target = checker.getSymbolAtLocation(statement.moduleSpecifier)?.valueDeclaration;
+    const targetFile =
+      target !== undefined && ts.isSourceFile(target) && inProject(context, target)
+        ? relative(context, target.fileName)
+        : undefined;
+    const clause = statement.exportClause;
+    result.push({
+      specifier,
+      ...(targetFile === undefined ? {} : { file: targetFile }),
+      names:
+        clause !== undefined && ts.isNamedExports(clause)
+          ? clause.elements.map((element) => ({
+              exported: element.name.text,
+              original: (element.propertyName ?? element.name).getText(),
+            }))
+          : [],
+      ...(clause !== undefined && ts.isNamespaceExport(clause)
+        ? { namespace: clause.name.getText() }
+        : {}),
+      typeOnly: statement.isTypeOnly,
+    });
+  }
+  return result;
+}
+
+/**
+ * @summary Reads the modules and symbols of a program with its type checker.
+ *
+ * @description
+ * The function reads each source file of the program that is in `options.projectDir` and
+ * is not a declaration file or a file in `node_modules`. For each file it reads the file
+ * overview, the exports and the re-export statements. For each exported symbol that the
+ * project declares, it reads the symbol and its members once. With
+ * `options.includeNonExported`, it also reads the top-level declarations that no module
+ * exports, which an application needs.
+ *
+ * Call it only for a program with no compile errors. The program package does the type
+ * check first (step 3 of the pipeline).
+ *
+ * @example
+ * Example 1: A library
+ * ```ts
+ * const contents = extractProgram(ts, program, { projectDir });
+ * contents.modules.find((module) => module.file === 'src/index.ts')?.exports;
+ * ```
+ *
+ * @example
+ * Example 2: An application, with the tags of the project
+ * ```ts
+ * extractProgram(ts, program, { projectDir, includeNonExported: true, registry });
+ * ```
+ *
+ * @param {typeof TS} ts The TypeScript module of the project.
+ * @param {TS.Program} program A program with no compile errors.
+ * @param {IExtractOptions} options The project folder and the options.
+ * @returns {IProgramContents} The modules, the symbols and the doc comment problems.
+ *
+ * @public
+ */
+export function extractProgram(
+  ts: typeof TS,
+  program: TS.Program,
+  options: IExtractOptions,
+): IProgramContents {
+  const root = `${options.projectDir.replace(/\\/g, '/').replace(/\/$/, '')}/`;
+  const context: IContext = {
+    ts,
+    checker: program.getTypeChecker(),
+    program,
+    root,
+    registry: options.registry,
+    symbols: new Map(),
+    started: new Set(),
+    docProblems: [],
+  };
+  const modules = program
+    .getSourceFiles()
+    .filter((file) => inProject(context, file))
+    .map((file) => readModule(context, file, options.includeNonExported === true));
+  return {
+    modules,
+    symbols: Object.fromEntries(context.symbols),
+    docProblems: context.docProblems,
+  };
+}

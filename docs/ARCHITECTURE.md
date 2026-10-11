@@ -425,7 +425,8 @@ A draft schema is in [`schemas/altjsdoc.config.schema.json`](schemas/altjsdoc.co
 - **TypeScript 7.** The native compiler (`tsgo`) does not yet offer the JavaScript compiler API this design needs. A project that uses only TypeScript 7 also installs a TypeScript with that API (for example `@typescript/typescript6`, as WebKrnl does) and names it in the config (`typescript`). A TypeScript 7 back end is added when its API is stable, behind the same internal interface **(P-031)**. There is no fallback binder.
 - **Memory.** One program is in memory per worker at a time; it is released after its project is extracted. Projects run in parallel in worker processes, limited by a configurable number.
 - The CLI runs on **the runtime the user invokes**: Node, Bun or Deno. The code uses only `node:` APIs that all three implement, and CI tests all three.
-- **Versions are the user's responsibility (Q-31, decided).** altjsdoc declares no minimum TypeScript or runtime version as policy. It documents the range it is tested on, checks for the APIs it needs at start, and stops with a clear message when one is missing. TypeScript upgrades that change the docs are expected: the project and its docs are rebuilt together.
+- **Versions are the user's responsibility (Q-31, decided).** altjsdoc declares no minimum TypeScript or runtime version as policy. It documents the range it is tested on, checks for the APIs it needs at start, and stops with a clear message when one is missing.
+- **Tested TypeScript range (M2, 2026-10-11):** 5.8.3 (the oldest) and 6.0 (the newest with the JavaScript API). TypeScript 7.0.2 is detected and reported as `no-compiler-api`. TypeScript upgrades that change the docs are expected: the project and its docs are rebuilt together.
 
 ## 21. Repository layout (planned)
 

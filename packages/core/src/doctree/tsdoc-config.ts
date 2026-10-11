@@ -163,7 +163,9 @@ export function readTsdocConfig(config: unknown, load?: TsdocConfigLoader): ITsd
         problems.push(`A tag in ${label} has no valid "tagName", such as "@route".`);
         continue;
       }
-      const shape = typeof kind === 'string' ? KINDS[kind] : undefined;
+      // An own-property check, so a kind such as 'constructor' does not find a member of Object.
+      const shape =
+        typeof kind === 'string' && Object.hasOwn(KINDS, kind) ? KINDS[kind] : undefined;
       if (shape === undefined) {
         problems.push(
           `The tag "${name}" in ${label} has no valid "syntaxKind" (block, inline or modifier).`,

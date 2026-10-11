@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary The main entry point of `@altjsdoc/core`.
  * @description
- * This entry point exports the comment tree (milestone M1) and the plugin interface. The
- * model and the extractor come in milestones M2 to M4 (`docs/MILESTONES.md`).
+ * This entry point exports the comment tree (milestone M1), the model types and the
+ * extractor (milestone M2), and the plugin interface.
  * @example
  * Import from the main entry point
  * ```ts
@@ -13,4 +13,6 @@
  */
 
 export * from './doctree/index.ts';
+export * from './extractor/index.ts';
+export type * from './model/index.ts';
 export * from './plugin/index.ts';
