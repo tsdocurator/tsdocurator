@@ -209,6 +209,8 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   deprecated: 'warning',
   /** The "Use" page of a type. */
   uses: 'link',
+  /** The version that added a symbol (`@since`). */
+  since: 'history',
   /** A note. */
   info: 'info',
   /** A warning, for example a deprecated symbol. */

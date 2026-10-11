@@ -188,6 +188,8 @@ const BADGE_ICONS: Readonly<Record<string, string>> = {
   experimental: 'info',
   /** An internal symbol. */
   internal: 'lock',
+  /** The version that added the symbol. */
+  since: 'since',
 };
 
 /**
@@ -305,6 +307,91 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
 }
 
 /**
+ * @summary Writes the module tree of a project for the module dropdown: the entry points, and the barrels and namespaces under each, as nested lists.
+ * @param {ISiteContext} site The site.
+ * @param {IShell} shell The parts of the page.
+ * @param {IProjectModel} project The project.
+ * @param {readonly IViewNode[]} nodes The nodes of the Imports view.
+ * @param {boolean} top `true` for the entry points, which show their subpath.
+ * @returns {string} The HTML of the list items.
+ */
+function moduleTreeHtml(
+  site: ISiteContext,
+  shell: IShell,
+  project: IProjectModel,
+  nodes: readonly IViewNode[],
+  top: boolean,
+): string {
+  return nodes
+    .map((node) => {
+      const page = site.plan.modules.get(node.module);
+      const record = project.tree?.modules[node.module];
+      const label = top
+        ? entryLabel(project, node.module)
+        : (node.namespace ?? record?.file ?? record?.name ?? node.module);
+      const current = node.module === shell.module ? ' aria-current="page"' : '';
+      const text = `${icon(node.namespace === undefined ? 'module-ts' : 'namespace', true)}<span>${escapeHtml(label)}</span>`;
+      const link =
+        page === undefined
+          ? `<span class="ajd-tree-label">${text}</span>`
+          : `<a href="${escapeUrl(relativeUrl(shell.path, page.path))}"${current} title="${escapeHtml(node.module)}">${text}</a>`;
+      if (node.children.length === 0) {
+        return `<li>${link}</li>`;
+      }
+      // A branch opens when it holds the current module, so the reader sees where the page is.
+      const open = containsModule(node, shell.module) ? ' open' : '';
+      return `<li><details${open}><summary>${link}</summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
+    })
+    .join('');
+}
+
+/**
+ * @summary Tells if a node of a view, or a node under it, is a module.
+ * @param {IViewNode} node The node.
+ * @param {ModuleId | undefined} module The module id.
+ * @returns {boolean} `true` when the node holds the module.
+ */
+function containsModule(node: IViewNode, module: ModuleId | undefined): boolean {
+  return (
+    module !== undefined &&
+    (node.module === module || node.children.some((child) => containsModule(child, module)))
+  );
+}
+
+/**
+ * @summary Writes one section of the package bar: the tabs that fit, and a dropdown with every item.
+ *
+ * @description
+ * The tabs never scroll and never push the other section away: each section takes at most
+ * half of the bar. The base script hides the tabs that do not fit and shows their number
+ * on the dropdown. The dropdown always lists every item, so with no script every item is
+ * still one click away. On a phone, only the dropdown shows, with the current item as its
+ * label.
+ *
+ * @param {string} kind `packages` or `modules`: the class and the icon of the section.
+ * @param {string} label The text of the section, for example `Packages`.
+ * @param {string} tabs The HTML of the tab items.
+ * @param {string} menu The HTML of the dropdown items.
+ * @param {string} current The name of the current item, for the label on a phone, or `''`.
+ * @returns {string} The HTML.
+ */
+function barSectionHtml(
+  kind: 'packages' | 'modules',
+  label: string,
+  tabs: string,
+  menu: string,
+  current: string,
+): string {
+  const title = `<span class="ajd-bar-label">${icon(kind)}${escapeHtml(label)}</span>`;
+  return `<div class="ajd-bar-section ajd-${kind}">
+${kind === 'packages' ? title : ''}<ul class="ajd-tabs">${tabs}</ul>
+<details class="ajd-more"><summary aria-label="All ${escapeHtml(label.toLowerCase())}">${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
+<div class="ajd-more-menu"><ul class="ajd-more-list">${menu}</ul></div>
+</details>
+${kind === 'modules' ? title : ''}</div>`;
+}
+
+/**
  * @summary Writes the package bar: the documented packages, then the entry points of the current package.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -312,32 +399,44 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
  */
 function barHtml(site: ISiteContext, shell: IShell): string {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
-  const packages = site.model.projects
-    .filter((project) => project.status === 'documented')
-    .map((project) => {
-      const current = project.info.name === shell.project?.info.name ? ' aria-current="true"' : '';
-      return `<li><a href="${url(site.plan.projectPath(project))}"${current}>${escapeHtml(project.info.name)}</a></li>`;
+  const projects = site.model.projects.filter((project) => project.status === 'documented');
+  const packageItem = (project: IProjectModel, withIcon: boolean): string => {
+    const current = project.info.name === shell.project?.info.name ? ' aria-current="true"' : '';
+    const text = `${withIcon ? icon('package', true) : ''}<span>${escapeHtml(project.info.name)}</span>`;
+    return `<li><a href="${url(site.plan.projectPath(project))}"${current}>${text}</a></li>`;
+  };
+  const packages = barSectionHtml(
+    'packages',
+    'Packages',
+    projects.map((project) => packageItem(project, false)).join(''),
+    projects.map((project) => packageItem(project, true)).join(''),
+    shell.project?.info.name ?? '',
+  );
+  const project = shell.project;
+  const entries = project?.tree?.imports ?? [];
+  const tabs = entries
+    .map((node) => {
+      const page = project === undefined ? undefined : site.plan.modules.get(node.module);
+      const current = containsModule(node, shell.module) ? ' aria-current="true"' : '';
+      return page === undefined || project === undefined
+        ? ''
+        : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(entryLabel(project, node.module))}</a></li>`;
     })
     .join('');
-  const project = shell.project;
+  const currentEntry = entries.find((node) => containsModule(node, shell.module));
   const modules =
-    project?.tree?.imports
-      .map((node) => {
-        const page = site.plan.modules.get(node.module);
-        const current = node.module === shell.module ? ' aria-current="true"' : '';
-        return page === undefined
-          ? ''
-          : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(entryLabel(project, node.module))}</a></li>`;
-      })
-      .join('') ?? '';
-  const moduleTabs =
-    modules === ''
+    project === undefined || tabs === ''
       ? ''
-      : `<ul class="ajd-tabs ajd-modules">${modules}</ul>\n<span class="ajd-bar-label">Modules${icon('modules')}</span>`;
+      : barSectionHtml(
+          'modules',
+          'Modules',
+          tabs,
+          moduleTreeHtml(site, shell, project, entries, true),
+          currentEntry === undefined ? '' : entryLabel(project, currentEntry.module),
+        );
   return `<nav class="ajd-bar" aria-label="Packages and modules">
-<span class="ajd-bar-label">${icon('packages')}Packages</span>
-<ul class="ajd-tabs ajd-packages">${packages}</ul>
-${moduleTabs}
+${packages}
+${modules}
 </nav>`;
 }
 
@@ -419,15 +518,15 @@ ${barHtml(site, shell)}
 <a class="ajd-drawer-close" href="#main" aria-label="Close the navigation">${icon('close')}</a>
 ${sidebarHtml(site, shell)}
 </nav>
-<main id="main" class="ajd-main">
+<main id="main" class="ajd-main" tabindex="-1">
 <nav class="ajd-breadcrumbs" aria-label="Breadcrumbs"><ol>${crumbs}</ol></nav>
 ${shell.main}
+<footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </main>
-<aside class="ajd-rail" aria-label="On this page"><div class="ajd-sticky">
+<aside class="ajd-rail" aria-label="On this page"><div>
 ${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}On this page</h2>\n<ul class="ajd-toc">${toc}</ul>`}
 </div></aside>
 </div>
-<footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </body>
 </html>
 `;
@@ -464,16 +563,13 @@ export function badgesHtml(symbol: IDocSymbol): string {
   if (badges.length === 0) {
     return '';
   }
+  // Each badge is an icon. The icons overlap like an avatar group, and a badge widens to
+  // show its text on hover or keyboard focus. The text stays in the page for screen readers.
   const items = badges.map(([name, label]) => {
-    // A modifier has an icon of its own name. "since" has no icon.
-    const badgeIcon = Object.hasOwn(BADGE_ICONS, name)
-      ? BADGE_ICONS[name]
-      : name === 'since'
-        ? undefined
-        : name;
-    return `<li class="ajd-badge" data-badge="${escapeHtml(name)}">${badgeIcon === undefined ? '' : icon(badgeIcon, true)}${escapeHtml(label)}</li>`;
+    const badgeIcon = Object.hasOwn(BADGE_ICONS, name) ? (BADGE_ICONS[name] as string) : name;
+    return `<li class="ajd-badge" data-badge="${escapeHtml(name)}" tabindex="0" title="${escapeHtml(label)}">${icon(badgeIcon, true)}<span class="ajd-badge-text">${escapeHtml(label)}</span></li>`;
   });
-  return `<ul class="ajd-badges">${items.join('')}</ul>`;
+  return `<ul class="ajd-badges" aria-label="Modifiers and tags">${items.join('')}</ul>`;
 }
 
 /**

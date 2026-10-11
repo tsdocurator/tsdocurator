@@ -181,11 +181,31 @@
     color: inherit;
   }
 
-  /* Package and module bar. */
+  /*
+   * The frame: the banners, the header and the bar stay in place. The sidebar, the main
+   * column and the rail each scroll on their own, so only the content moves.
+   */
+  body {
+    display: flex;
+    flex-direction: column;
+    block-size: 100vh;
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+
+  .ajd-banner,
+  .ajd-header,
   .ajd-bar {
+    flex: none;
+  }
+
+  /* Package and module bar: two sections, each at most half of the bar. */
+  .ajd-bar {
+    position: relative;
+    z-index: var(--ds-z-dropdown);
     display: flex;
     align-items: center;
-    gap: var(--ds-space-2);
+    gap: var(--ds-space-4);
     min-block-size: var(--ds-layout-bar);
     padding-inline: var(--ds-space-6);
     border-block-end: 1px solid var(--ds-color-border);
@@ -194,8 +214,26 @@
     font-size: var(--ds-font-size-code-small);
   }
 
+  .ajd-bar-section {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+    max-inline-size: 50%;
+  }
+
+  .ajd-bar-section:only-child {
+    max-inline-size: none;
+  }
+
+  .ajd-bar-section.ajd-modules {
+    justify-content: flex-end;
+  }
+
   .ajd-bar-label {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--ds-space-2);
     padding-inline: 0.125rem 0.375rem;
@@ -208,16 +246,19 @@
     white-space: nowrap;
   }
 
+  /* The tabs never scroll. The base script hides the tabs that do not fit. */
   .ajd-tabs {
     display: flex;
     min-inline-size: 0;
-    overflow-x: auto;
+    overflow: hidden;
     list-style: none;
-    /* The tabs scroll sideways on narrow screens, with no scroll bar, as in the deck. */
-    scrollbar-width: none;
   }
 
-  .ajd-tabs::-webkit-scrollbar {
+  .ajd-tabs li {
+    flex: none;
+  }
+
+  .ajd-tabs li[hidden] {
     display: none;
   }
 
@@ -235,15 +276,145 @@
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-bar .ajd-modules {
-    margin-inline-start: auto;
+  /* The dropdown of a section: every item, and the module tree. */
+  .ajd-more {
+    position: relative;
+    flex: none;
+  }
+
+  .ajd-more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    color: var(--ds-color-text);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .ajd-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ajd-more[open] > summary {
+    border-color: var(--ds-color-accent-line);
+  }
+
+  .ajd-more-current {
+    display: none;
+    max-inline-size: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ajd-more-count {
+    font-size: var(--ds-font-size-code-tiny);
+  }
+
+  .ajd-more-menu {
+    position: absolute;
+    inset-block-start: calc(100% + 0.375rem);
+    inset-inline-start: 0;
+    min-inline-size: 16rem;
+    max-inline-size: min(28rem, calc(100vw - 2rem));
+    max-block-size: min(60vh, 32rem);
+    overflow: auto;
+    padding: var(--ds-space-2);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-card);
+    background: var(--ds-color-surface-solid);
+    box-shadow: var(--ds-shadow-card);
+  }
+
+  .ajd-modules .ajd-more-menu {
+    inset-inline: auto 0;
+  }
+
+  .ajd-more-list,
+  .ajd-more-list ul {
+    list-style: none;
+  }
+
+  .ajd-more-list ul {
+    margin-inline-start: 0.75rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--ds-color-border);
+  }
+
+  .ajd-more-list a,
+  .ajd-tree-label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--ds-radius-md);
+    color: var(--ds-color-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ajd-more-list li > a,
+  .ajd-more-list li > .ajd-tree-label {
+    margin-inline-start: 1.25rem;
+  }
+
+  .ajd-more-list a:hover {
+    background: var(--ds-color-panel-solid);
+    color: var(--ds-color-text);
+  }
+
+  .ajd-more-list a[aria-current] {
+    color: var(--ds-color-primary);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-more-list summary {
+    display: flex;
+    align-items: center;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .ajd-more-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The arrow of a branch of the module tree: right when closed, down when open. */
+  .ajd-more-list summary::before {
+    content: '';
+    flex: none;
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    margin-inline: 0.375rem 0.4375rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
+  }
+
+  .ajd-more-list details[open] > summary::before {
+    transform: rotate(45deg);
   }
 
   /* The three columns. */
   .ajd-layout {
     display: grid;
+    flex: 1 1 auto;
     grid-template-columns: var(--ds-layout-sidebar) minmax(0, 1fr) var(--ds-layout-rail);
-    min-block-size: calc(100vh - var(--ds-layout-header) - var(--ds-layout-bar));
+    min-block-size: 0;
+  }
+
+  .ajd-sidebar,
+  .ajd-rail,
+  .ajd-main {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 
   .ajd-sidebar,
@@ -267,14 +438,14 @@
     border-inline-start: 1px solid var(--ds-color-border);
   }
 
-  .ajd-sticky {
-    position: sticky;
-    inset-block-start: var(--ds-space-4);
-  }
-
   .ajd-main {
     min-inline-size: 0;
-    padding: 2.5rem var(--ds-space-8) var(--ds-space-7);
+    padding: 2.5rem var(--ds-space-8) 0;
+    scroll-padding-block-start: var(--ds-space-4);
+  }
+
+  .ajd-main:focus {
+    outline: none;
   }
 
   /* Long text stays readable on wide screens. Code and tables use the full width. */
@@ -287,9 +458,13 @@
     margin-block-start: 1.25rem;
   }
 
+  .ajd-main > .ajd-footer {
+    margin-block-start: var(--ds-space-7);
+  }
+
   .ajd-footer {
-    padding: var(--ds-space-4) var(--ds-space-8);
-    padding-inline-start: calc(var(--ds-layout-sidebar) + var(--ds-space-8));
+    padding-block: var(--ds-space-4);
+    border-block-start: 1px solid var(--ds-color-border);
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-small);
     font-weight: var(--ds-font-weight-prose);
@@ -505,29 +680,59 @@
     text-transform: uppercase;
   }
 
+  /*
+   * Badges: one icon for each modifier and tag. The icons overlap like an avatar group. A
+   * badge widens to show its text on hover or keyboard focus.
+   */
   .ajd-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
+    display: inline-flex;
+    align-items: center;
+    padding-inline-start: 0.5rem;
     list-style: none;
   }
 
   .ajd-main .ajd-badge,
   .ajd-badge {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+    block-size: 2rem;
+    min-inline-size: 2rem;
+    margin-inline-start: -0.5rem;
+    padding-inline: 0.4375rem;
     border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-badge);
-    background: var(--ds-color-surface-raised);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
-    backdrop-filter: blur(var(--ds-glass-blur));
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-color-panel-solid);
+    box-shadow: 0 0 0 2px var(--ds-color-page);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-tiny);
     font-weight: var(--ds-font-weight-regular);
     letter-spacing: normal;
     white-space: nowrap;
+    cursor: default;
+  }
+
+  .ajd-badge-text {
+    display: inline-block;
+    max-inline-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-inline-size var(--ds-motion-duration-normal) var(--ds-motion-easing-standard),
+      opacity var(--ds-motion-duration-normal) var(--ds-motion-easing-standard),
+      margin var(--ds-motion-duration-normal) var(--ds-motion-easing-standard);
+  }
+
+  .ajd-badge:hover,
+  .ajd-badge:focus-visible {
+    z-index: 1;
+  }
+
+  .ajd-badge:hover .ajd-badge-text,
+  .ajd-badge:focus .ajd-badge-text {
+    max-inline-size: 14rem;
+    margin-inline-start: 0.375rem;
+    opacity: 1;
   }
 
   .ajd-badge[data-badge='deprecated'] {
@@ -954,17 +1159,8 @@
       display: none;
     }
 
-    /* The package bar shows only the current package, as in the deck. */
-    .ajd-packages:has([aria-current]) li:not(:has([aria-current])) {
-      display: none;
-    }
-
     .ajd-main {
       padding-inline: var(--ds-space-6);
-    }
-
-    .ajd-footer {
-      padding-inline-start: calc(var(--ds-layout-icon-rail) + var(--ds-space-6));
     }
 
     .ajd-sidebar:not(:target) {
@@ -1060,8 +1256,22 @@
       display: none;
     }
 
-    .ajd-bar .ajd-packages {
-      flex: none;
+    /* A phone shows only the dropdowns, with the current package and module as labels. */
+    .ajd-bar .ajd-tabs {
+      display: none;
+    }
+
+    .ajd-bar-section {
+      flex: 0 1 auto;
+      max-inline-size: none;
+    }
+
+    .ajd-bar-section.ajd-modules {
+      margin-inline-start: auto;
+    }
+
+    .ajd-more-current {
+      display: inline;
     }
 
     .ajd-banner {
@@ -1080,7 +1290,7 @@
     }
 
     .ajd-main {
-      padding: 1.25rem;
+      padding: 1.25rem 1.25rem 0;
     }
 
     .ajd-main > * + * {
@@ -1109,10 +1319,6 @@
 
     .ajd-exports > li {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ajd-footer {
-      padding-inline: 1.25rem;
     }
   }
 
@@ -1169,6 +1375,16 @@
   }
 
   @media print {
+    body {
+      display: block;
+      block-size: auto;
+      overflow: visible;
+    }
+
+    .ajd-main {
+      overflow: visible;
+    }
+
     .ajd-header,
     .ajd-bar,
     .ajd-sidebar,

@@ -82,4 +82,10 @@ The deck wins when this file and the deck disagree. These changes are decisions,
 | `code.type` (dark)           | `#fe4450`               | `#fe4f5a`                | Contrast on the code background was 4.48:1. It is now 4.72:1.          |
 | UI icons                     | drawn by hand           | `@jetbrains/icons`       | `@jetbrains/icons` is the only icon set (R-25). The symbol kinds and the modifiers use the exact icons of the deck. |
 
+Owner decisions after the M5.3 review (2026-10-11):
+
+- **Package bar.** The packages and the modules each take at most half of the bar. Tabs that do not fit go into a dropdown at the end of their section: a list for the packages, and a tree of dropdowns for the modules (entry points, then their barrels and namespaces). The bar never scrolls. On a phone, only the dropdowns show, with the current package and module as their labels.
+- **Fixed frame.** The header and the bar stay in place. The sidebar and "On this page" are fixed to the viewport and scroll on their own. Only the main column scrolls the content.
+- **Badges.** Every modifier and tag (`exported`, `readonly`, `deprecated`, `since` and others) is an icon in the stacked-icon group. A badge shows no text until the reader hovers over it or focuses it, and then it widens to show its text.
+
 The theme tests check the contrast of the text, link and code tokens in all four themes (M5.2).

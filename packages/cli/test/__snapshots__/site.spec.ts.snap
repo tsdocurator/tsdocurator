@@ -128,6 +128,7 @@ exports[`the static site of the pnpm fixture > has the reviewed list of files 1`
   "assets/icons/search.svg",
   "assets/icons/sidebar-collapse.svg",
   "assets/icons/sidebar-expand.svg",
+  "assets/icons/since.svg",
   "assets/icons/static.svg",
   "assets/icons/surfaces.svg",
   "assets/icons/text-size.svg",

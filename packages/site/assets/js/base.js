@@ -363,7 +363,91 @@
         hideCard();
       }
     });
-    window.addEventListener('scroll', hideCard, { passive: true });
+    // The panels scroll, not the window, so listen in the capture phase for any scroll.
+    document.addEventListener('scroll', hideCard, { capture: true, passive: true });
+  }
+
+  /**
+   * @summary Shows the tabs of each bar section that fit, and puts the number of the others on its dropdown.
+   * @description
+   * The current tab always shows. The other tabs show in their order while they fit. A
+   * section with no hidden tab shows its dropdown only when the dropdown has more to offer,
+   * such as the module tree.
+   * @returns {void}
+   */
+  function fitTabs() {
+    var sections = document.querySelectorAll('.ajd-bar-section');
+    Array.prototype.forEach.call(sections, function (section) {
+      var list = section.querySelector('.ajd-tabs');
+      var count = section.querySelector('.ajd-more-count');
+      if (!list || !count || list.offsetParent === null) {
+        return;
+      }
+      var items = Array.prototype.slice.call(list.children);
+      items.forEach(function (item) {
+        item.hidden = false;
+      });
+      var room = list.clientWidth;
+      var current = items.filter(function (item) {
+        return item.querySelector('[aria-current]') !== null;
+      })[0];
+      var used = current ? current.offsetWidth : 0;
+      var hidden = 0;
+      items.forEach(function (item) {
+        if (item === current) {
+          return;
+        }
+        if (used + item.offsetWidth <= room) {
+          used += item.offsetWidth;
+        } else {
+          item.hidden = true;
+          hidden += 1;
+        }
+      });
+      count.textContent = hidden > 0 ? '+' + hidden : '';
+      count.hidden = hidden === 0;
+      if (section.classList.contains('ajd-packages')) {
+        section.querySelector('.ajd-more').hidden = hidden === 0;
+      }
+    });
+  }
+
+  /**
+   * @summary Closes the open dropdowns of the bar on a click outside them and on Escape, and fits the tabs again on resize.
+   * @returns {void}
+   */
+  function setUpBar() {
+    var closeAll = function (except) {
+      Array.prototype.forEach.call(document.querySelectorAll('.ajd-more[open]'), function (more) {
+        if (more !== except) {
+          more.open = false;
+        }
+      });
+    };
+    document.addEventListener('click', function (event) {
+      var more = event.target && event.target.closest ? event.target.closest('.ajd-more') : null;
+      closeAll(more);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeAll(null);
+      }
+    });
+    var waiting = false;
+    window.addEventListener('resize', function () {
+      if (!waiting) {
+        waiting = true;
+        window.requestAnimationFrame(function () {
+          waiting = false;
+          fitTabs();
+        });
+      }
+    });
+    fitTabs();
+    // Web fonts change the width of the tabs, so fit them again when the fonts are ready.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitTabs);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -371,5 +455,6 @@
     setUpIconNotice();
     showTree();
     setUpCards();
+    setUpBar();
   });
 })();

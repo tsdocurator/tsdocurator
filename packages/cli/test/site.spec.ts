@@ -164,7 +164,9 @@ describe('the static site of the pnpm fixture', () => {
 
   it('marks the current package, module and symbol, and stacks the type-parameter icon', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
-    expect(html).toContain('<a href="index.html" aria-current="true">@fx/lib-barrels</a>');
+    expect(html).toContain(
+      '<a href="index.html" aria-current="true"><span>@fx/lib-barrels</span></a>',
+    );
     expect(html).toContain('aria-current="true" title="@fx/lib-barrels">.</a>');
     expect(html).toMatch(
       /<a href="PriorityQueue.html" aria-current="page">[^]*?PriorityQueue<\/span><\/a>/,
@@ -172,13 +174,43 @@ describe('the static site of the pnpm fixture', () => {
     expect(html).toContain(
       '<span class="ajd-stack"><span class="ajd-icon ajd-i-class" aria-hidden="true"></span><span class="ajd-icon ajd-i-type-parameter" aria-hidden="true"></span></span><h1>PriorityQueue&lt;T&gt;</h1>',
     );
-    expect(html).toContain('<li class="ajd-badge" data-badge="exported">');
+    expect(html).toContain(
+      '<li class="ajd-badge" data-badge="exported" tabindex="0" title="exported"><span class="ajd-icon ajd-icon-small ajd-i-exported" aria-hidden="true"></span><span class="ajd-badge-text">exported</span></li>',
+    );
+    expect(html).toContain(
+      '<li class="ajd-badge" data-badge="since" tabindex="0" title="since 1.0.0"><span class="ajd-icon ajd-icon-small ajd-i-since"',
+    );
   });
 
   it('lists the members of each group under "On this page"', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html).toContain(
       '<li><a href="#methods">Methods</a><ul><li><a href="#enqueue">enqueue()</a></li><li><a href="#dequeue">dequeue()</a></li>',
+    );
+  });
+
+  it('puts every package and the module tree in the dropdowns of the bar', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/utils/range/range.html');
+    const packages = html.slice(
+      html.indexOf('<div class="ajd-bar-section ajd-packages">'),
+      html.indexOf('<div class="ajd-bar-section ajd-modules">'),
+    );
+    expect(packages.match(/<li><a href=/g)?.length).toBe(2 * 5);
+    expect(packages).toContain(
+      '<summary aria-label="All packages"><span class="ajd-more-current">@fx/lib-barrels</span>',
+    );
+    const modules = html.slice(
+      html.indexOf('<div class="ajd-bar-section ajd-modules">'),
+      html.indexOf('</nav>', html.indexOf('ajd-modules')),
+    );
+    // The current module is open in the tree, and its entry point is the current tab.
+    expect(modules).toContain('<span class="ajd-more-current">utils/range</span>');
+    expect(modules).toMatch(
+      /<a href="index.html" aria-current="page" title="@fx\/lib-barrels\/utils\/range">/,
+    );
+    const root = file('1.0.0/en/api/@fx/lib-barrels/index.html');
+    expect(root).toContain(
+      '<details open><summary><a href="index.html" aria-current="page" title="@fx/lib-barrels">',
     );
   });
 
