@@ -1,0 +1,503 @@
+/**
+ * @fileoverview
+ * @summary The Javadoc pages of the site: the hierarchy trees, the deprecated list, the A–Z index and the "Use" pages (P-022).
+ * @description
+ * These pages show the whole site from one point of view each. They use the shared layout
+ * of `pages.ts` and the relations of `relations.ts`.
+ *
+ * | Page            | Path                               | Has                                                     |
+ * | --------------- | ---------------------------------- | ------------------------------------------------------- |
+ * | Tree            | `<version>/<locale>/tree.html`     | the class and interface trees of each package           |
+ * | Deprecated      | `<version>/<locale>/deprecated.html` | the deprecated symbols and members of each package    |
+ * | Index           | `<version>/<locale>/index-all.html`  | every symbol and member, A to Z, with its summary     |
+ * | Use             | `<module folder>/~use/<name>.html` | the symbols that use a type, by the kind of use         |
+ *
+ * Private members are not in these pages, as on the symbol pages.
+ *
+ * @example
+ * Write the index page
+ * ```ts
+ * files.set(site.plan.index, indexPage(site));
+ * ```
+ * @author MathAid
+ */
+
+import type { IDocSymbol, IProjectModel, SymbolRef } from '@altjsdoc/core/model';
+
+import { escapeHtml, escapeUrl } from './html.ts';
+import {
+  docFileOf,
+  heritageLinkHtml,
+  icon,
+  layout,
+  renderContext,
+  titleHtml,
+  type ISiteContext,
+  type ITocEntry,
+} from './pages.ts';
+import { isPrivate } from './plan.ts';
+import type { UseKind } from './relations.ts';
+import { blocksOf, inlineHtml, shortSummaryHtml } from './render-doc.ts';
+import { anchorFor, relativeUrl } from './urls.ts';
+
+/**
+ * @summary The sections of a "Use" page, in order: the kind of use and its title.
+ * @type {ReadonlyArray<[UseKind, string]>}
+ */
+const USE_SECTIONS: ReadonlyArray<readonly [kind: UseKind, title: string]> = [
+  ['heritage', 'Types that extend or implement it'],
+  ['parameter', 'Parameters of this type'],
+  ['return', 'Return values of this type'],
+  ['member', 'Properties and variables of this type'],
+  ['definition', 'Type aliases that use it'],
+];
+
+/**
+ * @summary One symbol or member that the site shows, with its page path.
+ */
+interface IShownSymbol {
+  /** The symbol. */
+  readonly symbol: IDocSymbol;
+  /** The top-level symbol of its page. The symbol itself for a top-level symbol. */
+  readonly top: IDocSymbol;
+  /** The output path of its page, with an anchor for a member. */
+  readonly path: string;
+  /** The project of the symbol. */
+  readonly project: string;
+}
+
+/**
+ * @summary The roots of a tree that extend the same type from outside the workspace.
+ */
+interface IOutsideGroup {
+  /** The HTML of the outside type, for example `<code>Error</code>`. */
+  readonly label: string;
+  /** The HTML of the trees under it. */
+  readonly trees: string[];
+}
+
+/**
+ * @summary Lists every symbol and member that the site shows, in model order.
+ * @param {ISiteContext} site The site.
+ * @returns {IShownSymbol[]} The symbols.
+ */
+function shownSymbols(site: ISiteContext): IShownSymbol[] {
+  const shown: IShownSymbol[] = [];
+  const visit = (symbol: IDocSymbol, top: IDocSymbol): void => {
+    const path = site.plan.pathOf({ ref: symbol.id });
+    if (path === undefined || isPrivate(symbol)) {
+      return;
+    }
+    shown.push({ symbol, top, path, project: symbol.project });
+    for (const ref of symbol.members ?? []) {
+      const member = site.model.symbols[ref];
+      if (member !== undefined) {
+        visit(member, top);
+      }
+    }
+  };
+  for (const page of site.plan.symbols.values()) {
+    visit(page.symbol, page.symbol);
+  }
+  return shown;
+}
+
+/**
+ * @summary Returns the name of a symbol in a list: the page name, or `Owner.member` for a member.
+ * @param {IShownSymbol} entry The symbol.
+ * @returns {string} The name.
+ */
+function qualifiedName(entry: IShownSymbol): string {
+  return entry.symbol === entry.top
+    ? entry.symbol.page.name
+    : `${entry.top.page.name}.${entry.symbol.name}`;
+}
+
+/**
+ * @summary Writes a link to a shown symbol, with its kind icon, from a page.
+ * @param {string} path The output path of the page.
+ * @param {IShownSymbol} entry The symbol.
+ * @param {string} [label] The name to show. Default: the qualified name.
+ * @returns {string} The HTML.
+ */
+function entryLink(path: string, entry: IShownSymbol, label = qualifiedName(entry)): string {
+  return `<a href="${escapeUrl(relativeUrl(path, entry.path))}">${icon(entry.symbol.kind, true)}<code>${escapeHtml(label)}</code></a>`;
+}
+
+/**
+ * @summary Returns the documented projects that have symbols in a list, in the order of the model.
+ * @param {ISiteContext} site The site.
+ * @param {readonly IShownSymbol[]} entries The symbols.
+ * @returns {IProjectModel[]} The projects.
+ */
+function projectsOf(site: ISiteContext, entries: readonly IShownSymbol[]): IProjectModel[] {
+  const names = new Set(entries.map((entry) => entry.project));
+  return site.model.projects.filter((project) => names.has(project.info.name));
+}
+
+/**
+ * @summary Returns the anchor of the section of a package on a site page.
+ * @param {string} name The package name.
+ * @returns {string} The anchor, for example `p-~40fx~2flib`.
+ * @public
+ */
+export function packageAnchor(name: string): string {
+  return `p-${anchorFor(name)}`;
+}
+
+/**
+ * @summary Writes the hierarchy page: for each package, the tree of its classes and the tree of its interfaces.
+ *
+ * @description
+ * A root of a class tree is a class with no base class in the workspace. When the class
+ * extends a type from outside, such as `Error`, the root shows that type. Under each class
+ * are its direct subclasses, also those of other packages. An interface with two base
+ * interfaces shows under both, as in Javadoc.
+ *
+ * @example
+ * Example 1: Write the page
+ * ```ts
+ * files.set(site.plan.tree, treePage(site));
+ * ```
+ *
+ * @example
+ * Example 2: Link to the trees of one package
+ * ```ts
+ * `${site.plan.tree}#${packageAnchor('@fx/lib')}`;
+ * ```
+ *
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML document.
+ *
+ * @public
+ */
+export function treePage(site: ISiteContext): string {
+  const path = site.plan.tree;
+  const relations = site.relations;
+  const tops = shownSymbols(site).filter((entry) => entry.symbol === entry.top);
+  const byRef = new Map(tops.map((entry) => [entry.symbol.id, entry]));
+  const branch = (ref: SymbolRef, visited: ReadonlySet<SymbolRef>): string => {
+    const entry = byRef.get(ref);
+    if (entry === undefined) {
+      return '';
+    }
+    const children = (relations.subtypes.get(ref) ?? [])
+      .filter((child) => !visited.has(child))
+      .map((child) => branch(child, new Set([...visited, child])))
+      .join('');
+    return `<li>${entryLink(path, entry, entry.symbol.page.name)}${children === '' ? '' : `<ul>${children}</ul>`}</li>`;
+  };
+  const sections: string[] = [];
+  const toc: ITocEntry[] = [];
+  for (const project of projectsOf(site, tops)) {
+    const own = tops.filter((entry) => entry.project === project.info.name);
+    const trees: string[] = [];
+    for (const [kind, title] of [
+      ['class', 'Class hierarchy'],
+      ['interface', 'Interface hierarchy'],
+    ] as const) {
+      const roots = own
+        .filter((entry) => entry.symbol.kind === kind)
+        .filter((entry) =>
+          (relations.extends.get(entry.symbol.id) ?? []).every((base) => base.ref === undefined),
+        )
+        .sort((a, b) => a.symbol.page.name.localeCompare(b.symbol.page.name));
+      if (roots.length === 0) {
+        continue;
+      }
+      // Roots with the same outside base, such as `Error`, share one node, as in Javadoc.
+      const items: string[] = [];
+      const outsideGroups = new Map<string, IOutsideGroup>();
+      for (const root of roots) {
+        const outside = relations.extends.get(root.symbol.id) ?? [];
+        const tree = branch(root.symbol.id, new Set([root.symbol.id]));
+        if (outside.length === 0) {
+          items.push(tree);
+          continue;
+        }
+        const key = outside.map((base) => base.text).join(', ');
+        const group = outsideGroups.get(key) ?? {
+          label: outside.map((base) => heritageLinkHtml(site, path, base)).join(', '),
+          trees: [],
+        };
+        group.trees.push(tree);
+        outsideGroups.set(key, group);
+      }
+      for (const group of outsideGroups.values()) {
+        items.push(
+          `<li><span class="ajd-muted">${group.label}</span><ul>${group.trees.join('')}</ul></li>`,
+        );
+      }
+      trees.push(
+        `<h3 class="ajd-block-title">${title}</h3><ul class="ajd-tree">${items.join('')}</ul>`,
+      );
+    }
+    if (trees.length > 0) {
+      const id = packageAnchor(project.info.name);
+      toc.push({ id, label: project.info.name });
+      sections.push(
+        `<section id="${escapeHtml(id)}"><h2 class="ajd-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2>${trees.join('')}</section>`,
+      );
+    }
+  }
+  return layout(site, {
+    path,
+    title: 'Hierarchy',
+    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Hierarchy' }],
+    main: `<article class="ajd-tree-page">${titleHtml(['hierarchy'], 'Hierarchy', '', false)}
+${sections.length === 0 ? '<p>The site has no classes or interfaces.</p>' : sections.join('\n')}
+</article>`,
+    toc,
+  });
+}
+
+/**
+ * @summary Writes the deprecated list: for each package, the deprecated symbols and members with the text of `@deprecated`.
+ *
+ * @description
+ * The list has one section for each package, so a package page can link to its own part.
+ * Each entry links to the symbol and shows what the comment says to use instead.
+ *
+ * @example
+ * Example 1: Write the page
+ * ```ts
+ * files.set(site.plan.deprecated, deprecatedPage(site));
+ * ```
+ *
+ * @example
+ * Example 2: The section of one package
+ * ```ts
+ * `${site.plan.deprecated}#${packageAnchor('@fx/lib')}`;
+ * ```
+ *
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML document.
+ *
+ * @public
+ */
+export function deprecatedPage(site: ISiteContext): string {
+  const path = site.plan.deprecated;
+  const deprecated = shownSymbols(site).filter(
+    (entry) => blocksOf(entry.symbol.doc, 'deprecated').length > 0,
+  );
+  const toc: ITocEntry[] = [];
+  const sections = projectsOf(site, deprecated).map((project) => {
+    const id = packageAnchor(project.info.name);
+    toc.push({ id, label: project.info.name });
+    const rows = deprecated
+      .filter((entry) => entry.project === project.info.name)
+      .sort((a, b) => qualifiedName(a).localeCompare(qualifiedName(b)))
+      .map((entry) => {
+        const context = renderContext(site, path, docFileOf(site, entry.symbol));
+        const text = blocksOf(entry.symbol.doc, 'deprecated')
+          .map((block) => inlineHtml(block.content, context))
+          .join('');
+        return `<dt>${entryLink(path, entry)}</dt><dd>${text}</dd>`;
+      });
+    return `<section id="${escapeHtml(id)}"><h2 class="ajd-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
+  });
+  return layout(site, {
+    path,
+    title: 'Deprecated',
+    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Deprecated' }],
+    main: `<article class="ajd-deprecated-page">${titleHtml(['deprecated'], 'Deprecated', '', false)}
+${sections.length === 0 ? '<p>Nothing in the site is deprecated.</p>' : sections.join('\n')}
+</article>`,
+    toc,
+  });
+}
+
+/**
+ * @summary Returns the letter group of a name for the index: an upper-case letter, or `#` for other first characters.
+ * @param {string} name The name.
+ * @returns {string} The group.
+ */
+function letterOf(name: string): string {
+  const first = [...name.replace(/^[_$#"]+/, '')][0]?.toUpperCase() ?? '#';
+  return /^\p{Lu}$/u.test(first) ? first : '#';
+}
+
+/**
+ * @summary Writes the A–Z index: every symbol and member of the site, by name, with its kind, its place and its summary.
+ *
+ * @description
+ * The index groups the names by their first letter, after any `_`, `$` or `#`. A row of
+ * letter links leads to each group. A member shows its owner, so `Queue.peek` and
+ * `Stack.peek` are two entries.
+ *
+ * @example
+ * Example 1: Write the page
+ * ```ts
+ * files.set(site.plan.index, indexPage(site));
+ * ```
+ *
+ * @example
+ * Example 2: The group of a letter
+ * ```ts
+ * `${site.plan.index}#letter-P`;
+ * ```
+ *
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML document.
+ *
+ * @public
+ */
+export function indexPage(site: ISiteContext): string {
+  const path = site.plan.index;
+  // A top-level symbol shows its page name, which can be an alias, such as `limit` for `clamp`.
+  const shortName = (entry: IShownSymbol): string =>
+    entry.symbol === entry.top ? entry.symbol.page.name : entry.symbol.name;
+  const entries = shownSymbols(site).sort(
+    (a, b) =>
+      shortName(a).localeCompare(shortName(b), 'en', { sensitivity: 'base' }) ||
+      qualifiedName(a).localeCompare(qualifiedName(b)),
+  );
+  const groups = new Map<string, IShownSymbol[]>();
+  for (const entry of entries) {
+    const letter = letterOf(shortName(entry));
+    groups.set(letter, [...(groups.get(letter) ?? []), entry]);
+  }
+  const letters = [...groups.keys()].sort((a, b) =>
+    a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b),
+  );
+  const nav = letters
+    .map(
+      (letter) =>
+        `<li><a href="#letter-${letter === '#' ? 'other' : letter}">${escapeHtml(letter)}</a></li>`,
+    )
+    .join('');
+  const sections = letters.map((letter) => {
+    const rows = (groups.get(letter) ?? []).map((entry) => {
+      const owner = entry.symbol === entry.top ? undefined : entry.top;
+      const place =
+        owner === undefined
+          ? `${escapeHtml(entry.symbol.kind)} in <code>${escapeHtml(entry.symbol.page.module)}</code>`
+          : `${escapeHtml(entry.symbol.kind)} of <code>${escapeHtml(owner.page.name)}</code>`;
+      const summary = shortSummaryHtml(
+        entry.symbol.doc,
+        renderContext(site, path, docFileOf(site, entry.symbol)),
+      );
+      return `<dt>${entryLink(path, entry)} <span class="ajd-muted">${place}</span></dt><dd>${summary}</dd>`;
+    });
+    const id = `letter-${letter === '#' ? 'other' : letter}`;
+    return `<section id="${id}"><h2 class="ajd-section-title">${escapeHtml(letter === '#' ? 'Other' : letter)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
+  });
+  return layout(site, {
+    path,
+    title: 'Index',
+    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Index' }],
+    main: `<article class="ajd-index-page">${titleHtml(['index'], 'Index', '', false)}
+<nav class="ajd-letters" aria-label="Letters"><ul>${nav}</ul></nav>
+${sections.join('\n')}
+</article>`,
+    toc: letters.map((letter) => ({
+      id: `letter-${letter === '#' ? 'other' : letter}`,
+      label: letter === '#' ? 'Other' : letter,
+    })),
+  });
+}
+
+/**
+ * @summary Writes the "Use" page of a type: the symbols that use it, by the kind of use.
+ *
+ * @description
+ * The sections are the kinds of use: types that extend or implement it, parameters, return
+ * values, properties and variables, and type aliases. Each entry links to the symbol or the
+ * member that uses the type, with its summary.
+ *
+ * @example
+ * Example 1: Write the "Use" pages of a site
+ * ```ts
+ * for (const [ref] of site.relations.uses) files.set(site.plan.usePathOf(ref)!, usePage(site, ref));
+ * ```
+ *
+ * @example
+ * Example 2: The path of a "Use" page
+ * ```ts
+ * site.plan.usePathOf('@fx/lib:Comparator'); // '1.0.0/en/api/@fx/lib/~use/Comparator.html'
+ * ```
+ *
+ * @param {ISiteContext} site The site.
+ * @param {SymbolRef} ref The type.
+ * @returns {string | undefined} The HTML document, or `undefined` when the type has no page or no uses.
+ *
+ * @public
+ */
+export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined {
+  const symbol = site.model.symbols[ref];
+  const page = site.plan.symbols.get(ref);
+  const path = site.plan.usePathOf(ref);
+  const uses = site.relations.uses.get(ref) ?? [];
+  if (symbol === undefined || page === undefined || path === undefined || uses.length === 0) {
+    return undefined;
+  }
+  const modulePage = site.plan.modules.get(page.module);
+  const project = modulePage?.project;
+  const toc: ITocEntry[] = [];
+  const sections = USE_SECTIONS.flatMap(([kind, title]) => {
+    const rows = uses
+      .filter((use) => use.kind === kind)
+      .flatMap((use) => {
+        const user = site.model.symbols[use.by];
+        const target = site.plan.pathOf({ ref: use.by });
+        if (user === undefined || target === undefined) {
+          return [];
+        }
+        const top = site.plan.symbols.get(use.by)?.symbol ?? topSymbol(site, user);
+        const entry: IShownSymbol = { symbol: user, top, path: target, project: user.project };
+        const summary = shortSummaryHtml(
+          user.doc,
+          renderContext(site, path, docFileOf(site, user)),
+        );
+        return [`<dt>${entryLink(path, entry)}</dt><dd>${summary}</dd>`];
+      });
+    if (rows.length === 0) {
+      return [];
+    }
+    toc.push({ id: `use-${kind}`, label: title });
+    return [
+      `<section id="use-${kind}"><h2 class="ajd-section-title">${escapeHtml(title)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`,
+    ];
+  });
+  const back = `<a href="${escapeUrl(relativeUrl(path, page.path))}"><code>${escapeHtml(symbol.page.name)}</code></a>`;
+  return layout(site, {
+    path,
+    title: `Uses of ${symbol.page.name}`,
+    ...(project === undefined ? {} : { project }),
+    module: page.module,
+    symbol: ref,
+    crumbs: [
+      { label: 'Overview', path: site.plan.overview },
+      ...(project === undefined
+        ? []
+        : [{ label: project.info.name, path: site.plan.projectPath(project) }]),
+      { label: symbol.page.name, path: page.path },
+      { label: 'Uses' },
+    ],
+    main: `<article class="ajd-use-page">
+<p class="ajd-kind">${escapeHtml(symbol.kind)}</p>
+${titleHtml(['uses'], `Uses of ${escapeHtml(symbol.page.name)}`, '', false)}
+<p>The symbols of the site that use ${back}.</p>
+${sections.join('\n')}
+</article>`,
+    toc,
+  });
+}
+
+/**
+ * @summary Returns the top-level symbol of a member: the last parent.
+ * @param {ISiteContext} site The site.
+ * @param {IDocSymbol} symbol The symbol.
+ * @returns {IDocSymbol} The top-level symbol.
+ */
+function topSymbol(site: ISiteContext, symbol: IDocSymbol): IDocSymbol {
+  let current = symbol;
+  while (current.parent !== undefined) {
+    const parent = site.model.symbols[current.parent];
+    if (parent === undefined) {
+      break;
+    }
+    current = parent;
+  }
+  return current;
+}

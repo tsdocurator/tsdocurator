@@ -218,3 +218,58 @@ export function typeHtml(
   }
   return html + escapeHtml(type.text.slice(position));
 }
+
+/**
+ * @summary Writes the first paragraph of the summary of a comment as plain text, for a hover card.
+ *
+ * @description
+ * The function reads the body, else the `@summary` block, like `summaryHtml`. It keeps
+ * text, code spans and the labels of inline tags, leaves out code fences, joins the lines
+ * and stops at the first empty line. A text longer than `limit` ends with `…`.
+ *
+ * @example
+ * Example 1: A summary with a link
+ * ```ts
+ * summaryText(doc); // 'Returns the first value. See PriorityQueue.dequeue.'
+ * ```
+ *
+ * @example
+ * Example 2: A short card
+ * ```ts
+ * summaryText(doc, 40); // 'A binary-heap priority queue. The comp…'
+ * ```
+ *
+ * @param {IDocComment | undefined} doc The comment.
+ * @param {number} [limit] The most characters to keep. Default: `240`.
+ * @returns {string} The text, or `''` when there is no summary.
+ *
+ * @public
+ */
+export function summaryText(doc: IDocComment | undefined, limit = 240): string {
+  if (doc === undefined) {
+    return '';
+  }
+  const nodes = hasContent(doc.body) ? doc.body : (blocksOf(doc, 'summary')[0]?.content ?? []);
+  let text = '';
+  for (const node of nodes) {
+    switch (node.kind) {
+      case 'text':
+        text += node.text;
+        break;
+      case 'codeSpan':
+        text += node.code;
+        break;
+      case 'codeFence':
+        text += '\n\n';
+        break;
+      case 'inlineTag':
+        text +=
+          node.canonicalName === 'inheritDoc'
+            ? ''
+            : (node.label ?? node.reference?.text ?? node.content);
+        break;
+    }
+  }
+  const first = (text.trim().split(/\n[ \t]*\n/)[0] ?? '').replace(/\s+/g, ' ').trim();
+  return first.length <= limit ? first : `${first.slice(0, limit - 1).trimEnd()}…`;
+}

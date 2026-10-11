@@ -9,6 +9,8 @@
  *   top-level symbol   --> a symbol page in the folder of its page module, if the module is public
  *                          (or the project is not a library)
  *   member             --> an anchor on the page of its top-level symbol, if it is not private
+ *   type with uses     --> a "Use" page: <module folder>/~use/<file name>.html
+ *   whole site         --> tree.html, deprecated.html, index-all.html
  * ```
  *
  * A symbol of an internal module of a library has no page, so links to it are plain text.
@@ -86,6 +88,12 @@ export interface ISitePlan {
   readonly overview: string;
   /** The path of the local-server guide page. */
   readonly guide: string;
+  /** The path of the hierarchy page: the class and interface trees of every package. */
+  readonly tree: string;
+  /** The path of the deprecated list of the whole site, with one section for each package. */
+  readonly deprecated: string;
+  /** The path of the A–Z index of every symbol and member. */
+  readonly index: string;
   /** The module pages, by module id. The page of a project with no root entry point has the project name as id. */
   readonly modules: ReadonlyMap<ModuleId, IModulePage>;
   /** The symbol pages, by the reference of their top-level symbol. */
@@ -94,6 +102,8 @@ export interface ISitePlan {
   readonly pathOf: (target: ILinkTarget) => string | undefined;
   /** Returns the path of the page of a project. */
   readonly projectPath: (project: IProjectModel) => string;
+  /** Returns the path of the "Use" page of a top-level symbol, or `undefined` when the symbol has no page. */
+  readonly usePathOf: (ref: SymbolRef) => string | undefined;
 }
 
 /**
@@ -218,9 +228,18 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     version: options.version,
     overview: `${prefix}/index.html`,
     guide: `${prefix}/guide/local-server.html`,
+    tree: `${prefix}/tree.html`,
+    deprecated: `${prefix}/deprecated.html`,
+    index: `${prefix}/index-all.html`,
     modules,
     symbols,
     projectPath: (project) => `${folderPath(project.info.name)}/index.html`,
+    // The "Use" pages of a folder go in its "~use" folder. moduleFolder writes "~" only before
+    // hex digits, so no module folder has that name.
+    usePathOf: (ref) => {
+      const path = symbols.get(ref)?.path;
+      return path === undefined ? undefined : path.replace(/\/([^/]+)$/, '/~use/$1');
+    },
     pathOf: (target) => {
       if (target.module !== undefined) {
         return modules.get(target.module)?.path;

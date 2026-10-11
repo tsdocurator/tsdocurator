@@ -10,6 +10,8 @@
  * 2. Make the close button of the icon notice work. Over HTTP, read `assets/icons/map.json`
  *    and hide the notice when no icon comes from `@jetbrains/icons` any more (P-029).
  * 3. Make the module tree of the sidebar from the data in `window.__AJD__.nav`.
+ * 4. Show a hover card for a link to a symbol: its kind, name, module and summary. The card
+ *    data (`<version>/data/cards.js`) loads the first time the reader points at a link.
  *
  * Every page works with no script. The script only adds to the page.
  * @author MathAid
@@ -186,9 +188,188 @@
     tree.hidden = false;
   }
 
+  /** The hover card element, made on first use. */
+  var card = null;
+
+  /** The link that the card describes now. */
+  var cardLink = null;
+
+  /** The timer that shows the card after a short wait. */
+  var cardTimer = 0;
+
+  /** `true` while the card data loads. */
+  var cardsLoading = false;
+
+  /**
+   * @summary Returns the card data, when it is loaded.
+   * @returns {Record<string, [string, string, string, string]> | undefined} The cards by output path.
+   */
+  function cardData() {
+    return window.__AJD__ && window.__AJD__.cards;
+  }
+
+  /**
+   * @summary Loads the card data with a classic script, once, and then calls a function.
+   * @param {() => void} then The function to call when the data is there.
+   * @returns {void}
+   */
+  function loadCards(then) {
+    if (cardData()) {
+      then();
+      return;
+    }
+    var url = root.getAttribute('data-cards');
+    if (!url || cardsLoading) {
+      return;
+    }
+    cardsLoading = true;
+    var script = document.createElement('script');
+    script.src = url;
+    script.onload = then;
+    document.head.appendChild(script);
+  }
+
+  /**
+   * @summary Returns the output path that a link points to, the key of the card data.
+   * @param {HTMLAnchorElement} link The link.
+   * @returns {string | null} The path with its anchor, or `null` for a link out of the site.
+   */
+  function cardKey(link) {
+    var siteUrl = new URL(base, location.href).href;
+    if (link.href.indexOf(siteUrl) !== 0) {
+      return null;
+    }
+    try {
+      return decodeURIComponent(link.href.slice(siteUrl.length));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * @summary Hides the hover card.
+   * @returns {void}
+   */
+  function hideCard() {
+    window.clearTimeout(cardTimer);
+    if (card) {
+      card.hidden = true;
+    }
+    if (cardLink) {
+      cardLink.removeAttribute('aria-describedby');
+      cardLink = null;
+    }
+  }
+
+  /**
+   * @summary Shows the hover card of a link under it, or above it when there is no room.
+   * @param {HTMLAnchorElement} link The link.
+   * @returns {void}
+   */
+  function showCard(link) {
+    var key = cardKey(link);
+    var data = key === null ? undefined : cardData() && cardData()[key];
+    if (!data) {
+      return;
+    }
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'ajd-card';
+      card.className = 'ajd-card';
+      card.setAttribute('role', 'tooltip');
+      document.body.appendChild(card);
+    }
+    card.textContent = '';
+    var name = document.createElement('p');
+    name.className = 'ajd-card-name';
+    var icon = document.createElement('span');
+    // The kind is a known icon name. The check keeps other text out of the class list.
+    icon.className =
+      'ajd-icon ajd-icon-small ajd-i-' + (/^[a-z-]+$/.test(data[0]) ? data[0] : 'info');
+    icon.setAttribute('aria-hidden', 'true');
+    name.appendChild(icon);
+    name.appendChild(document.createTextNode(data[1]));
+    var place = document.createElement('p');
+    place.className = 'ajd-card-place';
+    place.textContent = data[0] + ' · ' + data[2];
+    card.appendChild(name);
+    card.appendChild(place);
+    if (data[3]) {
+      var summary = document.createElement('p');
+      summary.className = 'ajd-card-summary';
+      summary.textContent = data[3];
+      card.appendChild(summary);
+    }
+    card.hidden = false;
+    var rect = link.getBoundingClientRect();
+    var top = rect.bottom + 8;
+    if (top + card.offsetHeight > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - card.offsetHeight - 8);
+    }
+    var left = Math.min(Math.max(8, rect.left), window.innerWidth - card.offsetWidth - 8);
+    card.style.top = top + 'px';
+    card.style.left = Math.max(8, left) + 'px';
+    cardLink = link;
+    link.setAttribute('aria-describedby', 'ajd-card');
+  }
+
+  /**
+   * @summary Returns the link of an event target when it can have a card: a link in the main column that is not a section anchor.
+   * @param {EventTarget | null} target The event target.
+   * @returns {HTMLAnchorElement | null} The link.
+   */
+  function cardTarget(target) {
+    var link = target && target.closest ? target.closest('a[href]') : null;
+    if (!link || !link.closest('.ajd-main') || link.closest('.ajd-breadcrumbs')) {
+      return null;
+    }
+    return link.classList.contains('ajd-anchor') ? null : link;
+  }
+
+  /**
+   * @summary Shows hover cards for links to symbols, on pointer hover and on keyboard focus.
+   * @returns {void}
+   */
+  function setUpCards() {
+    var schedule = function (link, wait) {
+      window.clearTimeout(cardTimer);
+      cardTimer = window.setTimeout(function () {
+        loadCards(function () {
+          showCard(link);
+        });
+      }, wait);
+    };
+    document.addEventListener('pointerover', function (event) {
+      var link = cardTarget(event.target);
+      if (link && event.pointerType !== 'touch' && link !== cardLink) {
+        schedule(link, 350);
+      }
+    });
+    document.addEventListener('pointerout', function (event) {
+      var link = cardTarget(event.target);
+      if (link && !link.contains(event.relatedTarget)) {
+        hideCard();
+      }
+    });
+    document.addEventListener('focusin', function (event) {
+      var link = cardTarget(event.target);
+      if (link) {
+        schedule(link, 0);
+      }
+    });
+    document.addEventListener('focusout', hideCard);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        hideCard();
+      }
+    });
+    window.addEventListener('scroll', hideCard, { passive: true });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     showFileBanner();
     setUpIconNotice();
     showTree();
+    setUpCards();
   });
 })();

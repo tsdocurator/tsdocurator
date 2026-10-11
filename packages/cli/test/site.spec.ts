@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestones M5.1 and M5.2: the static site of the pnpm fixture, its theme, and the `build` command.
+ * @summary End-to-end tests of milestones M5.1 to M5.3: the static site of the pnpm fixture, its theme, and the `build` command.
  * @author MathAid
  */
 
@@ -81,6 +81,8 @@ describe('the static site of the pnpm fixture', () => {
     expect(problems.unlinked.sort()).toEqual([
       '1.0.0/en/api/@fx/lib-links/describe.html: <code>NoSuchThing</code>',
       '1.0.0/en/api/@fx/lib-links/index.html: <code>NoSuchThing</code>',
+      // The index repeats the summary of describe().
+      '1.0.0/en/index-all.html: <code>NoSuchThing</code>',
     ]);
   });
 
@@ -184,6 +186,90 @@ describe('the static site of the pnpm fixture', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html).toContain('<a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">');
     expect(html).toContain('<nav class="ajd-sidebar" id="ajd-nav" aria-label="Symbols">');
+  });
+});
+
+describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
+  it('links the tree, deprecated and index pages from the header of every page', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain('<a href="../../../tree.html">');
+    expect(html).toContain('<a href="../../../deprecated.html">');
+    expect(html).toContain('<a href="../../../index-all.html">');
+    expect(file('1.0.0/en/tree.html')).toContain('<a href="tree.html" aria-current="page">');
+  });
+
+  it('shows the hierarchy of a class and of an interface', () => {
+    const queue = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(queue).toContain('<section id="hierarchy">');
+    expect(queue).toContain(
+      '<dt>Implements</dt><dd><a href="ICollection.html"><code>ICollection&lt;T&gt;</code></a></dd>',
+    );
+    const shape = file('1.0.0/en/api/@fx/lib-links/IShape.html');
+    expect(shape).toMatch(
+      /<dt>Implementing classes<\/dt><dd><ul class="ajd-inline-list">.*Circle.*Square/,
+    );
+  });
+
+  it('writes the trees of each package', () => {
+    const tree = file('1.0.0/en/tree.html');
+    expect(tree).toContain('id="p-~40fx~2flib-barrels"');
+    expect(tree).toContain('<h3 class="ajd-block-title">Interface hierarchy</h3>');
+    expect(tree).toMatch(/Class hierarchy<\/h3><ul class="ajd-tree">.*PriorityQueue.*RingBuffer/);
+  });
+
+  it('lists the deprecated members with what to use instead', () => {
+    const html = file('1.0.0/en/deprecated.html');
+    expect(html).toContain('<code>PriorityQueue.peek</code>');
+    expect(html).toContain(
+      '<a href="api/@fx/lib-barrels/PriorityQueue.html#dequeue"><code>PriorityQueue.dequeue</code></a>',
+    );
+  });
+
+  it('indexes every symbol and member from A to Z', () => {
+    const html = file('1.0.0/en/index-all.html');
+    expect(html).toContain('<li><a href="#letter-P">P</a></li>');
+    expect(html).toContain('<code>PriorityQueue.peek</code>');
+    expect(html).toContain('<code>limit</code>');
+    expect(html).not.toContain('#heap');
+    const letters = [...html.matchAll(/<section id="letter-([A-Za-z]+)">/g)].map(
+      (match) => match[1],
+    );
+    expect(letters).toEqual(
+      [...letters].sort((a, b) =>
+        a === 'other' ? 1 : b === 'other' ? -1 : (a as string).localeCompare(b as string),
+      ),
+    );
+  });
+
+  it('writes a "Use" page for a used type, linked from its page', () => {
+    const use = file('1.0.0/en/api/@fx/lib-links/~use/IShape.html');
+    expect(use).toContain('<h2 class="ajd-section-title">Types that extend or implement it</h2>');
+    expect(use).toContain('<a href="../Square.html">');
+    expect(use).toContain('<a href="../Circle.html">');
+    expect(file('1.0.0/en/api/@fx/lib-links/IShape.html')).toContain('<a href="~use/IShape.html">');
+    const comparator = file('1.0.0/en/api/@fx/lib-barrels/~use/Comparator.html');
+    expect(comparator).toContain('<h2 class="ajd-section-title">Parameters of this type</h2>');
+  });
+
+  it('writes the hover-card data of symbols and members, and points pages at it', () => {
+    const script = file('1.0.0/data/cards.js');
+    const cards = JSON.parse(
+      script
+        .slice(script.indexOf('.cards = ') + '.cards = '.length)
+        .trim()
+        .replace(/;$/, ''),
+    ) as Record<string, readonly string[]>;
+    expect(cards['1.0.0/en/api/@fx/lib-barrels/ICollection.html']).toEqual([
+      'interface',
+      'ICollection<T>',
+      '@fx/lib-barrels',
+      'A group of values with a size.',
+    ]);
+    expect(cards['1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html#peek']?.[1]).toBe(
+      'PriorityQueue.peek',
+    );
+    expect(Object.keys(cards).some((key) => key.includes('heap'))).toBe(false);
+    expect(file('1.0.0/en/index.html')).toContain('data-cards="../data/cards.js"');
   });
 });
 

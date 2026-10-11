@@ -50,7 +50,10 @@ import {
   symbolPage,
   type ISiteContext,
 } from './pages.ts';
-import { planSite, type ISitePlan } from './plan.ts';
+import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
+import { isPrivate, planSite, type ISitePlan } from './plan.ts';
+import { findRelations } from './relations.ts';
+import { summaryText } from './render-doc.ts';
 
 /**
  * @summary The options of {@linkcode generateSite}.
@@ -159,6 +162,43 @@ function navScript(name: string, nodes: readonly INavNode[]): string {
 }
 
 /**
+ * @summary Makes the classic script with the hover-card data of every symbol and member that has a page.
+ *
+ * @description
+ * The script adds `window.__AJD__.cards`: by output path (with the anchor of a member),
+ * the kind, the name, the place and the plain-text summary. The base script loads it the
+ * first time the reader points at a link, so pages that need no card do not load it. It is
+ * a classic script, so it works from `file://` too.
+ *
+ * @param {IDocModel} model The linked model.
+ * @param {ISitePlan} plan The plan.
+ * @returns {string} The script.
+ */
+function cardsScript(model: IDocModel, plan: ISitePlan): string {
+  const cards: Record<
+    string,
+    readonly [kind: string, name: string, place: string, summary: string]
+  > = {};
+  for (const symbol of Object.values(model.symbols)) {
+    const path = plan.pathOf({ ref: symbol.id });
+    if (path === undefined || isPrivate(symbol)) {
+      continue;
+    }
+    const parent = symbol.parent === undefined ? undefined : model.symbols[symbol.parent];
+    const generic =
+      symbol.typeParameters === undefined || symbol.typeParameters.length === 0
+        ? ''
+        : `<${symbol.typeParameters.map((parameter) => parameter.name).join(', ')}>`;
+    const name =
+      parent === undefined ? `${symbol.page.name}${generic}` : `${parent.name}.${symbol.name}`;
+    cards[path] = [symbol.kind, name, symbol.page.module, summaryText(symbol.doc)];
+  }
+  // `<` is escaped, so a summary cannot close a script element when a page inlines the data.
+  const json = JSON.stringify(cards).replace(/</g, '\\u003c');
+  return `(window.__AJD__ = window.__AJD__ || {}).cards = ${json};\n`;
+}
+
+/**
  * @summary Makes the root page, which sends the browser to the overview of the current version.
  * @param {ISitePlan} plan The plan.
  * @param {string} title The title of the site.
@@ -246,6 +286,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     ...(theme.fontsHref === undefined ? {} : { fontsHref: theme.fontsHref }),
     iconNotice: theme.iconNotice,
     footer: options.footer ?? 'Made with altjsdoc.',
+    relations: findRelations(model, plan),
   };
   const files = new Map<string, string>();
   for (const [path, content] of theme.files) {
@@ -263,6 +304,17 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   for (const page of plan.symbols.values()) {
     files.set(page.path, symbolPage(site, page));
   }
+  files.set(plan.tree, treePage(site));
+  files.set(plan.deprecated, deprecatedPage(site));
+  files.set(plan.index, indexPage(site));
+  for (const ref of site.relations.uses.keys()) {
+    const path = plan.usePathOf(ref);
+    const html = usePage(site, ref);
+    if (path !== undefined && html !== undefined) {
+      files.set(path, html);
+    }
+  }
+  files.set(`${version}/data/cards.js`, cardsScript(model, plan));
   for (const project of documented) {
     files.set(
       `${version}/data/nav/${navFileOf(project)}`,

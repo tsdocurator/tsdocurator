@@ -201,6 +201,14 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   'high-contrast': 'eye',
   /** The layout width setting. */
   'layout-width': 'fullscreen',
+  /** The hierarchy trees. */
+  hierarchy: 'build-chain',
+  /** The A–Z index. */
+  index: 'quick-guide',
+  /** The deprecated list, and a deprecated symbol. */
+  deprecated: 'warning',
+  /** The "Use" page of a type. */
+  uses: 'link',
   /** A note. */
   info: 'info',
   /** A warning, for example a deprecated symbol. */

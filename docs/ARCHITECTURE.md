@@ -232,10 +232,13 @@ dist/docs/
     index.html
     api/<project>/<module…>/index.html       module page
     api/<project>/<module…>/<Symbol>.html    symbol page
+    api/<project>/<module…>/~use/<Symbol>.html   "Use" page of a type (P-022)
+    tree.html  deprecated.html  index-all.html   hierarchy, deprecated list, A–Z index
     resources/<path>.html
     playground/index.html
   <version>/data/
     nav/<project>.js        sidebar tree (shared by every page, so it is not repeated in each file)
+    cards.js                hover-card data: kind, name, module and summary by page path
     search/<locale>.js      search index
     examples/…
   <version>/assets/…        copied resource assets (images, icons, videos)

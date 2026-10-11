@@ -41,6 +41,7 @@ import type {
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
+import type { IHeritageLink, IRelations } from './relations.ts';
 import {
   blocksOf,
   descriptionHtml,
@@ -73,12 +74,15 @@ export interface ISiteContext {
   readonly iconNotice: boolean;
   /** The text of the footer. */
   readonly footer: string;
+  /** The hierarchy and the uses of the symbols. */
+  readonly relations: IRelations;
 }
 
 /**
  * @summary One step of the breadcrumbs.
+ * @internal
  */
-interface ICrumb {
+export interface ICrumb {
   /** The text of the step. */
   readonly label: string;
   /** The output path of the step, when it is a link. */
@@ -87,8 +91,9 @@ interface ICrumb {
 
 /**
  * @summary One entry of "On this page".
+ * @internal
  */
-interface ITocEntry {
+export interface ITocEntry {
   /** The id of the section. */
   readonly id: string;
   /** The text of the entry. */
@@ -99,8 +104,9 @@ interface ITocEntry {
 
 /**
  * @summary The parts of one page that the layout puts together.
+ * @internal
  */
-interface IShell {
+export interface IShell {
   /** The output path of the page. */
   readonly path: string;
   /** The title of the page, before the site title. */
@@ -189,8 +195,9 @@ const BADGE_ICONS: Readonly<Record<string, string>> = {
  * @param {string} name The icon name, for example `class` or `search`.
  * @param {boolean} [small] `true` for the small size of lists and badges. Default: `false`.
  * @returns {string} The HTML of the icon. It is hidden from screen readers, so the text next to it must say the same.
+ * @internal
  */
-function icon(name: string, small = false): string {
+export function icon(name: string, small = false): string {
   return `<span class="ajd-icon${small ? ' ajd-icon-small' : ''} ajd-i-${escapeHtml(name)}" aria-hidden="true"></span>`;
 }
 
@@ -200,8 +207,9 @@ function icon(name: string, small = false): string {
  * @param {string} path The output path of the page.
  * @param {string} file The file of the comment, relative to the workspace root.
  * @returns {IRenderContext} The context.
+ * @internal
  */
-function renderContext(site: ISiteContext, path: string, file: string): IRenderContext {
+export function renderContext(site: ISiteContext, path: string, file: string): IRenderContext {
   return {
     file,
     linkAt: site.linkAt,
@@ -215,8 +223,9 @@ function renderContext(site: ISiteContext, path: string, file: string): IRenderC
  * @param {string} path The output path of the page.
  * @param {ILinkTarget} target The target.
  * @returns {string | undefined} The URL, or `undefined` when the target has no page.
+ * @internal
  */
-function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): string | undefined {
+export function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): string | undefined {
   if (target.url !== undefined) {
     return target.url;
   }
@@ -229,8 +238,9 @@ function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): string |
  * @param {ISiteContext} site The site.
  * @param {IDocSymbol} symbol The symbol.
  * @returns {string} The file, relative to the workspace root.
+ * @internal
  */
-function docFileOf(site: ISiteContext, symbol: IDocSymbol): string {
+export function docFileOf(site: ISiteContext, symbol: IDocSymbol): string {
   const source =
     symbol.inheritedFrom === undefined ? undefined : site.model.symbols[symbol.inheritedFrom];
   return (source ?? symbol).source.file;
@@ -353,8 +363,9 @@ function tocHtml(entries: readonly ITocEntry[]): string {
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
  * @returns {string} The HTML document.
+ * @internal
  */
-function layout(site: ISiteContext, shell: IShell): string {
+export function layout(site: ISiteContext, shell: IShell): string {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
   const root = relativeUrl(shell.path, 'index.html').replace(/index\.html$/, '') || './';
   const crumbs = shell.crumbs
@@ -380,7 +391,7 @@ function layout(site: ISiteContext, shell: IShell): string {
   const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
   const toc = tocHtml(shell.toc);
   return `<!doctype html>
-<html lang="${escapeHtml(site.locale)}" data-root="${escapeHtml(root)}" data-guide="${url(site.plan.guide)}">
+<html lang="${escapeHtml(site.locale)}" data-root="${escapeHtml(root)}" data-guide="${url(site.plan.guide)}" data-cards="${url(`${site.plan.version}/data/cards.js`)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -395,6 +406,11 @@ ${notice}<header class="ajd-header">
 <a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">${icon('menu')}</a>
 <a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
 <span class="ajd-spacer"></span>
+<nav class="ajd-header-links" aria-label="Site">
+<a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>Tree</span></a>
+<a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>Deprecated</span></a>
+<a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>Index</span></a>
+</nav>
 </header>
 ${barHtml(site, shell)}
 <div class="ajd-layout">
@@ -431,8 +447,9 @@ export function navFileOf(project: IProjectModel): string {
  * @summary Writes the badges of a symbol: modifiers, release tags, deprecation and version, each with its icon.
  * @param {IDocSymbol} symbol The symbol.
  * @returns {string} The HTML of the badge list, or `''`.
+ * @internal
  */
-function badgesHtml(symbol: IDocSymbol): string {
+export function badgesHtml(symbol: IDocSymbol): string {
   const badges: Array<readonly [name: string, label: string]> = symbol.modifiers.map(
     (modifier) => [modifier, modifier] as const,
   );
@@ -466,8 +483,14 @@ function badgesHtml(symbol: IDocSymbol): string {
  * @param {string} badges The HTML of the badges, or `''`.
  * @param {boolean} [code] `true` to set the name in code font. Default: `true`.
  * @returns {string} The HTML.
+ * @internal
  */
-function titleHtml(icons: readonly string[], name: string, badges: string, code = true): string {
+export function titleHtml(
+  icons: readonly string[],
+  name: string,
+  badges: string,
+  code = true,
+): string {
   const stack =
     icons.length === 0
       ? ''
@@ -703,6 +726,132 @@ function membersHtml(
 }
 
 /**
+ * @summary Writes one `extends` or `implements` entry: a link to its page, or its text.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {IHeritageLink} link The entry.
+ * @returns {string} The HTML.
+ * @internal
+ */
+export function heritageLinkHtml(site: ISiteContext, path: string, link: IHeritageLink): string {
+  const target = link.ref === undefined ? undefined : site.plan.pathOf({ ref: link.ref });
+  const text = `<code>${escapeHtml(link.text)}</code>`;
+  return target === undefined
+    ? text
+    : `<a href="${escapeUrl(relativeUrl(path, target))}">${text}</a>`;
+}
+
+/**
+ * @summary Writes links to symbols by reference, with the kind icon of each, sorted by name.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {readonly SymbolRef[]} refs The symbol references.
+ * @returns {string} The HTML of the list items.
+ */
+function symbolLinksHtml(site: ISiteContext, path: string, refs: readonly SymbolRef[]): string {
+  return refs
+    .flatMap((ref) => {
+      const symbol = site.model.symbols[ref];
+      const target = site.plan.pathOf({ ref });
+      return symbol === undefined || target === undefined ? [] : [{ symbol, target }];
+    })
+    .sort((a, b) => a.symbol.page.name.localeCompare(b.symbol.page.name))
+    .map(
+      ({ symbol, target }) =>
+        `<li><a href="${escapeUrl(relativeUrl(path, target))}">${icon(symbol.kind, true)}<code>${escapeHtml(symbol.page.name)}</code></a></li>`,
+    )
+    .join('');
+}
+
+/**
+ * @summary Writes the hierarchy of a class or an interface, as in Javadoc: its bases, its interfaces, its subtypes and its implementers.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {IDocSymbol} symbol The symbol of the page.
+ * @param {ITocEntry[]} toc The entries of "On this page", to add to.
+ * @returns {string} The HTML, or `''` when the symbol has no relations.
+ */
+function hierarchyHtml(
+  site: ISiteContext,
+  path: string,
+  symbol: IDocSymbol,
+  toc: ITocEntry[],
+): string {
+  const relations = site.relations;
+  const rows: string[] = [];
+  const bases = relations.extends.get(symbol.id) ?? [];
+  if (bases.length > 0) {
+    let items: string[];
+    if (symbol.kind === 'class') {
+      // Follow the base classes up, so the reader sees the whole chain, as in Javadoc.
+      items = [];
+      const visited = new Set<SymbolRef>([symbol.id]);
+      let base: IHeritageLink | undefined = bases[0];
+      while (base !== undefined) {
+        items.push(heritageLinkHtml(site, path, base));
+        if (base.ref === undefined || visited.has(base.ref)) {
+          break;
+        }
+        visited.add(base.ref);
+        base = relations.extends.get(base.ref)?.[0];
+      }
+    } else {
+      items = bases.map((each) => heritageLinkHtml(site, path, each));
+    }
+    const label = symbol.kind === 'class' ? 'Superclasses' : 'Extends';
+    rows.push(`<dt>${label}</dt><dd>${items.join(', ')}</dd>`);
+  }
+  const interfaces = relations.implements.get(symbol.id) ?? [];
+  if (interfaces.length > 0) {
+    const items = interfaces.map((each) => heritageLinkHtml(site, path, each));
+    rows.push(`<dt>Implements</dt><dd>${items.join(', ')}</dd>`);
+  }
+  const subtypes = relations.subtypes.get(symbol.id) ?? [];
+  if (subtypes.length > 0) {
+    const label = symbol.kind === 'class' ? 'Direct subclasses' : 'Subinterfaces';
+    rows.push(
+      `<dt>${label}</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, subtypes)}</ul></dd>`,
+    );
+  }
+  const implementers = relations.implementers.get(symbol.id) ?? [];
+  if (implementers.length > 0) {
+    rows.push(
+      `<dt>Implementing classes</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, implementers)}</ul></dd>`,
+    );
+  }
+  if (rows.length === 0) {
+    return '';
+  }
+  toc.push({ id: 'hierarchy', label: 'Hierarchy' });
+  return `<section id="hierarchy"><h2 class="ajd-section-title">${icon('hierarchy')}Hierarchy</h2><dl class="ajd-facts">${rows.join('')}</dl></section>`;
+}
+
+/**
+ * @summary Writes the link to the "Use" page of a symbol, when other symbols use it.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {IDocSymbol} symbol The symbol of the page.
+ * @param {ITocEntry[]} toc The entries of "On this page", to add to.
+ * @returns {string} The HTML, or `''` when nothing uses the symbol.
+ */
+function usesLinkHtml(
+  site: ISiteContext,
+  path: string,
+  symbol: IDocSymbol,
+  toc: ITocEntry[],
+): string {
+  const uses = site.relations.uses.get(symbol.id) ?? [];
+  const target = site.plan.usePathOf(symbol.id);
+  if (uses.length === 0 || target === undefined) {
+    return '';
+  }
+  toc.push({ id: 'uses', label: 'Uses' });
+  const users = new Set(uses.map((use) => use.by)).size;
+  const count = users === 1 ? '1 symbol uses' : `${users} symbols use`;
+  return `<section id="uses"><h2 class="ajd-section-title">${icon('uses')}Uses</h2><p><a href="${escapeUrl(relativeUrl(path, target))}">${count} <code>${escapeHtml(symbol.page.name)}</code></a>.</p></section>`;
+}
+
+/**
  * @summary Writes the page of a top-level symbol and its members.
  *
  * @description
@@ -755,7 +904,9 @@ ${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(symbo
 ${detailsHtml(site, path, symbol, true)}
 ${also.length === 0 ? '' : `<h4 class="ajd-block-title">Also exported from</h4><ul class="ajd-block-list">${also.join('')}</ul>`}
 <p class="ajd-source">Source: <code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code></p>
+${hierarchyHtml(site, path, symbol, toc)}
 ${membersHtml(site, path, symbol, symbol, 2, toc)}
+${usesLinkHtml(site, path, symbol, toc)}
 </article>`;
   return layout(site, {
     path,
