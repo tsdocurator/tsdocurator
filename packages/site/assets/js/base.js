@@ -450,11 +450,300 @@
     }
   }
 
+  /** The storage key of the WebKrnl appearance, which the theme script and WebKrnl read. */
+  var THEME_KEY = 'platform:theme';
+
+  /** The storage key of the options of the altjsdoc layer. */
+  var OPTIONS_KEY = 'ajd:appearance';
+
+  /** The options of the altjsdoc layer: the root attribute and the pattern of a value. */
+  var OPTIONS = {
+    glass: ['data-glass', /^(on|off)$/],
+    textStyle: ['data-text-style', /^(regular|italic|bold)$/],
+    accent: ['data-accent', /^[a-z][a-z0-9-]*$/],
+    surfaces: ['data-surfaces', /^(flat|outlined|raised)$/],
+    width: ['data-width', /^(compact|comfort|wide)$/],
+  };
+
+  /** The values that the panel shows when nothing is saved. */
+  var DEFAULTS = { textStyle: 'regular', surfaces: 'outlined', width: 'wide' };
+
+  /**
+   * @summary Reads a saved JSON object, or returns an empty object.
+   * @param {string} key The storage key.
+   * @returns {Record<string, unknown>} The object.
+   */
+  function loadObject(key) {
+    try {
+      var value = JSON.parse(load(key) || '{}');
+      return value !== null && typeof value === 'object' ? value : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /**
+   * @summary Tells if a media query matches.
+   * @param {string} query The query.
+   * @returns {boolean} `true` when it matches.
+   */
+  function matches(query) {
+    return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  }
+
+  /**
+   * @summary Tells if the page shows the dark theme now.
+   * @returns {boolean} `true` for dark.
+   */
+  function isDark() {
+    var scheme = root.getAttribute('data-color-scheme');
+    return scheme ? scheme === 'dark' : matches('(prefers-color-scheme: dark)');
+  }
+
+  /**
+   * @summary Tells if the page shows high contrast now.
+   * @returns {boolean} `true` for high contrast.
+   */
+  function isHighContrast() {
+    var contrast = root.getAttribute('data-contrast');
+    return contrast ? contrast === 'more' : matches('(prefers-contrast: more)');
+  }
+
+  /**
+   * @summary Tells if the page shows liquid glass now: the saved choice, else on in the dark theme.
+   * @returns {boolean} `true` for glass.
+   */
+  function hasGlass() {
+    var glass = root.getAttribute('data-glass');
+    return glass ? glass === 'on' : isDark() && !isHighContrast();
+  }
+
+  /**
+   * @summary Applies the WebKrnl appearance to the page, as the theme script does at load.
+   * @param {Record<string, unknown>} theme The saved appearance.
+   * @returns {void}
+   */
+  function applyTheme(theme) {
+    if (theme.colorScheme === 'light' || theme.colorScheme === 'dark') {
+      root.setAttribute('data-color-scheme', theme.colorScheme);
+    } else {
+      root.removeAttribute('data-color-scheme');
+    }
+    if (theme.contrast === 'normal' || theme.contrast === 'more') {
+      root.setAttribute('data-contrast', theme.contrast);
+    } else {
+      root.removeAttribute('data-contrast');
+    }
+    var tokens = (window.__AJD__ && window.__AJD__.fontTokens) || {};
+    var scale = typeof theme.fontScale === 'number' ? theme.fontScale : 1;
+    Object.keys(tokens).forEach(function (name) {
+      var property = '--ds-' + name.replace(/\./g, '-');
+      var size = /^(-?\d*\.?\d+)(rem|em|px)$/.exec(tokens[name]);
+      if (size && scale !== 1) {
+        root.style.setProperty(property, Number((Number(size[1]) * scale).toFixed(4)) + size[2]);
+      } else {
+        root.style.removeProperty(property);
+      }
+    });
+  }
+
+  /**
+   * @summary Applies the options of the altjsdoc layer as root attributes.
+   * @param {Record<string, unknown>} options The saved options.
+   * @returns {void}
+   */
+  function applyOptions(options) {
+    Object.keys(OPTIONS).forEach(function (name) {
+      var value = options[name];
+      if (typeof value === 'string' && OPTIONS[name][1].test(value)) {
+        root.setAttribute(OPTIONS[name][0], value);
+      } else {
+        root.removeAttribute(OPTIONS[name][0]);
+      }
+    });
+  }
+
+  /**
+   * @summary Saves changes of the appearance, applies them, and passes them to the enhanced layer when it runs.
+   * @param {Record<string, unknown>} themeChanges Changes of the WebKrnl appearance.
+   * @param {Record<string, unknown>} optionChanges Changes of the altjsdoc options. `undefined` removes an option.
+   * @returns {void}
+   */
+  function change(themeChanges, optionChanges) {
+    var theme = Object.assign(loadObject(THEME_KEY), themeChanges);
+    var options = Object.assign(loadObject(OPTIONS_KEY), optionChanges);
+    Object.keys(options).forEach(function (name) {
+      if (options[name] === undefined) {
+        delete options[name];
+      }
+    });
+    save(THEME_KEY, JSON.stringify(theme));
+    save(OPTIONS_KEY, JSON.stringify(options));
+    applyTheme(theme);
+    applyOptions(options);
+    var enhanced = window.__AJD__ && window.__AJD__.appearance;
+    if (enhanced) {
+      var forward = Object.assign({}, themeChanges);
+      Object.keys(optionChanges).forEach(function (name) {
+        // WebKrnl settings cannot be empty, so a removed glass choice is "auto".
+        forward[name] =
+          optionChanges[name] === undefined
+            ? name === 'glass'
+              ? 'auto'
+              : DEFAULTS[name]
+            : optionChanges[name];
+      });
+      enhanced.set(forward).catch(function () {
+        // The page already shows the change, and the base layer saved it.
+      });
+    }
+  }
+
+  /**
+   * @summary Shows the saved appearance in the controls of the Appearance panel.
+   * @param {HTMLElement} panel The panel.
+   * @returns {void}
+   */
+  function showAppearance(panel) {
+    var theme = loadObject(THEME_KEY);
+    var options = loadObject(OPTIONS_KEY);
+    var first = panel.querySelector('input[data-option="accent"]');
+    var defaults = Object.assign({}, DEFAULTS, { accent: first ? first.value : '' });
+    Array.prototype.forEach.call(panel.querySelectorAll('input[data-option]'), function (input) {
+      var name = input.getAttribute('data-option');
+      if (name === 'fontScale') {
+        input.value = String(typeof theme.fontScale === 'number' ? theme.fontScale : 1);
+      } else if (input.type === 'radio') {
+        input.checked = input.value === (options[name] || defaults[name]);
+      } else if (name === 'dark') {
+        input.checked = isDark();
+      } else if (name === 'glass') {
+        input.checked = hasGlass();
+      } else if (name === 'contrast') {
+        input.checked = isHighContrast();
+      }
+    });
+  }
+
+  /**
+   * @summary Shows the Appearance panel and makes its controls work.
+   * @description
+   * Liquid glass and high contrast cannot be on together: turning one on turns the other
+   * off (docs/DESIGN.md section 4). Other tabs of the site follow the changes.
+   * @returns {void}
+   */
+  function setUpAppearance() {
+    var panel = document.querySelector('.ajd-appearance');
+    if (!panel) {
+      return;
+    }
+    panel.hidden = false;
+    showAppearance(panel);
+    panel.addEventListener('change', function (event) {
+      var input = event.target;
+      var name = input.getAttribute && input.getAttribute('data-option');
+      if (!name) {
+        return;
+      }
+      if (name === 'fontScale') {
+        change({ fontScale: Number(input.value) }, {});
+      } else if (input.type === 'radio') {
+        var picked = {};
+        picked[name] = input.value;
+        change({}, picked);
+      } else if (name === 'dark') {
+        change({ colorScheme: input.checked ? 'dark' : 'light' }, {});
+      } else if (name === 'glass') {
+        change(input.checked ? { contrast: 'normal' } : {}, {
+          glass: input.checked ? 'on' : 'off',
+        });
+      } else if (name === 'contrast') {
+        change(
+          { contrast: input.checked ? 'more' : 'normal' },
+          input.checked ? { glass: 'off' } : {},
+        );
+      }
+      showAppearance(panel);
+    });
+    // The text size changes while the reader drags the slider.
+    panel.addEventListener('input', function (event) {
+      if (event.target.getAttribute && event.target.getAttribute('data-option') === 'fontScale') {
+        applyTheme(Object.assign(loadObject(THEME_KEY), { fontScale: Number(event.target.value) }));
+      }
+    });
+    var reset = panel.querySelector('[data-option-reset]');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        change(
+          { colorScheme: 'system', contrast: 'system', fontScale: 1 },
+          {
+            glass: undefined,
+            textStyle: undefined,
+            accent: undefined,
+            surfaces: undefined,
+            width: undefined,
+          },
+        );
+        showAppearance(panel);
+      });
+    }
+    window.addEventListener('storage', function (event) {
+      if (event.key === THEME_KEY) {
+        applyTheme(loadObject(THEME_KEY));
+      } else if (event.key === OPTIONS_KEY) {
+        applyOptions(loadObject(OPTIONS_KEY));
+      }
+      showAppearance(panel);
+    });
+    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(function (query) {
+      if (typeof window.matchMedia === 'function') {
+        window.matchMedia(query).addEventListener('change', function () {
+          showAppearance(panel);
+        });
+      }
+    });
+  }
+
+  /**
+   * @summary Loads the enhanced layer over HTTP: an import map for the WebKrnl modules, then `enhanced.js`.
+   * @description
+   * Browsers block ES modules from `file://`, so the base layer does not try there. A
+   * browser with no import maps keeps the base layer.
+   * @returns {void}
+   */
+  function loadEnhanced() {
+    if (!/^https?:$/.test(location.protocol)) {
+      return;
+    }
+    if (
+      typeof HTMLScriptElement === 'undefined' ||
+      !HTMLScriptElement.supports ||
+      !HTMLScriptElement.supports('importmap')
+    ) {
+      return;
+    }
+    var vendor = base + 'assets/js/vendor/webkrnl/';
+    var imports = {};
+    ['core', 'consent', 'settings', 'design-system'].forEach(function (name) {
+      imports['@webkrnl/' + name] = vendor + name + '/index.js';
+    });
+    var map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: imports });
+    document.head.appendChild(map);
+    var module = document.createElement('script');
+    module.type = 'module';
+    module.src = base + 'assets/js/enhanced.js';
+    document.head.appendChild(module);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     showFileBanner();
     setUpIconNotice();
     showTree();
     setUpCards();
     setUpBar();
+    setUpAppearance();
+    loadEnhanced();
   });
 })();

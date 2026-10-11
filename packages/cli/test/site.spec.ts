@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestones M5.1 to M5.3: the static site of the pnpm fixture, its theme, and the `build` command.
+ * @summary End-to-end tests of milestones M5.1 to M5.4: the static site of the pnpm fixture, its theme, and the `build` command.
  * @author MathAid
  */
 
@@ -302,6 +302,121 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
     );
     expect(Object.keys(cards).some((key) => key.includes('heap'))).toBe(false);
     expect(file('1.0.0/en/index.html')).toContain('data-cards="../data/cards.js"');
+  });
+});
+
+describe('the Appearance panel, header links, social links, news and the enhanced layer (M5.4)', () => {
+  /**
+   * @summary The fixture site with header links, social links and news.
+   * @type {IGeneratedSite}
+   */
+  let extra: IGeneratedSite;
+
+  beforeAll(() => {
+    extra = generateSite(model, {
+      version: '1.0.0',
+      headerLinks: [
+        { label: 'Store', href: 'https://example.com/store', description: 'Buy a license' },
+        { label: 'Bad', href: 'javascript:alert(1)' },
+      ],
+      social: { repository: 'https://example.com/repo', feed: 'https://example.com/feed.xml' },
+      news: {
+        url: 'https://example.com/news.json',
+        items: [
+          {
+            title: 'Core 4.2 <ships>',
+            date: '2026-09-28',
+            label: 'Release',
+            url: 'https://example.com/4-2',
+          },
+          { title: 'A guide', date: '2026-09-19', label: 'Guide' },
+        ],
+      },
+    });
+  });
+
+  /**
+   * @summary Returns a file of the site with options, and fails the test when it is missing.
+   * @param {string} path The path of the file.
+   * @returns {string} The content.
+   */
+  function extraFile(path: string): string {
+    const content = extra.files.get(path);
+    expect(content, path).toBeDefined();
+    return content as string;
+  }
+
+  it('has the Appearance panel, hidden until the base script shows it', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain(
+      '<section class="ajd-appearance" aria-labelledby="ajd-appearance-title" hidden>',
+    );
+    expect(html.match(/data-option="accent"/g)?.length).toBe(6);
+    for (const option of [
+      'fontScale',
+      'textStyle',
+      'surfaces',
+      'dark',
+      'glass',
+      'contrast',
+      'width',
+    ]) {
+      expect(html).toContain(`data-option="${option}"`);
+    }
+    expect(html).toContain('<label style="--ajd-swatch:#4a55ad" title="Periwinkle">');
+    expect(html).toContain(
+      '<a class="ajd-sheet-open" href="#ajd-rail" aria-label="Contents and appearance">',
+    );
+    expect(html).toContain('<aside class="ajd-rail" id="ajd-rail"');
+  });
+
+  it('writes the header links of the config, and refuses script links', () => {
+    const html = extraFile('1.0.0/en/index.html');
+    expect(html).toContain(
+      '<a href="https://example.com/store" title="Buy a license" rel="noopener"><span class="ajd-icon ajd-i-external-link" aria-hidden="true"></span><span>Store</span></a>',
+    );
+    expect(html).toContain('<a href="#" rel="noopener">');
+    expect(html).not.toContain('javascript:');
+  });
+
+  it('writes the social pill', () => {
+    const html = extraFile('1.0.0/en/index.html');
+    expect(html).toContain('<nav class="ajd-social" aria-label="Community">');
+    expect(html).toContain('aria-label="Source repository"');
+    expect(html).not.toContain('aria-label="Community chat"');
+  });
+
+  it('shows the news on the overview, package and symbol pages, escaped, with the feed for the enhanced layer', () => {
+    const symbol = extraFile('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(symbol).toContain(
+      '<section class="ajd-news" id="news" data-news-url="https://example.com/news.json" data-news-count="3">',
+    );
+    expect(symbol).toContain('<p class="ajd-news-meta">Release · Sep 28, 2026</p>');
+    expect(symbol).toContain('<a href="https://example.com/4-2">Core 4.2 &lt;ships&gt;</a>');
+    expect(symbol).toContain('<li><a href="#news">News</a></li>');
+    expect(extraFile('1.0.0/en/index.html')).toContain('id="news"');
+    expect(extraFile('1.0.0/en/api/@fx/lib-barrels/index.html')).toContain('id="news"');
+    expect(extraFile('1.0.0/en/api/@fx/lib-barrels/collections/index.html')).not.toContain(
+      'id="news"',
+    );
+    expect(file('1.0.0/en/index.html')).not.toContain('id="news"');
+  });
+
+  it('ships the enhanced layer and the WebKrnl modules with their licenses, and no type declarations', () => {
+    for (const path of [
+      'assets/js/enhanced.js',
+      'assets/js/news.js',
+      'assets/js/vendor/webkrnl/core/index.js',
+      'assets/js/vendor/webkrnl/consent/index.js',
+      'assets/js/vendor/webkrnl/settings/index.js',
+      'assets/js/vendor/webkrnl/design-system/index.js',
+      'assets/js/vendor/webkrnl/core/LICENSE',
+    ]) {
+      expect(site.files.has(path), path).toBe(true);
+    }
+    expect(
+      [...site.files.keys()].filter((path) => path.endsWith('.d.ts') || path.includes('/testing/')),
+    ).toEqual([]);
   });
 });
 

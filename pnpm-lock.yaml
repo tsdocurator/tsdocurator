@@ -195,6 +195,9 @@ settings:
 
 catalogs:
   webkrnl:
+    '@webkrnl/consent':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
     '@webkrnl/core':
       specifier: 0.1.0-rc.2
       version: 0.1.0-rc.2
@@ -300,6 +303,18 @@ importers:
       '@altjsdoc/theme':
         specifier: workspace:*
         version: link:../theme
+      '@webkrnl/consent':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/core':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2
+      '@webkrnl/design-system':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
+      '@webkrnl/settings':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
 
   packages/theme:
     dependencies:

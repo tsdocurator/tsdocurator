@@ -50,7 +50,16 @@ export default tseslint.config(
         location: 'readonly',
         fetch: 'readonly',
         URL: 'readonly',
+        HTMLScriptElement: 'readonly',
       },
+    },
+  },
+  {
+    // The news reader and the enhanced layer are ES modules: the build and the browser load them.
+    files: ['packages/site/assets/js/news.js', 'packages/site/assets/js/enhanced.js'],
+    languageOptions: {
+      sourceType: 'module',
+      globals: { localStorage: 'readonly', console: 'readonly' },
     },
   },
   {

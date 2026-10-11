@@ -10,6 +10,7 @@ packages:
 catalogs:
   webkrnl:
     '@webkrnl/core': 0.1.0-rc.2
+    '@webkrnl/consent': 0.1.0-rc.2
     '@webkrnl/design-system': 0.1.0-rc.2
     '@webkrnl/settings': 0.1.0-rc.2
     '@webkrnl/translation': 0.1.0-rc.2

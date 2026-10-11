@@ -12,7 +12,9 @@ import * as designSystem from '@webkrnl/design-system';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_ACCENTS,
   DEFAULT_ICONS,
+  appearanceCss,
   DOCS_TOKENS,
   GOOGLE_FONTS_HREF,
   buildIcons,
@@ -236,5 +238,48 @@ describe('buildIcons', () => {
     expect(() => buildIcons({ iconOverrides: { class: join(dir, 'not-svg.svg') } })).toThrow(
       /not an SVG/,
     );
+  });
+});
+
+describe('the reader options of the altjsdoc layer (M5.4)', () => {
+  it.each(Object.entries(DEFAULT_ACCENTS))(
+    'meets WCAG AA for the %s accent on the panels',
+    (_, accent) => {
+      expect(
+        contrastRatio(accent.light, DOCS_TOKENS.base['color.panel-solid'] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(accent.dark, DOCS_TOKENS.modes?.dark?.['color.panel-solid'] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('writes accent rules that leave high contrast alone, and glass for the light theme', () => {
+    const css = appearanceCss(DEFAULT_ACCENTS);
+    expect(css).toContain(
+      ':root[data-accent="teal"]:not([data-contrast="more"]){--ds-color-primary:#1d6b73;',
+    );
+    expect(css).toContain(
+      ':root[data-accent="teal"]:not([data-contrast="more"])[data-color-scheme="dark"]{--ds-color-primary:#5fd3d0;',
+    );
+    expect(css).toContain(
+      ':root[data-glass="on"][data-color-scheme="light"]:not([data-contrast="more"]){',
+    );
+    expect(css).toContain(':root[data-width="compact"]{--ajd-content-width:46rem}');
+    expect(() => appearanceCss({ 'Bad Name': DEFAULT_ACCENTS.teal as never })).toThrow(RangeError);
+    expect(buildTheme().files.get('assets/css/site.css')).toContain('[data-accent="violet"]');
+  });
+
+  it('applies the saved options before paint, and only values that match their pattern', () => {
+    const script = buildTheme().files.get('assets/js/theme.js') ?? '';
+    expect(script).toContain('.fontTokens={"font.size.prose":"1.375rem"');
+    expect(script).toContain('"accent":"^[a-z][a-z0-9-]*$"');
+    expect(script).toContain('"textStyle":"data-text-style"');
+  });
+
+  it('gives the runtime set of accents to the generator', () => {
+    expect(Object.keys(buildTheme().accents)).toEqual(Object.keys(DEFAULT_ACCENTS));
+    const one = { brand: { label: 'Brand', light: '#7a3db8', dark: '#c9a6f2' } };
+    expect(buildTheme({ accents: one }).accents).toBe(one);
   });
 });

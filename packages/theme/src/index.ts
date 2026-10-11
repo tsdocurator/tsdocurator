@@ -16,6 +16,7 @@
  * @author MathAid
  */
 
+export { DEFAULT_ACCENTS, appearanceCss, type IAccent } from './appearance.ts';
 export {
   APPEARANCE_STORAGE_KEY,
   GOOGLE_FONTS_HREF,

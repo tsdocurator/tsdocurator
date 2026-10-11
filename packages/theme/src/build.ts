@@ -30,6 +30,7 @@
 
 import { readFileSync } from 'node:fs';
 
+import { DEFAULT_ACCENTS, appearanceCss, type IAccent } from './appearance.ts';
 import { buildIcons, type IIconOptions } from './icons.ts';
 import { DOCS_TOKENS, glassCss } from './tokens.ts';
 import { checkTokens, renderThemeCss, renderThemeScriptBody, type ITokenSet } from './webkrnl.ts';
@@ -67,6 +68,8 @@ export interface IThemeOptions extends IIconOptions {
   readonly fonts?: string | false;
   /** Extra CSS to add after the theme, with no layer, so it wins over the theme. */
   readonly css?: string;
+  /** The runtime set of accents that a reader can pick. Default: {@linkcode DEFAULT_ACCENTS}. */
+  readonly accents?: Readonly<Record<string, IAccent>>;
 }
 
 /**
@@ -82,6 +85,8 @@ export interface IBuiltTheme {
   readonly iconNotice: boolean;
   /** The warnings that the build prints. */
   readonly warnings: readonly string[];
+  /** The runtime set of accents, for the Appearance panel. */
+  readonly accents: Readonly<Record<string, IAccent>>;
 }
 
 /**
@@ -95,13 +100,41 @@ const LAYER_ORDER =
  * @summary The altjsdoc part of the theme script.
  * @type {string}
  */
-const EXTENSION_SCRIPT = `(function(){var r=document.documentElement;
+/**
+ * @summary Writes the altjsdoc part of the theme script.
+ * @description
+ * The script marks pages from disk (`data-file`), applies the saved options of the altjsdoc
+ * layer as root attributes before the first paint, and records the closed icon notice. It
+ * also puts the font-size tokens in `window.__AJD__.fontTokens`, so the Appearance panel can
+ * change the text size at once, as the WebKrnl script does at load.
+ * @param {Readonly<Record<string, string>>} fontTokens The font-size tokens, by token name.
+ * @returns {string} The script.
+ */
+function extensionScript(fontTokens: Readonly<Record<string, string>>): string {
+  // Each saved value must match its pattern, so stored text cannot become another attribute.
+  const options = {
+    glass: '^(on|off)$',
+    textStyle: '^(regular|italic|bold)$',
+    accent: '^[a-z][a-z0-9-]*$',
+    surfaces: '^(flat|outlined|raised)$',
+    width: '^(compact|comfort|wide)$',
+  };
+  const attributes = {
+    glass: 'data-glass',
+    textStyle: 'data-text-style',
+    accent: 'data-accent',
+    surfaces: 'data-surfaces',
+    width: 'data-width',
+  };
+  return `(function(){var r=document.documentElement;
+(window.__AJD__=window.__AJD__||{}).fontTokens=${JSON.stringify(fontTokens)};
 if(location.protocol==='file:')r.setAttribute('data-file','');
-try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)})||'{}');
-if(a.glass==='on'||a.glass==='off')r.setAttribute('data-glass',a.glass);
+try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)})||'{}'),o=${JSON.stringify(options)},n=${JSON.stringify(attributes)};
+for(var k in o){if(typeof a[k]==='string'&&new RegExp(o[k]).test(a[k]))r.setAttribute(n[k],a[k]);}
 if(localStorage.getItem(${JSON.stringify(ICON_NOTICE_STORAGE_KEY)})==='closed')r.setAttribute('data-icons-notice','closed');
 }catch(e){}})();
 `;
+}
 
 /**
  * @summary Makes the design-system files of a site.
@@ -140,6 +173,7 @@ if(localStorage.getItem(${JSON.stringify(ICON_NOTICE_STORAGE_KEY)})==='closed')r
  */
 export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
   const tokens = options.tokens ?? DOCS_TOKENS;
+  const accents = options.accents ?? DEFAULT_ACCENTS;
   checkTokens(tokens);
   const icons = buildIcons(options);
   const components = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
@@ -148,7 +182,7 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     '/* Made by altjsdoc from the design system. Edit the tokens or add a project style sheet. */',
     // The order of the layers must come before the first layer block.
     LAYER_ORDER,
-    `@layer ajd.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n}`,
+    `@layer ajd.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
     `@layer ajd.components {\n${iconCss}}`,
     components,
     options.css ?? '',
@@ -161,7 +195,10 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     }
   }
   files.set('assets/css/site.css', `${css.trimEnd()}\n`);
-  files.set('assets/js/theme.js', `${script}\n${EXTENSION_SCRIPT}`);
+  const fontTokens = Object.fromEntries(
+    Object.entries(tokens.base).filter(([name]) => name.startsWith('font.size.')),
+  );
+  files.set('assets/js/theme.js', `${script}\n${extensionScript(fontTokens)}`);
   const fontsHref = options.fonts === undefined ? GOOGLE_FONTS_HREF : options.fonts || undefined;
   const warnings =
     icons.defaultNames.length === 0
@@ -173,6 +210,7 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     files,
     ...(fontsHref === undefined ? {} : { fontsHref }),
     iconNotice: icons.defaultNames.length > 0,
+    accents,
     warnings,
   };
 }

@@ -20,7 +20,16 @@
  * @author MathAid
  */
 
-export { generateSite, type IGenerateOptions, type IGeneratedSite } from './generate.ts';
+export {
+  generateSite,
+  type IGenerateOptions,
+  type IGeneratedSite,
+  type IHeaderLink,
+  type INewsOptions,
+  type ISocialLinks,
+} from './generate.ts';
+export { loadNews, type ILoadedNews, type INewsItem } from './news.ts';
+export { VENDORED_PACKAGES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
 export { navFileOf, type ISiteContext } from './pages.ts';
 export {

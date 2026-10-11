@@ -42,6 +42,8 @@ import type {
 import { escapeHtml, escapeUrl } from './html.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
 import type { IHeritageLink, IRelations } from './relations.ts';
+import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
+import type { IAccent } from '@altjsdoc/theme';
 import {
   blocksOf,
   descriptionHtml,
@@ -76,6 +78,14 @@ export interface ISiteContext {
   readonly footer: string;
   /** The hierarchy and the uses of the symbols. */
   readonly relations: IRelations;
+  /** The runtime set of accents of the Appearance panel. */
+  readonly accents: Readonly<Record<string, IAccent>>;
+  /** The links of the header from the config. */
+  readonly headerLinks: readonly IHeaderLink[];
+  /** The social links of the floating pill. */
+  readonly social: ISocialLinks;
+  /** The news, when the site has a feed. */
+  readonly news?: INewsOptions;
 }
 
 /**
@@ -123,6 +133,8 @@ export interface IShell {
   readonly main: string;
   /** The entries of "On this page". */
   readonly toc: readonly ITocEntry[];
+  /** `true` to show the news at the end of the page, as on the symbol page of the deck. */
+  readonly news?: boolean;
 }
 
 /**
@@ -458,6 +470,160 @@ function tocHtml(entries: readonly ITocEntry[]): string {
 }
 
 /**
+ * @summary Writes one group of choices of the Appearance panel, as radio buttons.
+ * @param {string} option The option name, for example `textStyle`.
+ * @param {string} label The text of the group.
+ * @param {string} groupIcon The icon name of the group.
+ * @param {ReadonlyArray<readonly [value: string, text: string, swatch?: string]>} choices The values, their texts and, for accents, their colors.
+ * @returns {string} The HTML.
+ */
+function choicesHtml(
+  option: string,
+  label: string,
+  groupIcon: string,
+  choices: ReadonlyArray<readonly [value: string, text: string, swatch?: string]>,
+): string {
+  const id = `ajd-option-${option}`;
+  const items = choices
+    .map(([value, text, swatch]) => {
+      const input = `<input type="radio" name="${id}" value="${escapeHtml(value)}" data-option="${option}">`;
+      return swatch === undefined
+        ? `<label>${input}${escapeHtml(text)}</label>`
+        : `<label style="--ajd-swatch:${escapeHtml(swatch)}" title="${escapeHtml(text)}">${input}<span class="ajd-visually-hidden">${escapeHtml(text)}</span></label>`;
+    })
+    .join('');
+  const kind = choices.some(([, , swatch]) => swatch !== undefined) ? ' ajd-swatches' : '';
+  return `<div class="ajd-option ajd-option-group" role="radiogroup" aria-labelledby="${id}"><span class="ajd-option-label" id="${id}">${icon(groupIcon)}${escapeHtml(label)}</span><div class="ajd-choices${kind}">${items}</div></div>`;
+}
+
+/**
+ * @summary Writes one switch of the Appearance panel.
+ * @param {string} option The option name, for example `dark`.
+ * @param {string} label The text of the switch.
+ * @param {string} switchIcon The icon name.
+ * @returns {string} The HTML.
+ */
+function switchHtml(option: string, label: string, switchIcon: string): string {
+  return `<label class="ajd-option"><span class="ajd-option-label">${icon(switchIcon)}${escapeHtml(label)}</span><input class="ajd-switch" type="checkbox" role="switch" data-option="${option}"></label>`;
+}
+
+/**
+ * @summary Writes the Appearance panel of the deck (section 4 of `docs/DESIGN.md`).
+ *
+ * @description
+ * The panel has the text size, the text style, the accent of the runtime set, the
+ * surfaces, dark mode, liquid glass, high contrast and the layout width. It is hidden in
+ * the HTML, because its controls need the base script, which shows it.
+ *
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML.
+ */
+function appearanceHtml(site: ISiteContext): string {
+  const accents = Object.entries(site.accents).map(
+    ([name, accent]) => [name, accent.label, accent.light] as const,
+  );
+  return `<section class="ajd-appearance" aria-labelledby="ajd-appearance-title" hidden>
+<h2 class="ajd-panel-title" id="ajd-appearance-title">${icon('appearance')}Appearance</h2>
+<div class="ajd-option ajd-option-group"><label class="ajd-option-label" for="ajd-font-scale">${icon('text-size')}Text size</label><input id="ajd-font-scale" type="range" min="0.875" max="1.5" step="0.125" value="1" data-option="fontScale"></div>
+${choicesHtml('textStyle', 'Text style', 'keyword', [
+  ['regular', 'Regular'],
+  ['italic', 'Italic'],
+  ['bold', 'Bold'],
+])}
+${choicesHtml('accent', 'Accent', 'accent', accents)}
+${choicesHtml('surfaces', 'Surfaces', 'surfaces', [
+  ['flat', 'Flat'],
+  ['outlined', 'Outlined'],
+  ['raised', 'Raised'],
+])}
+${switchHtml('dark', 'Dark mode', 'dark-mode')}
+${switchHtml('glass', 'Liquid glass', 'liquid-glass')}
+${switchHtml('contrast', 'High contrast', 'high-contrast')}
+${choicesHtml('width', 'Layout width', 'layout-width', [
+  ['compact', 'Compact'],
+  ['comfort', 'Comfort'],
+  ['wide', 'Wide'],
+])}
+<button type="button" data-option-reset>Reset to the defaults</button>
+</section>`;
+}
+
+/**
+ * @summary Writes the news section: the newest entries that the build loaded.
+ * @description The enhanced layer loads the feed again over HTTP and replaces the entries.
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML, or `''` when the site has no news.
+ */
+function newsHtml(site: ISiteContext): string {
+  const news = site.news;
+  if (news === undefined) {
+    return '';
+  }
+  const count = news.count ?? 3;
+  const items = news.items.slice(0, count).map((item) => {
+    const date = new Date(`${item.date}T00:00:00Z`).toLocaleDateString(site.locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    const meta = item.label === undefined ? date : `${item.label} · ${date}`;
+    const title =
+      item.url === undefined
+        ? escapeHtml(item.title)
+        : `<a href="${escapeUrl(item.url)}">${escapeHtml(item.title)}</a>`;
+    return `<li><p class="ajd-news-meta">${escapeHtml(meta)}</p><h3 class="ajd-news-title">${title}</h3></li>`;
+  });
+  const live =
+    news.url !== undefined && /^https?:/i.test(news.url)
+      ? ` data-news-url="${escapeUrl(news.url)}" data-news-count="${count}"`
+      : '';
+  return `<section class="ajd-news" id="news"${live}><h2 class="ajd-section-title">${icon('news')}News</h2><ul class="ajd-news-list">${items.join('')}</ul></section>`;
+}
+
+/**
+ * @summary Writes the header links of the config, before the links to the site pages.
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML.
+ */
+function headerLinksHtml(site: ISiteContext): string {
+  return site.headerLinks
+    .map((link) => {
+      const external = /^[a-z][a-z0-9+.-]*:/i.test(link.href);
+      const linkIcon = link.icon ?? (external ? 'external-link' : undefined);
+      const description =
+        link.description === undefined ? '' : ` title="${escapeHtml(link.description)}"`;
+      return `<a href="${escapeUrl(link.href)}"${description}${external ? ' rel="noopener"' : ''}>${linkIcon === undefined ? '' : icon(linkIcon)}<span>${escapeHtml(link.label)}</span></a>`;
+    })
+    .join('\n');
+}
+
+/**
+ * @summary Writes the floating pill of social links, when the config has any.
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML, or `''`.
+ */
+function socialHtml(site: ISiteContext): string {
+  const labels: ReadonlyArray<readonly [key: keyof ISocialLinks, label: string]> = [
+    ['repository', 'Source repository'],
+    ['chat', 'Community chat'],
+    ['video', 'Video channel'],
+    ['feed', 'News feed'],
+  ];
+  const links = labels.flatMap(([key, label]) => {
+    const href = site.social[key];
+    return href === undefined
+      ? []
+      : [
+          `<a href="${escapeUrl(href)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" rel="noopener">${icon(key)}</a>`,
+        ];
+  });
+  return links.length === 0
+    ? ''
+    : `<nav class="ajd-social" aria-label="Community">${links.join('')}</nav>\n`;
+}
+
+/**
  * @summary Writes the shared layout of every page.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -488,7 +654,8 @@ export function layout(site: ISiteContext, shell: IShell): string {
     ? `<div class="ajd-banner ajd-icons-notice" role="note">${icon('info')}<p>The icons of this site come from <code>@jetbrains/icons</code>. They belong to their owners: do not use them in licensed designs or claim them as your IP. <a href="${url('assets/icons/LICENSE-jetbrains-icons.txt')}">License</a>.</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}Close</button></div>\n`
     : '';
   const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
-  const toc = tocHtml(shell.toc);
+  const news = shell.news === true ? newsHtml(site) : '';
+  const toc = tocHtml(news === '' ? shell.toc : [...shell.toc, { id: 'news', label: 'News' }]);
   return `<!doctype html>
 <html lang="${escapeHtml(site.locale)}" data-root="${escapeHtml(root)}" data-guide="${url(site.plan.guide)}" data-cards="${url(`${site.plan.version}/data/cards.js`)}">
 <head>
@@ -506,10 +673,12 @@ ${notice}<header class="ajd-header">
 <a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
 <span class="ajd-spacer"></span>
 <nav class="ajd-header-links" aria-label="Site">
+${headerLinksHtml(site)}
 <a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>Tree</span></a>
 <a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>Deprecated</span></a>
 <a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>Index</span></a>
 </nav>
+<a class="ajd-sheet-open" href="#ajd-rail" aria-label="Contents and appearance">${icon('appearance')}</a>
 </header>
 ${barHtml(site, shell)}
 <div class="ajd-layout">
@@ -521,12 +690,16 @@ ${sidebarHtml(site, shell)}
 <main id="main" class="ajd-main" tabindex="-1">
 <nav class="ajd-breadcrumbs" aria-label="Breadcrumbs"><ol>${crumbs}</ol></nav>
 ${shell.main}
+${news}
 <footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </main>
-<aside class="ajd-rail" aria-label="On this page"><div>
+<aside class="ajd-rail" id="ajd-rail" aria-label="On this page and appearance"><div>
+<a class="ajd-drawer-close" href="#main" aria-label="Close the sheet">${icon('close')}</a>
 ${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}On this page</h2>\n<ul class="ajd-toc">${toc}</ul>`}
+${appearanceHtml(site)}
 </div></aside>
 </div>
+${socialHtml(site)}
 </body>
 </html>
 `;
@@ -1022,6 +1195,7 @@ ${usesLinkHtml(site, path, symbol, toc)}
     ],
     main,
     toc,
+    news: true,
   });
 }
 
@@ -1147,6 +1321,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
 ${parts.join('\n')}
 </article>`,
     toc,
+    news: isProjectPage,
   });
 }
 
@@ -1200,6 +1375,7 @@ export function overviewPage(site: ISiteContext): string {
 <table class="ajd-table"><thead><tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table>
 </section></article>`,
     toc: [{ id: 'packages', label: 'Packages' }],
+    news: true,
   });
 }
 

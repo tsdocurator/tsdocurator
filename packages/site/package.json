@@ -25,7 +25,11 @@
   },
   "dependencies": {
     "@altjsdoc/core": "workspace:*",
-    "@altjsdoc/theme": "workspace:*"
+    "@altjsdoc/theme": "workspace:*",
+    "@webkrnl/core": "catalog:webkrnl",
+    "@webkrnl/consent": "catalog:webkrnl",
+    "@webkrnl/settings": "catalog:webkrnl",
+    "@webkrnl/design-system": "catalog:webkrnl"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

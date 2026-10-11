@@ -51,9 +51,11 @@ import {
   type ISiteContext,
 } from './pages.ts';
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
+import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { findRelations } from './relations.ts';
 import { summaryText } from './render-doc.ts';
+import { vendorFiles } from './vendor.ts';
 
 /**
  * @summary The options of {@linkcode generateSite}.
@@ -70,6 +72,55 @@ export interface IGenerateOptions {
   readonly footer?: string;
   /** The design-system options: tokens, fonts, icons and extra CSS. Default: the theme of the deck. */
   readonly theme?: IThemeOptions;
+  /** The links of the header, such as a store or a blog. Default: none. */
+  readonly headerLinks?: readonly IHeaderLink[];
+  /** The social links of the floating pill. Default: none. */
+  readonly social?: ISocialLinks;
+  /** The news feed: its address, for the enhanced layer, and the entries that the build loaded with `loadNews`. Default: no news. */
+  readonly news?: INewsOptions;
+}
+
+/**
+ * @summary One link of the header.
+ * @public
+ */
+export interface IHeaderLink {
+  /** The text of the link. */
+  readonly label: string;
+  /** The address. A web address opens another site and shows the external-link icon. */
+  readonly href: string;
+  /** The hover description of the link. */
+  readonly description?: string;
+  /** The icon name of the icon map. Default: `external-link` for a web address, else none. */
+  readonly icon?: string;
+}
+
+/**
+ * @summary The social links of the floating pill, by kind.
+ * @public
+ */
+export interface ISocialLinks {
+  /** The source repository. */
+  readonly repository?: string;
+  /** The community chat. */
+  readonly chat?: string;
+  /** The video channel. */
+  readonly video?: string;
+  /** The news or release feed. */
+  readonly feed?: string;
+}
+
+/**
+ * @summary The news of the site.
+ * @public
+ */
+export interface INewsOptions {
+  /** The address of the feed, which the enhanced layer loads again at run time. */
+  readonly url?: string;
+  /** The entries that the build loaded, newest first. */
+  readonly items: readonly INewsItem[];
+  /** The number of entries to show. Default: `3`. */
+  readonly count?: number;
 }
 
 /**
@@ -287,12 +338,22 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     iconNotice: theme.iconNotice,
     footer: options.footer ?? 'Made with altjsdoc.',
     relations: findRelations(model, plan),
+    accents: theme.accents,
+    headerLinks: options.headerLinks ?? [],
+    social: options.social ?? {},
+    ...(options.news === undefined ? {} : { news: options.news }),
   };
   const files = new Map<string, string>();
   for (const [path, content] of theme.files) {
     files.set(path, content);
   }
-  for (const [path, content] of readTree(ASSETS, ASSETS)) {
+  for (const [path, content] of vendorFiles()) {
+    files.set(path, content);
+  }
+  // The type declarations of the shared scripts are for the build, not for the site.
+  for (const [path, content] of readTree(ASSETS, ASSETS).filter(
+    ([each]) => !each.endsWith('.d.ts'),
+  )) {
     files.set(`assets/${path}`, content);
   }
   files.set('index.html', redirectPage(plan, title));

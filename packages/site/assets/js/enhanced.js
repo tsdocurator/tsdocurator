@@ -1,0 +1,241 @@
+/**
+ * @fileoverview
+ * @summary The enhanced layer of the site: WebKrnl's design system and settings, and the live news feed.
+ * @description
+ * The base script loads this ES module only over HTTP, with an import map that points the
+ * `@webkrnl/*` names at `assets/js/vendor/webkrnl/` (section 9.5 of `docs/ARCHITECTURE.md`).
+ * When the module fails, the base layer keeps working, because every option already works
+ * there.
+ *
+ * ```text
+ *   Kernel
+ *   +-- Consent        required by Settings
+ *   +-- Settings       appearance.* (WebKrnl) and altjsdoc.* (this layer), seeded from storage
+ *   +-- Design System  writes the theme attributes through an adapter root
+ *
+ *   window.__AJD__.appearance.set(changes)  <-- the Appearance panel of the base script
+ * ```
+ *
+ * The adapter root lets the Design System set the theme attributes and the font sizes, but
+ * not the other tokens: the style sheet already has every mode, and the altjsdoc options
+ * (accent, glass) are style rules that inline values would hide.
+ *
+ * Settings has no store of its own here, so the saved choices become the defaults of the
+ * settings. Nothing is lost on start, and the first paint stays right.
+ * @author MathAid
+ */
+
+import { Kernel } from '@webkrnl/core';
+import { createConsent } from '@webkrnl/consent';
+import { SETTINGS_ID, createSettings } from '@webkrnl/settings';
+import { APPEARANCE_SETTINGS, DESIGN_SYSTEM_ID, createDesignSystem } from '@webkrnl/design-system';
+
+import { parseNews } from './news.js';
+
+/** The root element of the page. */
+const root = document.documentElement;
+
+/** The shared data of the base layer. */
+const shared = (window.__AJD__ = window.__AJD__ || {});
+
+/** The WebKrnl appearance keys, by the short names of the panel. */
+const WEBKRNL_KEYS = {
+  colorScheme: 'appearance.colorScheme',
+  contrast: 'appearance.contrast',
+  fontScale: 'appearance.fontScale',
+};
+
+/** The altjsdoc options: the setting key, the pattern of a value and the default. */
+const AJD_OPTIONS = {
+  glass: ['altjsdoc.glass', /^(auto|on|off)$/, 'auto'],
+  textStyle: ['altjsdoc.textStyle', /^(regular|italic|bold)$/, 'regular'],
+  accent: ['altjsdoc.accent', /^[a-z][a-z0-9-]*$/, 'periwinkle'],
+  surfaces: ['altjsdoc.surfaces', /^(flat|outlined|raised)$/, 'outlined'],
+  width: ['altjsdoc.width', /^(compact|comfort|wide)$/, 'wide'],
+};
+
+/**
+ * @summary Reads a saved JSON object, or returns an empty object.
+ * @param {string} key The storage key.
+ * @returns {Record<string, unknown>} The object.
+ */
+function stored(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '{}');
+    return value !== null && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * @summary Makes the setting definitions: WebKrnl's appearance settings and the altjsdoc options, with the saved values as defaults.
+ * @returns {Record<string, object>} The definitions, by setting key.
+ */
+function definitions() {
+  const theme = stored('platform:theme');
+  const options = stored('ajd:appearance');
+  const out = {};
+  for (const [key, definition] of Object.entries(APPEARANCE_SETTINGS)) {
+    const short = key.slice('appearance.'.length);
+    const saved = theme[short];
+    out[key] = definition.validate(saved) ? { ...definition, default: saved } : definition;
+  }
+  for (const [short, [key, pattern, fallback]] of Object.entries(AJD_OPTIONS)) {
+    const saved = options[short];
+    out[key] = {
+      default: typeof saved === 'string' && pattern.test(saved) ? saved : fallback,
+      validate: (value) => typeof value === 'string' && pattern.test(value),
+      kind: 'device',
+    };
+  }
+  return out;
+}
+
+/**
+ * The adapter root of the Design System: the theme attributes and the font sizes reach the
+ * page. Other tokens, `lang` and `dir` stay with the style sheet and the generator.
+ */
+const themeRoot = {
+  style: {
+    setProperty(name, value) {
+      if (name === 'color-scheme' || name.startsWith('--ds-font-size-')) {
+        root.style.setProperty(name, value);
+      }
+    },
+  },
+  setAttribute(name, value) {
+    if (name !== 'lang' && name !== 'dir') {
+      root.setAttribute(name, value);
+    }
+  },
+  removeAttribute(name) {
+    if (name !== 'lang' && name !== 'dir') {
+      root.removeAttribute(name);
+    }
+  },
+};
+
+/**
+ * @summary Starts the kernel, and gives the Appearance panel a way to save through WebKrnl.
+ * @returns {Promise<void>}
+ */
+async function startAppearance() {
+  const fontTokens = shared.fontTokens || {};
+  const kernel = new Kernel([
+    createConsent(),
+    createSettings({ definitions: definitions() }),
+    createDesignSystem({ tokens: { base: fontTokens }, root: themeRoot }),
+  ]);
+  await kernel.start();
+  const settings = kernel.unit(SETTINGS_ID).control;
+  const designSystem = kernel.unit(DESIGN_SYSTEM_ID).control;
+  if (!settings || !designSystem) {
+    return;
+  }
+  // The altjsdoc options are not in WebKrnl's store, so this layer saves them.
+  settings.views.values.subscribe(() => {
+    const values = settings.views.values.getSnapshot();
+    const out = {};
+    for (const [short, [key]] of Object.entries(AJD_OPTIONS)) {
+      out[short] = values[key];
+    }
+    try {
+      localStorage.setItem('ajd:appearance', JSON.stringify(out));
+    } catch {
+      // Storage is blocked. The choices last until the page closes.
+    }
+  });
+  shared.appearance = {
+    /**
+     * @summary Saves changes of the Appearance panel through WebKrnl.
+     * @param {Record<string, unknown>} changes The changes, by the short names of the panel.
+     * @returns {Promise<void>}
+     */
+    async set(changes) {
+      const webkrnl = {};
+      const ours = {};
+      for (const [short, value] of Object.entries(changes)) {
+        if (short in WEBKRNL_KEYS) {
+          webkrnl[short] = value;
+        } else if (short in AJD_OPTIONS) {
+          ours[AJD_OPTIONS[short][0]] = value;
+        }
+      }
+      if (Object.keys(webkrnl).length > 0) {
+        await designSystem.commands.setAppearance(webkrnl);
+      }
+      if (Object.keys(ours).length > 0) {
+        await settings.commands.update(ours);
+      }
+    },
+  };
+  root.setAttribute('data-enhanced', '');
+  window.addEventListener('pagehide', () => void kernel.stop(), { once: true });
+}
+
+/**
+ * @summary Writes the news entries into a news list, newest first, with no HTML from the feed.
+ * @param {HTMLElement} list The list element.
+ * @param {Array<{ title: string, date: string, label?: string, url?: string }>} items The entries.
+ * @param {number} count The number of entries to show.
+ * @returns {void}
+ */
+function showNews(list, items, count) {
+  list.textContent = '';
+  for (const item of items.slice(0, count)) {
+    const entry = document.createElement('li');
+    const meta = document.createElement('p');
+    meta.className = 'ajd-news-meta';
+    const date = new Date(`${item.date}T00:00:00Z`).toLocaleDateString(root.lang || undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    meta.textContent = item.label ? `${item.label} · ${date}` : date;
+    const title = document.createElement('h3');
+    title.className = 'ajd-news-title';
+    if (item.url) {
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.textContent = item.title;
+      title.appendChild(link);
+    } else {
+      title.textContent = item.title;
+    }
+    entry.appendChild(meta);
+    entry.appendChild(title);
+    list.appendChild(entry);
+  }
+}
+
+/**
+ * @summary Loads the news feed again, and replaces the copy of the build when it works.
+ * @returns {Promise<void>}
+ */
+async function refreshNews() {
+  const section = document.querySelector('.ajd-news[data-news-url]');
+  const list = section && section.querySelector('.ajd-news-list');
+  if (!section || !list) {
+    return;
+  }
+  try {
+    const response = await fetch(section.getAttribute('data-news-url'), { cache: 'no-cache' });
+    if (!response.ok) {
+      return;
+    }
+    const items = parseNews(await response.text(), response.headers.get('content-type') || '');
+    if (items.length > 0) {
+      showNews(list, items, Number(section.getAttribute('data-news-count')) || 3);
+    }
+  } catch {
+    // The copy of the build stays.
+  }
+}
+
+startAppearance().catch((error) => {
+  // The base layer keeps every option working without WebKrnl.
+  console.warn('altjsdoc: the enhanced layer did not start.', error);
+});
+refreshNews();

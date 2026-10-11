@@ -244,7 +244,7 @@ dist/docs/
   <version>/assets/…        copied resource assets (images, icons, videos)
   assets/
     design/tokens.json  css/  icons/  fonts/   the design system (§10)
-    js/site.js  js/components/*.js  js/vendor/webkrnl/…
+    js/theme.js  js/base.js  js/news.js  js/enhanced.js  js/vendor/webkrnl/<package>/…
 ```
 
 - Every page is complete HTML, readable without JavaScript. JavaScript adds search, the sidebar tree, the playground, hover cards and the Appearance panel.
@@ -306,6 +306,8 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 The extensions live in an altjsdoc layer over `@webkrnl/design-system` (extra preference keys and token modes), so they can be moved into WebKrnl later.
 
 **Tokens and CSS (built in M5.2).** `@altjsdoc/theme` keeps the four deck themes in `tokens.json` (WebKrnl `TokenSet`: `base` is light, then the `dark`, `contrast` and `darkContrast` modes). The build writes one style sheet, `assets/css/site.css`: the token CSS from WebKrnl's `renderThemeCss`, the liquid-glass extension, the icon classes and the component CSS, in the cascade layers `ajd.reset`, `ajd.tokens`, `ajd.base`, `ajd.layout`, `ajd.components` and `ajd.responsive`. A project style sheet with no layer wins over all of them. `assets/js/theme.js` is WebKrnl's `renderThemeScript` plus an altjsdoc part (the `data-file` mark for pages from disk, the glass choice, the closed icon notice). The theme reaches WebKrnl through an adapter (`src/webkrnl.ts`) because of B-001.
+
+**Reader options (built in M5.4).** The Appearance panel saves the WebKrnl options to `platform:theme`, the key of WebKrnl's Design System, and the altjsdoc options (accent, text style, surfaces, layout width, glass) to `ajd:appearance`. Each altjsdoc option is a root attribute (`data-accent`, `data-text-style`, `data-surfaces`, `data-width`, `data-glass`). Over HTTP, the enhanced layer starts WebKrnl's Settings and Design System with the saved choices as defaults, and the panel saves through them. The Design System writes through an adapter root that passes only the theme attributes and the font sizes.
 
 **Liquid glass.** The dark mode makes the panels translucent and sets `glass.blur`. Every panel color has a `-solid` token. `data-glass="off"`, and browsers with no `backdrop-filter`, use the solid colors (R-26).
 

@@ -1129,6 +1129,248 @@
   }
 }
 
+@layer ajd.components {
+  /* Reader options of the altjsdoc layer (data-text-style, data-surfaces, data-width). */
+  :root[data-text-style='italic'] .ajd-main :is(p, li, td, dd),
+  :root[data-text-style='italic'] .ajd-summary {
+    font-style: italic;
+  }
+
+  /* Wire One has one weight, so bold thickens the strokes. */
+  :root[data-text-style='bold'] .ajd-main :is(p, li, td, dd),
+  :root[data-text-style='bold'] .ajd-summary {
+    -webkit-text-stroke: 0.03em currentColor;
+  }
+
+  :root[data-surfaces='flat'] :is(.ajd-sidebar, .ajd-rail) {
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-surfaces='flat'] :is(.ajd-signature, .ajd-code, .ajd-callout, .ajd-badge, .ajd-card) {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-surfaces='raised'] :is(.ajd-signature, .ajd-code, .ajd-callout) {
+    box-shadow: var(--ds-shadow-md);
+  }
+
+  :root[data-surfaces='raised'] :is(.ajd-sidebar, .ajd-rail) {
+    box-shadow: var(--ds-shadow-md);
+  }
+
+  .ajd-main > * {
+    max-inline-size: var(--ajd-content-width, none);
+    margin-inline: auto;
+  }
+
+  /* The Appearance panel. The base script shows it, because its controls need a script. */
+  .ajd-appearance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+    margin-block-start: var(--ds-space-6);
+  }
+
+  .ajd-appearance[hidden] {
+    display: none;
+  }
+
+  .ajd-option {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+  }
+
+  .ajd-option-label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: 0;
+    opacity: var(--ds-text-opacity-label);
+  }
+
+  .ajd-option-group {
+    flex-wrap: wrap;
+  }
+
+  .ajd-option-group > .ajd-option-label {
+    flex-basis: 100%;
+  }
+
+  .ajd-option input[type='range'] {
+    inline-size: 100%;
+    margin-inline-start: 2.25rem;
+    accent-color: var(--ds-color-primary);
+  }
+
+  .ajd-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.875rem;
+    padding-inline-start: 2.25rem;
+  }
+
+  .ajd-choices label {
+    position: relative;
+    color: var(--ds-color-text-muted);
+    cursor: pointer;
+  }
+
+  .ajd-choices input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ajd-choices label:has(input:checked) {
+    color: var(--ds-color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--ds-color-accent-line);
+    text-underline-offset: 0.25em;
+  }
+
+  .ajd-choices label:has(input:focus-visible) {
+    outline: 2px solid var(--ds-color-focus);
+    outline-offset: 2px;
+  }
+
+  .ajd-swatches label {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--ajd-swatch) content-box;
+    padding: 2px;
+  }
+
+  .ajd-swatches label:has(input:checked) {
+    border-color: var(--ds-color-text);
+  }
+
+  /* A switch is a checkbox with the switch role. */
+  .ajd-switch {
+    flex: none;
+    appearance: none;
+    position: relative;
+    inline-size: 2.5rem;
+    block-size: 1.375rem;
+    margin: 0;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-color-surface-solid);
+    cursor: pointer;
+    transition: background var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
+  }
+
+  .ajd-switch::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-start: 0.125rem;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 50%;
+    background: var(--ds-color-text-muted);
+    transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
+  }
+
+  .ajd-switch:checked {
+    border-color: var(--ds-color-primary);
+    background: var(--ds-color-primary);
+  }
+
+  .ajd-switch:checked::after {
+    background: var(--ds-color-on-primary);
+    transform: translateX(1.125rem);
+  }
+
+  .ajd-appearance button {
+    align-self: flex-start;
+    padding: var(--ds-space-1) var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .ajd-sheet-open {
+    display: none;
+    color: inherit;
+  }
+
+  .ajd-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Social links: a floating pill at the edge of the main column. */
+  .ajd-social {
+    position: fixed;
+    z-index: var(--ds-z-dropdown);
+    inset-block-end: var(--ds-space-6);
+    inset-inline-end: calc(var(--ds-layout-rail) + var(--ds-space-4));
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4) 0.75rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-color-surface);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
+    backdrop-filter: blur(var(--ds-glass-blur));
+    box-shadow: var(--ds-shadow-float);
+  }
+
+  .ajd-social a {
+    display: inline-flex;
+    color: var(--ds-color-text);
+  }
+
+  /* News. */
+  .ajd-news-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--ds-space-5) 3.5rem;
+    margin-block-start: var(--ds-space-3);
+    list-style: none;
+  }
+
+  .ajd-news-meta {
+    color: var(--ds-color-meta);
+    font-size: var(--ds-font-size-small);
+  }
+
+  .ajd-main .ajd-news-list .ajd-news-title {
+    font-family: var(--ds-font-family-heading);
+    font-size: 1.3125rem;
+    font-weight: var(--ds-font-weight-regular);
+    letter-spacing: normal;
+    line-height: var(--ds-line-height-tight);
+    opacity: 1;
+  }
+
+  .ajd-news-title a {
+    text-decoration: none;
+  }
+}
+
 @layer ajd.responsive {
   /* Large screens: the deck draws 4K at 1920 CSS pixels, so scale up the rem. */
   @media (min-width: 2400px) {
@@ -1155,8 +1397,32 @@
       grid-template-columns: var(--ds-layout-icon-rail) minmax(0, 1fr);
     }
 
-    .ajd-rail {
+    .ajd-rail:not(:target) {
       display: none;
+    }
+
+    .ajd-header .ajd-sheet-open {
+      display: inline-flex;
+    }
+
+    /* "On this page" and the Appearance panel share one sheet, as in the deck. */
+    .ajd-rail:target {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-end: 0;
+      z-index: var(--ds-z-modal);
+      inline-size: min(22rem, 90vw);
+      background: var(--ds-color-panel-solid);
+      box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
+    }
+
+    .ajd-rail:target .ajd-drawer-close {
+      display: inline-flex;
+      float: inline-end;
+    }
+
+    .ajd-social {
+      inset-inline-end: var(--ds-space-4);
     }
 
     .ajd-main {
@@ -1289,6 +1555,21 @@
       display: none;
     }
 
+    .ajd-rail:target {
+      inset-block: auto 0;
+      inset-inline: 0;
+      inline-size: auto;
+      max-block-size: 80vh;
+      border-radius: var(--ds-radius-card) var(--ds-radius-card) 0 0;
+    }
+
+    .ajd-social {
+      flex-direction: row;
+      inset-inline: var(--ds-space-4) auto;
+      inset-block-end: var(--ds-space-4);
+      padding: 0.625rem var(--ds-space-4);
+    }
+
     .ajd-main {
       padding: 1.25rem 1.25rem 0;
     }
@@ -1331,6 +1612,8 @@
     .ajd-bar,
     .ajd-breadcrumbs,
     .ajd-header-links,
+    .ajd-social,
+    .ajd-news,
     .ajd-kind,
     .ajd-brand-name,
     .ajd-signature,
