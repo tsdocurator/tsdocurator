@@ -1,0 +1,10 @@
+# Use LF line endings (the same as "endOfLine" in .prettierrc).
+* text=auto eol=lf
+
+# Do not change the line endings of binary files.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

@@ -1,0 +1,22 @@
+{
+  "name": "@altjsdoc/eslint-plugin-internal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ESLint rules that enforce the conventions of this repository (docs/CONVENTIONS.md).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "author": "MathAid",
+  "license": "UNLICENSED",
+  "peerDependencies": {
+    "@typescript-eslint/utils": "^8.71.1",
+    "typescript": ">=5.0.0 <6.1.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/utils": "^8.71.1",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}

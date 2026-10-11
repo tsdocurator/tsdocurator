@@ -1,0 +1,431 @@
+# Architecture
+
+> **Status: draft, revision 5 (2026-10-11).** Nothing is built. Revision 5 makes altjsdoc **program-first**: it builds one TypeScript program per project through the compiler API and reads the model from the checker that already ran, as TypeDoc does. It replaces the declaration-first design of revision 4 (no declaration emit, no native parser, no own binder). The owner's resolutions are in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md#decided); the newest round (R5) is the single source of truth where documents conflict. Assumptions are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md), risks in [`RISKS.md`](RISKS.md), proposals **(P-nnn)** in [`PROPOSALS.md`](PROPOSALS.md). Names follow [`CONVENTIONS.md`](CONVENTIONS.md). The project name `altjsdoc` is a placeholder.
+
+## 1. Goals
+
+1. **A dev tool with a library at its core.** Like `ffmpeg` (a CLI over the `libav*` libraries) and like Javadoc (the `javadoc` command over the `jdk.javadoc` module and its `jdk.javadoc.doclet` package), altjsdoc is a set of libraries first. The CLI is a thin layer over them. A developer can use the libraries alone to read the docs and types of a project, for a linter, an IDE plugin, a code generator or their own renderer.
+2. **Javadoc is the model.** Javadoc is a mature tool with decades of use, and most code doc tools draw from it. altjsdoc follows Javadoc's design (its element and doc-tree APIs, doclets, taglets, doclint, reference syntax), not TSDoc's or API Extractor's. JSDoc and TSDoc tags are still read, because existing code uses them. **(P-030)**
+3. **Program-first.** One TypeScript program per project, created through the project's TypeScript compiler API. The checker that type-checks the project is the same one that answers every question about symbols, types and links. One compiler pass, no homemade binder. **(P-031)**
+4. **Clean projects only.** A project with compile errors is not documented; its errors are shown instead.
+5. **Monorepos are the normal case**, including the split between libraries (`packages/`, `modules/`) and applications (`apps/`, `app/`).
+6. **The default output is a static multi-page site** (like Javadoc): one vanilla HTML file per page, so the pages load fast from a local or static host.
+7. **Framework projects as an option.** altjsdoc can also write a separate, editable bundler project (Vite or other) for Vue, React, Svelte, Astro or Angular, which the user builds into a **single-page app**. SSR and prerender plugins can change either output.
+8. **Easy to restyle.** Fonts, colors, icons and animations come from one replaceable design system.
+9. **A complete docs site:** examples that run on a server the user supplies, i18n and l10n of all text, theming, search, navigation by package, entry point and barrel, resources, versioned docs, optional landing page and sign-in.
+
+### Non-goals (for now)
+
+- Languages outside the JavaScript ecosystem as *documented* languages. (The runner protocol is language-neutral, so servers may be written in any language.)
+- A hosted service.
+- A long-running language-server or daemon architecture (Option B in [`ALTERNATIVES.md`](ALTERNATIVES.md), rejected).
+- Compiling or running examples. Example code is shown as source; a server the user supplies compiles and runs it (§14, §15).
+
+## 2. Javadoc as the model
+
+### 2.1 Mapping
+
+| Javadoc (JDK)                                 | altjsdoc                                     |
+| --------------------------------------------- | -------------------------------------------- |
+| module `jdk.javadoc`                          | the `@altjsdoc/*` libraries                  |
+| `javax.lang.model.element` (`Element`, `TypeElement`) | `@altjsdoc/core/model` (`ITypeData`, `IJSModule`, `IPackage`) |
+| `com.sun.source.doctree` (`DocCommentTree`, `BlockTagTree`, `InlineTagTree`) | `@altjsdoc/core/doctree` (the comment tree: block and inline nodes) |
+| `jdk.javadoc.doclet` (`Doclet`, `DocletEnvironment`, `Taglet`) | `@altjsdoc/core/doclet` (`IGenerator`, `IDocModel`, `ITagDefinition`) |
+| `javax.tools.DocumentationTool`               | `build(config)`, `run(argv)` in `@altjsdoc/cli` |
+| `-Xdoclint`                                   | `altjsdoc lint`                              |
+| the standard doclet (HTML output)             | `@altjsdoc/site`                             |
+| `javac`'s front end and `Elements` / `Types` utilities | the project's TypeScript program and its checker |
+| `{@link package.Class#member(Type)}`          | `{@link @scope/pkg/path:Class#member(Type)}` (§7.1) |
+
+The names in the planning discussion (`IJSDoc`, `BlockJSDoc`, `InlineJSDoc`, `JSDocParser`, `createTypeInfo`) illustrate the *idea* of library use. They are not a fixed API. The API is designed in M1–M4.
+
+### 2.2 Which Javadoc features to copy
+
+Recommendation (**P-022**):
+
+| Javadoc feature                       | altjsdoc                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| Doclets                               | Generator plugins                                                         |
+| Taglets                               | Tag plugins                                                               |
+| `-Xdoclint`                           | `altjsdoc lint`: missing docs, broken links, unknown tags                 |
+| `overview.html`                       | The root README, or the configured landing page                           |
+| `package.html` / `package-info.java`  | The package README and `@packageDocumentation`                            |
+| Module docs                           | `@module` / `@fileoverview` in a barrel or entry point                    |
+| Deprecated list                       | Yes, per package and for the whole site                                   |
+| Index of all symbols (A–Z)            | Yes                                                                       |
+| Class hierarchy tree                  | Yes: `extends` and `implements` trees                                     |
+| "Use" pages                           | Yes: where a type is used (parameters, returns, heritage, members)        |
+| `@since`, `@version`, `@author`       | Yes; `@since` gets a "new in version" filter (works with versioned docs, §16) |
+| `{@code}`, `{@literal}`, `{@value}`, `{@linkplain}`, `{@inheritDoc}`, `{@summary}`, `{@index}` | Yes, as built-in tags (plus the JSDoc and TSDoc equivalents) |
+| Reference syntax `Class#member(Type)` | Yes (§7.1)                                                                |
+| Serialized form                       | No (Java-specific)                                                        |
+| Javadoc command-line flags            | No copies. Config first; CLI flags override config keys with our own names. |
+
+## 3. Packages
+
+All packages are in the placeholder scope `@altjsdoc`. The repository is a pnpm workspace.
+
+| Package                          | Purpose                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `@altjsdoc/core`                 | Model, comment tree and parser, extractor (on the checker), linker, plugin SPI. Subpaths: `/model`, `/doctree`, `/doclet`, `/plugin` |
+| `@altjsdoc/program`              | Loads the project's TypeScript, creates one program per project, runs projects one at a time or in worker processes, releases each program after use |
+| `@altjsdoc/workspace`            | Workspace discovery, project roles, module tree                                             |
+| `@altjsdoc/resources`            | Resources, assets, examples (`*.example.md`, `EXAMPLES.md`, `@example`)                      |
+| `@altjsdoc/i18n`                 | Extraction and loading of content translation catalogs                                      |
+| `@altjsdoc/runner-protocol`      | The runner protocol: message schema, fixtures, conformance runner, client                   |
+| `@altjsdoc/site`                 | The default generator: the static multi-page site                                          |
+| `@altjsdoc/theme`                | The default design system: tokens, CSS, icons, fonts, components                            |
+| `@altjsdoc/cli`                  | `altjsdoc build | json | lint | serve | i18n | create-app | doctor`, the config loader and its JSON Schema |
+| `@altjsdoc/plugin-*`             | Optional plugins (§4)                                                                       |
+| `@altjsdoc/app-*`                | Templates for framework projects (§18)                                                      |
+
+## 4. Plugins
+
+A plugin is an object with a name and one or more *hooks* **(P-013)**. The config lists plugins by package name or path. Plain TypeScript and JavaScript projects need **no plugins**. There is **one input path**: the program.
+
+| Plugin kind      | Hook (draft)                                    | Built in                                                   | As plugins (examples)                                   |
+| ---------------- | ----------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+| Workspace        | find projects, read their manifests              | pnpm, npm, yarn classic, yarn berry (node_modules and PnP), bun, TypeScript project references | Nx, Rush, Lerna, Deno workspaces              |
+| Program provider | create the program for a project                 | the project's TypeScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`) | Vue (through `@vue/language-core`, the way `vue-tsc` builds its program), Svelte, Astro (after alpha) |
+| Surface          | read framework meaning (decorators, calls) into surfaces | none                                             | Angular, NestJS, Vue, React, TypeORM, Lit (after alpha) |
+| Tag              | parse and render a custom tag (a taglet)        | Javadoc tags, plus the JSDoc and TSDoc tags in use         | `@openapi`, `@route`, project tags                      |
+| Resource format  | turn a file into resource content                | Markdown                                                   | MDX, HTML, Jupyter notebooks, AsciiDoc                  |
+| Spec             | read an external spec into the model             | none                                                       | OpenAPI, AsyncAPI, GraphQL SDL                          |
+| Model format     | import or export another model format            | none                                                       | API Extractor `.api.json`, TypeDoc JSON                 |
+| Generator        | turn the model into output (a doclet)            | `@altjsdoc/site`                                           | Markdown, JSON, framework projects                      |
+| Runner transport | carry runner protocol messages                   | WebSocket, HTTP + SSE                                      | WebTransport                                            |
+| Theme            | provide or extend the design system              | `@altjsdoc/theme`                                          | user design systems, icon sets                          |
+
+## 5. Pipeline
+
+```text
+config ─► 1 Discover ─► 2 Program ─► 3 Diagnose ─► 4 Extract ─► 5 Comments ─► 6 Link ─► IDocModel ─► 7 Generate ─► 8 Write
+          workspace,    one TS        errors stop   exported     doctree +     checker   (JSON,       generator
+          roles         program per   the project   symbols via  tag plugins   resolves  schema'd)    plugin
+                        project       (clean only)  the checker               references
+```
+
+1. **Discover** projects with workspace plugins; give each a *role* (§6.2).
+2. **Program** (`@altjsdoc/program`, **P-031**). For each project, create one TypeScript program from its `tsconfig.json` (or `jsconfig.json`) with the project's TypeScript (§20). Nothing is emitted; `noEmit` does not matter. Framework projects use a program-provider plugin.
+3. **Diagnose.** Collect the program's errors. A project with errors is **not documented**; the build lists its errors and continues with the other projects. Links into it become unresolved.
+4. **Extract** with the checker that ran in step 3: walk the exports of each entry point and barrel, and read every symbol's kind, modifiers, signature, type parameters, heritage, members, overloads, decorators, parameter defaults and source position. Types are printed **as written** in the source where they are annotated; inferred types come from the checker, keeping alias names where TypeScript can name them.
+5. **Parse comments** into the comment tree: Javadoc tags, the JSDoc and TSDoc tags in use, and tag plugins.
+6. **Link** `{@link}`, `{@linkplain}`, `@see`, `{@inheritDoc}` and every type reference, **through the checker** (no separate resolver). Choose canonical pages; make translation keys. A reference the checker cannot resolve is a diagnostic.
+7. **Generate** with a generator plugin (default: the site).
+8. **Write files.** `altjsdoc json` stops after step 6 and writes the model.
+
+After step 6 the program is released, so only one program is in memory per worker (§20).
+
+## 6. Workspace
+
+### 6.1 Package managers
+
+Built in: **pnpm** (the default, and what this repository uses), **npm**, **yarn classic**, **yarn berry**, **bun**. All but pnpm use the `workspaces` field of `package.json`, so supporting them costs little. Yarn berry with Plug'n'Play has no `node_modules`; module resolution must go through `.pnp.cjs`. Nx, Rush, Lerna and Deno workspaces are plugins. Turborepo needs no plugin because it uses the package manager's workspace. **(P-023)**
+
+### 6.2 Project roles
+
+A monorepo mixes libraries and applications **(P-012)**:
+
+| Role          | Typical folders                     | What is documented                                                         |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------- |
+| `library`     | `packages/`, `modules/`, `libs/`    | The public API: `exports` entry points and the barrels they reach          |
+| `application` | `apps/`, `app/`                     | Its source by folder (nothing is "public"). Its `tsconfig.json` is used as it is. Surfaces come after alpha (§8). |
+| `tool`        | any, with a `bin` field             | Like an application; CLI commands after alpha                              |
+| `ignored`     | `e2e/`, `fixtures/`, `examples/`    | Nothing                                                                    |
+
+The role comes from, in order: the config; a workspace plugin (Nx `projectType`); the folder convention above; then hints (`private: true` with no `exports`, framework dependencies, a `bin` field).
+
+### 6.3 Module tree and navigation
+
+Recommendation **(P-024)**:
+
+- **Two sidebar views.**
+  - *Imports* (default for libraries): package → public entry points (the subpaths of `exports`, mapped back to their source files) → the barrels each one reaches, nested by folder.
+  - *Files* (default for applications): the source folders as they are on disk. Folders without a barrel show as *directory* nodes.
+- **Barrels.** The default barrel names are `index.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`, and the config can add names (`mod.ts` for Deno). Any file that has only re-exports also counts as a barrel.
+- **Internal barrels** (not reachable from `exports`) are hidden in *Imports*, shown in *Files* with an `internal` badge, and controlled by `visibility: "public" | "internal" | "all"`. `@internal` symbols follow the same setting.
+- **Canonical page.** A symbol's page sits at the import path a user should write: the shallowest public entry point that exports it. A `@canonical` tag or the config can override this. The page lists the other paths under "Also exported from". For a symbol that is not public (applications), the page sits at the nearest barrel above its declaration, else at its file.
+- **Re-exports** (`export *`, `export { a as b }`, `export * as ns`) are followed through the checker; conflicts and cycles are reported.
+- **Mapping `exports` to source.** `exports` points at built files (`./dist/index.js`). The program maps them back to source through the `tsconfig.json` (`rootDir` → `outDir`), and declaration maps when present; the config can set the mapping when neither works.
+
+## 7. The model
+
+The model is plain, serializable data with a versioned JSON Schema **(P-001)**. It follows Javadoc's element model, not API Extractor's. Other formats (API Extractor `.api.json`, TypeDoc JSON) are export or import plugins.
+
+Draft shapes:
+
+```ts
+interface IDocModel { schemaVersion; projects; modules; symbols; surfaces; resources; diagnostics }
+interface IProject  { name; version; role: ProjectRole; readme?; modules: ModuleId[]; surfaces: SurfaceId[]; status: 'documented' | 'failed' }
+interface IJSModule { id; project; importPath?; sourceFile; kind: 'entry' | 'barrel' | 'file' | 'directory'; visibility; doc?; exports; children }
+interface ITypeData { id: SymbolRef; name; kind: SymbolKind; modifiers: Modifier[]; signature: ISignature; decorators: IDecoratorUsage[];
+                      typeParameters?; heritage?; members?; overloads?; doc?; source; canonicalModule; alsoExportedFrom; since? }
+interface IParameter { name; type; optional; defaultValue?: string; doc? }    // defaults come from the source
+interface IDecoratorUsage { decorator: SymbolRef; args: IArgValue[] }
+```
+
+### 7.1 Symbol references (Javadoc style)
+
+Ids and `{@link}` targets use one syntax, modeled on Javadoc's `module/package.Class#member(Type)` **(P-030)**:
+
+```text
+<import path>:<Name>[.<Nested>]#<member>[(<Type>, <Type>)]
+
+@strata/core/collections:PriorityQueue
+@strata/core/collections:PriorityQueue#enqueue(T)
+#enqueue                       (a member of the current class, as in Javadoc)
+PriorityQueue#peek             (resolved from the current module's scope, as in Javadoc)
+```
+
+- The parameter list picks one overload, as in Javadoc. Without it, the link goes to the first overload.
+- For compatibility, `{@link}` also accepts JSDoc namepaths (`module:foo~Bar#baz`) and TSDoc declaration references (`@scope/pkg!Bar#baz`). They are converted to the Javadoc form, and `altjsdoc lint` can suggest the change.
+- The exact grammar (escaping, `default` exports, symbols named by strings) is fixed in M1.
+
+**Symbol kinds:** package, module (TS), module (JS), directory, namespace, class, interface, type alias, enum, enum member, function, method, generator, constructor, accessor, field, parameter, variable, type parameter, decorator, keyword, array, object, union. Surfaces add (after alpha): component, endpoint, route, command. **Modifiers:** private, protected, public, static, readonly, abstract, async, exported. Release tags (`@public`, `@beta`, `@alpha`, `@internal`, `@deprecated`) are separate.
+
+Because the model comes from source, decorators, parameter defaults, `async`, generators and the types of `private` members are all available.
+
+## 8. Applications and framework code
+
+> **Scheduled after alpha (Q-33).** Until then, an application is documented from its program like a library with `visibility: "all"`. Its `tsconfig.json` is used **as it is**: no `noEmit` change and no other change is needed.
+
+- **Framework files.** A program-provider plugin creates the program the way the framework's own type checker does: for Vue, with `@vue/language-core` (as `vue-tsc` does); Svelte and Astro have similar tools. Positions map back to the original file.
+- **Decorators** are in the model (§7) with their arguments as source text and, when they can be computed, as values. Surface plugins turn known decorators and calls into surfaces: Angular components and routes, NestJS endpoints, TypeORM entities, Lit elements, Vue and React components.
+- **OpenAPI.** A spec plugin ingests OpenAPI 3 documents (from the config, or written by `@nestjs/swagger`); the NestJS surface plugin can also derive endpoints from decorators. The endpoint page has a "Try it" panel that sends the request to a configured server, directly or through the runner (§15).
+- Other languages of the ecosystem (CoffeeScript, Flow) need a program-provider plugin.
+
+## 9. The site (default output)
+
+### 9.1 Two output shapes
+
+| Output                         | Shape                                   | Built by                          |
+| ------------------------------ | --------------------------------------- | --------------------------------- |
+| **Static site** (default)      | Multi-page: one HTML file per page      | `altjsdoc build`                  |
+| **Framework project** (§18)    | Single-page app                         | The user's bundler                |
+| Either, with a plugin          | SSR, prerendering, other hosting shapes | SSR / prerender plugins           |
+
+**(P-006, revised twice)**
+
+### 9.2 The static site
+
+```text
+dist/docs/
+  index.html                landing page (optional; default: the root README)
+  versions.json             §16
+  <version>/<locale>/
+    index.html
+    api/<project>/<module…>/index.html       module page
+    api/<project>/<module…>/<Symbol>.html    symbol page
+    resources/<path>.html
+    playground/index.html
+  <version>/data/
+    nav/<project>.js        sidebar tree (shared by every page, so it is not repeated in each file)
+    search/<locale>.js      search index
+    examples/…
+  <version>/assets/…        copied resource assets (images, icons, videos)
+  assets/
+    design/tokens.json  css/  icons/  fonts/   the design system (§10)
+    js/site.js  js/components/*.js  js/vendor/webkrnl/…
+```
+
+- Every page is complete HTML, readable without JavaScript. JavaScript adds search, the sidebar tree, the playground, hover cards and the Appearance panel.
+- **Two viewing modes (Q-34, decided).** The same output works both ways (§9.5):
+  - *From disk* (`file://`, like Javadoc): pages, navigation, search and theming work, with fewer features. A banner says that some features are missing and the experience is not the best. The banner links to a guide page.
+  - *Over HTTP* (any static host, `altjsdoc serve`, or another local server): all features.
+- **Landing page (optional).** By default the root README. The config can name a resource or an HTML file instead.
+- **Sign-in (optional).** Turned on in the config. It uses `@webkrnl/auth` with handlers the user supplies (for example OIDC), and can guard the whole site or some routes. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
+- **Header links** (Store, Blog …) and their hover descriptions come from the config. Labels are translation keys.
+- **News feed.** A URL that returns JSON (altjsdoc's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
+- **Responsive** from watch size to 4K, in the four themes of the design deck ([`DESIGN.md`](DESIGN.md)).
+
+### 9.3 Components
+
+Interactive parts are light-DOM custom elements (`ajd-*`) **(P-004)**: sidebar tree, search, symbol page parts, hover card, playground, appearance panel, locale and version pickers, IP-notice banner. Framework projects (§18) reuse them and add a router.
+
+### 9.4 Protected content
+
+Recommendation **(P-025)**: altjsdoc defines a small contract, and the user runs the server.
+
+- The build writes protected pages and data to a **separate folder** (`dist/docs-protected/`), never into the public output. The public output holds only a stub page for each protected route.
+- The stub signs the reader in through `@webkrnl/auth`, then requests `GET <protectedUrl>/<version>/<locale>/<path>` with `Authorization: Bearer <token>`. The server returns the file from `docs-protected/` or `401` / `403`.
+- The stub swaps the returned content into the page.
+- altjsdoc ships the contract (an OpenAPI document), a conformance test and a small reference middleware for Node. Checking the token (for example an OIDC JWT) is the server's job.
+
+### 9.5 Viewing from disk
+
+Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch` of local files and workers, and storage rules differ per browser. So the static site is built in two layers:
+
+| Layer        | Loaded as                                         | Works on `file://` | Gives                                                                  |
+| ------------ | ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| Base         | Classic `<script>` files and data as `.js` files that register with a global (`window.__AJD__`), like Javadoc's search index | Yes | Sidebar tree, search on the main thread, theme before first paint, Appearance panel with best-effort saving, hover cards |
+| Enhanced     | ES modules, WebKrnl, workers                      | No (HTTP only)     | Search in a worker, settings through `@webkrnl/settings`, translation at run time, caching, the playground, sign-in |
+
+- The base layer checks `location.protocol`. On `file:` it shows the **limited-mode banner** and does not load the enhanced layer.
+- The banner is dismissable. It links to a **guide page** (a built-in resource that also works from disk) that shows how to start a local server: `npx altjsdoc serve`, `npx vite <folder>` (Vite's dev server; no Vite project needed), `npx http-server <folder>`, `python -m http.server`, and the VS Code Live Server extension.
+- Data files are shipped once, as `.js`. The enhanced layer reads the same files, so the output is not duplicated.
+
+## 10. Design system and theming
+
+**Two levels** **(P-005)**:
+
+1. **Author level.** The site owner keeps the default design system (`@altjsdoc/theme`), extends it, or replaces it in the config. A design system is a folder: `tokens.json` (WebKrnl `TokenSet` shape, `--ds-*` properties), `faces` (fonts), `icons/map.json` and a sprite, `motion.css`, and component CSS that uses only tokens. The owner also fixes the **runtime set**: which accents, surfaces and other options a reader can pick.
+2. **Reader level.** The Appearance panel changes the theme within that runtime set. Choices are saved with `@webkrnl/settings` and applied before first paint with `renderThemeScript`.
+
+| Reader option  | Source                                   | Note                                                        |
+| -------------- | ---------------------------------------- | ----------------------------------------------------------- |
+| Text size      | WebKrnl `fontScale`                      |                                                             |
+| Dark mode      | WebKrnl `colorScheme`                    |                                                             |
+| High contrast  | WebKrnl `contrast`                       |                                                             |
+| Reduced motion | WebKrnl `reducedMotion`                  |                                                             |
+| Density        | WebKrnl `density`                        |                                                             |
+| Layout width   | altjsdoc extension                       | Separate from density                                       |
+| Text style     | altjsdoc extension                       |                                                             |
+| Accent         | altjsdoc extension                       | From the runtime set                                        |
+| Surfaces       | altjsdoc extension                       | flat, outlined, raised                                      |
+| Liquid glass   | altjsdoc extension                       | Independent toggle. It cannot be on with high contrast: turning one on turns the other off. |
+
+The extensions live in an altjsdoc layer over `@webkrnl/design-system` (extra preference keys and token modes), so they can be moved into WebKrnl later.
+
+**Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files).
+
+**Icons.** Default: `@jetbrains/icons`, the only built-in set (there is no fallback set). Users are made aware that these icons belong to their owners and must not be used in licensed designs or claimed as IP: a dismissable banner on the site, a warning from `altjsdoc build`, and notices in the README and the theme docs. Users can change icons in two ways **(P-029)**:
+
+- **In the config:** `theme.icons` replaces the whole set; `theme.iconOverrides` replaces single icons by name.
+- **In the generated site, one by one, with no rebuild:** each icon is its own file (`assets/icons/<name>.svg`), and `assets/icons/map.json` maps every symbol kind, modifier and UI action to a file and records its `source`. Replacing a file and setting its `source` in the map is enough.
+
+The banner and the build warning show while any entry in the map still has `"source": "@jetbrains/icons"`.
+
+## 11. Search
+
+Built at generate time, one index per locale and version, over **symbols, surfaces and local resources**. It loads on first use and runs in a worker **(P-008)**. Remote resources are a later option.
+
+## 12. Internationalization and localization
+
+- **All text is translatable:** UI, doc comments and resources **(P-019)**.
+- The source code and resources of a project are written in **one source language** (`locales.source`, can be overridden per path).
+- `altjsdoc i18n extract` writes one catalog per target locale with stable keys, such as `sym:<SymbolId>#summary`, `sym:<SymbolId>#param:<name>` and `res:<path>#<blockHash>`. Each entry keeps a hash of its source text so stale translations are found.
+- Catalogs use ICU MessageFormat and load through `@webkrnl/translation`. Other formats (XLIFF, PO) are plugins.
+- A resource can also be translated as a whole file (`ARCHITECTURE.fr.md` or `fr/ARCHITECTURE.md`).
+- Missing translations fall back to the source text with a "not translated" marker.
+- Locale formatting uses `Intl`. Right-to-left locales set `dir="rtl"`, and the CSS uses logical properties.
+
+## 13. Resources
+
+- **Where from:** the configured folders and every folder under them, the root README and package READMEs, and the local files they link to (images, icons, videos), which are copied to the output.
+- **Formats:** Markdown is built in. MDX, HTML, notebooks and others come through resource-format plugins.
+- **Special layouts:** front matter `type` picks a layout: `architecture`, `plan`, `roadmap` (timeline), `milestones` (status table), `conventions`, `tutorial` (steps), `changelog`, `guide`. A resource has no symbol relations, so it gets a simpler page than a symbol.
+- **Versioned** with the site (§16). Resources can link to symbols with `{@link}`.
+
+## 14. Examples
+
+**(P-010, P-032)**
+
+- **Sources:** `@example` block tags in doc comments, and example files: `*.example.md` beside the code and `EXAMPLES.md` per folder in the WebKrnl format.
+- **Source, not compiled.** Examples are snippets of source code placed in the page. altjsdoc does **not** compile, run or check them.
+- **Runnable from the start.** Authors write every example so that it runs as it is, with the declared `runtime` and environment. This is an authoring rule; altjsdoc does not enforce it. An optional `text output` block shows the expected output.
+- **Editable** in the playground when a server is configured.
+
+## 15. Playground and the runner protocol
+
+**(P-009, P-017)**
+
+- **No server, no run.** Without a configured server, examples are shown as source (with their expected output block, if any) and have no Run button.
+- **With a server**, the user-supplied server **compiles and runs** the example source over the **altjsdoc Runner Protocol**. altjsdoc never compiles examples.
+  - Server runtimes (node, deno, bun, or any other) run on the server and stream the output back.
+  - The `web` runtime: the server compiles the example for the browser and returns the module; the page runs it in a sandboxed, opaque-origin `<iframe>`.
+- **Environments.** At build time, the config gives one `package.json` per environment, with its dependencies. The build ships the manifest and its hash. The server installs each environment once and caches it by hash, and is responsible for making the documented workspace packages available (from the registry or from source).
+
+The protocol is language-neutral, so a runner can be written in Go, Python, Rust or anything else:
+
+- **Envelope: JSON-RPC 2.0**, with the conventions of the Language Server Protocol and the Model Context Protocol, which are both built on it: an `initialize` handshake that exchanges capabilities, `$/cancelRequest` for cancellation, and notifications for streamed output **(P-017, Q-27)**. A first draft of the methods:
+
+  | Method                 | Kind                          | Purpose                                                        |
+  | ---------------------- | ----------------------------- | -------------------------------------------------------------- |
+  | `initialize`           | request (client → server)     | Protocol version, client info → runtimes, limits, auth needed |
+  | `environment/prepare`  | request                       | Install an environment by hash (manifest)                     |
+  | `run/start`            | request                       | Runtime id, source files, entry, environment hash, limits → `runId` |
+  | `run/artifact`         | notification (server → client)| For `web`: the compiled module for the page to run            |
+  | `run/stdin`            | notification (client → server)| Input for a running program                                   |
+  | `run/output`           | notification (server → client)| `runId`, stream (`stdout` / `stderr`), sequence number, data  |
+  | `run/exit`             | notification (server → client)| `runId`, exit code, duration, runtime version                 |
+  | `$/cancelRequest`      | notification                  | Stop a request or a run                                        |
+
+- **Transports:** WebSocket by default, one JSON-RPC message per frame, through `@webkrnl/realtime` (its pluggable `RealtimeProtocol` encoder, heartbeat, reconnect, worker hosting, and auth token in the first frame). HTTP as the fallback: requests by `POST`, notifications by server-sent events, as in MCP's HTTP transport. WebTransport as a later plugin. Webhooks only for batch runs; WebRTC is not used (it needs a signaling server anyway).
+- **Versions:** the user who runs the server decides which runtimes and versions it offers. It reports them in the `initialize` result.
+- **Shipped like WebKrnl's wire protocol:** a JSON Schema for the messages, valid and invalid fixtures, and a conformance runner in `@altjsdoc/runner-protocol`.
+- **Security is the server's job:** isolation (containers or micro-VMs), CPU, memory and time limits, no network by default, and rate limits. The client never sends secrets.
+
+## 16. Versioned docs
+
+Each build writes to `<base>/<version>/`. A root `versions.json` lists the versions and the `latest` alias, and the site has a version picker. The version comes from the config, a git tag or the package version **(P-020)**.
+
+## 17. WebKrnl plumbing
+
+[WebKrnl](https://github.com/tonyoruovo/WebKrnl) is used wherever it fits:
+
+| WebKrnl                    | Use                                                                 | Where             |
+| -------------------------- | ------------------------------------------------------------------- | ----------------- |
+| `@webkrnl/platform`        | Boots the subsystems below in the site                              | Run time          |
+| `@webkrnl/design-system`   | Token model, `renderThemeCss`, `renderThemeScript`, `resolveTheme`, `contrastRatio` | Build and run time |
+| `@webkrnl/settings`        | Reader appearance, locale and version choices; banner dismissal     | Run time          |
+| `@webkrnl/translation`     | ICU catalogs (UI and content), locale negotiation                   | Build and run time |
+| `@webkrnl/storage`         | Playground drafts, cached search indexes and model slices           | Run time          |
+| `@webkrnl/network`         | News feed and data requests with retry and caching                  | Run time          |
+| `@webkrnl/realtime`        | Runner protocol transport                                           | Run time (lazy)   |
+| `@webkrnl/auth`            | Optional sign-in                                                    | Run time (lazy)   |
+| `EXAMPLES-FORMAT.md`       | Example file format                                                 | Build time        |
+
+**How altjsdoc gets WebKrnl (Q-26, decided):** from the published packages.
+
+| Registry         | Address                                          | Used by                          |
+| ---------------- | ------------------------------------------------ | -------------------------------- |
+| npm              | `@webkrnl/*`                                     | altjsdoc (pnpm), Node and Bun users |
+| JSR              | `jsr:@webkrnl/*`                                 | Deno users                       |
+| GitHub Packages  | the `webkrnl` org                                | Alternative registry             |
+
+On 2026-10-10 the npm packages are `0.1.0-rc.2`. They export `dist/` (ES modules and `.d.ts`), and their peer dependencies pin the **exact** same version (for example `@webkrnl/design-system` needs `@webkrnl/core` `0.1.0-rc.2`). So every `@webkrnl/*` package altjsdoc uses must have the same version, and altjsdoc pins it exactly until WebKrnl is stable.
+
+The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline.
+
+altjsdoc may extend WebKrnl (for example the appearance options in §10).
+
+## 18. Framework projects
+
+**(P-011, revised)**
+
+- `altjsdoc create-app --framework <vue|react|svelte|astro|angular|vanilla> [--bundler vite|webpack]` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app** (History API routing, with a hash mode for hosts without rewrites). SSR and prerender plugins can add server or static rendering.
+- **Ownership.** After creation the project belongs to the user. Later runs of altjsdoc write only to the *generated zone* (`src/altjsdoc/generated/` and `public/altjsdoc-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `altjsdoc upgrade-app` as a three-way merge against a stored base copy.
+- **Same features:** pages are thin framework shells around the shared `ajd-*` custom elements and the same data, so search, theming, i18n and the playground work the same in every framework.
+- **Order** (recommendation): vanilla + Vite, Vue + Vite, React + Vite, then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
+
+## 19. Configuration
+
+Formats **(P-018)**: `altjsdoc.config.json`, `altjsdoc.config.yaml` / `.yml`, and `altjsdoc.config.{ts,mjs,js}` with a typed `defineConfig`. XML is not built in: VS Code supports it only through an extension with a separate XSD, which would be a second schema to keep in step.
+
+**Editor support:**
+
+- The JSON Schema ships in the CLI package (`@altjsdoc/cli/schema/config.schema.json`) and is generated from the TypeScript config types, so the two cannot drift.
+- JSON: `"$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json"` (offline and version-matched). After the first release, a [SchemaStore](https://www.schemastore.org) entry for `altjsdoc.config.{json,yaml,yml}` gives completion with no `$schema` line.
+- YAML: the Red Hat YAML extension reads `# yaml-language-server: $schema=<path>` and SchemaStore.
+- TS/JS: `defineConfig` gives types and hover docs.
+
+A draft schema is in [`schemas/altjsdoc.config.schema.json`](schemas/altjsdoc.config.schema.json).
+
+## 20. TypeScript version and runtime
+
+- altjsdoc uses the **project's own TypeScript compiler API** to create the program (§5). It reads the project's `tsconfig.json` or `jsconfig.json`; JavaScript projects need `allowJs` (and `checkJs` for full JSDoc types).
+- **TypeScript 7.** The native compiler (`tsgo`) does not yet offer the JavaScript compiler API this design needs. A project that uses only TypeScript 7 also installs a TypeScript with that API (for example `@typescript/typescript6`, as WebKrnl does) and names it in the config (`typescript`). A TypeScript 7 back end is added when its API is stable, behind the same internal interface **(P-031)**. There is no fallback binder.
+- **Memory.** One program is in memory per worker at a time; it is released after its project is extracted. Projects run in parallel in worker processes, limited by a configurable number.
+- The CLI runs on **the runtime the user invokes**: Node, Bun or Deno. The code uses only `node:` APIs that all three implement, and CI tests all three.
+- **Versions are the user's responsibility (Q-31, decided).** altjsdoc declares no minimum TypeScript or runtime version as policy. It documents the range it is tested on, checks for the APIs it needs at start, and stops with a clear message when one is missing. TypeScript upgrades that change the docs are expected: the project and its docs are rebuilt together.
+
+## 21. Repository layout (planned)
+
+```text
+docs/                   these documents; docs/schemas/ holds draft schemas
+packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ site/ theme/ cli/
+packages/plugin-*/      built-in plugins
+packages/app-*/         framework project templates
+fixtures/               small monorepos for tests: pnpm, npm, yarn (node_modules and PnP), bun;
+                        libraries with barrels; apps in Vue, Angular, NestJS; CoffeeScript; OpenAPI
+```

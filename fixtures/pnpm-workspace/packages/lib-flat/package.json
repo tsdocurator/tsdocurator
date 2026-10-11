@@ -1,0 +1,16 @@
+{
+  "name": "@fx/lib-flat",
+  "version": "2.0.0",
+  "description": "A library with no barrel files. Each subpath points at one file.",
+  "type": "module",
+  "exports": {
+    "./math": {
+      "types": "./dist/math.d.ts",
+      "default": "./dist/math.js"
+    },
+    "./strings": {
+      "types": "./dist/strings.d.ts",
+      "default": "./dist/strings.js"
+    }
+  }
+}

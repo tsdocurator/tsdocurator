@@ -1,0 +1,10 @@
+{
+  "name": "fx-yarn-berry-node-modules",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "packageManager": "yarn@4.18.1"
+}

@@ -1,0 +1,631 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://altjsdoc.invalid/schema/config.schema.json",
+  "title": "altjsdoc configuration",
+  "description": "DRAFT (2026-10-10). Configuration of altjsdoc (placeholder name). See docs/ARCHITECTURE.md §19.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this schema, for editor completion."
+    },
+    "title": {
+      "type": "string",
+      "description": "The site title. Can be a translation key."
+    },
+    "out": {
+      "type": "string",
+      "default": "dist/docs",
+      "description": "Output folder."
+    },
+    "base": {
+      "type": "string",
+      "default": "/",
+      "description": "The URL path the site is served from."
+    },
+    "extends": {
+      "description": "Other config files to merge before this one.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "plugins": {
+      "type": "array",
+      "description": "Plugins, by package name or path, with optional options.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "workspace": {
+      "$ref": "#/definitions/workspace"
+    },
+    "comments": {
+      "$ref": "#/definitions/comments"
+    },
+    "locales": {
+      "$ref": "#/definitions/locales"
+    },
+    "versions": {
+      "$ref": "#/definitions/versions"
+    },
+    "resources": {
+      "$ref": "#/definitions/resources"
+    },
+    "examples": {
+      "$ref": "#/definitions/examples"
+    },
+    "playground": {
+      "$ref": "#/definitions/playground"
+    },
+    "theme": {
+      "$ref": "#/definitions/theme"
+    },
+    "site": {
+      "$ref": "#/definitions/site"
+    },
+    "search": {
+      "$ref": "#/definitions/search"
+    },
+    "specs": {
+      "type": "array",
+      "description": "External specs to read into the model (OpenAPI first).",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "openapi",
+              "asyncapi",
+              "graphql"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string",
+            "description": "The project the spec belongs to."
+          }
+        }
+      }
+    },
+    "typescript": {
+      "type": "string",
+      "description": "Path or package name of the TypeScript to use. Default: the project's own. Needed for TypeScript 7-only projects until TypeScript 7 has a stable JavaScript API."
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of worker processes that build programs in parallel. Default: based on CPU count and memory."
+    }
+  },
+  "definitions": {
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "type": "string",
+          "default": "."
+        },
+        "manager": {
+          "description": "Package manager. Detected when omitted. Others come from plugins.",
+          "enum": [
+            "auto",
+            "pnpm",
+            "npm",
+            "yarn-classic",
+            "yarn-berry",
+            "bun"
+          ],
+          "default": "auto"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of projects to document."
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "object",
+          "description": "Glob → role. Overrides detection.",
+          "additionalProperties": {
+            "enum": [
+              "library",
+              "application",
+              "tool",
+              "ignored"
+            ]
+          }
+        },
+        "barrels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "index.ts",
+            "index.tsx",
+            "index.mts",
+            "index.cts",
+            "index.js",
+            "index.jsx",
+            "index.mjs",
+            "index.cjs"
+          ]
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "internal",
+            "all"
+          ],
+          "default": "public"
+        },
+        "canonical": {
+          "type": "object",
+          "description": "Symbol id → module id. Overrides the canonical page.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "comments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dialect": {
+          "enum": [
+            "auto",
+            "tsdoc",
+            "jsdoc"
+          ],
+          "default": "auto"
+        },
+        "strict": {
+          "type": "boolean",
+          "default": false,
+          "description": "Unknown tags are errors, not warnings."
+        },
+        "tsdocConfig": {
+          "type": "string",
+          "description": "Path to a tsdoc.json."
+        }
+      }
+    },
+    "locales": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "default": "en",
+          "description": "The language the code and resources are written in."
+        },
+        "sourceOverrides": {
+          "type": "object",
+          "description": "Glob → source locale, for paths in another language.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Locales to build in addition to the source."
+        },
+        "catalogs": {
+          "type": "string",
+          "default": "i18n",
+          "description": "Folder of translation catalogs."
+        },
+        "format": {
+          "type": "string",
+          "default": "icu-json",
+          "description": "Catalog format. Others come from plugins."
+        }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "type": "string",
+          "description": "This build's version. Default: the root package version."
+        },
+        "from": {
+          "enum": [
+            "config",
+            "git-tag",
+            "package"
+          ],
+          "default": "package"
+        },
+        "latest": {
+          "type": "boolean",
+          "default": true,
+          "description": "Point the latest alias at this build."
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "docs"
+          ],
+          "description": "Folders read recursively."
+        },
+        "readmes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include the root and project READMEs."
+        },
+        "remote": {
+          "type": "array",
+          "description": "Reserved for remote resources (later).",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "examples": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/*.example.md",
+            "**/EXAMPLES.md"
+          ]
+        },
+        "defaultRuntime": {
+          "type": "string",
+          "default": "node"
+        }
+      }
+    },
+    "playground": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "environments": {
+          "type": "object",
+          "description": "Environment name → its package.json and runtimes.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "packageJson"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "packageJson": {
+                "type": "string",
+                "description": "Path to the environment's package.json."
+              },
+              "runtimes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "For example web, node@22, deno, bun."
+              }
+            }
+          }
+        },
+        "servers": {
+          "type": "array",
+          "description": "Runner servers supplied by the user. They compile and run the examples. Without one, examples are shown as source only.",
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "transport": {
+                "enum": [
+                  "websocket",
+                  "http-sse",
+                  "webtransport"
+                ],
+                "default": "websocket"
+              },
+              "runtimes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "auth": {
+                "type": "boolean",
+                "default": false,
+                "description": "Send the sign-in token in the first frame."
+              }
+            }
+          }
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "designSystem": {
+          "type": "string",
+          "description": "Package or folder of a design system. Default: @altjsdoc/theme."
+        },
+        "extend": {
+          "type": "string",
+          "description": "A folder whose tokens, icons, CSS and templates override the design system."
+        },
+        "fonts": {
+          "type": "object",
+          "description": "Role (heading, body, code) → font.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "family"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string",
+                "format": "uri",
+                "description": "A stylesheet link, for example Google Fonts."
+              },
+              "src": {
+                "type": "string",
+                "description": "A local font file."
+              }
+            }
+          }
+        },
+        "icons": {
+          "type": "string",
+          "description": "Path to an icon set (an icons map). The default is @jetbrains/icons, the only built-in set. The IP-notice banner shows while any icon comes from it."
+        },
+        "runtime": {
+          "type": "object",
+          "description": "The options a reader can pick in the Appearance panel.",
+          "additionalProperties": false,
+          "properties": {
+            "accents": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "surfaces": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "flat",
+                  "outlined",
+                  "raised"
+                ]
+              }
+            },
+            "layoutWidths": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "compact",
+                  "comfort",
+                  "wide"
+                ]
+              }
+            },
+            "textStyles": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "regular",
+                  "italic",
+                  "bold"
+                ]
+              }
+            },
+            "liquidGlass": {
+              "type": "boolean",
+              "default": true
+            },
+            "highContrast": {
+              "type": "boolean",
+              "default": true
+            },
+            "darkMode": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "iconOverrides": {
+          "type": "object",
+          "description": "Icon name → SVG file. Replaces single icons.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "routing": {
+          "enum": [
+            "history",
+            "hash"
+          ],
+          "default": "history",
+          "description": "Routing of framework projects (single-page apps). The static site has one file per page and ignores it."
+        },
+        "landing": {
+          "type": "string",
+          "description": "A resource, an HTML file or a component. Default: the root README."
+        },
+        "header": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "href"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Text or translation key."
+                  },
+                  "href": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Hover description. Text or translation key."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "news": {
+          "type": "object",
+          "required": [
+            "feed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "feed": {
+              "type": "string",
+              "format": "uri"
+            },
+            "format": {
+              "enum": [
+                "auto",
+                "json",
+                "html",
+                "markdown"
+              ],
+              "default": "auto"
+            }
+          }
+        },
+        "auth": {
+          "type": "object",
+          "description": "Optional sign-in through @webkrnl/auth.",
+          "additionalProperties": false,
+          "properties": {
+            "handlers": {
+              "type": "string",
+              "description": "Module that exports the auth handlers."
+            },
+            "protect": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Route globs that need sign-in."
+            },
+            "protectedDataUrl": {
+              "type": "string",
+              "format": "uri",
+              "description": "Server that serves protected data after checking the token."
+            }
+          }
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "symbols",
+              "surfaces",
+              "resources"
+            ]
+          },
+          "default": [
+            "symbols",
+            "surfaces",
+            "resources"
+          ]
+        }
+      }
+    }
+  }
+}

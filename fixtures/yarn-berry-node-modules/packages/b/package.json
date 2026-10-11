@@ -1,0 +1,11 @@
+{
+  "name": "@fx-yarn4/b",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fx-yarn4/a": "workspace:*"
+  }
+}

@@ -1,0 +1,55 @@
+/**
+ * @fileoverview
+ * @summary The ESLint flat config of the repository.
+ * @description
+ * The config applies the recommended JavaScript and TypeScript rules, type-aware linting
+ * through the TypeScript project service, and the internal rules of
+ * `@altjsdoc/eslint-plugin-internal`. The fixtures and the rule-test fixture are test
+ * inputs, so the config does not lint them.
+ * @author MathAid
+ */
+
+import eslint from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+import internal from '@altjsdoc/eslint-plugin-internal';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'coverage/**',
+      'fixtures/**',
+      'docs/**',
+      'tools/*/test/fixture/**',
+    ],
+  },
+  eslint.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: ['eslint.config.js'],
+        },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: { internal },
+    rules: {
+      'internal/i-prefix': 'error',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+);

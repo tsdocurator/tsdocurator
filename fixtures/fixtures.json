@@ -1,0 +1,47 @@
+{
+  "pnpm-workspace": {
+    "manager": "pnpm",
+    "projects": {
+      "packages/lib-barrels/tsconfig.json": "clean",
+      "packages/lib-flat/tsconfig.json": "clean",
+      "packages/lib-js/jsconfig.json": "clean",
+      "packages/lib-broken/tsconfig.json": "errors",
+      "apps/web-app/tsconfig.json": "clean"
+    }
+  },
+  "npm-workspaces": {
+    "manager": "npm",
+    "projects": {
+      "packages/a/tsconfig.json": "clean",
+      "packages/b/tsconfig.json": "clean"
+    }
+  },
+  "yarn-classic": {
+    "manager": "yarn-classic",
+    "projects": {
+      "packages/a/tsconfig.json": "clean",
+      "packages/b/tsconfig.json": "clean"
+    }
+  },
+  "yarn-berry-pnp": {
+    "manager": "yarn-berry",
+    "projects": {
+      "packages/a/tsconfig.json": "clean",
+      "packages/b/tsconfig.json": "pnp"
+    }
+  },
+  "yarn-berry-node-modules": {
+    "manager": "yarn-berry",
+    "projects": {
+      "packages/a/tsconfig.json": "clean",
+      "packages/b/tsconfig.json": "clean"
+    }
+  },
+  "bun-workspaces": {
+    "manager": "bun",
+    "projects": {
+      "packages/a/tsconfig.json": "clean",
+      "packages/b/tsconfig.json": "clean"
+    }
+  }
+}

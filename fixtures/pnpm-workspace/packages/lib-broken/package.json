@@ -1,0 +1,12 @@
+{
+  "name": "@fx/lib-broken",
+  "version": "0.0.1",
+  "description": "A package with a compile error. altjsdoc must skip it and report the error (A-03).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

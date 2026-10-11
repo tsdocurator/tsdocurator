@@ -1,0 +1,466 @@
+/**
+ * @fileoverview
+ * @summary The plugin interface of altjsdoc: plugin objects, hook kinds and their checks.
+ * @description
+ * A plugin is an object with a name, the model schema version that it supports, and one
+ * hook object for each extension point that it uses (P-013 in `docs/PROPOSALS.md`). This
+ * file defines that shape and the functions that check a plugin before altjsdoc uses it.
+ *
+ * ```text
+ *   IPlugin
+ *   +-- name            '@altjsdoc/plugin-nx'
+ *   +-- schemaVersion   '0.1.0'  (must be compatible with MODEL_SCHEMA_VERSION)
+ *   +-- hooks
+ *       +-- workspace   { ... }  (one entry for each hook kind that the plugin uses)
+ *       +-- generator   { ... }
+ * ```
+ *
+ * This is the skeleton of milestone M0. Each hook object has no fixed members yet. The
+ * milestone that builds an extension point also defines the members of its hook.
+ *
+ * @example
+ * Define a plugin that adds a workspace hook
+ * ```ts
+ * import { definePlugin } from '@altjsdoc/core/plugin';
+ *
+ * export default definePlugin({
+ *   name: '@altjsdoc/plugin-nx',
+ *   schemaVersion: '0.1.0',
+ *   hooks: { workspace: {} },
+ * });
+ * ```
+ *
+ * @throws {PluginError} When a plugin has a wrong shape or an incompatible schema version.
+ *
+ * @see [P-013: one plugin system](/docs/PROPOSALS.md)
+ * @see [Section 4: Plugins](/docs/ARCHITECTURE.md)
+ * @author MathAid
+ */
+
+/**
+ * @summary The version of the model schema that this release of altjsdoc makes.
+ * @description
+ * A plugin declares the schema version that it supports. {@linkcode isSchemaCompatible}
+ * compares that version with this one before altjsdoc loads the plugin.
+ * @type {string}
+ * @constant {'0.1.0'} The first draft of the model schema.
+ * @public
+ */
+export const MODEL_SCHEMA_VERSION = '0.1.0';
+
+/**
+ * @summary The names of all extension points that a plugin can use.
+ * @description
+ * Each name is a key of {@linkcode IPluginHooks}. The list follows the table in section 4
+ * of `docs/ARCHITECTURE.md`.
+ *
+ * | Kind              | Extension point                                   |
+ * | ----------------- | ------------------------------------------------- |
+ * | `workspace`       | Find projects and read their manifests            |
+ * | `programProvider` | Create the TypeScript program of a project        |
+ * | `surface`         | Read framework meaning into surfaces              |
+ * | `tag`             | Parse and render a custom doc tag (a taglet)      |
+ * | `resourceFormat`  | Turn a file into resource content                 |
+ * | `spec`            | Read an external spec into the model              |
+ * | `modelFormat`     | Import or export another model format             |
+ * | `generator`       | Turn the model into output (a doclet)             |
+ * | `runnerTransport` | Carry runner protocol messages                    |
+ * | `theme`           | Give or extend the design system                  |
+ *
+ * @type {readonly PluginHookKind[]}
+ * @public
+ */
+export const PLUGIN_HOOK_KINDS = [
+  'workspace',
+  'programProvider',
+  'surface',
+  'tag',
+  'resourceFormat',
+  'spec',
+  'modelFormat',
+  'generator',
+  'runnerTransport',
+  'theme',
+] as const;
+
+/**
+ * @summary The name of one extension point.
+ * @description
+ * A union of the names in {@linkcode PLUGIN_HOOK_KINDS}.
+ * @public
+ */
+export type PluginHookKind = (typeof PLUGIN_HOOK_KINDS)[number];
+
+/**
+ * @summary The object that a plugin gives for one extension point.
+ * @description
+ * In milestone M0 a hook has no fixed members. The milestone that builds an extension
+ * point replaces this shape with the members of that hook.
+ * @public
+ */
+export interface IPluginHook {
+  readonly [member: string]: unknown;
+}
+
+/**
+ * @summary The hooks of a plugin, one optional entry for each extension point.
+ * @description
+ * A plugin sets only the entries of the extension points that it uses. A key that is not
+ * in {@linkcode PLUGIN_HOOK_KINDS} makes the plugin invalid.
+ * @public
+ */
+export type IPluginHooks = { readonly [K in PluginHookKind]?: IPluginHook };
+
+/**
+ * @summary An altjsdoc plugin.
+ *
+ * @description
+ * A plugin has three members. `name` identifies the plugin in messages, usually its
+ * package name. `schemaVersion` is the version of the model schema that the plugin
+ * supports. `hooks` holds one object for each extension point that the plugin uses.
+ *
+ * altjsdoc loads plugins from the `plugins` list of the config. Before it uses a
+ * plugin, it calls {@linkcode assertPlugin}. The built-in behavior of altjsdoc is written
+ * as plugins too, so a user can replace it.
+ *
+ * @example
+ * Example 1: A plugin with one hook
+ * ```ts
+ * const plugin: IPlugin = {
+ *   name: '@altjsdoc/plugin-nx',
+ *   schemaVersion: '0.1.0',
+ *   hooks: { workspace: {} },
+ * };
+ * ```
+ *
+ * @example
+ * Example 2: A plugin with two hooks
+ * ```ts
+ * const plugin: IPlugin = {
+ *   name: 'docs-theme',
+ *   schemaVersion: '0.1.0',
+ *   hooks: { theme: {}, generator: {} },
+ * };
+ * ```
+ *
+ * @public
+ */
+export interface IPlugin {
+  readonly name: string;
+  readonly schemaVersion: string;
+  readonly hooks: IPluginHooks;
+}
+
+/**
+ * @summary The code of a {@linkcode PluginError}.
+ * @description
+ * `invalid-plugin`: the value does not have the shape of {@linkcode IPlugin}.
+ * `incompatible-schema`: the schema version of the plugin does not match this release.
+ * @public
+ */
+export type PluginErrorCode = 'invalid-plugin' | 'incompatible-schema';
+
+/**
+ * @summary The error that altjsdoc throws when it cannot use a plugin.
+ *
+ * @description
+ * The error has a `code` that tells the cause and, when it is known, the `plugin` name.
+ * The message names the plugin, so the user knows which entry of the config to fix.
+ *
+ * @example
+ * Example 1: Catch the error and report the plugin
+ * ```ts
+ * try {
+ *   assertPlugin(candidate);
+ * } catch (error) {
+ *   if (error instanceof PluginError) console.error(error.plugin, error.code);
+ * }
+ * ```
+ *
+ * @example
+ * Example 2: Make the error in a loader
+ * ```ts
+ * throw new PluginError('invalid-plugin', 'The plugin has no name.');
+ * ```
+ *
+ * @public
+ */
+export class PluginError extends Error {
+  /**
+   * @summary The cause of the error.
+   * @description One of the values of {@linkcode PluginErrorCode}.
+   * @type {PluginErrorCode}
+   */
+  readonly code: PluginErrorCode;
+
+  /**
+   * @summary The name of the plugin, when it is known.
+   * @description `undefined` when the value has no usable name.
+   * @type {string | undefined}
+   */
+  readonly plugin: string | undefined;
+
+  /**
+   * @summary Makes a plugin error.
+   * @description Sets the code, the message and the optional plugin name.
+   * @param {PluginErrorCode} code The cause of the error.
+   * @param {string} message The text for the user.
+   * @param {string} [plugin] The name of the plugin, when it is known.
+   */
+  constructor(code: PluginErrorCode, message: string, plugin?: string) {
+    super(message);
+    this.name = 'PluginError';
+    this.code = code;
+    this.plugin = plugin;
+  }
+}
+
+/**
+ * @summary The parts of a version string: major, minor and patch.
+ * @description The parse result of {@linkcode parseVersion}. A pre-release suffix is ignored.
+ */
+type Version = readonly [major: number, minor: number, patch: number];
+
+/**
+ * @summary The pattern of a version string, for example `1.2.3` or `0.1.0-rc.1`.
+ * @type {RegExp}
+ */
+const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/;
+
+/**
+ * @summary Reads a version string.
+ * @description
+ * Returns the major, minor and patch numbers. Returns `undefined` when the text does not
+ * match the pattern `major.minor.patch` with an optional pre-release suffix.
+ * @param {string} text The version string.
+ * @returns {Version | undefined} The three numbers, or `undefined`.
+ */
+function parseVersion(text: string): Version | undefined {
+  const match = VERSION.exec(text);
+  if (match === null) {
+    return undefined;
+  }
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/**
+ * @summary Tells if a plugin built for one model schema version can work with another.
+ *
+ * @description
+ * The function compares two version strings with the rules of semantic versioning. From
+ * version 1.0.0, the major numbers must be equal. Before 1.0.0, every minor version can
+ * break the schema, so the major and the minor numbers must both be equal. A text that is
+ * not a version is never compatible.
+ *
+ * altjsdoc calls this function before it loads a plugin, so a plugin made for another
+ * schema fails early with a clear message (R-08 in `docs/RISKS.md`).
+ *
+ * @example
+ * Example 1: Versions before 1.0.0 need the same minor number
+ * ```ts
+ * isSchemaCompatible('0.1.4', '0.1.0'); // true
+ * isSchemaCompatible('0.2.0', '0.1.0'); // false
+ * ```
+ *
+ * @example
+ * Example 2: From 1.0.0, the same major number is enough
+ * ```ts
+ * isSchemaCompatible('1.4.0', '1.0.2'); // true
+ * isSchemaCompatible('2.0.0', '1.9.9'); // false
+ * ```
+ *
+ * @example
+ * Example 3: Compare with this release
+ * ```ts
+ * isSchemaCompatible(plugin.schemaVersion); // compares with MODEL_SCHEMA_VERSION
+ * ```
+ *
+ * @param {string} pluginVersion The schema version that the plugin declares.
+ * @param {string} [modelVersion=MODEL_SCHEMA_VERSION] The schema version of the model.
+ * @returns {boolean} `true` when the two versions are compatible, else `false`.
+ *
+ * @public
+ */
+export function isSchemaCompatible(
+  pluginVersion: string,
+  modelVersion: string = MODEL_SCHEMA_VERSION,
+): boolean {
+  const plugin = parseVersion(pluginVersion);
+  const model = parseVersion(modelVersion);
+  if (plugin === undefined || model === undefined) {
+    return false;
+  }
+  if (plugin[0] !== model[0]) {
+    return false;
+  }
+  return plugin[0] > 0 || plugin[1] === model[1];
+}
+
+/**
+ * @summary Tells if a value is a plain object.
+ * @description Arrays and `null` are not plain objects.
+ * @param {unknown} value The value to examine.
+ * @returns {boolean} `true` when `value` is an object that is not an array or `null`.
+ */
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * @summary Finds every problem in the shape of a plugin.
+ *
+ * @description
+ * The function examines a value that should be an {@linkcode IPlugin}. It returns one
+ * message for each problem it finds, or an empty array when the value is a valid plugin.
+ * It does not throw. It checks that `name` is a text that is not empty, that
+ * `schemaVersion` is a version string, that `hooks` is an object, that each key of
+ * `hooks` is a kind in {@linkcode PLUGIN_HOOK_KINDS}, and that each hook is an object.
+ *
+ * Use this function to show all problems at once, for example in `altjsdoc doctor`. Use
+ * {@linkcode assertPlugin} to stop at the first invalid plugin.
+ *
+ * @example
+ * Example 1: A valid plugin has no problems
+ * ```ts
+ * validatePlugin({ name: 'a', schemaVersion: '0.1.0', hooks: {} }); // []
+ * ```
+ *
+ * @example
+ * Example 2: Every problem is listed
+ * ```ts
+ * validatePlugin({ name: '', schemaVersion: 'one', hooks: { color: {} } });
+ * // [
+ * //   'The plugin has no name.',
+ * //   'The schema version "one" is not a version string such as "0.1.0".',
+ * //   'The hook kind "color" is not known. ...',
+ * // ]
+ * ```
+ *
+ * @param {unknown} value The value to examine.
+ * @returns {string[]} The problems, one message each. Empty when `value` is valid.
+ *
+ * @public
+ */
+export function validatePlugin(value: unknown): string[] {
+  if (!isRecord(value)) {
+    return ['The plugin is not an object.'];
+  }
+  const problems: string[] = [];
+  const { name, schemaVersion, hooks } = value;
+  if (typeof name !== 'string' || name.trim() === '') {
+    problems.push('The plugin has no name.');
+  }
+  if (typeof schemaVersion !== 'string' || parseVersion(schemaVersion) === undefined) {
+    problems.push(
+      `The schema version ${JSON.stringify(schemaVersion)} is not a version string such as "0.1.0".`,
+    );
+  }
+  if (!isRecord(hooks)) {
+    problems.push('The plugin has no hooks object.');
+    return problems;
+  }
+  const kinds: readonly string[] = PLUGIN_HOOK_KINDS;
+  for (const [kind, hook] of Object.entries(hooks)) {
+    if (!kinds.includes(kind)) {
+      problems.push(
+        `The hook kind "${kind}" is not known. Use one of: ${PLUGIN_HOOK_KINDS.join(', ')}.`,
+      );
+    } else if (!isRecord(hook)) {
+      problems.push(`The "${kind}" hook is not an object.`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * @summary Makes sure that a value is a plugin that this release can use.
+ *
+ * @description
+ * The function calls {@linkcode validatePlugin} and then {@linkcode isSchemaCompatible}.
+ * When both pass, it returns normally and TypeScript treats the value as an
+ * {@linkcode IPlugin}. Otherwise it throws a {@linkcode PluginError}.
+ *
+ * The plugin loader calls this function for each entry of the `plugins` list in the
+ * config, before it uses the plugin.
+ *
+ * @example
+ * Example 1: Check a module that a loader imported
+ * ```ts
+ * const candidate: unknown = (await import(specifier)).default;
+ * assertPlugin(candidate);
+ * candidate.hooks; // typed as IPluginHooks
+ * ```
+ *
+ * @example
+ * Example 2: A plugin for another schema version
+ * ```ts
+ * assertPlugin({ name: 'old', schemaVersion: '9.0.0', hooks: {} });
+ * // throws PluginError with the code 'incompatible-schema'
+ * ```
+ *
+ * @param {unknown} value The value to check.
+ * @param {string} [modelVersion=MODEL_SCHEMA_VERSION] The schema version of the model.
+ * @returns {void} Nothing. The function returns only when `value` is a usable plugin.
+ *
+ * @throws {PluginError} With the code `invalid-plugin` when the shape is wrong, and with
+ * the code `incompatible-schema` when the schema version does not match.
+ *
+ * @public
+ */
+export function assertPlugin(
+  value: unknown,
+  modelVersion: string = MODEL_SCHEMA_VERSION,
+): asserts value is IPlugin {
+  const name = isRecord(value) && typeof value['name'] === 'string' ? value['name'] : undefined;
+  const label = name === undefined || name === '' ? 'A plugin' : `The plugin "${name}"`;
+  const problems = validatePlugin(value);
+  if (problems.length > 0) {
+    throw new PluginError('invalid-plugin', `${label} is not valid. ${problems.join(' ')}`, name);
+  }
+  const plugin = value as IPlugin;
+  if (!isSchemaCompatible(plugin.schemaVersion, modelVersion)) {
+    throw new PluginError(
+      'incompatible-schema',
+      `${label} supports the model schema ${plugin.schemaVersion}. This release makes the model schema ${modelVersion}.`,
+      name,
+    );
+  }
+}
+
+/**
+ * @summary Checks a plugin and returns it unchanged, with its exact type.
+ *
+ * @description
+ * A plugin module uses this function for its default export. The function calls
+ * {@linkcode assertPlugin}, so a mistake shows when the module loads, not later in a
+ * build. It returns the same object, with the type `T` that TypeScript inferred.
+ *
+ * @example
+ * Example 1: The default export of a plugin module
+ * ```ts
+ * export default definePlugin({
+ *   name: '@altjsdoc/plugin-nx',
+ *   schemaVersion: MODEL_SCHEMA_VERSION,
+ *   hooks: { workspace: {} },
+ * });
+ * ```
+ *
+ * @example
+ * Example 2: A wrong hook kind fails at once
+ * ```ts
+ * definePlugin({ name: 'x', schemaVersion: '0.1.0', hooks: { colour: {} } as never });
+ * // throws PluginError with the code 'invalid-plugin'
+ * ```
+ *
+ * @template T The exact type of the plugin object. It must extend {@linkcode IPlugin}.
+ * @param {T} plugin The plugin object.
+ * @returns {T} The same object.
+ *
+ * @throws {PluginError} When the plugin is not valid or its schema version does not match.
+ *
+ * @public
+ */
+export function definePlugin<T extends IPlugin>(plugin: T): T {
+  assertPlugin(plugin);
+  return plugin;
+}

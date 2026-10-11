@@ -1,0 +1,23 @@
+packages:
+  - 'packages/*'
+  - 'tools/*'
+
+# The fixtures in fixtures/ are test inputs with their own package managers.
+# They are not part of this workspace.
+
+# All @webkrnl/* packages use one exact version (docs/ASSUMPTIONS.md A-36).
+# Their peer dependencies pin the exact same version, so change them together.
+catalogs:
+  webkrnl:
+    '@webkrnl/core': 0.1.0-rc.2
+    '@webkrnl/design-system': 0.1.0-rc.2
+    '@webkrnl/settings': 0.1.0-rc.2
+    '@webkrnl/translation': 0.1.0-rc.2
+    '@webkrnl/storage': 0.1.0-rc.2
+    '@webkrnl/network': 0.1.0-rc.2
+    '@webkrnl/realtime': 0.1.0-rc.2
+    '@webkrnl/auth': 0.1.0-rc.2
+    '@webkrnl/platform': 0.1.0-rc.2
+
+minimumReleaseAgeExclude:
+  - prettier@3.9.10

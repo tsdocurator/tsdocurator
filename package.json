@@ -1,0 +1,46 @@
+{
+  "name": "altjsdoc-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc. The name is a placeholder.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:ts6": "tsc6 -p tsconfig.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:fixtures": "node scripts/check-fixtures.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:fixtures"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.15.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "warn"
+    }
+  },
+  "author": "MathAid",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@altjsdoc/eslint-plugin-internal": "workspace:*",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "@typescript-eslint/rule-tester": "^8.71.1",
+    "@typescript-eslint/utils": "^8.71.1",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "^10.12.0",
+    "prettier": "^3.9.10",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.0.3"
+  }
+}

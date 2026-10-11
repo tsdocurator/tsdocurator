@@ -1,0 +1,11 @@
+{
+  "name": "@fx-yarn1/b",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fx-yarn1/a": "0.0.0"
+  }
+}

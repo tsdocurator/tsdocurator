@@ -1,0 +1,76 @@
+# altjsdoc
+
+> **Status: planning.** No code exists yet; this repository holds design documents only. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+
+**altjsdoc** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
+
+It is a dev tool with a library at its core. Like `ffmpeg` is a CLI over the `libav*` libraries, and like the `javadoc` command sits on the `jdk.javadoc` module and its `jdk.javadoc.doclet` package, the `altjsdoc` CLI is a thin layer over libraries you can use on their own: read a project's doc comments, types, modules and framework surfaces as a typed, serializable model, and use it in a linter, an IDE plugin, a code generator or your own renderer.
+
+```ts
+// Illustration of library use only — not the final API.
+import { JSDocParser, type ITypeData } from '@altjsdoc/core';
+```
+
+## How it reads code
+
+altjsdoc is **program-first**, like TypeDoc: it creates one TypeScript program per project with the project's own TypeScript compiler API, and reads every symbol, type and link from the checker that type-checks the project. A project with compile errors is not documented. Its design follows **Javadoc**: the element and doc-tree models, doclets, taglets, doclint and the `Class#member(Type)` reference syntax.
+
+## What it documents
+
+- **Libraries** (`packages/`, `modules/`): the public API, following `exports` entry points and the barrel files (`index.ts`) in subdirectories.
+- **Applications** (`apps/`, `app/`): their source by folder now, with no config changes; components, HTTP endpoints (including OpenAPI), routes and commands after alpha, through plugins.
+- **Resources:** READMEs, architecture notes, plans, roadmaps, milestones, conventions, tutorials, with their images and videos.
+
+## What it generates
+
+By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (one HTML file per page), like Javadoc's HTML output. It has:
+
+- API pages, hierarchy and "Use" pages, an A–Z index and a deprecated list
+- Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
+- Internationalization and localization of all text, with ICU messages
+- Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: dark mode, high contrast, liquid glass, text size, accent and more
+- Search, versioned docs, an optional landing page and optional sign-in
+- Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
+
+It can also create a **separate framework project** (Vite with Vue, React, Svelte, Astro, or Angular) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.
+
+The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc), summarized in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## Documents
+
+| Document                                           | Contents                                            |
+| -------------------------------------------------- | --------------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols |
+| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site             |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                         |
+| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                     |
+| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations      |
+| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared           |
+| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                   |
+| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                        |
+| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                          |
+| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                          |
+| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                         |
+| [`docs/schemas/`](docs/schemas/)                   | Draft JSON Schemas (the config)                     |
+
+Precedence when documents disagree: a decision in `OPEN-QUESTIONS.md` > an accepted proposal in `PROPOSALS.md` > `ARCHITECTURE.md` > `DESIGN.md`.
+
+## Development
+
+The repository is a [pnpm](https://pnpm.io) workspace. It needs Node 22.18 or later and pnpm 11.
+
+```bash
+pnpm install
+```
+
+Run every check: the type check, lint, formatting, the tests and the fixtures.
+
+```bash
+pnpm check
+```
+
+`pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that altjsdoc uses. The fixture check skips the package managers that are not installed; see [`fixtures/README.md`](fixtures/README.md).
+
+## License
+
+Not chosen yet.

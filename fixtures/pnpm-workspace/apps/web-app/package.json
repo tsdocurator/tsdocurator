@@ -1,0 +1,10 @@
+{
+  "name": "@fx/web-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An application. It has no exports, and its tsconfig.json sets noEmit, as a Vite app does.",
+  "type": "module",
+  "dependencies": {
+    "@fx/lib-barrels": "workspace:*"
+  }
+}

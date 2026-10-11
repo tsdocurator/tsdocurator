@@ -1,0 +1,9 @@
+{
+  "name": "@fx/lib-js",
+  "version": "0.3.0",
+  "description": "A JavaScript package. Its types come from JSDoc comments.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  }
+}

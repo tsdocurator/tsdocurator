@@ -1,0 +1,28 @@
+{
+  "name": "@fx/lib-barrels",
+  "version": "1.2.0",
+  "description": "A library with nested barrels and an exports map with conditions (including a development condition that points at source) and a wildcard.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./collections": {
+      "development": "./src/collections/index.ts",
+      "types": "./dist/collections/index.d.ts",
+      "node": "./dist/collections/index.js",
+      "default": "./dist/collections/index.js"
+    },
+    "./utils/*": {
+      "development": "./src/utils/*.ts",
+      "types": "./dist/utils/*.d.ts",
+      "default": "./dist/utils/*.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
