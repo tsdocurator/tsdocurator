@@ -433,6 +433,30 @@
         closeAll(null);
       }
     });
+    // An open menu must stay on the screen. The toggle event does not bubble, so listen in
+    // the capture phase.
+    document.addEventListener(
+      'toggle',
+      function (event) {
+        var more = event.target;
+        if (!more.classList || !more.classList.contains('ajd-more') || !more.open) {
+          return;
+        }
+        var menu = more.querySelector('.ajd-more-menu');
+        menu.style.transform = '';
+        var rect = menu.getBoundingClientRect();
+        var shift = 0;
+        if (rect.right > window.innerWidth - 8) {
+          shift = window.innerWidth - 8 - rect.right;
+        } else if (rect.left < 8) {
+          shift = 8 - rect.left;
+        }
+        if (shift !== 0) {
+          menu.style.transform = 'translateX(' + shift + 'px)';
+        }
+      },
+      true,
+    );
     var waiting = false;
     window.addEventListener('resize', function () {
       if (!waiting) {
@@ -737,7 +761,41 @@
     document.head.appendChild(module);
   }
 
+  /**
+   * @summary Opens the folded sections around the target of the address, and shows the target.
+   * @description A reader can fold a section; a link to a member in it must still lead there.
+   * @returns {void}
+   */
+  function revealTarget() {
+    var id;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    var target = id ? document.getElementById(id) : null;
+    if (!target) {
+      return;
+    }
+    var opened = false;
+    for (
+      var section = target.closest('details');
+      section;
+      section = section.parentElement && section.parentElement.closest('details')
+    ) {
+      if (!section.open && !section.classList.contains('ajd-more')) {
+        section.open = true;
+        opened = true;
+      }
+    }
+    if (opened) {
+      target.scrollIntoView();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    revealTarget();
+    window.addEventListener('hashchange', revealTarget);
     showFileBanner();
     setUpIconNotice();
     showTree();

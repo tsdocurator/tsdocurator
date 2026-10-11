@@ -82,8 +82,8 @@ export const DEFAULT_ACCENTS: Readonly<Record<string, IAccent>> = {
  */
 const LIGHT_GLASS =
   '--ds-color-page-image:linear-gradient(140deg, rgba(141, 150, 214, 0.45) 0%, rgba(141, 150, 214, 0) 46%, rgba(152, 215, 214, 0.35) 100%);' +
-  '--ds-color-panel:rgba(240, 241, 250, 0.55);--ds-color-surface:rgba(254, 253, 252, 0.7);' +
-  '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;';
+  '--ds-color-panel:rgba(240, 241, 250, 0.55);--ds-color-surface:rgba(254, 253, 252, 0.55);' +
+  '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;--ds-glass-saturate:180%;';
 
 /**
  * @summary Writes the CSS of the reader options of the altjsdoc layer.

@@ -325,11 +325,15 @@
     padding: var(--ds-space-2);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
-    background: var(--ds-color-surface-solid);
+    background: var(--ds-color-surface);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     box-shadow: var(--ds-shadow-card);
   }
 
-  .ajd-modules .ajd-more-menu {
+  /* A dropdown at the end of the bar opens toward the start, so it stays on the screen. */
+  .ajd-modules .ajd-more-menu,
+  .ajd-bar-section:only-child .ajd-more-menu {
     inset-inline: auto 0;
   }
 
@@ -420,8 +424,8 @@
   .ajd-sidebar,
   .ajd-rail {
     background: var(--ds-color-panel);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
-    backdrop-filter: blur(var(--ds-glass-blur));
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     overflow-wrap: anywhere;
   }
 
@@ -817,6 +821,46 @@
     color: var(--ds-code-comment);
   }
 
+  /* Sections that fold: the title is the summary, with an arrow that turns when the section opens. */
+  .ajd-accordion > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .ajd-accordion > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ajd-accordion > summary::after {
+    content: '';
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-block-start: var(--ds-space-5);
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    opacity: 0.6;
+    transform: rotate(-45deg);
+    transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
+  }
+
+  .ajd-accordion[open] > summary::after {
+    transform: rotate(45deg);
+  }
+
+  .ajd-accordion > summary:hover::after {
+    opacity: 1;
+  }
+
+  .ajd-accordion > summary:focus-visible {
+    outline: 2px solid var(--ds-color-focus);
+    outline-offset: 2px;
+    border-radius: var(--ds-radius-md);
+  }
+
   /* Members: the signature line, then the description. */
   .ajd-member {
     padding-block-start: 1.125rem;
@@ -926,8 +970,8 @@
     padding: var(--ds-space-2) var(--ds-space-6);
     border-block-end: 1px solid var(--ds-color-border);
     background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
-    backdrop-filter: blur(var(--ds-glass-blur));
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     font-size: var(--ds-font-size-small);
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
@@ -1092,8 +1136,8 @@
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
     background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
-    backdrop-filter: blur(var(--ds-glass-blur));
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     box-shadow: var(--ds-shadow-card);
     color: var(--ds-color-text);
     pointer-events: none;
@@ -1333,8 +1377,8 @@
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-pill);
     background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
-    backdrop-filter: blur(var(--ds-glass-blur));
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     box-shadow: var(--ds-shadow-float);
   }
 

@@ -420,6 +420,50 @@ describe('the Appearance panel, header links, social links, news and the enhance
   });
 });
 
+describe('the review fixes after M5.4', () => {
+  it('sorts the symbols of each sidebar group from A to Z', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    const sidebar = html.slice(
+      html.indexOf('<nav class="ajd-sidebar"'),
+      html.indexOf('</nav>', html.indexOf('<nav class="ajd-sidebar"')),
+    );
+    for (const group of sidebar.matchAll(/<ul class="ajd-side-list">(.*?)<\/ul>/g)) {
+      const names = [...(group[1] as string).matchAll(/<span>([^<]+)<\/span><\/a>/g)].map(
+        (match) => match[1] as string,
+      );
+      expect(names).toEqual(
+        [...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })),
+      );
+    }
+    expect(sidebar).toMatch(
+      /<span>limit<\/span>.*<span>text\.padStart<\/span>.*<span>text\.words<\/span>/,
+    );
+  });
+
+  it('puts member groups and module sections in open accordions', () => {
+    const queue = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(queue).toContain(
+      '<details class="ajd-members ajd-accordion" id="methods" open><summary><h2 class="ajd-section-title">',
+    );
+    const module = file('1.0.0/en/api/@fx/lib-barrels/index.html');
+    expect(module).toContain(
+      '<details class="ajd-accordion" id="classes" open><summary><h2 class="ajd-section-title">',
+    );
+    expect(module).toContain('<details class="ajd-accordion" id="entry-points" open>');
+  });
+
+  it('gives the pop-ups the glass surface, and opens the menu of a full-width bar toward the start', () => {
+    const css = file('assets/css/site.css');
+    expect(css).toContain(
+      '.ajd-bar-section:only-child .ajd-more-menu {\n    inset-inline: auto 0;',
+    );
+    expect(css).toMatch(
+      /\.ajd-more-menu \{[^}]*background: var\(--ds-color-surface\);[^}]*saturate\(var\(--ds-glass-saturate\)\)/,
+    );
+    expect(css).toContain('--ds-glass-saturate:180%');
+  });
+});
+
 describe('altjsdoc build', () => {
   it('writes the site, and refuses a folder that it did not make', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'altjsdoc-build-'));

@@ -297,7 +297,9 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
     const here = page.path === shell.path ? ' aria-current="page"' : '';
     html += `<a class="ajd-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>Overview</span></a>`;
     for (const [label, groupIcon, kinds] of EXPORT_GROUPS) {
-      const group = page.symbols.filter((symbol) => kinds.includes(symbol.kind));
+      const group = page.symbols
+        .filter((symbol) => kinds.includes(symbol.kind))
+        .sort((a, b) => a.page.name.localeCompare(b.page.name, 'en', { sensitivity: 'base' }));
       if (group.length === 0) {
         continue;
       }
@@ -975,7 +977,7 @@ function membersHtml(
     }
     const groupId = owner === top ? id : `${anchorFor(owner.id.slice(top.id.length))}-${id}`;
     const children: ITocEntry[] = [];
-    html += `<section class="ajd-members" id="${escapeHtml(groupId)}"><h${level} class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h${level}>`;
+    html += `<details class="ajd-members ajd-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h${level}></summary>`;
     for (const member of group) {
       const anchor = anchorFor(member.id.slice(top.id.length));
       children.push({ id: anchor, label: memberLabel(member) });
@@ -986,7 +988,7 @@ function membersHtml(
       html += membersHtml(site, path, top, member, Math.min(level + 2, 6), toc);
       html += '</section>';
     }
-    html += '</section>';
+    html += '</details>';
     if (owner === top) {
       toc.push({ id: groupId, label, children });
     }
@@ -1200,6 +1202,20 @@ ${usesLinkHtml(site, path, symbol, toc)}
 }
 
 /**
+ * @summary Writes a section that the reader can fold: an open `<details>` with the title as its summary.
+ * @description
+ * The sections start open, so the page reads as before and every anchor works. The base
+ * script opens a folded section when a link points into it.
+ * @param {string} id The id of the section, for "On this page".
+ * @param {string} title The HTML of the title, already escaped.
+ * @param {string} body The HTML of the content.
+ * @returns {string} The HTML.
+ */
+function accordionHtml(id: string, title: string, body: string): string {
+  return `<details class="ajd-accordion" id="${escapeHtml(id)}" open><summary><h2 class="ajd-section-title">${title}</h2></summary>${body}</details>`;
+}
+
+/**
  * @summary Writes the page of a module: its overview, the barrels it reaches, and its symbols by kind.
  *
  * @description
@@ -1262,7 +1278,11 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       .filter((item) => item !== '');
     if (entries.length > 0) {
       parts.push(
-        `<section id="entry-points"><h2 class="ajd-section-title">${icon('modules')}Entry points</h2><ul class="ajd-exports">${entries.join('')}</ul></section>`,
+        accordionHtml(
+          'entry-points',
+          `${icon('modules')}Entry points`,
+          `<ul class="ajd-exports">${entries.join('')}</ul>`,
+        ),
       );
       toc.push({ id: 'entry-points', label: 'Entry points' });
     }
@@ -1278,7 +1298,11 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
   });
   if (barrels.length > 0) {
     parts.push(
-      `<section id="modules"><h2 class="ajd-section-title">${icon('modules')}Modules</h2><ul class="ajd-exports">${barrels.join('')}</ul></section>`,
+      accordionHtml(
+        'modules',
+        `${icon('modules')}Modules`,
+        `<ul class="ajd-exports">${barrels.join('')}</ul>`,
+      ),
     );
     toc.push({ id: 'modules', label: 'Modules' });
   }
@@ -1296,7 +1320,11 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       return `<li>${target === undefined ? `<span>${name}</span>` : `<a href="${url(target.path)}">${name}</a>`}${summary}</li>`;
     });
     parts.push(
-      `<section id="${groupId}"><h2 class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h2><ul class="ajd-exports">${rows.join('')}</ul></section>`,
+      accordionHtml(
+        groupId,
+        `${icon(groupIcon)}${escapeHtml(label)}`,
+        `<ul class="ajd-exports">${rows.join('')}</ul>`,
+      ),
     );
   }
   const title = record?.importPath ?? record?.file ?? project.info.name;

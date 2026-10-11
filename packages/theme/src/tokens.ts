@@ -103,7 +103,7 @@ checkTokens(DOCS_TOKENS);
  */
 export function glassCss(): string {
   const solid =
-    '--ds-color-panel:var(--ds-color-panel-solid);--ds-color-surface:var(--ds-color-surface-solid);--ds-color-surface-raised:var(--ds-color-panel-solid);--ds-glass-blur:0px;';
+    '--ds-color-panel:var(--ds-color-panel-solid);--ds-color-surface:var(--ds-color-surface-solid);--ds-color-surface-raised:var(--ds-color-panel-solid);--ds-glass-blur:0px;--ds-glass-saturate:100%;';
   // The id in `:not()` raises the specificity over the mode rules of WebKrnl, such as
   // `:root[data-color-scheme="dark"]`. The values point at the solid tokens of the mode in
   // use, so winning over every mode is safe.

@@ -88,4 +88,11 @@ Owner decisions after the M5.3 review (2026-10-11):
 - **Fixed frame.** The header and the bar stay in place. The sidebar and "On this page" are fixed to the viewport and scroll on their own. Only the main column scrolls the content.
 - **Badges.** Every modifier and tag (`exported`, `readonly`, `deprecated`, `since` and others) is an icon in the stacked-icon group. A badge shows no text until the reader hovers over it or focuses it, and then it widens to show its text.
 
+Owner decisions after the M5.4 review (2026-10-11):
+
+- **Dropdowns stay on the screen.** A dropdown at the end of the bar opens toward the start, and the base script moves any open menu back inside the viewport.
+- **Glass on pop-ups.** The hover card and the dropdown menus use the glass surface (blur and saturation) when liquid glass is on. High contrast stays solid.
+- **Accordions.** The member groups of a symbol page and the sections of a module page fold. They start open, and a link into a folded section opens it.
+- **Sidebar order.** The symbols of each kind group in the left sidebar are in A–Z order.
+
 The theme tests check the contrast of the text, link and code tokens in all four themes (M5.2).
