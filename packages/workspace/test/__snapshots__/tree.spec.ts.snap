@@ -1,0 +1,125 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the module trees of npm-workspaces > match the reviewed snapshots 1`] = `
+"project @fx-npm/a
+imports:
+  entry @fx-npm/a (src/index.ts)
+files:
+  directory @fx-npm/a [public]
+    directory src [public]
+      barrel index.ts [public]
+canonical:
+  src/index.ts:greet -> @fx-npm/a greet (entry)
+diagnostics:"
+`;
+
+exports[`the module trees of npm-workspaces > match the reviewed snapshots 2`] = `
+"project @fx-npm/b
+imports:
+  entry @fx-npm/b (src/index.ts)
+files:
+  directory @fx-npm/b [public]
+    directory src [public]
+      barrel index.ts [public]
+canonical:
+  src/index.ts:greetAll -> @fx-npm/b greetAll (entry)
+diagnostics:"
+`;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 1`] = `
+"project @fx/web-app
+imports:
+files:
+  directory @fx/web-app [internal]
+    directory src [internal]
+      directory routes [internal]
+        barrel index.ts [internal]
+        file home.ts [internal]
+      directory services [internal]
+        file greeter.ts [internal]
+      file main.ts [internal]
+canonical:
+  src/main.ts:queue -> @fx/web-app/src/main.ts queue (file)
+  src/routes/home.ts:home -> @fx/web-app/src/routes/home.ts home (file)
+  src/routes/index.ts:IRoute -> @fx/web-app/src/routes/index.ts IRoute (barrel)
+  src/routes/index.ts:routes -> @fx/web-app/src/routes/index.ts routes (barrel)
+  src/services/greeter.ts:Greeter -> @fx/web-app/src/services/greeter.ts Greeter (file)
+  src/services/greeter.ts:logged -> @fx/web-app/src/services/greeter.ts logged (file)
+diagnostics:"
+`;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 2`] = `
+"project @fx/lib-barrels
+imports:
+  entry @fx/lib-barrels (src/index.ts)
+    barrel src/text/index.ts as text
+  entry @fx/lib-barrels/collections (src/collections/index.ts)
+  entry @fx/lib-barrels/utils/clamp (src/utils/clamp.ts)
+  entry @fx/lib-barrels/utils/range (src/utils/range.ts)
+files:
+  directory @fx/lib-barrels [public]
+    directory src [public]
+      directory collections [public]
+        barrel index.ts [public]
+        file priority-queue.ts [public]
+        file ring-buffer.ts [public]
+        file types.ts [public]
+      directory text [public]
+        barrel index.ts [public]
+        file format.ts [public]
+      directory utils [public]
+        file clamp.ts [public]
+        file range.ts [public]
+      barrel index.ts [public]
+canonical:
+  src/collections/internal/heap.ts:siftDown -> @fx/lib-barrels/src/collections/internal/index.ts siftDown (barrel)
+  src/collections/internal/heap.ts:siftUp -> @fx/lib-barrels/src/collections/internal/index.ts siftUp (barrel)
+  src/collections/priority-queue.ts:PriorityQueue -> @fx/lib-barrels PriorityQueue (entry) also: @fx/lib-barrels/collections PriorityQueue
+  src/collections/ring-buffer.ts:RingBuffer -> @fx/lib-barrels RingBuffer (entry) also: @fx/lib-barrels/collections RingBuffer
+  src/collections/types.ts:Comparator -> @fx/lib-barrels Comparator (entry) also: @fx/lib-barrels/collections Comparator
+  src/collections/types.ts:ICollection -> @fx/lib-barrels ICollection (entry) also: @fx/lib-barrels/collections ICollection
+  src/text/format.ts:padStart -> @fx/lib-barrels text.padStart (namespace)
+  src/text/format.ts:words -> @fx/lib-barrels text.words (namespace)
+  src/utils/clamp.ts:clamp -> @fx/lib-barrels limit (entry) also: @fx/lib-barrels/utils/clamp clamp
+  src/utils/range.ts:range -> @fx/lib-barrels/utils/range range (entry)
+  src/utils/range.ts:rangeLater -> @fx/lib-barrels/utils/range rangeLater (entry)
+diagnostics:"
+`;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 3`] = `"@fx/lib-broken: failed"`;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 4`] = `
+"project @fx/lib-flat
+imports:
+  entry @fx/lib-flat/math (src/math.ts)
+  entry @fx/lib-flat/strings (src/strings.ts)
+files:
+  directory @fx/lib-flat [public]
+    directory src [public]
+      file math.ts [public]
+      file strings.ts [public]
+canonical:
+  src/math.ts:angle -> @fx/lib-flat/math angle (entry)
+  src/math.ts:Direction -> @fx/lib-flat/math Direction (entry)
+  src/math.ts:PI_5 -> @fx/lib-flat/math PI_5 (entry)
+  src/math.ts:sum -> @fx/lib-flat/math sum (entry)
+  src/strings.ts:capitalize -> @fx/lib-flat/strings capitalize (entry)
+  src/strings.ts:default -> @fx/lib-flat/strings default (entry)
+diagnostics:"
+`;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 5`] = `
+"project @fx/lib-js
+imports:
+  entry @fx/lib-js (src/index.js)
+files:
+  directory @fx/lib-js [public]
+    directory src [public]
+      barrel index.js [public]
+      file money.js [public]
+canonical:
+  src/money.js:formatMoney -> @fx/lib-js formatMoney (entry)
+  src/money.js:Money -> @fx/lib-js/src/money.js Money (file)
+  src/money.js:parseMoney -> @fx/lib-js parseMoney (entry)
+diagnostics:"
+`;

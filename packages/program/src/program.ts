@@ -19,7 +19,7 @@
 
 import { dirname, resolve } from 'node:path';
 
-import type { IProgramDiagnostic } from '@altjsdoc/core/model';
+import type { ICompilerLayout, IProgramDiagnostic } from '@altjsdoc/core/model';
 import type * as TS from 'typescript';
 
 /**
@@ -33,6 +33,37 @@ export interface IProjectProgram {
   readonly projectDir: string;
   /** The errors of the config and of the type check. Empty for a clean project. */
   readonly diagnostics: readonly IProgramDiagnostic[];
+  /** The source and output folders of the config, relative to the project folder. */
+  readonly layout: ICompilerLayout;
+}
+
+/**
+ * @summary Reads the source and output folders of the compiler options.
+ * @param {TS.CompilerOptions} options The compiler options.
+ * @param {string} projectDir The folder of the project config.
+ * @returns {ICompilerLayout} Each folder that the options set, relative to the project folder.
+ */
+function layoutOf(options: TS.CompilerOptions, projectDir: string): ICompilerLayout {
+  const root = `${projectDir.replace(/\\/g, '/')}/`;
+  const local = (path: string | undefined): string | undefined => {
+    if (path === undefined) {
+      return undefined;
+    }
+    const normal = path.replace(/\\/g, '/').replace(/\/$/, '');
+    return normal === root.slice(0, -1)
+      ? ''
+      : normal.startsWith(root)
+        ? normal.slice(root.length)
+        : normal;
+  };
+  const rootDir = local(options.rootDir);
+  const outDir = local(options.outDir);
+  const declarationDir = local(options.declarationDir);
+  return {
+    ...(rootDir === undefined ? {} : { rootDir }),
+    ...(outDir === undefined ? {} : { outDir }),
+    ...(declarationDir === undefined ? {} : { declarationDir }),
+  };
 }
 
 /**
@@ -115,7 +146,7 @@ export function createProjectProgram(ts: typeof TS, configPath: string): IProjec
   );
   if (parsed === undefined) {
     const program = ts.createProgram({ rootNames: [], options: {} });
-    return { program, projectDir, diagnostics: toModel(ts, projectDir, unrecoverable) };
+    return { program, projectDir, diagnostics: toModel(ts, projectDir, unrecoverable), layout: {} };
   }
   const program = ts.createProgram({
     rootNames: parsed.fileNames,
@@ -127,5 +158,10 @@ export function createProjectProgram(ts: typeof TS, configPath: string): IProjec
   });
   // The pre-emit diagnostics include the config diagnostics given above.
   const diagnostics = ts.getPreEmitDiagnostics(program);
-  return { program, projectDir, diagnostics: toModel(ts, projectDir, diagnostics) };
+  return {
+    program,
+    projectDir,
+    diagnostics: toModel(ts, projectDir, diagnostics),
+    layout: layoutOf(parsed.options, projectDir),
+  };
 }

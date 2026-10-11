@@ -8,7 +8,7 @@
  *
  * ```text
  *   IPlugin
- *   +-- name            '@altjsdoc/plugin-nx'
+ *   +-- name            '@altjsdoc/plugin-theme'
  *   +-- schemaVersion   '0.1.0'  (must be compatible with MODEL_SCHEMA_VERSION)
  *   +-- hooks
  *       +-- workspace   { ... }  (one entry for each hook kind that the plugin uses)
@@ -24,9 +24,9 @@
  * import { definePlugin } from '@altjsdoc/core/plugin';
  *
  * export default definePlugin({
- *   name: '@altjsdoc/plugin-nx',
+ *   name: '@altjsdoc/plugin-theme',
  *   schemaVersion: '0.1.0',
- *   hooks: { workspace: {} },
+ *   hooks: { theme: {} },
  * });
  * ```
  *
@@ -39,6 +39,7 @@
 
 import { validateTagDefinition } from '../doctree/tags.ts';
 import type { ITagDefinition } from '../doctree/types.ts';
+import type { ProjectRole } from '../model/workspace.ts';
 
 /**
  * @summary The version of the model schema that this release of altjsdoc makes.
@@ -138,6 +139,54 @@ export interface ITagHook {
 }
 
 /**
+ * @summary What a workspace hook found: the package manager and the folders of its projects.
+ * @public
+ */
+export interface IWorkspaceLayout {
+  /** The name of the package manager or tool, for example `nx`. */
+  readonly manager: string;
+  /** The globs of the project folders, relative to the root, as in `pnpm-workspace.yaml`. A `!` before a glob excludes folders. */
+  readonly patterns: readonly string[];
+  /** The role of each project folder that the tool knows, for example from the Nx `projectType`. */
+  readonly roles?: Readonly<Record<string, ProjectRole>>;
+}
+
+/**
+ * @summary The `workspace` hook: finds the projects of a kind of workspace (P-023).
+ *
+ * @description
+ * The hook has one member, `detect`. altjsdoc calls the `detect` function of each plugin
+ * with the workspace root, in the order of the config, and then the built-in package
+ * managers. The first one that returns a layout wins. A hook returns `undefined` when the
+ * root is not its kind of workspace. Milestone M3 defines this hook.
+ *
+ * @example
+ * Example 1: A hook for Lerna
+ * ```ts
+ * hooks: {
+ *   workspace: {
+ *     detect: (root) => {
+ *       const file = join(root, 'lerna.json');
+ *       return existsSync(file) ? { manager: 'lerna', patterns: JSON.parse(readFileSync(file, 'utf8')).packages } : undefined;
+ *     },
+ *   },
+ * }
+ * ```
+ *
+ * @example
+ * Example 2: A hook that sets roles
+ * ```ts
+ * detect: () => ({ manager: 'nx', patterns: ['apps/*', 'libs/*'], roles: { 'apps/web': 'application' } })
+ * ```
+ *
+ * @public
+ */
+export interface IWorkspaceHook {
+  /** Returns the layout of the workspace at the root, or `undefined` when the root is not this kind of workspace. */
+  readonly detect: (root: string) => IWorkspaceLayout | undefined;
+}
+
+/**
  * @summary The hooks of a plugin, one optional entry for each extension point.
  * @description
  * A plugin sets only the entries of the extension points that it uses. A key that is not
@@ -148,7 +197,9 @@ export interface ITagHook {
 export type IPluginHooks = {
   /** Tag definitions (milestone M1). */
   readonly tag?: ITagHook;
-} & { readonly [K in Exclude<PluginHookKind, 'tag'>]?: IPluginHook };
+  /** Workspace discovery (milestone M3). */
+  readonly workspace?: IWorkspaceHook;
+} & { readonly [K in Exclude<PluginHookKind, 'tag' | 'workspace'>]?: IPluginHook };
 
 /**
  * @summary An altjsdoc plugin.
@@ -166,9 +217,9 @@ export type IPluginHooks = {
  * Example 1: A plugin with one hook
  * ```ts
  * const plugin: IPlugin = {
- *   name: '@altjsdoc/plugin-nx',
+ *   name: '@altjsdoc/plugin-theme',
  *   schemaVersion: '0.1.0',
- *   hooks: { workspace: {} },
+ *   hooks: { theme: {} },
  * };
  * ```
  *
@@ -409,6 +460,10 @@ export function validatePlugin(value: unknown): string[] {
       );
     } else if (!isRecord(hook)) {
       problems.push(`The "${kind}" hook is not an object.`);
+    } else if (kind === 'workspace') {
+      if (typeof hook['detect'] !== 'function') {
+        problems.push('The "workspace" hook has no "detect" function.');
+      }
     } else if (kind === 'tag') {
       const definitions = hook['definitions'];
       if (!Array.isArray(definitions)) {
@@ -492,9 +547,9 @@ export function assertPlugin(
  * Example 1: The default export of a plugin module
  * ```ts
  * export default definePlugin({
- *   name: '@altjsdoc/plugin-nx',
+ *   name: '@altjsdoc/plugin-theme',
  *   schemaVersion: MODEL_SCHEMA_VERSION,
- *   hooks: { workspace: {} },
+ *   hooks: { theme: {} },
  * });
  * ```
  *

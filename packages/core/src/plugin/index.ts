@@ -26,6 +26,8 @@ export {
   type IPluginHook,
   type IPluginHooks,
   type ITagHook,
+  type IWorkspaceHook,
+  type IWorkspaceLayout,
   type PluginErrorCode,
   type PluginHookKind,
 } from './plugin.ts';

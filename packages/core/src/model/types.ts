@@ -399,4 +399,23 @@ export interface IProjectExtraction {
   readonly modules: readonly IModuleExtraction[];
   /** The symbols, by id. */
   readonly symbols: Readonly<Record<SymbolId, ITypeData>>;
+  /** The folders of the compiler options, to map built entry points back to source (milestone M3). */
+  readonly layout: ICompilerLayout;
+}
+
+/**
+ * @summary The source and output folders of a project config.
+ * @description
+ * Each path is relative to the folder of the project config, with `/` separators. A
+ * folder that the config does not set is not there. The module tree uses these folders
+ * to map an `exports` target such as `./dist/index.js` back to `src/index.ts`.
+ * @public
+ */
+export interface ICompilerLayout {
+  /** The `rootDir` option: the folder of the source files. */
+  readonly rootDir?: string;
+  /** The `outDir` option: the folder of the built JavaScript files. */
+  readonly outDir?: string;
+  /** The `declarationDir` option: the folder of the built declaration files. */
+  readonly declarationDir?: string;
 }

@@ -38,7 +38,7 @@ jobs:
       - run: pnpm check
 
   webkrnl:
-    name: WebKrnl monorepo (M2 exit test)
+    name: WebKrnl monorepo (M2 and M3 exit tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,12 +48,15 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The M3 snapshots were reviewed at this commit. Update both together.
       - name: Check out and install WebKrnl
         run: |
-          git clone --depth 1 https://github.com/tonyoruovo/WebKrnl.git "$RUNNER_TEMP/WebKrnl"
+          git init "$RUNNER_TEMP/WebKrnl"
+          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 8f562efef50a4763b8a47349d82d10446fdce5e9
+          git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
           pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
-      - name: Extract WebKrnl with its own TypeScript
-        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts
+      - name: Extract WebKrnl and compare its module trees
+        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts
         env:
           WEBKRNL_DIR: ${{ runner.temp }}/WebKrnl
 

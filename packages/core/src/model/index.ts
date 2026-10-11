@@ -17,3 +17,4 @@
  */
 
 export type * from './types.ts';
+export type * from './workspace.ts';

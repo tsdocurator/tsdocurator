@@ -85,7 +85,7 @@ export interface IProjectRequest {
 export function extractProject(request: IProjectRequest): IProjectExtraction {
   const config = resolve(request.config);
   const projectDir = dirname(config);
-  const empty = { modules: [], symbols: {}, docProblems: [] };
+  const empty = { modules: [], symbols: {}, docProblems: [], layout: {} };
   let loaded;
   try {
     loaded = loadTypeScript({
@@ -104,7 +104,7 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
       ...empty,
     };
   }
-  const { program, diagnostics } = createProjectProgram(loaded.ts, config);
+  const { program, diagnostics, layout } = createProjectProgram(loaded.ts, config);
   if (diagnostics.length > 0) {
     return {
       project: request.config,
@@ -112,6 +112,7 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
       status: 'failed',
       diagnostics,
       ...empty,
+      layout,
     };
   }
   const contents = extractProgram(loaded.ts, program, {
@@ -124,5 +125,6 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
     status: 'documented',
     diagnostics: [],
     ...contents,
+    layout,
   };
 }

@@ -262,6 +262,16 @@ importers:
         specifier: npm:typescript@5.8.3
         version: typescript@5.8.3
 
+  packages/workspace:
+    dependencies:
+      '@altjsdoc/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@altjsdoc/program':
+        specifier: workspace:*
+        version: link:../program
+
   tools/eslint-plugin:
     devDependencies:
       '@typescript-eslint/utils':

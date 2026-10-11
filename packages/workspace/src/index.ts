@@ -1,0 +1,39 @@
+/**
+ * @fileoverview
+ * @summary The `@altjsdoc/workspace` entry point: workspace discovery, project roles and module trees.
+ * @description
+ * This package runs step 1 of the pipeline and builds the module tree of each project
+ * (sections 5 and 6 of `docs/ARCHITECTURE.md`).
+ *
+ * | Export                  | Use                                                   |
+ * | ----------------------- | ----------------------------------------------------- |
+ * | `discoverWorkspace`     | Find the projects, their configs and their roles      |
+ * | `buildModuleTree`       | Build the module tree of one project                  |
+ * | `resolveEntryPoints`    | Map the `exports` of a package to source files         |
+ * | `expandWorkspaceGlobs`  | Find the folders that workspace globs name             |
+ * | `BUILT_IN_WORKSPACES`   | The built-in workspace hooks                          |
+ *
+ * @example
+ * Discover a workspace and build the tree of each documented project
+ * ```ts
+ * import { buildModuleTree, discoverWorkspace } from '@altjsdoc/workspace';
+ * import { extractProjects } from '@altjsdoc/program';
+ *
+ * const workspace = discoverWorkspace(root);
+ * const projects = workspace.projects.filter((project) => project.role !== 'ignored' && project.config !== undefined);
+ * const extractions = await extractProjects(projects.map((project) => ({ config: `${root}/${project.config}` })));
+ * const trees = projects.map((project, index) => buildModuleTree(project, extractions[index]!));
+ * ```
+ * @author MathAid
+ */
+
+export { discoverWorkspace, type IDiscoverOptions } from './discover.ts';
+export {
+  DEFAULT_CONDITIONS,
+  resolveEntryPoints,
+  type IEntryPoint,
+  type IEntryResult,
+} from './entries.ts';
+export { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
+export { BUILT_IN_WORKSPACES, readPnpmPackages } from './managers.ts';
+export { DEFAULT_BARRELS, DEFAULT_EXCLUDES, buildModuleTree, type ITreeOptions } from './tree.ts';

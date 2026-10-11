@@ -1,0 +1,33 @@
+{
+  "name": "@altjsdoc/workspace",
+  "version": "0.0.0",
+  "description": "Finds the projects of a workspace, gives each a role, and builds the module tree of each project for altjsdoc (placeholder name).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@altjsdoc/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@altjsdoc/program": "workspace:*"
+  },
+  "author": "MathAid",
+  "license": "UNLICENSED"
+}

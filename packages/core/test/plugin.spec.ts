@@ -23,7 +23,7 @@ import {
  * @summary A valid plugin with one hook, for the tests to change.
  * @type {IPlugin}
  */
-const valid = { name: '@altjsdoc/plugin-nx', schemaVersion: '0.1.0', hooks: { workspace: {} } };
+const valid = { name: '@altjsdoc/plugin-theme', schemaVersion: '0.1.0', hooks: { theme: {} } };
 
 describe('validatePlugin', () => {
   it('accepts a valid plugin', () => {
@@ -32,7 +32,14 @@ describe('validatePlugin', () => {
 
   it('accepts a plugin with every hook kind', () => {
     const hooks = Object.fromEntries(
-      PLUGIN_HOOK_KINDS.map((kind) => [kind, kind === 'tag' ? { definitions: [] } : {}]),
+      PLUGIN_HOOK_KINDS.map((kind) => [
+        kind,
+        kind === 'tag'
+          ? { definitions: [] }
+          : kind === 'workspace'
+            ? { detect: () => undefined }
+            : {},
+      ]),
     );
     expect(validatePlugin({ ...valid, hooks })).toEqual([]);
   });

@@ -1,0 +1,1085 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/analytics 1`] = `
+"project @webkrnl/analytics
+imports:
+  entry @webkrnl/analytics (src/index.ts)
+files:
+  directory @webkrnl/analytics [public]
+    directory src [public]
+      barrel index.ts [public]
+      file analytics.ts [public]
+canonical:
+  packages/analytics/src/analytics.ts:ANALYTICS_ID -> @webkrnl/analytics ANALYTICS_ID (entry)
+  packages/analytics/src/analytics.ts:ANALYTICS_OUTBOX -> @webkrnl/analytics ANALYTICS_OUTBOX (entry)
+  packages/analytics/src/analytics.ts:AnalyticsBatch -> @webkrnl/analytics AnalyticsBatch (entry)
+  packages/analytics/src/analytics.ts:AnalyticsControl -> @webkrnl/analytics AnalyticsControl (entry)
+  packages/analytics/src/analytics.ts:AnalyticsData -> @webkrnl/analytics AnalyticsData (entry)
+  packages/analytics/src/analytics.ts:AnalyticsEvent -> @webkrnl/analytics AnalyticsEvent (entry)
+  packages/analytics/src/analytics.ts:AnalyticsOptions -> @webkrnl/analytics AnalyticsOptions (entry)
+  packages/analytics/src/analytics.ts:createAnalytics -> @webkrnl/analytics createAnalytics (entry)
+  packages/analytics/src/analytics.ts:HistogramSummary -> @webkrnl/analytics HistogramSummary (entry)
+  packages/analytics/src/analytics.ts:summarize -> @webkrnl/analytics summarize (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/auth 1`] = `
+"project @webkrnl/auth
+imports:
+  entry @webkrnl/auth (src/index.ts)
+files:
+  directory @webkrnl/auth [public]
+    directory src [public]
+      barrel index.ts [public]
+      file auth.ts [public]
+      file types.ts [public]
+canonical:
+  packages/auth/src/auth.ts:AUTH_CHANGED -> @webkrnl/auth AUTH_CHANGED (entry)
+  packages/auth/src/auth.ts:AUTH_ID -> @webkrnl/auth AUTH_ID (entry)
+  packages/auth/src/auth.ts:AuthLockedError -> @webkrnl/auth AuthLockedError (entry)
+  packages/auth/src/auth.ts:createAuth -> @webkrnl/auth createAuth (entry)
+  packages/auth/src/auth.ts:meetsRequirement -> @webkrnl/auth meetsRequirement (entry)
+  packages/auth/src/auth.ts:SESSION_COLLECTION -> @webkrnl/auth SESSION_COLLECTION (entry)
+  packages/auth/src/types.ts:AccessRequirement -> @webkrnl/auth AccessRequirement (entry)
+  packages/auth/src/types.ts:AuthChanged -> @webkrnl/auth AuthChanged (entry)
+  packages/auth/src/types.ts:AuthControl -> @webkrnl/auth AuthControl (entry)
+  packages/auth/src/types.ts:AuthData -> @webkrnl/auth AuthData (entry)
+  packages/auth/src/types.ts:AuthHandlers -> @webkrnl/auth AuthHandlers (entry)
+  packages/auth/src/types.ts:AuthNetwork -> @webkrnl/auth AuthNetwork (entry)
+  packages/auth/src/types.ts:AuthOptions -> @webkrnl/auth AuthOptions (entry)
+  packages/auth/src/types.ts:AuthSession -> @webkrnl/auth AuthSession (entry)
+  packages/auth/src/types.ts:AuthStatus -> @webkrnl/auth AuthStatus (entry)
+  packages/auth/src/types.ts:AuthTools -> @webkrnl/auth AuthTools (entry)
+  packages/auth/src/types.ts:AuthUser -> @webkrnl/auth AuthUser (entry)
+  packages/auth/src/types.ts:Elevation -> @webkrnl/auth Elevation (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/consent 1`] = `
+"project @webkrnl/consent
+imports:
+  entry @webkrnl/consent (src/index.ts)
+files:
+  directory @webkrnl/consent [public]
+    directory src [public]
+      barrel index.ts [public]
+      file consent.ts [public]
+canonical:
+  packages/consent/src/consent.ts:CONSENT_CHANGED -> @webkrnl/consent CONSENT_CHANGED (entry)
+  packages/consent/src/consent.ts:CONSENT_ID -> @webkrnl/consent CONSENT_ID (entry)
+  packages/consent/src/consent.ts:CONSENT_STATE -> @webkrnl/consent CONSENT_STATE (entry)
+  packages/consent/src/consent.ts:CONSENT_SYNC -> @webkrnl/consent CONSENT_SYNC (entry)
+  packages/consent/src/consent.ts:ConsentChange -> @webkrnl/consent ConsentChange (entry)
+  packages/consent/src/consent.ts:ConsentControl -> @webkrnl/consent ConsentControl (entry)
+  packages/consent/src/consent.ts:ConsentData -> @webkrnl/consent ConsentData (entry)
+  packages/consent/src/consent.ts:ConsentOptions -> @webkrnl/consent ConsentOptions (entry)
+  packages/consent/src/consent.ts:ConsentRecord -> @webkrnl/consent ConsentRecord (entry)
+  packages/consent/src/consent.ts:createConsent -> @webkrnl/consent createConsent (entry)
+  packages/consent/src/consent.ts:DEFAULT_CATEGORIES -> @webkrnl/consent DEFAULT_CATEGORIES (entry)
+  packages/consent/src/consent.ts:isConsentGranted -> @webkrnl/consent isConsentGranted (entry)
+  packages/consent/src/consent.ts:mergeConsentRecords -> @webkrnl/consent mergeConsentRecords (entry)
+  packages/consent/src/consent.ts:NECESSARY -> @webkrnl/consent NECESSARY (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/core 1`] = `
+"project @webkrnl/core
+imports:
+  entry @webkrnl/core (src/index.ts)
+    barrel src/packet/index.ts
+    barrel src/processor/index.ts
+    barrel src/scope/index.ts
+    barrel src/state/index.ts
+    barrel src/transport/index.ts
+    barrel src/unit/index.ts
+  entry @webkrnl/core/testing (src/testing/index.ts)
+  entry @webkrnl/core/worker (src/processor/worker.ts)
+files:
+  directory @webkrnl/core [public]
+    directory src [public]
+      directory packet [public]
+        barrel index.ts [public]
+        file correlation.ts [public]
+        file packet.ts [public]
+      directory processor [public]
+        barrel index.ts [public]
+        file budget.ts [public]
+        file host.ts [public]
+        file portable.ts [public]
+        file processor.ts [public]
+        file scheduler.ts [public]
+        file supervisor.ts [public]
+        file worker.ts [public]
+      directory scope [public]
+        barrel index.ts [public]
+        file route.ts [public]
+        file scope.ts [public]
+        file wire.ts [public]
+      directory state [public]
+        barrel index.ts [public]
+        file signout.ts [public]
+        file state.ts [public]
+      directory testing [public]
+        barrel index.ts [public]
+      directory transport [public]
+        barrel index.ts [public]
+        file relay.ts [public]
+        file rpc.ts [public]
+        file transport.ts [public]
+      directory unit [public]
+        barrel index.ts [public]
+        file kernel.ts [public]
+        file runtime.ts [public]
+        file unit.ts [public]
+      barrel index.ts [public]
+      file backoff.ts [public]
+      file dependency.ts [public]
+      file lifecycle.ts [public]
+      file ring.ts [public]
+      file view.ts [public]
+canonical:
+  packages/core/src/backoff.ts:BackoffOptions -> @webkrnl/core BackoffOptions (entry)
+  packages/core/src/backoff.ts:BackoffStrategy -> @webkrnl/core BackoffStrategy (entry)
+  packages/core/src/backoff.ts:computeBackoff -> @webkrnl/core computeBackoff (entry)
+  packages/core/src/dependency.ts:Dependency -> @webkrnl/core Dependency (entry)
+  packages/core/src/dependency.ts:DependencyCycleError -> @webkrnl/core DependencyCycleError (entry)
+  packages/core/src/dependency.ts:DependencyGraph -> @webkrnl/core DependencyGraph (entry)
+  packages/core/src/dependency.ts:DependencyNode -> @webkrnl/core DependencyNode (entry)
+  packages/core/src/dependency.ts:isRequired -> @webkrnl/core isRequired (entry)
+  packages/core/src/dependency.ts:LateBinding -> @webkrnl/core LateBinding (entry)
+  packages/core/src/lifecycle.ts:canTransition -> @webkrnl/core canTransition (entry)
+  packages/core/src/lifecycle.ts:IllegalTransitionError -> @webkrnl/core IllegalTransitionError (entry)
+  packages/core/src/lifecycle.ts:Lifecycle -> @webkrnl/core Lifecycle (entry)
+  packages/core/src/lifecycle.ts:LifecycleSnapshot -> @webkrnl/core LifecycleSnapshot (entry)
+  packages/core/src/lifecycle.ts:RUNNING_STATUSES -> @webkrnl/core RUNNING_STATUSES (entry)
+  packages/core/src/lifecycle.ts:TRANSITIONS -> @webkrnl/core TRANSITIONS (entry)
+  packages/core/src/lifecycle.ts:UNIT_STATUSES -> @webkrnl/core UNIT_STATUSES (entry)
+  packages/core/src/lifecycle.ts:UnitStatus -> @webkrnl/core UnitStatus (entry)
+  packages/core/src/packet/correlation.ts:CorrelationRegistry -> @webkrnl/core CorrelationRegistry (entry)
+  packages/core/src/packet/correlation.ts:PendingCallbacks -> @webkrnl/core PendingCallbacks (entry)
+  packages/core/src/packet/packet.ts:appendFingerprint -> @webkrnl/core appendFingerprint (entry)
+  packages/core/src/packet/packet.ts:createEnvelope -> @webkrnl/core createEnvelope (entry)
+  packages/core/src/packet/packet.ts:DEFAULT_TRAIL_LIMITS -> @webkrnl/core DEFAULT_TRAIL_LIMITS (entry)
+  packages/core/src/packet/packet.ts:EMPTY_TRAIL -> @webkrnl/core EMPTY_TRAIL (entry)
+  packages/core/src/packet/packet.ts:Fingerprint -> @webkrnl/core Fingerprint (entry)
+  packages/core/src/packet/packet.ts:FingerprintTrail -> @webkrnl/core FingerprintTrail (entry)
+  packages/core/src/packet/packet.ts:IdFactory -> @webkrnl/core IdFactory (entry)
+  packages/core/src/packet/packet.ts:Importance -> @webkrnl/core Importance (entry)
+  packages/core/src/packet/packet.ts:LogLevel -> @webkrnl/core LogLevel (entry)
+  packages/core/src/packet/packet.ts:makeFingerprint -> @webkrnl/core makeFingerprint (entry)
+  packages/core/src/packet/packet.ts:OutgoingPacket -> @webkrnl/core OutgoingPacket (entry)
+  packages/core/src/packet/packet.ts:Packet -> @webkrnl/core Packet (entry)
+  packages/core/src/packet/packet.ts:PacketEnvelope -> @webkrnl/core PacketEnvelope (entry)
+  packages/core/src/packet/packet.ts:PacketHeader -> @webkrnl/core PacketHeader (entry)
+  packages/core/src/packet/packet.ts:PacketMetadata -> @webkrnl/core PacketMetadata (entry)
+  packages/core/src/packet/packet.ts:PayloadConsumedError -> @webkrnl/core PayloadConsumedError (entry)
+  packages/core/src/packet/packet.ts:TrailLimits -> @webkrnl/core TrailLimits (entry)
+  packages/core/src/processor/budget.ts:WorkerBudget -> @webkrnl/core WorkerBudget (entry)
+  packages/core/src/processor/host.ts:createHost -> @webkrnl/core createHost (entry)
+  packages/core/src/processor/host.ts:FailoverTrigger -> @webkrnl/core FailoverTrigger (entry)
+  packages/core/src/processor/host.ts:Host -> @webkrnl/core Host (entry)
+  packages/core/src/processor/host.ts:HostFailureError -> @webkrnl/core HostFailureError (entry)
+  packages/core/src/processor/host.ts:VirtualHost -> @webkrnl/core VirtualHost (entry)
+  packages/core/src/processor/host.ts:WorkerHost -> @webkrnl/core WorkerHost (entry)
+  packages/core/src/processor/host.ts:WorkerHostOptions -> @webkrnl/core WorkerHostOptions (entry)
+  packages/core/src/processor/portable.ts:canEvaluate -> @webkrnl/core canEvaluate (entry)
+  packages/core/src/processor/portable.ts:fromPortable -> @webkrnl/core fromPortable (entry)
+  packages/core/src/processor/portable.ts:isPortableFunction -> @webkrnl/core isPortableFunction (entry)
+  packages/core/src/processor/portable.ts:PortableFunction -> @webkrnl/core PortableFunction (entry)
+  packages/core/src/processor/portable.ts:PortableFunctionError -> @webkrnl/core PortableFunctionError (entry)
+  packages/core/src/processor/portable.ts:toPortable -> @webkrnl/core toPortable (entry)
+  packages/core/src/processor/processor.ts:createSliceScope -> @webkrnl/core createSliceScope (entry)
+  packages/core/src/processor/processor.ts:DEFAULT_HEARTBEAT -> @webkrnl/core DEFAULT_HEARTBEAT (entry)
+  packages/core/src/processor/processor.ts:defineProcessor -> @webkrnl/core defineProcessor (entry)
+  packages/core/src/processor/processor.ts:HeartbeatOptions -> @webkrnl/core HeartbeatOptions (entry)
+  packages/core/src/processor/processor.ts:HostKind -> @webkrnl/core HostKind (entry)
+  packages/core/src/processor/processor.ts:ProcessorDef -> @webkrnl/core ProcessorDef (entry)
+  packages/core/src/processor/processor.ts:ProcessorJob -> @webkrnl/core ProcessorJob (entry)
+  packages/core/src/processor/processor.ts:ProcessorModule -> @webkrnl/core ProcessorModule (entry)
+  packages/core/src/processor/processor.ts:ProcessorScope -> @webkrnl/core ProcessorScope (entry)
+  packages/core/src/processor/processor.ts:validateProcessorDef -> @webkrnl/core validateProcessorDef (entry)
+  packages/core/src/processor/scheduler.ts:createScheduler -> @webkrnl/core createScheduler (entry)
+  packages/core/src/processor/scheduler.ts:Scheduler -> @webkrnl/core Scheduler (entry)
+  packages/core/src/processor/scheduler.ts:SchedulerEnvironment -> @webkrnl/core SchedulerEnvironment (entry)
+  packages/core/src/processor/scheduler.ts:TaskPriority -> @webkrnl/core TaskPriority (entry)
+  packages/core/src/processor/supervisor.ts:defaultBudget -> @webkrnl/core defaultBudget (entry)
+  packages/core/src/processor/supervisor.ts:ProcessorHandle -> @webkrnl/core ProcessorHandle (entry)
+  packages/core/src/processor/supervisor.ts:ProcessorRunner -> @webkrnl/core ProcessorRunner (entry)
+  packages/core/src/processor/supervisor.ts:ProcessorRunnerOptions -> @webkrnl/core ProcessorRunnerOptions (entry)
+  packages/core/src/processor/supervisor.ts:ProcessorStartError -> @webkrnl/core ProcessorStartError (entry)
+  packages/core/src/processor/supervisor.ts:ProcessorStatus -> @webkrnl/core ProcessorStatus (entry)
+  packages/core/src/processor/worker.ts:serveProcessor -> @webkrnl/core/worker serveProcessor (entry)
+  packages/core/src/processor/worker.ts:WorkerScopeLike -> @webkrnl/core/worker WorkerScopeLike (entry)
+  packages/core/src/ring.ts:createRingBuffer -> @webkrnl/core createRingBuffer (entry)
+  packages/core/src/ring.ts:RingBuffer -> @webkrnl/core RingBuffer (entry)
+  packages/core/src/scope/route.ts:createBrowserRouteSource -> @webkrnl/core createBrowserRouteSource (entry)
+  packages/core/src/scope/route.ts:createMemoryRouteSource -> @webkrnl/core createMemoryRouteSource (entry) also: @webkrnl/core/testing createMemoryRouteSource
+  packages/core/src/scope/route.ts:MemoryRouteSource -> @webkrnl/core MemoryRouteSource (entry) also: @webkrnl/core/testing MemoryRouteSource
+  packages/core/src/scope/route.ts:RouteSource -> @webkrnl/core RouteSource (entry)
+  packages/core/src/scope/route.ts:RouteWindow -> @webkrnl/core RouteWindow (entry)
+  packages/core/src/scope/scope.ts:assertSendAllowed -> @webkrnl/core assertSendAllowed (entry)
+  packages/core/src/scope/scope.ts:reaches -> @webkrnl/core reaches (entry)
+  packages/core/src/scope/scope.ts:Relation -> @webkrnl/core Relation (entry)
+  packages/core/src/scope/scope.ts:Scope -> @webkrnl/core Scope (entry)
+  packages/core/src/scope/scope.ts:SCOPES -> @webkrnl/core SCOPES (entry)
+  packages/core/src/scope/scope.ts:ScopeViolationError -> @webkrnl/core ScopeViolationError (entry)
+  packages/core/src/scope/wire.ts:decodeWire -> @webkrnl/core decodeWire (entry)
+  packages/core/src/scope/wire.ts:encodeWire -> @webkrnl/core encodeWire (entry)
+  packages/core/src/scope/wire.ts:WIRE_PROTOCOL_VERSION -> @webkrnl/core WIRE_PROTOCOL_VERSION (entry)
+  packages/core/src/scope/wire.ts:WireEnvelope -> @webkrnl/core WireEnvelope (entry)
+  packages/core/src/scope/wire.ts:WireEnvelopeSchema -> @webkrnl/core WireEnvelopeSchema (entry)
+  packages/core/src/scope/wire.ts:WireIssue -> @webkrnl/core WireIssue (entry)
+  packages/core/src/scope/wire.ts:WireParseFailure -> @webkrnl/core WireParseFailure (entry)
+  packages/core/src/scope/wire.ts:WireParseResult -> @webkrnl/core WireParseResult (entry)
+  packages/core/src/scope/wire.ts:WireParseSuccess -> @webkrnl/core WireParseSuccess (entry)
+  packages/core/src/scope/wire.ts:WireProtocolError -> @webkrnl/core WireProtocolError (entry)
+  packages/core/src/scope/wire.ts:WireVersion -> @webkrnl/core WireVersion (entry)
+  packages/core/src/state/signout.ts:SignOutReason -> @webkrnl/core SignOutReason (entry)
+  packages/core/src/state/signout.ts:watchSignOut -> @webkrnl/core watchSignOut (entry)
+  packages/core/src/state/state.ts:createStateCell -> @webkrnl/core createStateCell (entry)
+  packages/core/src/state/state.ts:Exposure -> @webkrnl/core Exposure (entry)
+  packages/core/src/state/state.ts:ExposurePolicy -> @webkrnl/core ExposurePolicy (entry)
+  packages/core/src/state/state.ts:PersistedState -> @webkrnl/core PersistedState (entry)
+  packages/core/src/state/state.ts:StateCell -> @webkrnl/core StateCell (entry)
+  packages/core/src/state/state.ts:StateDefinition -> @webkrnl/core StateDefinition (entry)
+  packages/core/src/state/state.ts:StateSerializationError -> @webkrnl/core StateSerializationError (entry)
+  packages/core/src/testing/index.ts:createMemoryPersistence -> @webkrnl/core/testing createMemoryPersistence (entry)
+  packages/core/src/testing/index.ts:createTestAuth -> @webkrnl/core/testing createTestAuth (entry)
+  packages/core/src/testing/index.ts:createTestClock -> @webkrnl/core/testing createTestClock (entry)
+  packages/core/src/testing/index.ts:createTestPlatform -> @webkrnl/core/testing createTestPlatform (entry)
+  packages/core/src/testing/index.ts:MemoryPersistence -> @webkrnl/core/testing MemoryPersistence (entry)
+  packages/core/src/testing/index.ts:TEST_HANDSHAKE_TIMEOUT_MS -> @webkrnl/core/testing TEST_HANDSHAKE_TIMEOUT_MS (entry)
+  packages/core/src/testing/index.ts:TestAuth -> @webkrnl/core/testing TestAuth (entry)
+  packages/core/src/testing/index.ts:TestClock -> @webkrnl/core/testing TestClock (entry)
+  packages/core/src/testing/index.ts:TestPlatform -> @webkrnl/core/testing TestPlatform (entry)
+  packages/core/src/transport/relay.ts:createDeduplicator -> @webkrnl/core createDeduplicator (entry)
+  packages/core/src/transport/relay.ts:Deduplicator -> @webkrnl/core Deduplicator (entry)
+  packages/core/src/transport/relay.ts:ScopeRelay -> @webkrnl/core ScopeRelay (entry)
+  packages/core/src/transport/rpc.ts:PortLike -> @webkrnl/core PortLike (entry)
+  packages/core/src/transport/rpc.ts:RemoteError -> @webkrnl/core RemoteError (entry)
+  packages/core/src/transport/rpc.ts:RpcClosedError -> @webkrnl/core RpcClosedError (entry)
+  packages/core/src/transport/rpc.ts:RpcEndpoint -> @webkrnl/core RpcEndpoint (entry)
+  packages/core/src/transport/rpc.ts:RpcTimeoutError -> @webkrnl/core RpcTimeoutError (entry)
+  packages/core/src/transport/rpc.ts:SerializedError -> @webkrnl/core SerializedError (entry)
+  packages/core/src/transport/rpc.ts:serializeError -> @webkrnl/core serializeError (entry)
+  packages/core/src/transport/transport.ts:createChannelTransportPair -> @webkrnl/core createChannelTransportPair (entry)
+  packages/core/src/transport/transport.ts:createInRealmTransportPair -> @webkrnl/core createInRealmTransportPair (entry)
+  packages/core/src/transport/transport.ts:createPortTransport -> @webkrnl/core createPortTransport (entry)
+  packages/core/src/transport/transport.ts:EnvelopeHandler -> @webkrnl/core EnvelopeHandler (entry)
+  packages/core/src/transport/transport.ts:Transport -> @webkrnl/core Transport (entry)
+  packages/core/src/unit/kernel.ts:directRouter -> @webkrnl/core directRouter (entry)
+  packages/core/src/unit/kernel.ts:Kernel -> @webkrnl/core Kernel (entry)
+  packages/core/src/unit/kernel.ts:KernelOptions -> @webkrnl/core KernelOptions (entry)
+  packages/core/src/unit/kernel.ts:PacketExpiredError -> @webkrnl/core PacketExpiredError (entry)
+  packages/core/src/unit/kernel.ts:PacketRouter -> @webkrnl/core PacketRouter (entry)
+  packages/core/src/unit/kernel.ts:UnitHandle -> @webkrnl/core UnitHandle (entry)
+  packages/core/src/unit/kernel.ts:UnitUnavailableError -> @webkrnl/core UnitUnavailableError (entry)
+  packages/core/src/unit/runtime.ts:RuntimeHost -> @webkrnl/core/src/unit/runtime.ts RuntimeHost (file)
+  packages/core/src/unit/runtime.ts:StatePersistence -> @webkrnl/core StatePersistence (entry)
+  packages/core/src/unit/runtime.ts:UnitRuntime -> @webkrnl/core/src/unit/runtime.ts UnitRuntime (file)
+  packages/core/src/unit/unit.ts:ControlInterface -> @webkrnl/core ControlInterface (entry)
+  packages/core/src/unit/unit.ts:defineSubsystem -> @webkrnl/core defineSubsystem (entry)
+  packages/core/src/unit/unit.ts:defineUnit -> @webkrnl/core defineUnit (entry)
+  packages/core/src/unit/unit.ts:Disposer -> @webkrnl/core Disposer (entry)
+  packages/core/src/unit/unit.ts:NO_CONTROL -> @webkrnl/core NO_CONTROL (entry)
+  packages/core/src/unit/unit.ts:PacketPort -> @webkrnl/core PacketPort (entry)
+  packages/core/src/unit/unit.ts:SubsystemDefinition -> @webkrnl/core SubsystemDefinition (entry)
+  packages/core/src/unit/unit.ts:UnitContext -> @webkrnl/core UnitContext (entry)
+  packages/core/src/unit/unit.ts:UnitDefinition -> @webkrnl/core UnitDefinition (entry)
+  packages/core/src/view.ts:createStore -> @webkrnl/core createStore (entry)
+  packages/core/src/view.ts:deepFreeze -> @webkrnl/core deepFreeze (entry)
+  packages/core/src/view.ts:deriveView -> @webkrnl/core deriveView (entry)
+  packages/core/src/view.ts:Schedule -> @webkrnl/core Schedule (entry)
+  packages/core/src/view.ts:Store -> @webkrnl/core Store (entry)
+  packages/core/src/view.ts:View -> @webkrnl/core View (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/create 1`] = `
+"project @webkrnl/create
+imports:
+  entry @webkrnl/create (src/index.ts)
+files:
+  directory @webkrnl/create [public]
+    directory src [public]
+      barrel index.ts [public]
+      file scaffold.ts [public]
+canonical:
+  packages/create/src/scaffold.ts:HELP -> @webkrnl/create HELP (entry)
+  packages/create/src/scaffold.ts:nextSteps -> @webkrnl/create nextSteps (entry)
+  packages/create/src/scaffold.ts:parseArguments -> @webkrnl/create parseArguments (entry)
+  packages/create/src/scaffold.ts:scaffold -> @webkrnl/create scaffold (entry)
+  packages/create/src/scaffold.ts:ScaffoldOptions -> @webkrnl/create ScaffoldOptions (entry)
+  packages/create/src/scaffold.ts:ScaffoldResult -> @webkrnl/create ScaffoldResult (entry)
+  packages/create/src/scaffold.ts:Template -> @webkrnl/create Template (entry)
+  packages/create/src/scaffold.ts:TEMPLATES -> @webkrnl/create TEMPLATES (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/crypto 1`] = `
+"project @webkrnl/crypto
+imports:
+  entry @webkrnl/crypto (src/index.ts)
+  entry @webkrnl/crypto/worker (src/crypto.worker.ts)
+files:
+  directory @webkrnl/crypto [public]
+    directory src [public]
+      barrel index.ts [public]
+      file cipher.ts [public]
+      file crypto.ts [public]
+      file crypto.worker.ts [public]
+      file encoding.ts [public]
+      file keys.ts [public]
+      file processor.ts [public]
+canonical:
+  packages/crypto/src/cipher.ts:decryptText -> @webkrnl/crypto decryptText (entry)
+  packages/crypto/src/cipher.ts:encryptText -> @webkrnl/crypto encryptText (entry)
+  packages/crypto/src/cipher.ts:hmacText -> @webkrnl/crypto hmacText (entry)
+  packages/crypto/src/cipher.ts:UnknownKeyError -> @webkrnl/crypto UnknownKeyError (entry)
+  packages/crypto/src/cipher.ts:verifyHmacText -> @webkrnl/crypto verifyHmacText (entry)
+  packages/crypto/src/crypto.ts:createCrypto -> @webkrnl/crypto createCrypto (entry)
+  packages/crypto/src/crypto.ts:CRYPTO_ID -> @webkrnl/crypto CRYPTO_ID (entry)
+  packages/crypto/src/crypto.ts:CRYPTO_KEYS_CHANGED -> @webkrnl/crypto CRYPTO_KEYS_CHANGED (entry)
+  packages/crypto/src/crypto.ts:CryptoControl -> @webkrnl/crypto CryptoControl (entry)
+  packages/crypto/src/crypto.ts:CryptoData -> @webkrnl/crypto CryptoData (entry)
+  packages/crypto/src/crypto.ts:CryptoOptions -> @webkrnl/crypto CryptoOptions (entry)
+  packages/crypto/src/crypto.ts:KeysChanged -> @webkrnl/crypto KeysChanged (entry)
+  packages/crypto/src/encoding.ts:fromBase64Url -> @webkrnl/crypto fromBase64Url (entry)
+  packages/crypto/src/encoding.ts:fromUtf8 -> @webkrnl/crypto fromUtf8 (entry)
+  packages/crypto/src/encoding.ts:toBase64Url -> @webkrnl/crypto toBase64Url (entry)
+  packages/crypto/src/encoding.ts:toHex -> @webkrnl/crypto toHex (entry)
+  packages/crypto/src/encoding.ts:utf8 -> @webkrnl/crypto utf8 (entry)
+  packages/crypto/src/keys.ts:CryptoConfig -> @webkrnl/crypto CryptoConfig (entry)
+  packages/crypto/src/keys.ts:KeyMaterial -> @webkrnl/crypto KeyMaterial (entry)
+  packages/crypto/src/keys.ts:KeyPurpose -> @webkrnl/crypto KeyPurpose (entry)
+  packages/crypto/src/keys.ts:KeyRecord -> @webkrnl/crypto KeyRecord (entry)
+  packages/crypto/src/keys.ts:KeySource -> @webkrnl/crypto KeySource (entry)
+  packages/crypto/src/keys.ts:KeyStore -> @webkrnl/crypto KeyStore (entry)
+  packages/crypto/src/processor.ts:createCryptoProcessor -> @webkrnl/crypto createCryptoProcessor (entry)
+  packages/crypto/src/processor.ts:CryptoProcessorOptions -> @webkrnl/crypto CryptoProcessorOptions (entry)
+  packages/crypto/src/processor.ts:CryptoRequest -> @webkrnl/crypto CryptoRequest (entry)
+  packages/crypto/src/processor.ts:CryptoStatus -> @webkrnl/crypto CryptoStatus (entry)
+  packages/crypto/src/processor.ts:HashAlgorithm -> @webkrnl/crypto HashAlgorithm (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/design-system 1`] = `
+"project @webkrnl/design-system
+imports:
+  entry @webkrnl/design-system (src/index.ts)
+files:
+  directory @webkrnl/design-system [public]
+    directory src [public]
+      barrel index.ts [public]
+      file design-system.ts [public]
+      file theme.ts [public]
+      file tokens.ts [public]
+canonical:
+  packages/design-system/src/design-system.ts:createDesignSystem -> @webkrnl/design-system createDesignSystem (entry)
+  packages/design-system/src/design-system.ts:DESIGN_SYSTEM_ID -> @webkrnl/design-system DESIGN_SYSTEM_ID (entry)
+  packages/design-system/src/design-system.ts:DesignSystemControl -> @webkrnl/design-system DesignSystemControl (entry)
+  packages/design-system/src/design-system.ts:DesignSystemData -> @webkrnl/design-system DesignSystemData (entry)
+  packages/design-system/src/design-system.ts:DesignSystemOptions -> @webkrnl/design-system DesignSystemOptions (entry)
+  packages/design-system/src/design-system.ts:MediaQueryLike -> @webkrnl/design-system MediaQueryLike (entry)
+  packages/design-system/src/design-system.ts:THEME_CHANGED -> @webkrnl/design-system THEME_CHANGED (entry)
+  packages/design-system/src/design-system.ts:ThemeRoot -> @webkrnl/design-system ThemeRoot (entry)
+  packages/design-system/src/theme.ts:APPEARANCE_KEYS -> @webkrnl/design-system APPEARANCE_KEYS (entry)
+  packages/design-system/src/theme.ts:APPEARANCE_SETTINGS -> @webkrnl/design-system APPEARANCE_SETTINGS (entry)
+  packages/design-system/src/theme.ts:AppearancePreferences -> @webkrnl/design-system AppearancePreferences (entry)
+  packages/design-system/src/theme.ts:DEFAULT_APPEARANCE -> @webkrnl/design-system DEFAULT_APPEARANCE (entry)
+  packages/design-system/src/theme.ts:DEFAULT_THEME -> @webkrnl/design-system DEFAULT_THEME (entry)
+  packages/design-system/src/theme.ts:DevicePreferences -> @webkrnl/design-system DevicePreferences (entry)
+  packages/design-system/src/theme.ts:isAppearanceValue -> @webkrnl/design-system isAppearanceValue (entry)
+  packages/design-system/src/theme.ts:renderThemeCss -> @webkrnl/design-system renderThemeCss (entry)
+  packages/design-system/src/theme.ts:renderThemeScript -> @webkrnl/design-system renderThemeScript (entry)
+  packages/design-system/src/theme.ts:ResolvedTheme -> @webkrnl/design-system ResolvedTheme (entry)
+  packages/design-system/src/theme.ts:resolveTheme -> @webkrnl/design-system resolveTheme (entry)
+  packages/design-system/src/theme.ts:THEME_STORAGE_KEY -> @webkrnl/design-system THEME_STORAGE_KEY (entry)
+  packages/design-system/src/theme.ts:themeValues -> @webkrnl/design-system themeValues (entry)
+  packages/design-system/src/tokens.ts:checkTokens -> @webkrnl/design-system checkTokens (entry)
+  packages/design-system/src/tokens.ts:contrastRatio -> @webkrnl/design-system contrastRatio (entry)
+  packages/design-system/src/tokens.ts:cssVar -> @webkrnl/design-system cssVar (entry)
+  packages/design-system/src/tokens.ts:DEFAULT_TOKENS -> @webkrnl/design-system DEFAULT_TOKENS (entry)
+  packages/design-system/src/tokens.ts:token -> @webkrnl/design-system token (entry)
+  packages/design-system/src/tokens.ts:TokenModes -> @webkrnl/design-system TokenModes (entry)
+  packages/design-system/src/tokens.ts:TokenSet -> @webkrnl/design-system TokenSet (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/global-state 1`] = `
+"project @webkrnl/global-state
+imports:
+  entry @webkrnl/global-state (src/index.ts)
+files:
+  directory @webkrnl/global-state [public]
+    directory src [public]
+      barrel index.ts [public]
+      file environment.ts [public]
+      file global-state.ts [public]
+      file status.ts [public]
+      file tab-count.ts [public]
+      file tab-identity.ts [public]
+canonical:
+  packages/global-state/src/environment.ts:createBrowserEnvironment -> @webkrnl/global-state createBrowserEnvironment (entry)
+  packages/global-state/src/environment.ts:createStaticEnvironment -> @webkrnl/global-state createStaticEnvironment (entry)
+  packages/global-state/src/environment.ts:EnvironmentSource -> @webkrnl/global-state EnvironmentSource (entry)
+  packages/global-state/src/environment.ts:StaticEnvironment -> @webkrnl/global-state StaticEnvironment (entry)
+  packages/global-state/src/global-state.ts:createGlobalState -> @webkrnl/global-state createGlobalState (entry)
+  packages/global-state/src/global-state.ts:GLOBAL_STATE_ID -> @webkrnl/global-state GLOBAL_STATE_ID (entry)
+  packages/global-state/src/global-state.ts:GlobalStateControl -> @webkrnl/global-state GlobalStateControl (entry)
+  packages/global-state/src/global-state.ts:GlobalStateData -> @webkrnl/global-state GlobalStateData (entry)
+  packages/global-state/src/global-state.ts:GlobalStateOptions -> @webkrnl/global-state GlobalStateOptions (entry)
+  packages/global-state/src/global-state.ts:PendingWork -> @webkrnl/global-state PendingWork (entry)
+  packages/global-state/src/status.ts:canAccept -> @webkrnl/global-state canAccept (entry)
+  packages/global-state/src/status.ts:derivePlatformStatus -> @webkrnl/global-state derivePlatformStatus (entry)
+  packages/global-state/src/status.ts:PlatformStatus -> @webkrnl/global-state PlatformStatus (entry)
+  packages/global-state/src/status.ts:summarizeUnits -> @webkrnl/global-state summarizeUnits (entry)
+  packages/global-state/src/status.ts:UnitSummary -> @webkrnl/global-state UnitSummary (entry)
+  packages/global-state/src/tab-count.ts:createTabCounter -> @webkrnl/global-state createTabCounter (entry)
+  packages/global-state/src/tab-count.ts:TabCounter -> @webkrnl/global-state TabCounter (entry)
+  packages/global-state/src/tab-count.ts:TabCountOptions -> @webkrnl/global-state TabCountOptions (entry)
+  packages/global-state/src/tab-count.ts:TabLocks -> @webkrnl/global-state TabLocks (entry)
+  packages/global-state/src/tab-count.ts:TabPage -> @webkrnl/global-state TabPage (entry)
+  packages/global-state/src/tab-identity.ts:resolveTabIdentity -> @webkrnl/global-state resolveTabIdentity (entry)
+  packages/global-state/src/tab-identity.ts:TabChannel -> @webkrnl/global-state TabChannel (entry)
+  packages/global-state/src/tab-identity.ts:TabIdentity -> @webkrnl/global-state TabIdentity (entry)
+  packages/global-state/src/tab-identity.ts:TabIdentityOptions -> @webkrnl/global-state TabIdentityOptions (entry)
+  packages/global-state/src/tab-identity.ts:TabIdStorage -> @webkrnl/global-state TabIdStorage (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/hub 1`] = `
+"project @webkrnl/hub
+imports:
+  entry @webkrnl/hub (src/index.ts)
+files:
+  directory @webkrnl/hub [public]
+    directory src [public]
+      barrel index.ts [public]
+      file client.ts [public]
+      file cookie.ts [public]
+      file link.ts [public]
+      file page.ts [public]
+      file shared.ts [public]
+      file transport.ts [public]
+canonical:
+  packages/hub/src/client.ts:createWindowClient -> @webkrnl/hub createWindowClient (entry)
+  packages/hub/src/client.ts:WindowClient -> @webkrnl/hub WindowClient (entry)
+  packages/hub/src/client.ts:WindowClientOptions -> @webkrnl/hub WindowClientOptions (entry)
+  packages/hub/src/client.ts:WindowMode -> @webkrnl/hub WindowMode (entry)
+  packages/hub/src/client.ts:WindowReach -> @webkrnl/hub WindowReach (entry)
+  packages/hub/src/client.ts:WindowRelay -> @webkrnl/hub WindowRelay (entry)
+  packages/hub/src/client.ts:WindowStatus -> @webkrnl/hub WindowStatus (entry)
+  packages/hub/src/cookie.ts:CookieJar -> @webkrnl/hub CookieJar (entry)
+  packages/hub/src/cookie.ts:documentCookies -> @webkrnl/hub documentCookies (entry)
+  packages/hub/src/cookie.ts:HubPartition -> @webkrnl/hub HubPartition (entry)
+  packages/hub/src/cookie.ts:readWindowCookie -> @webkrnl/hub readWindowCookie (entry)
+  packages/hub/src/cookie.ts:recordConnection -> @webkrnl/hub recordConnection (entry)
+  packages/hub/src/cookie.ts:WINDOW_COOKIE -> @webkrnl/hub WINDOW_COOKIE (entry)
+  packages/hub/src/cookie.ts:WindowCookie -> @webkrnl/hub WindowCookie (entry)
+  packages/hub/src/cookie.ts:writeWindowCookie -> @webkrnl/hub writeWindowCookie (entry)
+  packages/hub/src/link.ts:channelLink -> @webkrnl/hub channelLink (entry)
+  packages/hub/src/link.ts:ChannelLinkOptions -> @webkrnl/hub ChannelLinkOptions (entry)
+  packages/hub/src/link.ts:HubLink -> @webkrnl/hub HubLink (entry)
+  packages/hub/src/link.ts:HubUnavailableError -> @webkrnl/hub HubUnavailableError (entry)
+  packages/hub/src/link.ts:iframeLink -> @webkrnl/hub iframeLink (entry)
+  packages/hub/src/link.ts:IframeLinkOptions -> @webkrnl/hub IframeLinkOptions (entry)
+  packages/hub/src/page.ts:HubConfig -> @webkrnl/hub HubConfig (entry)
+  packages/hub/src/page.ts:hubMain -> @webkrnl/hub hubMain (entry)
+  packages/hub/src/page.ts:HubPage -> @webkrnl/hub HubPage (entry)
+  packages/hub/src/page.ts:HubPageOptions -> @webkrnl/hub HubPageOptions (entry)
+  packages/hub/src/page.ts:renderHubPage -> @webkrnl/hub renderHubPage (entry)
+  packages/hub/src/shared.ts:DEFAULT_CHANNEL -> @webkrnl/hub DEFAULT_CHANNEL (entry)
+  packages/hub/src/shared.ts:HUB_TAG -> @webkrnl/hub HUB_TAG (entry)
+  packages/hub/src/shared.ts:HubMessage -> @webkrnl/hub HubMessage (entry)
+  packages/hub/src/shared.ts:isHubMessage -> @webkrnl/hub isHubMessage (entry)
+  packages/hub/src/shared.ts:isWindowBroadcast -> @webkrnl/hub isWindowBroadcast (entry)
+  packages/hub/src/shared.ts:originAllowed -> @webkrnl/hub originAllowed (entry)
+  packages/hub/src/shared.ts:readPartitionId -> @webkrnl/hub readPartitionId (entry)
+  packages/hub/src/transport.ts:createWindowTransport -> @webkrnl/hub createWindowTransport (entry)
+  packages/hub/src/transport.ts:IngestTarget -> @webkrnl/hub IngestTarget (entry)
+  packages/hub/src/transport.ts:RelayHost -> @webkrnl/hub RelayHost (entry)
+  packages/hub/src/transport.ts:RelaySource -> @webkrnl/hub RelaySource (entry)
+  packages/hub/src/transport.ts:WINDOW_TRANSPORT_ID -> @webkrnl/hub WINDOW_TRANSPORT_ID (entry)
+  packages/hub/src/transport.ts:WindowTransportControl -> @webkrnl/hub WindowTransportControl (entry)
+  packages/hub/src/transport.ts:WindowTransportData -> @webkrnl/hub WindowTransportData (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/logger 1`] = `
+"project @webkrnl/logger
+imports:
+  entry @webkrnl/logger (src/index.ts)
+files:
+  directory @webkrnl/logger [public]
+    directory src [public]
+      barrel index.ts [public]
+      file logger.ts [public]
+      file sanitize.ts [public]
+canonical:
+  packages/logger/src/logger.ts:createLogger -> @webkrnl/logger createLogger (entry)
+  packages/logger/src/logger.ts:formatEntry -> @webkrnl/logger formatEntry (entry)
+  packages/logger/src/logger.ts:LEVEL_RANK -> @webkrnl/logger LEVEL_RANK (entry)
+  packages/logger/src/logger.ts:LOG_COLLECTION -> @webkrnl/logger LOG_COLLECTION (entry)
+  packages/logger/src/logger.ts:LogEntry -> @webkrnl/logger LogEntry (entry)
+  packages/logger/src/logger.ts:LOGGER_ID -> @webkrnl/logger LOGGER_ID (entry)
+  packages/logger/src/logger.ts:LoggerControl -> @webkrnl/logger LoggerControl (entry)
+  packages/logger/src/logger.ts:LoggerData -> @webkrnl/logger LoggerData (entry)
+  packages/logger/src/logger.ts:LoggerOptions -> @webkrnl/logger LoggerOptions (entry)
+  packages/logger/src/logger.ts:LogOptions -> @webkrnl/logger LogOptions (entry)
+  packages/logger/src/logger.ts:LogQuery -> @webkrnl/logger LogQuery (entry)
+  packages/logger/src/logger.ts:LogStorage -> @webkrnl/logger LogStorage (entry)
+  packages/logger/src/logger.ts:ObservedPacket -> @webkrnl/logger ObservedPacket (entry)
+  packages/logger/src/logger.ts:StoredLog -> @webkrnl/logger StoredLog (entry)
+  packages/logger/src/logger.ts:Trace -> @webkrnl/logger Trace (entry)
+  packages/logger/src/logger.ts:TraceRecord -> @webkrnl/logger TraceRecord (entry)
+  packages/logger/src/logger.ts:TrailSource -> @webkrnl/logger TrailSource (entry)
+  packages/logger/src/sanitize.ts:DEFAULT_SENSITIVE_PATTERNS -> @webkrnl/logger DEFAULT_SENSITIVE_PATTERNS (entry)
+  packages/logger/src/sanitize.ts:REDACTED -> @webkrnl/logger REDACTED (entry)
+  packages/logger/src/sanitize.ts:sanitize -> @webkrnl/logger sanitize (entry)
+  packages/logger/src/sanitize.ts:SanitizeOptions -> @webkrnl/logger SanitizeOptions (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/network 1`] = `
+"project @webkrnl/network
+imports:
+  entry @webkrnl/network (src/index.ts)
+files:
+  directory @webkrnl/network [public]
+    directory src [public]
+      barrel index.ts [public]
+      file breaker.ts [public]
+      file cache.ts [public]
+      file errors.ts [public]
+      file network.ts [public]
+      file types.ts [public]
+canonical:
+  packages/network/src/breaker.ts:Breakers -> @webkrnl/network Breakers (entry)
+  packages/network/src/cache.ts:CacheCollection -> @webkrnl/network CacheCollection (entry)
+  packages/network/src/cache.ts:CacheCollectionFactory -> @webkrnl/network CacheCollectionFactory (entry)
+  packages/network/src/cache.ts:cacheCollectionName -> @webkrnl/network cacheCollectionName (entry)
+  packages/network/src/cache.ts:CacheEntry -> @webkrnl/network CacheEntry (entry)
+  packages/network/src/cache.ts:ResponseCache -> @webkrnl/network ResponseCache (entry)
+  packages/network/src/errors.ts:CircuitOpenError -> @webkrnl/network CircuitOpenError (entry)
+  packages/network/src/errors.ts:HttpError -> @webkrnl/network HttpError (entry)
+  packages/network/src/errors.ts:NetworkError -> @webkrnl/network NetworkError (entry)
+  packages/network/src/errors.ts:NetworkTimeoutError -> @webkrnl/network NetworkTimeoutError (entry)
+  packages/network/src/errors.ts:OfflineError -> @webkrnl/network OfflineError (entry)
+  packages/network/src/errors.ts:RequestAbortedError -> @webkrnl/network RequestAbortedError (entry)
+  packages/network/src/network.ts:createNetwork -> @webkrnl/network createNetwork (entry)
+  packages/network/src/network.ts:NETWORK_ID -> @webkrnl/network NETWORK_ID (entry)
+  packages/network/src/network.ts:RETRYABLE_STATUSES -> @webkrnl/network RETRYABLE_STATUSES (entry)
+  packages/network/src/types.ts:BreakerState -> @webkrnl/network BreakerState (entry)
+  packages/network/src/types.ts:CachePersistence -> @webkrnl/network CachePersistence (entry)
+  packages/network/src/types.ts:CacheStrategy -> @webkrnl/network CacheStrategy (entry)
+  packages/network/src/types.ts:HttpMethod -> @webkrnl/network HttpMethod (entry)
+  packages/network/src/types.ts:Interceptor -> @webkrnl/network Interceptor (entry)
+  packages/network/src/types.ts:NetworkControl -> @webkrnl/network NetworkControl (entry)
+  packages/network/src/types.ts:NetworkData -> @webkrnl/network NetworkData (entry)
+  packages/network/src/types.ts:NetworkOptions -> @webkrnl/network NetworkOptions (entry)
+  packages/network/src/types.ts:NetworkResponse -> @webkrnl/network NetworkResponse (entry)
+  packages/network/src/types.ts:PreparedRequest -> @webkrnl/network PreparedRequest (entry)
+  packages/network/src/types.ts:RequestConfig -> @webkrnl/network RequestConfig (entry)
+  packages/network/src/types.ts:ResponseType -> @webkrnl/network ResponseType (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/notification 1`] = `
+"project @webkrnl/notification
+imports:
+  entry @webkrnl/notification (src/index.ts)
+files:
+  directory @webkrnl/notification [public]
+    directory src [public]
+      barrel index.ts [public]
+      file circuit-breaker.ts [public]
+      file notification-center.ts [public]
+canonical:
+  packages/notification/src/circuit-breaker.ts:CircuitBreakers -> @webkrnl/notification CircuitBreakers (entry)
+  packages/notification/src/circuit-breaker.ts:CircuitState -> @webkrnl/notification CircuitState (entry)
+  packages/notification/src/circuit-breaker.ts:CircuitStatus -> @webkrnl/notification CircuitStatus (entry)
+  packages/notification/src/notification-center.ts:BroadcastRecord -> @webkrnl/notification BroadcastRecord (entry)
+  packages/notification/src/notification-center.ts:BroadcastRejectedError -> @webkrnl/notification BroadcastRejectedError (entry)
+  packages/notification/src/notification-center.ts:createNotificationCenter -> @webkrnl/notification createNotificationCenter (entry)
+  packages/notification/src/notification-center.ts:DeliveryRecord -> @webkrnl/notification DeliveryRecord (entry)
+  packages/notification/src/notification-center.ts:EventDefinition -> @webkrnl/notification EventDefinition (entry)
+  packages/notification/src/notification-center.ts:EventListener -> @webkrnl/notification EventListener (entry)
+  packages/notification/src/notification-center.ts:FanOutOptions -> @webkrnl/notification FanOutOptions (entry)
+  packages/notification/src/notification-center.ts:NOTIFICATION_ID -> @webkrnl/notification NOTIFICATION_ID (entry)
+  packages/notification/src/notification-center.ts:NotificationCenter -> @webkrnl/notification NotificationCenter (entry)
+  packages/notification/src/notification-center.ts:NotificationControl -> @webkrnl/notification NotificationControl (entry)
+  packages/notification/src/notification-center.ts:NotificationData -> @webkrnl/notification NotificationData (entry)
+  packages/notification/src/notification-center.ts:NotificationOptions -> @webkrnl/notification NotificationOptions (entry)
+  packages/notification/src/notification-center.ts:SubscriptionOptions -> @webkrnl/notification SubscriptionOptions (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/platform 1`] = `
+"project @webkrnl/platform
+imports:
+  entry @webkrnl/platform (src/index.ts)
+files:
+  directory @webkrnl/platform [public]
+    directory src [public]
+      barrel index.ts [public]
+      file platform.ts [public]
+canonical:
+  packages/platform/src/platform.ts:createPlatform -> @webkrnl/platform createPlatform (entry)
+  packages/platform/src/platform.ts:Platform -> @webkrnl/platform Platform (entry)
+  packages/platform/src/platform.ts:PlatformControls -> @webkrnl/platform PlatformControls (entry)
+  packages/platform/src/platform.ts:PlatformOptions -> @webkrnl/platform PlatformOptions (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/queue 1`] = `
+"project @webkrnl/queue
+imports:
+  entry @webkrnl/queue (src/index.ts)
+files:
+  directory @webkrnl/queue [public]
+    directory src [public]
+      barrel index.ts [public]
+      file queue.ts [public]
+      file types.ts [public]
+canonical:
+  packages/queue/src/queue.ts:createQueue -> @webkrnl/queue createQueue (entry)
+  packages/queue/src/queue.ts:Queue -> @webkrnl/queue Queue (entry)
+  packages/queue/src/types.ts:AdmissionControl -> @webkrnl/queue AdmissionControl (entry)
+  packages/queue/src/types.ts:CollectionSource -> @webkrnl/queue CollectionSource (entry)
+  packages/queue/src/types.ts:DEAD_LETTER_COLLECTION -> @webkrnl/queue DEAD_LETTER_COLLECTION (entry)
+  packages/queue/src/types.ts:DeadLetter -> @webkrnl/queue DeadLetter (entry)
+  packages/queue/src/types.ts:FanOut -> @webkrnl/queue FanOut (entry)
+  packages/queue/src/types.ts:FanOutOptions -> @webkrnl/queue FanOutOptions (entry)
+  packages/queue/src/types.ts:QUEUE_ID -> @webkrnl/queue QUEUE_ID (entry)
+  packages/queue/src/types.ts:QueueControl -> @webkrnl/queue QueueControl (entry)
+  packages/queue/src/types.ts:QueueData -> @webkrnl/queue QueueData (entry)
+  packages/queue/src/types.ts:QueueOptions -> @webkrnl/queue QueueOptions (entry)
+  packages/queue/src/types.ts:QueueRejectedError -> @webkrnl/queue QueueRejectedError (entry)
+  packages/queue/src/types.ts:RejectionReason -> @webkrnl/queue RejectionReason (entry)
+  packages/queue/src/types.ts:SettledPacket -> @webkrnl/queue SettledPacket (entry)
+  packages/queue/src/types.ts:StoredCollection -> @webkrnl/queue StoredCollection (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/realtime 1`] = `
+"project @webkrnl/realtime
+imports:
+  entry @webkrnl/realtime (src/index.ts)
+    barrel src/socket/index.ts
+  entry @webkrnl/realtime/worker (src/socket/socket.worker.ts)
+  entry @webkrnl/realtime/conformance (src/conformance.ts)
+files:
+  directory @webkrnl/realtime [public]
+    directory src [public]
+      directory socket [public]
+        barrel index.ts [public]
+        file processor.ts [public]
+        file socket.worker.ts [public]
+      barrel index.ts [public]
+      file conformance.ts [public]
+      file global.ts [public]
+      file realtime.ts [public]
+      file types.ts [public]
+canonical:
+  packages/realtime/src/conformance.ts:ConformanceOptions -> @webkrnl/realtime/conformance ConformanceOptions (entry)
+  packages/realtime/src/conformance.ts:ConformanceResult -> @webkrnl/realtime/conformance ConformanceResult (entry)
+  packages/realtime/src/conformance.ts:runConformance -> @webkrnl/realtime/conformance runConformance (entry)
+  packages/realtime/src/conformance.ts:testEnvelope -> @webkrnl/realtime/conformance testEnvelope (entry)
+  packages/realtime/src/global.ts:createGlobalFeature -> @webkrnl/realtime createGlobalFeature (entry)
+  packages/realtime/src/global.ts:GLOBAL_OUTBOX -> @webkrnl/realtime GLOBAL_OUTBOX (entry)
+  packages/realtime/src/global.ts:GLOBAL_TOPIC -> @webkrnl/realtime GLOBAL_TOPIC (entry)
+  packages/realtime/src/global.ts:GlobalControl -> @webkrnl/realtime GlobalControl (entry)
+  packages/realtime/src/global.ts:GlobalData -> @webkrnl/realtime GlobalData (entry)
+  packages/realtime/src/global.ts:GlobalOptions -> @webkrnl/realtime GlobalOptions (entry)
+  packages/realtime/src/global.ts:GlobalWindowRelay -> @webkrnl/realtime GlobalWindowRelay (entry)
+  packages/realtime/src/global.ts:SocketBridge -> @webkrnl/realtime SocketBridge (entry)
+  packages/realtime/src/global.ts:windowTopic -> @webkrnl/realtime windowTopic (entry)
+  packages/realtime/src/realtime.ts:createRealtime -> @webkrnl/realtime createRealtime (entry)
+  packages/realtime/src/realtime.ts:REALTIME_CONNECTION_CHANGED -> @webkrnl/realtime REALTIME_CONNECTION_CHANGED (entry)
+  packages/realtime/src/realtime.ts:REALTIME_ID -> @webkrnl/realtime REALTIME_ID (entry)
+  packages/realtime/src/realtime.ts:REALTIME_MESSAGE -> @webkrnl/realtime REALTIME_MESSAGE (entry)
+  packages/realtime/src/socket/processor.ts:createSocketProcessor -> @webkrnl/realtime createSocketProcessor (entry)
+  packages/realtime/src/socket/processor.ts:JSON_PROTOCOL -> @webkrnl/realtime JSON_PROTOCOL (entry)
+  packages/realtime/src/socket/processor.ts:SocketConfig -> @webkrnl/realtime SocketConfig (entry)
+  packages/realtime/src/socket/processor.ts:SocketNote -> @webkrnl/realtime SocketNote (entry)
+  packages/realtime/src/socket/processor.ts:SocketProcessorOptions -> @webkrnl/realtime SocketProcessorOptions (entry)
+  packages/realtime/src/socket/processor.ts:SocketRequest -> @webkrnl/realtime SocketRequest (entry)
+  packages/realtime/src/types.ts:ConnectionChanged -> @webkrnl/realtime ConnectionChanged (entry)
+  packages/realtime/src/types.ts:Frame -> @webkrnl/realtime Frame (entry)
+  packages/realtime/src/types.ts:Presence -> @webkrnl/realtime Presence (entry)
+  packages/realtime/src/types.ts:RealtimeControl -> @webkrnl/realtime RealtimeControl (entry)
+  packages/realtime/src/types.ts:RealtimeData -> @webkrnl/realtime RealtimeData (entry)
+  packages/realtime/src/types.ts:RealtimeMessage -> @webkrnl/realtime RealtimeMessage (entry)
+  packages/realtime/src/types.ts:RealtimeOptions -> @webkrnl/realtime RealtimeOptions (entry)
+  packages/realtime/src/types.ts:RealtimeProtocol -> @webkrnl/realtime RealtimeProtocol (entry)
+  packages/realtime/src/types.ts:RealtimeStatus -> @webkrnl/realtime RealtimeStatus (entry)
+  packages/realtime/src/types.ts:SocketFactory -> @webkrnl/realtime SocketFactory (entry)
+  packages/realtime/src/types.ts:SocketLike -> @webkrnl/realtime SocketLike (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/settings 1`] = `
+"project @webkrnl/settings
+imports:
+  entry @webkrnl/settings (src/index.ts)
+files:
+  directory @webkrnl/settings [public]
+    directory src [public]
+      barrel index.ts [public]
+      file optimistic.ts [public]
+      file settings.ts [public]
+canonical:
+  packages/settings/src/optimistic.ts:optimisticUpdate -> @webkrnl/settings optimisticUpdate (entry)
+  packages/settings/src/settings.ts:BandwidthMode -> @webkrnl/settings BandwidthMode (entry)
+  packages/settings/src/settings.ts:BUILT_IN_SETTINGS -> @webkrnl/settings BUILT_IN_SETTINGS (entry)
+  packages/settings/src/settings.ts:createSettings -> @webkrnl/settings createSettings (entry)
+  packages/settings/src/settings.ts:mergeSettingRecords -> @webkrnl/settings mergeSettingRecords (entry)
+  packages/settings/src/settings.ts:SettingDefinition -> @webkrnl/settings SettingDefinition (entry)
+  packages/settings/src/settings.ts:SettingRecord -> @webkrnl/settings SettingRecord (entry)
+  packages/settings/src/settings.ts:SETTINGS_CHANGED -> @webkrnl/settings SETTINGS_CHANGED (entry)
+  packages/settings/src/settings.ts:SETTINGS_ID -> @webkrnl/settings SETTINGS_ID (entry)
+  packages/settings/src/settings.ts:SETTINGS_STATE -> @webkrnl/settings SETTINGS_STATE (entry)
+  packages/settings/src/settings.ts:SETTINGS_SYNC -> @webkrnl/settings SETTINGS_SYNC (entry)
+  packages/settings/src/settings.ts:SettingsControl -> @webkrnl/settings SettingsControl (entry)
+  packages/settings/src/settings.ts:SettingsData -> @webkrnl/settings SettingsData (entry)
+  packages/settings/src/settings.ts:SettingsHandlers -> @webkrnl/settings SettingsHandlers (entry)
+  packages/settings/src/settings.ts:SettingsOptions -> @webkrnl/settings SettingsOptions (entry)
+  packages/settings/src/settings.ts:SettingValue -> @webkrnl/settings SettingValue (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/storage 1`] = `
+"project @webkrnl/storage
+imports:
+  entry @webkrnl/storage (src/index.ts)
+    barrel src/backends/index.ts
+      barrel src/backends/cache/index.ts
+      barrel src/backends/idb/index.ts
+      barrel src/backends/memory/index.ts
+      barrel src/backends/opfs/index.ts
+      barrel src/backends/webstorage/index.ts
+  entry @webkrnl/storage/worker (src/coordinator.worker.ts)
+files:
+  directory @webkrnl/storage [public]
+    directory src [public]
+      directory backends [public]
+        directory cache [public]
+          barrel index.ts [public]
+          file cache.const.ts [public]
+          file cache.transaction.ts [public]
+          file cache.ts [public]
+          file cache.types.ts [public]
+          file cache.util.ts [public]
+        directory idb [public]
+          barrel index.ts [public]
+          file idb.backend.ts [public]
+          file idb.transaction.ts [public]
+          file idb.types.ts [public]
+          file idb.utils.ts [public]
+        directory memory [public]
+          barrel index.ts [public]
+          file memory.store.ts [public]
+          file memory.transaction.ts [public]
+          file memory.ts [public]
+        directory opfs [public]
+          barrel index.ts [public]
+          file opfs.io.ts [public]
+          file opfs.transaction.ts [public]
+          file opfs.ts [public]
+          file opfs.types.ts [public]
+          file opfs.utils.ts [public]
+        directory webstorage [public]
+          barrel index.ts [public]
+          file localstorage.backend.ts [public]
+          file sessionstorage.backend.ts [public]
+          file webstorage.backend.ts [public]
+          file webstorage.transaction.ts [public]
+          file webstorage.types.ts [public]
+        barrel index.ts [public]
+      barrel index.ts [public]
+      file collection.ts [public]
+      file coordinator.ts [public]
+      file coordinator.worker.ts [public]
+      file indexes.ts [public]
+      file keys.ts [public]
+      file persistence.ts [public]
+      file pipeline.ts [public]
+      file storage.ts [public]
+      file types.ts [public]
+      file util.ts [public]
+canonical:
+  packages/storage/src/backends/cache/cache.const.ts:CACHE_KEY_NAMESPACE -> @webkrnl/storage CACHE_KEY_NAMESPACE (entry)
+  packages/storage/src/backends/cache/cache.const.ts:HDR_BACKEND -> @webkrnl/storage HDR_BACKEND (entry)
+  packages/storage/src/backends/cache/cache.const.ts:HDR_EXPIRES_AT -> @webkrnl/storage HDR_EXPIRES_AT (entry)
+  packages/storage/src/backends/cache/cache.const.ts:HDR_SCHEMA_VERSION -> @webkrnl/storage HDR_SCHEMA_VERSION (entry)
+  packages/storage/src/backends/cache/cache.const.ts:HDR_WEIGHT -> @webkrnl/storage HDR_WEIGHT (entry)
+  packages/storage/src/backends/cache/cache.const.ts:HDR_WRITTEN_AT -> @webkrnl/storage HDR_WRITTEN_AT (entry)
+  packages/storage/src/backends/cache/cache.transaction.ts:CacheTransaction -> @webkrnl/storage CacheTransaction (entry)
+  packages/storage/src/backends/cache/cache.ts:CacheBackend -> @webkrnl/storage CacheBackend (entry)
+  packages/storage/src/backends/cache/cache.types.ts:CacheBackendConfig -> @webkrnl/storage CacheBackendConfig (entry)
+  packages/storage/src/backends/cache/cache.types.ts:CacheBufferedOp -> @webkrnl/storage CacheBufferedOp (entry)
+  packages/storage/src/backends/cache/cache.types.ts:CacheIndexEntry -> @webkrnl/storage CacheIndexEntry (entry)
+  packages/storage/src/backends/cache/cache.types.ts:CacheOpKind -> @webkrnl/storage CacheOpKind (entry)
+  packages/storage/src/backends/cache/cache.types.ts:ICacheTransaction -> @webkrnl/storage ICacheTransaction (entry)
+  packages/storage/src/backends/cache/cache.util.ts:buildResponse -> @webkrnl/storage buildResponse (entry)
+  packages/storage/src/backends/cache/cache.util.ts:canonicalKeyToURL -> @webkrnl/storage canonicalKeyToURL (entry)
+  packages/storage/src/backends/cache/cache.util.ts:extractEnvelope -> @webkrnl/storage extractEnvelope (entry)
+  packages/storage/src/backends/cache/cache.util.ts:getContentLength -> @webkrnl/storage getContentLength (entry)
+  packages/storage/src/backends/cache/cache.util.ts:getExpiresAtFromHeaders -> @webkrnl/storage getExpiresAtFromHeaders (entry)
+  packages/storage/src/backends/cache/cache.util.ts:urlToCanonicalKey -> @webkrnl/storage urlToCanonicalKey (entry)
+  packages/storage/src/backends/idb/idb.backend.ts:IDBBackend -> @webkrnl/storage IDBBackend (entry)
+  packages/storage/src/backends/idb/idb.transaction.ts:IDBTransaction -> @webkrnl/storage IDBTransaction (entry)
+  packages/storage/src/backends/idb/idb.types.ts:IDBBackendConfig -> @webkrnl/storage IDBBackendConfig (entry)
+  packages/storage/src/backends/idb/idb.types.ts:IDBBufferedOp -> @webkrnl/storage IDBBufferedOp (entry)
+  packages/storage/src/backends/idb/idb.types.ts:IDBOpKind -> @webkrnl/storage IDBOpKind (entry)
+  packages/storage/src/backends/idb/idb.types.ts:IDBRecord -> @webkrnl/storage IDBRecord (entry)
+  packages/storage/src/backends/idb/idb.types.ts:IIDBTransaction -> @webkrnl/storage IIDBTransaction (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:collectByWeight -> @webkrnl/storage collectByWeight (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:collectExpired -> @webkrnl/storage collectExpired (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:countPrefix -> @webkrnl/storage countPrefix (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:cursorCollectPrefix -> @webkrnl/storage cursorCollectPrefix (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:cursorDeleteMatching -> @webkrnl/storage cursorDeleteMatching (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:DB_VERSION -> @webkrnl/storage DB_VERSION (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:idbRequest -> @webkrnl/storage idbRequest (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:idbTransactionDone -> @webkrnl/storage idbTransactionDone (entry)
+  packages/storage/src/backends/idb/idb.utils.ts:openDatabase -> @webkrnl/storage openDatabase (entry)
+  packages/storage/src/backends/memory/memory.store.ts:MemoryStore -> @webkrnl/storage MemoryStore (entry)
+  packages/storage/src/backends/memory/memory.store.ts:useMemoryStore -> @webkrnl/storage useMemoryStore (entry)
+  packages/storage/src/backends/memory/memory.transaction.ts:BufferedOp -> @webkrnl/storage BufferedOp (entry)
+  packages/storage/src/backends/memory/memory.transaction.ts:MemoryTransaction -> @webkrnl/storage MemoryTransaction (entry)
+  packages/storage/src/backends/memory/memory.ts:MemoryBackend -> @webkrnl/storage MemoryBackend (entry)
+  packages/storage/src/backends/opfs/opfs.io.ts:AsyncIOAdapterFactory -> @webkrnl/storage AsyncIOAdapterFactory (entry)
+  packages/storage/src/backends/opfs/opfs.io.ts:decodeBytes -> @webkrnl/storage decodeBytes (entry)
+  packages/storage/src/backends/opfs/opfs.io.ts:detectIOAdapterFactory -> @webkrnl/storage detectIOAdapterFactory (entry)
+  packages/storage/src/backends/opfs/opfs.io.ts:encodeString -> @webkrnl/storage encodeString (entry)
+  packages/storage/src/backends/opfs/opfs.io.ts:SyncIOAdapterFactory -> @webkrnl/storage SyncIOAdapterFactory (entry)
+  packages/storage/src/backends/opfs/opfs.transaction.ts:OPFSTransaction -> @webkrnl/storage OPFSTransaction (entry)
+  packages/storage/src/backends/opfs/opfs.ts:OPFSBackend -> @webkrnl/storage OPFSBackend (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:IFileIOAdapter -> @webkrnl/storage IFileIOAdapter (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:IIOAdapterFactory -> @webkrnl/storage IIOAdapterFactory (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:IOPFSTransaction -> @webkrnl/storage IOPFSTransaction (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:Manifest -> @webkrnl/storage Manifest (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:ManifestEntry -> @webkrnl/storage ManifestEntry (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:ManifestWire -> @webkrnl/storage ManifestWire (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:OPFSBackendConfig -> @webkrnl/storage OPFSBackendConfig (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:OPFSExecutionContext -> @webkrnl/storage OPFSExecutionContext (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALClearOp -> @webkrnl/storage WALClearOp (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALDeleteOp -> @webkrnl/storage WALDeleteOp (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALFile -> @webkrnl/storage WALFile (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALOp -> @webkrnl/storage WALOp (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALOpKind -> @webkrnl/storage WALOpKind (entry)
+  packages/storage/src/backends/opfs/opfs.types.ts:WALWriteOp -> @webkrnl/storage WALWriteOp (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:base64ToBytes -> @webkrnl/storage base64ToBytes (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:bytesToBase64 -> @webkrnl/storage bytesToBase64 (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:clearWAL -> @webkrnl/storage clearWAL (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:deleteDataFile -> @webkrnl/storage deleteDataFile (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:keyToFilePath -> @webkrnl/storage keyToFilePath (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:MANIFEST_FILENAME -> @webkrnl/storage MANIFEST_FILENAME (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:openDataFile -> @webkrnl/storage openDataFile (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:readManifest -> @webkrnl/storage readManifest (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:readWAL -> @webkrnl/storage readWAL (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:WAL_FILENAME -> @webkrnl/storage WAL_FILENAME (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:writeManifest -> @webkrnl/storage writeManifest (entry)
+  packages/storage/src/backends/opfs/opfs.utils.ts:writeWAL -> @webkrnl/storage writeWAL (entry)
+  packages/storage/src/backends/webstorage/localstorage.backend.ts:LocalStorageBackend -> @webkrnl/storage LocalStorageBackend (entry)
+  packages/storage/src/backends/webstorage/sessionstorage.backend.ts:SessionStorageBackend -> @webkrnl/storage SessionStorageBackend (entry)
+  packages/storage/src/backends/webstorage/webstorage.backend.ts:WebStorageBackend -> @webkrnl/storage WebStorageBackend (entry)
+  packages/storage/src/backends/webstorage/webstorage.transaction.ts:WebStorageTransaction -> @webkrnl/storage WebStorageTransaction (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:IWebStorageTransaction -> @webkrnl/storage IWebStorageTransaction (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:WebStorageBufferedOp -> @webkrnl/storage WebStorageBufferedOp (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:WebStorageConfig -> @webkrnl/storage WebStorageConfig (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:WebStorageKind -> @webkrnl/storage WebStorageKind (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:WebStorageOpKind -> @webkrnl/storage WebStorageOpKind (entry)
+  packages/storage/src/backends/webstorage/webstorage.types.ts:WebStorageSnapshot -> @webkrnl/storage WebStorageSnapshot (entry)
+  packages/storage/src/collection.ts:Batch -> @webkrnl/storage Batch (entry)
+  packages/storage/src/collection.ts:Collection -> @webkrnl/storage Collection (entry)
+  packages/storage/src/collection.ts:CollectionDefinition -> @webkrnl/storage CollectionDefinition (entry)
+  packages/storage/src/collection.ts:CollectionHost -> @webkrnl/storage CollectionHost (entry)
+  packages/storage/src/collection.ts:EntriesOptions -> @webkrnl/storage EntriesOptions (entry)
+  packages/storage/src/collection.ts:SafeParseResult -> @webkrnl/storage SafeParseResult (entry)
+  packages/storage/src/collection.ts:SchemaLike -> @webkrnl/storage SchemaLike (entry)
+  packages/storage/src/collection.ts:specOf -> @webkrnl/storage specOf (entry)
+  packages/storage/src/collection.ts:StorageChange -> @webkrnl/storage StorageChange (entry)
+  packages/storage/src/collection.ts:StorageValidationError -> @webkrnl/storage StorageValidationError (entry)
+  packages/storage/src/coordinator.ts:BatchOperation -> @webkrnl/storage BatchOperation (entry)
+  packages/storage/src/coordinator.ts:CoordinatorConfig -> @webkrnl/storage CoordinatorConfig (entry)
+  packages/storage/src/coordinator.ts:CoordinatorOptions -> @webkrnl/storage CoordinatorOptions (entry)
+  packages/storage/src/coordinator.ts:CoordinatorStatus -> @webkrnl/storage CoordinatorStatus (entry)
+  packages/storage/src/coordinator.ts:createCoordinator -> @webkrnl/storage createCoordinator (entry)
+  packages/storage/src/coordinator.ts:ListResult -> @webkrnl/storage ListResult (entry)
+  packages/storage/src/coordinator.ts:MAIN_CHAIN -> @webkrnl/storage MAIN_CHAIN (entry)
+  packages/storage/src/coordinator.ts:Namespace -> @webkrnl/storage Namespace (entry)
+  packages/storage/src/coordinator.ts:PERSISTENT_BACKENDS -> @webkrnl/storage PERSISTENT_BACKENDS (entry)
+  packages/storage/src/coordinator.ts:ReadResult -> @webkrnl/storage ReadResult (entry)
+  packages/storage/src/coordinator.ts:StorageRequest -> @webkrnl/storage StorageRequest (entry)
+  packages/storage/src/coordinator.ts:WORKER_CHAIN -> @webkrnl/storage WORKER_CHAIN (entry)
+  packages/storage/src/indexes.ts:entryOf -> @webkrnl/storage entryOf (entry)
+  packages/storage/src/indexes.ts:INDEX_MODULE_SUFFIX -> @webkrnl/storage INDEX_MODULE_SUFFIX (entry)
+  packages/storage/src/indexes.ts:IndexFunction -> @webkrnl/storage IndexFunction (entry)
+  packages/storage/src/indexes.ts:indexKeys -> @webkrnl/storage indexKeys (entry)
+  packages/storage/src/indexes.ts:indexModule -> @webkrnl/storage indexModule (entry)
+  packages/storage/src/indexes.ts:IndexValue -> @webkrnl/storage IndexValue (entry)
+  packages/storage/src/indexes.ts:REVERSE_PREFIX -> @webkrnl/storage REVERSE_PREFIX (entry)
+  packages/storage/src/indexes.ts:reverseKey -> @webkrnl/storage reverseKey (entry)
+  packages/storage/src/indexes.ts:valueParts -> @webkrnl/storage valueParts (entry)
+  packages/storage/src/keys.ts:buildCanonicalKey -> @webkrnl/storage buildCanonicalKey (entry)
+  packages/storage/src/keys.ts:buildModulePrefix -> @webkrnl/storage buildModulePrefix (entry)
+  packages/storage/src/keys.ts:parseCanonicalKey -> @webkrnl/storage parseCanonicalKey (entry)
+  packages/storage/src/persistence.ts:createStatePersistence -> @webkrnl/storage createStatePersistence (entry)
+  packages/storage/src/persistence.ts:StatePersistenceOptions -> @webkrnl/storage StatePersistenceOptions (entry)
+  packages/storage/src/persistence.ts:StorageStatePersistence -> @webkrnl/storage StorageStatePersistence (entry)
+  packages/storage/src/pipeline.ts:CollectionSpec -> @webkrnl/storage CollectionSpec (entry)
+  packages/storage/src/pipeline.ts:CorruptEntryError -> @webkrnl/storage CorruptEntryError (entry)
+  packages/storage/src/pipeline.ts:decode -> @webkrnl/storage decode (entry)
+  packages/storage/src/pipeline.ts:Decoded -> @webkrnl/storage Decoded (entry)
+  packages/storage/src/pipeline.ts:encode -> @webkrnl/storage encode (entry)
+  packages/storage/src/pipeline.ts:Migration -> @webkrnl/storage Migration (entry)
+  packages/storage/src/storage.ts:CorruptEntry -> @webkrnl/storage CorruptEntry (entry)
+  packages/storage/src/storage.ts:createStorage -> @webkrnl/storage createStorage (entry)
+  packages/storage/src/storage.ts:KeyCheck -> @webkrnl/storage KeyCheck (entry)
+  packages/storage/src/storage.ts:KeyMismatchError -> @webkrnl/storage KeyMismatchError (entry)
+  packages/storage/src/storage.ts:QuotaAlert -> @webkrnl/storage QuotaAlert (entry)
+  packages/storage/src/storage.ts:STORAGE_CHANGED -> @webkrnl/storage STORAGE_CHANGED (entry)
+  packages/storage/src/storage.ts:STORAGE_CORRUPT -> @webkrnl/storage STORAGE_CORRUPT (entry)
+  packages/storage/src/storage.ts:STORAGE_ID -> @webkrnl/storage STORAGE_ID (entry)
+  packages/storage/src/storage.ts:STORAGE_QUOTA -> @webkrnl/storage STORAGE_QUOTA (entry)
+  packages/storage/src/storage.ts:StorageControl -> @webkrnl/storage StorageControl (entry)
+  packages/storage/src/storage.ts:StorageData -> @webkrnl/storage StorageData (entry)
+  packages/storage/src/storage.ts:StorageOptions -> @webkrnl/storage StorageOptions (entry)
+  packages/storage/src/types.ts:BackendKind -> @webkrnl/storage BackendKind (entry)
+  packages/storage/src/types.ts:CanonicalKey -> @webkrnl/storage CanonicalKey (entry)
+  packages/storage/src/types.ts:CapabilityResult -> @webkrnl/storage CapabilityResult (entry)
+  packages/storage/src/types.ts:EvictionPolicy -> @webkrnl/storage EvictionPolicy (entry)
+  packages/storage/src/types.ts:ICanonicalKeySegments -> @webkrnl/storage ICanonicalKeySegments (entry)
+  packages/storage/src/types.ts:IStorageBackend -> @webkrnl/storage IStorageBackend (entry)
+  packages/storage/src/types.ts:ITransaction -> @webkrnl/storage ITransaction (entry)
+  packages/storage/src/types.ts:ITransactionOp -> @webkrnl/storage ITransactionOp (entry)
+  packages/storage/src/types.ts:ITxOpPredicate -> @webkrnl/storage ITxOpPredicate (entry)
+  packages/storage/src/types.ts:QuotaEstimate -> @webkrnl/storage QuotaEstimate (entry)
+  packages/storage/src/types.ts:ReadOptions -> @webkrnl/storage ReadOptions (entry)
+  packages/storage/src/types.ts:StorageEnvelope -> @webkrnl/storage StorageEnvelope (entry)
+  packages/storage/src/types.ts:StorageQuery -> @webkrnl/storage StorageQuery (entry)
+  packages/storage/src/types.ts:TransactionOpKind -> @webkrnl/storage TransactionOpKind (entry)
+  packages/storage/src/types.ts:TransactionStrength -> @webkrnl/storage TransactionStrength (entry)
+  packages/storage/src/types.ts:UnderlyingPlatform -> @webkrnl/storage UnderlyingPlatform (entry)
+  packages/storage/src/types.ts:WriteOptions -> @webkrnl/storage WriteOptions (entry)
+  packages/storage/src/util.ts:anyNil -> @webkrnl/storage anyNil (entry)
+  packages/storage/src/util.ts:isNil -> @webkrnl/storage isNil (entry)
+  packages/storage/src/util.ts:sizeOf -> @webkrnl/storage sizeOf (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/sync 1`] = `
+"project @webkrnl/sync
+imports:
+  entry @webkrnl/sync (src/index.ts)
+files:
+  directory @webkrnl/sync [public]
+    directory src [public]
+      barrel index.ts [public]
+      file outbox.ts [public]
+      file sync.ts [public]
+      file types.ts [public]
+canonical:
+  packages/sync/src/outbox.ts:byOrder -> @webkrnl/sync byOrder (entry)
+  packages/sync/src/outbox.ts:mergeOps -> @webkrnl/sync mergeOps (entry)
+  packages/sync/src/outbox.ts:Outbox -> @webkrnl/sync Outbox (entry)
+  packages/sync/src/outbox.ts:OutboxEditor -> @webkrnl/sync OutboxEditor (entry)
+  packages/sync/src/outbox.ts:OutboxStore -> @webkrnl/sync OutboxStore (entry)
+  packages/sync/src/sync.ts:createSync -> @webkrnl/sync createSync (entry)
+  packages/sync/src/sync.ts:isPermanent -> @webkrnl/sync isPermanent (entry)
+  packages/sync/src/sync.ts:SYNC_COMPLETED -> @webkrnl/sync SYNC_COMPLETED (entry)
+  packages/sync/src/sync.ts:SYNC_FAILED -> @webkrnl/sync SYNC_FAILED (entry)
+  packages/sync/src/sync.ts:SYNC_ID -> @webkrnl/sync SYNC_ID (entry)
+  packages/sync/src/types.ts:Change -> @webkrnl/sync Change (entry)
+  packages/sync/src/types.ts:ChangeOp -> @webkrnl/sync ChangeOp (entry)
+  packages/sync/src/types.ts:ChangeState -> @webkrnl/sync ChangeState (entry)
+  packages/sync/src/types.ts:ConflictStrategy -> @webkrnl/sync ConflictStrategy (entry)
+  packages/sync/src/types.ts:EntityDefinition -> @webkrnl/sync EntityDefinition (entry)
+  packages/sync/src/types.ts:EntityHandle -> @webkrnl/sync EntityHandle (entry)
+  packages/sync/src/types.ts:PushResult -> @webkrnl/sync PushResult (entry)
+  packages/sync/src/types.ts:RemoteChange -> @webkrnl/sync RemoteChange (entry)
+  packages/sync/src/types.ts:SyncControl -> @webkrnl/sync SyncControl (entry)
+  packages/sync/src/types.ts:SyncData -> @webkrnl/sync SyncData (entry)
+  packages/sync/src/types.ts:SyncFailed -> @webkrnl/sync SyncFailed (entry)
+  packages/sync/src/types.ts:SyncNetwork -> @webkrnl/sync SyncNetwork (entry)
+  packages/sync/src/types.ts:SyncOptions -> @webkrnl/sync SyncOptions (entry)
+  packages/sync/src/types.ts:SyncReport -> @webkrnl/sync SyncReport (entry)
+  packages/sync/src/types.ts:SyncStatus -> @webkrnl/sync SyncStatus (entry)
+  packages/sync/src/types.ts:SyncTools -> @webkrnl/sync SyncTools (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/translation 1`] = `
+"project @webkrnl/translation
+imports:
+  entry @webkrnl/translation (src/index.ts)
+  entry @webkrnl/translation/worker (src/compile.worker.ts)
+files:
+  directory @webkrnl/translation [public]
+    directory src [public]
+      barrel index.ts [public]
+      file compile.ts [public]
+      file compile.worker.ts [public]
+      file icu.ts [public]
+      file locale.ts [public]
+      file translation.ts [public]
+canonical:
+  packages/translation/src/compile.ts:compileCatalog -> @webkrnl/translation compileCatalog (entry)
+  packages/translation/src/compile.ts:CompileRequest -> @webkrnl/translation CompileRequest (entry)
+  packages/translation/src/compile.ts:CompileResult -> @webkrnl/translation CompileResult (entry)
+  packages/translation/src/compile.ts:createCompileProcessor -> @webkrnl/translation createCompileProcessor (entry)
+  packages/translation/src/icu.ts:ArgumentNode -> @webkrnl/translation ArgumentNode (entry)
+  packages/translation/src/icu.ts:CompiledMessage -> @webkrnl/translation CompiledMessage (entry)
+  packages/translation/src/icu.ts:createFormatContext -> @webkrnl/translation createFormatContext (entry)
+  packages/translation/src/icu.ts:DateNode -> @webkrnl/translation DateNode (entry)
+  packages/translation/src/icu.ts:escapeHtml -> @webkrnl/translation escapeHtml (entry)
+  packages/translation/src/icu.ts:FormatContext -> @webkrnl/translation FormatContext (entry)
+  packages/translation/src/icu.ts:formatMessage -> @webkrnl/translation formatMessage (entry)
+  packages/translation/src/icu.ts:MessageNode -> @webkrnl/translation MessageNode (entry)
+  packages/translation/src/icu.ts:MessageSyntaxError -> @webkrnl/translation MessageSyntaxError (entry)
+  packages/translation/src/icu.ts:NumberNode -> @webkrnl/translation NumberNode (entry)
+  packages/translation/src/icu.ts:parseMessage -> @webkrnl/translation parseMessage (entry)
+  packages/translation/src/icu.ts:PluralNode -> @webkrnl/translation PluralNode (entry)
+  packages/translation/src/icu.ts:PoundNode -> @webkrnl/translation PoundNode (entry)
+  packages/translation/src/icu.ts:SelectNode -> @webkrnl/translation SelectNode (entry)
+  packages/translation/src/locale.ts:canonicalLocale -> @webkrnl/translation canonicalLocale (entry)
+  packages/translation/src/locale.ts:resolveLocaleChain -> @webkrnl/translation resolveLocaleChain (entry)
+  packages/translation/src/locale.ts:textDirection -> @webkrnl/translation textDirection (entry)
+  packages/translation/src/translation.ts:CATALOG_COLLECTION -> @webkrnl/translation CATALOG_COLLECTION (entry)
+  packages/translation/src/translation.ts:createTranslation -> @webkrnl/translation createTranslation (entry)
+  packages/translation/src/translation.ts:LOCALE_CHANGED -> @webkrnl/translation LOCALE_CHANGED (entry)
+  packages/translation/src/translation.ts:LocaleChange -> @webkrnl/translation LocaleChange (entry)
+  packages/translation/src/translation.ts:LookupOptions -> @webkrnl/translation LookupOptions (entry)
+  packages/translation/src/translation.ts:MessageCatalog -> @webkrnl/translation MessageCatalog (entry)
+  packages/translation/src/translation.ts:MISSING_KEY -> @webkrnl/translation MISSING_KEY (entry)
+  packages/translation/src/translation.ts:MissingKey -> @webkrnl/translation MissingKey (entry)
+  packages/translation/src/translation.ts:MissingTranslationError -> @webkrnl/translation MissingTranslationError (entry)
+  packages/translation/src/translation.ts:TRANSLATION_ID -> @webkrnl/translation TRANSLATION_ID (entry)
+  packages/translation/src/translation.ts:TranslationControl -> @webkrnl/translation TranslationControl (entry)
+  packages/translation/src/translation.ts:TranslationData -> @webkrnl/translation TranslationData (entry)
+  packages/translation/src/translation.ts:TranslationOptions -> @webkrnl/translation TranslationOptions (entry)
+diagnostics:"
+`;
+
+exports[`the WebKrnl workspace (WEBKRNL_DIR) > has 20 libraries that share the root config, and their trees match the reviewed snapshots > @webkrnl/vue 1`] = `
+"project @webkrnl/vue
+imports:
+  entry @webkrnl/vue (src/index.ts)
+files:
+  directory @webkrnl/vue [public]
+    directory src [public]
+      barrel index.ts [public]
+      file vue.ts [public]
+canonical:
+  packages/vue/src/vue.ts:createVueRouterRouteSource -> @webkrnl/vue createVueRouterRouteSource (entry)
+  packages/vue/src/vue.ts:createWebKrnl -> @webkrnl/vue createWebKrnl (entry)
+  packages/vue/src/vue.ts:usePlatform -> @webkrnl/vue usePlatform (entry)
+  packages/vue/src/vue.ts:useT -> @webkrnl/vue useT (entry)
+  packages/vue/src/vue.ts:useUnit -> @webkrnl/vue useUnit (entry)
+  packages/vue/src/vue.ts:useView -> @webkrnl/vue useView (entry)
+  packages/vue/src/vue.ts:WEBKRNL_KEY -> @webkrnl/vue WEBKRNL_KEY (entry)
+  packages/vue/src/vue.ts:WebKrnlPluginOptions -> @webkrnl/vue WebKrnlPluginOptions (entry)
+diagnostics:"
+`;

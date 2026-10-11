@@ -62,6 +62,7 @@ function crashed(request: IProjectRequest, message: string): IProjectExtraction 
     modules: [],
     symbols: {},
     docProblems: [],
+    layout: {},
   };
 }
 

@@ -17,9 +17,9 @@ This package is the core library of altjsdoc. It will hold the model, the commen
 import { definePlugin, MODEL_SCHEMA_VERSION } from '@altjsdoc/core/plugin';
 
 export default definePlugin({
-  name: '@altjsdoc/plugin-nx',
+  name: '@altjsdoc/plugin-theme',
   schemaVersion: MODEL_SCHEMA_VERSION,
-  hooks: { workspace: {} },
+  hooks: { theme: {} },
 });
 ```
 
