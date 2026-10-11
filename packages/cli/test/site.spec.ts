@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M5.1: the static site of the pnpm fixture and the `build` command.
+ * @summary End-to-end tests of milestones M5.1 and M5.2: the static site of the pnpm fixture, its theme, and the `build` command.
  * @author MathAid
  */
 
@@ -20,6 +20,14 @@ import {
   siteProblems,
   type IInstalledFixture,
 } from './helpers.ts';
+
+/**
+ * @summary One entry of `assets/icons/map.json`, as far as the tests read it.
+ */
+interface IIconEntry {
+  /** The file of the icon, relative to `assets/icons/`. */
+  readonly file: string;
+}
 
 /**
  * @summary The installed copy of the pnpm fixture.
@@ -125,6 +133,57 @@ describe('the static site of the pnpm fixture', () => {
 
   it('sends the root page to the overview of the version', () => {
     expect(file('index.html')).toContain('url=1.0.0/en/index.html');
+  });
+
+  it('uses only icons of the icon map, and every icon has its file', () => {
+    const map = JSON.parse(file('assets/icons/map.json')) as Record<string, IIconEntry>;
+    const used = new Set<string>();
+    for (const [path, html] of site.files) {
+      if (path.endsWith('.html')) {
+        for (const match of html.matchAll(/ajd-i-([a-z-]+)/g)) {
+          used.add(match[1] as string);
+        }
+      }
+    }
+    expect([...used].filter((name) => !Object.hasOwn(map, name))).toEqual([]);
+    for (const entry of Object.values(map)) {
+      expect(site.files.has(`assets/icons/${entry.file}`), entry.file).toBe(true);
+    }
+  });
+
+  it('loads the theme script before the style sheet, and shows the icon notice', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html.indexOf('assets/js/theme.js')).toBeLessThan(html.indexOf('assets/css/site.css'));
+    expect(html).toContain('href="https://fonts.googleapis.com/css2?family=Instrument+Serif');
+    expect(html).toContain('class="ajd-banner ajd-icons-notice"');
+    expect(html).toContain('href="../../../../../assets/icons/LICENSE-jetbrains-icons.txt"');
+    expect(site.warnings).toHaveLength(1);
+  });
+
+  it('marks the current package, module and symbol, and stacks the type-parameter icon', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain('<a href="index.html" aria-current="true">@fx/lib-barrels</a>');
+    expect(html).toContain('aria-current="true" title="@fx/lib-barrels">.</a>');
+    expect(html).toMatch(
+      /<a href="PriorityQueue.html" aria-current="page">[^]*?PriorityQueue<\/span><\/a>/,
+    );
+    expect(html).toContain(
+      '<span class="ajd-stack"><span class="ajd-icon ajd-i-class" aria-hidden="true"></span><span class="ajd-icon ajd-i-type-parameter" aria-hidden="true"></span></span><h1>PriorityQueue&lt;T&gt;</h1>',
+    );
+    expect(html).toContain('<li class="ajd-badge" data-badge="exported">');
+  });
+
+  it('lists the members of each group under "On this page"', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain(
+      '<li><a href="#methods">Methods</a><ul><li><a href="#enqueue">enqueue()</a></li><li><a href="#dequeue">dequeue()</a></li>',
+    );
+  });
+
+  it('opens the sidebar as a drawer with no script', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
+    expect(html).toContain('<a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">');
+    expect(html).toContain('<nav class="ajd-sidebar" id="ajd-nav" aria-label="Symbols">');
   });
 });
 

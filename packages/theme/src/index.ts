@@ -1,0 +1,37 @@
+/**
+ * @fileoverview
+ * @summary The public entry point of `@altjsdoc/theme`: the default design system of altjsdoc.
+ * @description
+ * The package has the tokens of the four themes of the design deck (`tokens.json`), the
+ * layered component CSS, the font link and the icon map with the icons of
+ * `@jetbrains/icons`. A generator calls {@linkcode buildTheme} and adds the files to the
+ * site.
+ *
+ * @example
+ * Add the theme to a site
+ * ```ts
+ * const theme = buildTheme();
+ * for (const [path, content] of theme.files) files.set(path, content);
+ * ```
+ * @author MathAid
+ */
+
+export {
+  APPEARANCE_STORAGE_KEY,
+  GOOGLE_FONTS_HREF,
+  ICON_NOTICE_STORAGE_KEY,
+  buildTheme,
+  type IBuiltTheme,
+  type IThemeOptions,
+} from './build.ts';
+export {
+  DEFAULT_ICONS,
+  DEFAULT_ICON_SOURCE,
+  PROJECT_ICON_SOURCE,
+  buildIcons,
+  type IBuiltIcons,
+  type IIconEntry,
+  type IIconOptions,
+} from './icons.ts';
+export { DOCS_TOKENS, glassCss } from './tokens.ts';
+export { type ITokenModes, type ITokenSet } from './webkrnl.ts';

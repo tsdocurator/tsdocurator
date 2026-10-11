@@ -2,20 +2,23 @@
  * @fileoverview
  * @summary The page templates: the shared layout, and the overview, module, symbol and guide pages.
  * @description
- * Each template returns one complete HTML document. The documents are readable with no
- * JavaScript (section 9.2 of `docs/ARCHITECTURE.md`): the sidebar lists the projects and
- * the entry points of the current project as plain links, and the base script adds the
- * full module tree. Every text from the model is escaped.
+ * Each template returns one complete HTML document with the anatomy of the design deck
+ * (`docs/DESIGN.md` section 3). The documents are readable with no JavaScript (section 9.2
+ * of `docs/ARCHITECTURE.md`). Every text from the model is escaped.
  *
  * ```text
- *   <header>  site title, breadcrumbs
- *   <nav>     projects, entry points, module tree (base script)
- *   <main>    the page
+ *   <header>  menu (phone), logo and site name
+ *   <nav>     package bar: the packages, then the entry points of the current package
+ *   <nav>     sidebar: the overview and the symbols of the module by kind, then the
+ *             module tree (base script). Tablet: an icon rail. Phone: a drawer (:target).
+ *   <main>    breadcrumbs, then the page
  *   <aside>   "On this page"
  *   <footer>
  * ```
  *
- * The class names start with `ajd-`, so a theme can style them without clashes.
+ * Icons are `<span class="ajd-icon ajd-i-<name>">` elements. The names are the names of
+ * the icon map of `@altjsdoc/theme`. The class names start with `ajd-`, so a theme can
+ * style them without clashes.
  *
  * @example
  * Write the page of a symbol
@@ -32,6 +35,8 @@ import type {
   ILinkTarget,
   IProjectModel,
   IViewNode,
+  ModuleId,
+  SymbolRef,
 } from '@altjsdoc/core/model';
 
 import { escapeHtml, escapeUrl } from './html.ts';
@@ -62,6 +67,12 @@ export interface ISiteContext {
   readonly locale: string;
   /** Returns the target of the reference whose tag starts at a source offset of a file. */
   readonly linkAt: (file: string, at: number) => ILinkTarget | undefined;
+  /** The URL of the font style sheet, when the theme has one. */
+  readonly fontsHref?: string;
+  /** `true` when pages show the notice of the default icons (R-25). */
+  readonly iconNotice: boolean;
+  /** The text of the footer. */
+  readonly footer: string;
 }
 
 /**
@@ -82,6 +93,8 @@ interface ITocEntry {
   readonly id: string;
   /** The text of the entry. */
   readonly label: string;
+  /** The entries under this one, such as the methods under "Methods". They show in code font. */
+  readonly children?: readonly ITocEntry[];
 }
 
 /**
@@ -92,8 +105,12 @@ interface IShell {
   readonly path: string;
   /** The title of the page, before the site title. */
   readonly title: string;
-  /** The project of the page, for the sidebar. */
+  /** The project of the page, for the package bar and the module tree. */
   readonly project?: IProjectModel;
+  /** The module of the page, for the module tab and the symbols of the sidebar. */
+  readonly module?: ModuleId;
+  /** The symbol of the page, to mark it in the sidebar. */
+  readonly symbol?: SymbolRef;
   /** The breadcrumbs, from the overview to the page. */
   readonly crumbs: readonly ICrumb[];
   /** The HTML of the main part. */
@@ -103,48 +120,79 @@ interface IShell {
 }
 
 /**
- * @summary The labels of the member groups of a symbol page, in order.
- * @type {ReadonlyArray<[string, string, readonly string[]]>}
+ * @summary The member groups of a symbol page, in order: id, label, icon and kinds.
+ * @type {ReadonlyArray<[string, string, string, readonly string[]]>}
  */
-const MEMBER_GROUPS: ReadonlyArray<readonly [id: string, label: string, kinds: readonly string[]]> =
+const MEMBER_GROUPS: ReadonlyArray<
+  readonly [id: string, label: string, icon: string, kinds: readonly string[]]
+> = [
+  ['constructors', 'Constructors', 'constructor', ['constructor']],
+  ['properties', 'Properties', 'field', ['field']],
+  ['accessors', 'Accessors', 'accessor', ['accessor']],
+  ['methods', 'Methods', 'method', ['method', 'generator']],
+  ['enum-members', 'Members', 'enum-member', ['enum-member']],
   [
-    ['constructors', 'Constructors', ['constructor']],
-    ['properties', 'Properties', ['field']],
-    ['accessors', 'Accessors', ['accessor']],
-    ['methods', 'Methods', ['method', 'generator']],
-    ['enum-members', 'Members', ['enum-member']],
+    'namespace-members',
+    'Members',
+    'namespace',
     [
-      'namespace-members',
-      'Members',
-      [
-        'function',
-        'class',
-        'interface',
-        'type-alias',
-        'union',
-        'object',
-        'enum',
-        'variable',
-        'array',
-        'namespace',
-        'decorator',
-      ],
+      'function',
+      'class',
+      'interface',
+      'type-alias',
+      'union',
+      'object',
+      'enum',
+      'variable',
+      'array',
+      'namespace',
+      'decorator',
     ],
-  ];
+  ],
+];
 
 /**
- * @summary The labels of the export groups of a module page, in order.
- * @type {ReadonlyArray<[string, readonly string[]]>}
+ * @summary The export groups of a module page and of the sidebar, in order: label, icon and kinds.
+ * @type {ReadonlyArray<[string, string, readonly string[]]>}
  */
-const EXPORT_GROUPS: ReadonlyArray<readonly [label: string, kinds: readonly string[]]> = [
-  ['Classes', ['class']],
-  ['Interfaces', ['interface']],
-  ['Functions', ['function', 'generator', 'decorator']],
-  ['Type aliases', ['type-alias', 'union', 'object']],
-  ['Enums', ['enum']],
-  ['Namespaces', ['namespace']],
-  ['Variables', ['variable', 'array']],
+const EXPORT_GROUPS: ReadonlyArray<
+  readonly [label: string, icon: string, kinds: readonly string[]]
+> = [
+  ['Classes', 'class', ['class']],
+  ['Interfaces', 'interface', ['interface']],
+  ['Functions', 'function', ['function', 'generator', 'decorator']],
+  ['Type aliases', 'type-alias', ['type-alias', 'union', 'object']],
+  ['Enums', 'enum', ['enum']],
+  ['Namespaces', 'namespace', ['namespace']],
+  ['Variables', 'variable', ['variable', 'array']],
 ];
+
+/**
+ * @summary The icons of the badges that are not modifiers.
+ * @type {Readonly<Record<string, string>>}
+ */
+const BADGE_ICONS: Readonly<Record<string, string>> = {
+  /** A deprecated symbol. */
+  deprecated: 'warning',
+  /** A beta symbol. */
+  beta: 'info',
+  /** An alpha symbol. */
+  alpha: 'info',
+  /** An experimental symbol. */
+  experimental: 'info',
+  /** An internal symbol. */
+  internal: 'lock',
+};
+
+/**
+ * @summary Writes an icon of the icon map.
+ * @param {string} name The icon name, for example `class` or `search`.
+ * @param {boolean} [small] `true` for the small size of lists and badges. Default: `false`.
+ * @returns {string} The HTML of the icon. It is hidden from screen readers, so the text next to it must say the same.
+ */
+function icon(name: string, small = false): string {
+  return `<span class="ajd-icon${small ? ' ajd-icon-small' : ''} ajd-i-${escapeHtml(name)}" aria-hidden="true"></span>`;
+}
 
 /**
  * @summary Makes the link context of a page, for a comment of a file.
@@ -189,6 +237,118 @@ function docFileOf(site: ISiteContext, symbol: IDocSymbol): string {
 }
 
 /**
+ * @summary Returns the label of an entry point in the module tabs: the subpath, or `.` for the root.
+ * @param {IProjectModel} project The project.
+ * @param {ModuleId} module The module id of the entry point.
+ * @returns {string} The label, for example `collections`.
+ */
+function entryLabel(project: IProjectModel, module: ModuleId): string {
+  const name = project.info.name;
+  if (module === name) {
+    return '.';
+  }
+  return module.startsWith(`${name}/`) ? module.slice(name.length + 1) : module;
+}
+
+/**
+ * @summary Writes the sidebar: the overview and the symbols of a module by kind, or the packages.
+ * @param {ISiteContext} site The site.
+ * @param {IShell} shell The parts of the page.
+ * @returns {string} The HTML of the sidebar content.
+ */
+function sidebarHtml(site: ISiteContext, shell: IShell): string {
+  const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
+  const page = shell.module === undefined ? undefined : site.plan.modules.get(shell.module);
+  let html = '';
+  if (page === undefined) {
+    const items = site.model.projects
+      .filter((project) => project.status === 'documented')
+      .map(
+        (project) =>
+          `<li><a href="${url(site.plan.projectPath(project))}">${icon('package', true)}<span>${escapeHtml(project.info.name)}</span></a></li>`,
+      )
+      .join('');
+    html += `<section class="ajd-side-group"><h2>${icon('packages')}<span>Packages</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+  } else {
+    const here = page.path === shell.path ? ' aria-current="page"' : '';
+    html += `<a class="ajd-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>Overview</span></a>`;
+    for (const [label, groupIcon, kinds] of EXPORT_GROUPS) {
+      const group = page.symbols.filter((symbol) => kinds.includes(symbol.kind));
+      if (group.length === 0) {
+        continue;
+      }
+      const items = group
+        .map((symbol) => {
+          const target = site.plan.symbols.get(symbol.id);
+          const current = symbol.id === shell.symbol ? ' aria-current="page"' : '';
+          const inner = `${icon(symbol.kind, true)}<span>${escapeHtml(symbol.page.name)}</span>`;
+          return `<li>${target === undefined ? inner : `<a href="${url(target.path)}"${current}>${inner}</a>`}</li>`;
+        })
+        .join('');
+      html += `<section class="ajd-side-group"><h2>${icon(groupIcon)}<span>${escapeHtml(label)}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+    }
+  }
+  if (shell.project !== undefined) {
+    html += `<div class="ajd-side-tree" id="ajd-tree" data-project="${escapeHtml(shell.project.info.name)}" hidden></div>`;
+  }
+  return html;
+}
+
+/**
+ * @summary Writes the package bar: the documented packages, then the entry points of the current package.
+ * @param {ISiteContext} site The site.
+ * @param {IShell} shell The parts of the page.
+ * @returns {string} The HTML of the bar.
+ */
+function barHtml(site: ISiteContext, shell: IShell): string {
+  const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
+  const packages = site.model.projects
+    .filter((project) => project.status === 'documented')
+    .map((project) => {
+      const current = project.info.name === shell.project?.info.name ? ' aria-current="true"' : '';
+      return `<li><a href="${url(site.plan.projectPath(project))}"${current}>${escapeHtml(project.info.name)}</a></li>`;
+    })
+    .join('');
+  const project = shell.project;
+  const modules =
+    project?.tree?.imports
+      .map((node) => {
+        const page = site.plan.modules.get(node.module);
+        const current = node.module === shell.module ? ' aria-current="true"' : '';
+        return page === undefined
+          ? ''
+          : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(entryLabel(project, node.module))}</a></li>`;
+      })
+      .join('') ?? '';
+  const moduleTabs =
+    modules === ''
+      ? ''
+      : `<ul class="ajd-tabs ajd-modules">${modules}</ul>\n<span class="ajd-bar-label">Modules${icon('modules')}</span>`;
+  return `<nav class="ajd-bar" aria-label="Packages and modules">
+<span class="ajd-bar-label">${icon('packages')}Packages</span>
+<ul class="ajd-tabs ajd-packages">${packages}</ul>
+${moduleTabs}
+</nav>`;
+}
+
+/**
+ * @summary Writes the entries of "On this page", with the children of an entry in a nested list.
+ * @param {readonly ITocEntry[]} entries The entries.
+ * @returns {string} The HTML of the list items.
+ */
+function tocHtml(entries: readonly ITocEntry[]): string {
+  return entries
+    .map((entry) => {
+      const children =
+        entry.children === undefined || entry.children.length === 0
+          ? ''
+          : `<ul>${entry.children.map((child) => `<li><a href="#${escapeUrl(child.id)}">${escapeHtml(child.label)}</a></li>`).join('')}</ul>`;
+      return `<li><a href="#${escapeUrl(entry.id)}">${escapeHtml(entry.label)}</a>${children}</li>`;
+    })
+    .join('');
+}
+
+/**
  * @summary Writes the shared layout of every page.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -200,64 +360,58 @@ function layout(site: ISiteContext, shell: IShell): string {
   const crumbs = shell.crumbs
     .map((crumb, index) =>
       crumb.path === undefined || index === shell.crumbs.length - 1
-        ? `<li aria-current="${index === shell.crumbs.length - 1 ? 'page' : 'false'}">${escapeHtml(crumb.label)}</li>`
+        ? `<li${index === shell.crumbs.length - 1 ? ' aria-current="page"' : ''}>${escapeHtml(crumb.label)}</li>`
         : `<li><a href="${url(crumb.path)}">${escapeHtml(crumb.label)}</a></li>`,
     )
     .join('');
-  const projects = site.model.projects
-    .filter((project) => project.status === 'documented')
-    .map((project) => {
-      const current = project.info.name === shell.project?.info.name;
-      return `<li><a href="${url(site.plan.projectPath(project))}"${current ? ' aria-current="true"' : ''}>${escapeHtml(project.info.name)}</a></li>`;
-    })
-    .join('');
-  const entries =
-    shell.project?.tree?.imports
-      .map((node) => {
-        const page = site.plan.modules.get(node.module);
-        return page === undefined
-          ? ''
-          : `<li><a href="${url(page.path)}">${escapeHtml(node.module)}</a></li>`;
-      })
-      .join('') ?? '';
   const navData =
     shell.project === undefined
       ? ''
-      : `<script src="${url(`${site.plan.version}/data/nav/${navFileOf(shell.project)}`)}" defer></script>`;
-  const toc = shell.toc
-    .map((entry) => `<li><a href="#${escapeUrl(entry.id)}">${escapeHtml(entry.label)}</a></li>`)
-    .join('');
+      : `<script src="${url(`${site.plan.version}/data/nav/${navFileOf(shell.project)}`)}" defer></script>\n`;
+  const fonts =
+    site.fontsHref === undefined
+      ? ''
+      : `<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="${escapeUrl(site.fontsHref)}">\n`;
+  const notice = site.iconNotice
+    ? `<div class="ajd-banner ajd-icons-notice" role="note">${icon('info')}<p>The icons of this site come from <code>@jetbrains/icons</code>. They belong to their owners: do not use them in licensed designs or claim them as your IP. <a href="${url('assets/icons/LICENSE-jetbrains-icons.txt')}">License</a>.</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}Close</button></div>\n`
+    : '';
+  const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
+  const toc = tocHtml(shell.toc);
   return `<!doctype html>
 <html lang="${escapeHtml(site.locale)}" data-root="${escapeHtml(root)}" data-guide="${url(site.plan.guide)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(shell.title)} · ${escapeHtml(site.title)}</title>
-<link rel="stylesheet" href="${url('assets/css/site.css')}">
+<script src="${url('assets/js/theme.js')}"></script>
+${fonts}<link rel="stylesheet" href="${url('assets/css/site.css')}">
 <script src="${url('assets/js/base.js')}"></script>
-${navData}
-</head>
+${navData}</head>
 <body>
 <a class="ajd-skip" href="#main">Skip to the content</a>
-<header class="ajd-header">
-<a class="ajd-site-title" href="${url(site.plan.overview)}">${escapeHtml(site.title)}</a>
-<nav class="ajd-breadcrumbs" aria-label="Breadcrumbs"><ol>${crumbs}</ol></nav>
+${notice}<header class="ajd-header">
+<a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">${icon('menu')}</a>
+<a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
+<span class="ajd-spacer"></span>
 </header>
+${barHtml(site, shell)}
 <div class="ajd-layout">
-<nav class="ajd-sidebar" aria-label="Packages and modules">
-<h2 class="ajd-sidebar-title">Packages</h2>
-<ul class="ajd-projects">${projects}</ul>
-${entries === '' ? '' : `<h2 class="ajd-sidebar-title">Modules</h2>\n<ul class="ajd-entries">${entries}</ul>`}
-${shell.project === undefined ? '' : `<div id="ajd-tree" data-project="${escapeHtml(shell.project.info.name)}" hidden></div>`}
+<nav class="ajd-sidebar" id="ajd-nav" aria-label="Symbols">
+<a class="ajd-menu" href="#ajd-nav" aria-label="Open the sidebar">${icon('sidebar-expand')}</a>
+<a class="ajd-drawer-close" href="#main" aria-label="Close the navigation">${icon('close')}</a>
+${sidebarHtml(site, shell)}
 </nav>
 <main id="main" class="ajd-main">
+<nav class="ajd-breadcrumbs" aria-label="Breadcrumbs"><ol>${crumbs}</ol></nav>
 ${shell.main}
 </main>
-<aside class="ajd-rail" aria-label="On this page">
-${toc === '' ? '' : `<h2 class="ajd-rail-title">On this page</h2>\n<ul class="ajd-toc">${toc}</ul>`}
-</aside>
+<aside class="ajd-rail" aria-label="On this page"><div class="ajd-sticky">
+${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}On this page</h2>\n<ul class="ajd-toc">${toc}</ul>`}
+</div></aside>
 </div>
-<footer class="ajd-footer"><p>Made with altjsdoc.</p></footer>
+<footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </body>
 </html>
 `;
@@ -274,26 +428,51 @@ export function navFileOf(project: IProjectModel): string {
 }
 
 /**
- * @summary Writes the badges of a symbol: modifiers, release tags, deprecation and version.
+ * @summary Writes the badges of a symbol: modifiers, release tags, deprecation and version, each with its icon.
  * @param {IDocSymbol} symbol The symbol.
  * @returns {string} The HTML of the badge list, or `''`.
  */
 function badgesHtml(symbol: IDocSymbol): string {
-  // Every symbol with a page is exported, so that badge tells the reader nothing.
-  const badges: string[] = symbol.modifiers.filter(
-    (modifier) => modifier !== 'exported' && modifier !== 'public',
+  const badges: Array<readonly [name: string, label: string]> = symbol.modifiers.map(
+    (modifier) => [modifier, modifier] as const,
   );
   for (const tag of ['deprecated', 'beta', 'alpha', 'experimental', 'internal']) {
     if (blocksOf(symbol.doc, tag).length > 0) {
-      badges.push(tag);
+      badges.push([tag, tag]);
     }
   }
   if (symbol.since !== undefined) {
-    badges.push(`since ${symbol.since}`);
+    badges.push(['since', `since ${symbol.since}`]);
   }
-  return badges.length === 0
-    ? ''
-    : `<ul class="ajd-badges">${badges.map((badge) => `<li class="ajd-badge" data-badge="${escapeHtml(badge.split(' ')[0] as string)}">${escapeHtml(badge)}</li>`).join('')}</ul>`;
+  if (badges.length === 0) {
+    return '';
+  }
+  const items = badges.map(([name, label]) => {
+    // A modifier has an icon of its own name. "since" has no icon.
+    const badgeIcon = Object.hasOwn(BADGE_ICONS, name)
+      ? BADGE_ICONS[name]
+      : name === 'since'
+        ? undefined
+        : name;
+    return `<li class="ajd-badge" data-badge="${escapeHtml(name)}">${badgeIcon === undefined ? '' : icon(badgeIcon, true)}${escapeHtml(label)}</li>`;
+  });
+  return `<ul class="ajd-badges">${items.join('')}</ul>`;
+}
+
+/**
+ * @summary Writes the title row of a page: the stacked icons, the name and the badges.
+ * @param {readonly string[]} icons The icon names, from the main one. More than one stack like an avatar group.
+ * @param {string} name The HTML of the name, already escaped.
+ * @param {string} badges The HTML of the badges, or `''`.
+ * @param {boolean} [code] `true` to set the name in code font. Default: `true`.
+ * @returns {string} The HTML.
+ */
+function titleHtml(icons: readonly string[], name: string, badges: string, code = true): string {
+  const stack =
+    icons.length === 0
+      ? ''
+      : `<span class="ajd-stack">${icons.map((each) => icon(each)).join('')}</span>`;
+  return `<div class="ajd-title">${stack}<h1${code ? '' : ' class="ajd-heading-text"'}>${name}</h1>${badges}</div>`;
 }
 
 /**
@@ -324,9 +503,10 @@ function blockList(
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
  * @param {IDocSymbol} symbol The symbol.
+ * @param {boolean} [lead] `true` for the symbol of the page: the summary comes first, in large text, as in the deck. Default: `false`.
  * @returns {string} The HTML.
  */
-function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol): string {
+function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead = false): string {
   const context = renderContext(site, path, docFileOf(site, symbol));
   const doc = symbol.doc;
   const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
@@ -335,6 +515,10 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol): stri
     parts.push(
       `<div class="ajd-callout" data-callout="deprecated"><p><strong>Deprecated.</strong></p>${inlineHtml(block.content, context)}</div>`,
     );
+  }
+  if (lead) {
+    const summary = summaryHtml(doc, context);
+    parts.push(summary === '' ? '' : `<div class="ajd-summary">${summary}</div>`);
   }
   const signatures = signaturesHtml(symbol, href);
   symbol.signatures?.forEach((signature, index) => {
@@ -359,7 +543,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol): stri
         .map((signature) => `<pre class="ajd-signature"><code>${signature}</code></pre>`)
         .join(''),
     );
-    parts.push(summaryHtml(doc, context));
+    parts.push(lead ? '' : summaryHtml(doc, context));
     parts.push(descriptionHtml(doc, context));
     parts.push(
       parametersHtml(
@@ -459,6 +643,17 @@ function parametersHtml(
 }
 
 /**
+ * @summary Returns the label of a member in "On this page": its name, with `()` for a callable member.
+ * @param {IDocSymbol} member The member.
+ * @returns {string} The label, for example `enqueue()`.
+ */
+function memberLabel(member: IDocSymbol): string {
+  return member.signatures === undefined || member.signatures.length === 0
+    ? member.name
+    : `${member.name}()`;
+}
+
+/**
  * @summary Writes the members of a symbol, in groups, each with an anchor.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
@@ -481,25 +676,28 @@ function membersHtml(
     // As in Javadoc, private members are not part of the API, so the page does not show them.
     .filter((member): member is IDocSymbol => member !== undefined && !isPrivate(member));
   let html = '';
-  for (const [id, label, kinds] of MEMBER_GROUPS) {
+  for (const [id, label, groupIcon, kinds] of MEMBER_GROUPS) {
     const group = members.filter((member) => kinds.includes(member.kind));
     if (group.length === 0) {
       continue;
     }
     const groupId = owner === top ? id : `${anchorFor(owner.id.slice(top.id.length))}-${id}`;
-    if (owner === top) {
-      toc.push({ id: groupId, label });
-    }
-    html += `<section class="ajd-members" id="${escapeHtml(groupId)}"><h${level}>${escapeHtml(label)}</h${level}>`;
+    const children: ITocEntry[] = [];
+    html += `<section class="ajd-members" id="${escapeHtml(groupId)}"><h${level} class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h${level}>`;
     for (const member of group) {
       const anchor = anchorFor(member.id.slice(top.id.length));
+      children.push({ id: anchor, label: memberLabel(member) });
+      const heading = Math.min(level + 1, 6);
       html += `<section class="ajd-member" id="${escapeHtml(anchor)}" data-kind="${escapeHtml(member.kind)}">`;
-      html += `<h${level + 1} class="ajd-member-name"><code>${escapeHtml(member.name)}</code></h${level + 1}>${badgesHtml(member)}`;
+      html += `<h${heading} class="ajd-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="ajd-anchor" href="#${escapeUrl(anchor)}" aria-label="Link to ${escapeHtml(member.name)}">#</a></h${heading}>${badgesHtml(member)}`;
       html += detailsHtml(site, path, member);
       html += membersHtml(site, path, top, member, Math.min(level + 2, 6), toc);
       html += '</section>';
     }
     html += '</section>';
+    if (owner === top) {
+      toc.push({ id: groupId, label, children });
+    }
   }
   return html;
 }
@@ -508,9 +706,11 @@ function membersHtml(
  * @summary Writes the page of a top-level symbol and its members.
  *
  * @description
- * The page has the kind, the name and the badges, then the details of the symbol, the
- * other places that export it, its source place, and its members in groups (constructors,
- * properties, accessors, methods, and the members of an enum or a namespace).
+ * The page has the kind, the title row (the kind icon, with the type-parameter icon
+ * stacked on it for a generic symbol, the name and the badges), then the details of the
+ * symbol, the other places that export it, its source place, and its members in groups
+ * (constructors, properties, accessors, methods, and the members of an enum or a
+ * namespace). The sidebar shows the symbols of the same module and marks this one.
  *
  * @example
  * Example 1: Write a class page
@@ -541,13 +741,18 @@ export function symbolPage(site: ISiteContext, page: ISymbolPage): string {
     const label = `<code>${escapeHtml(place.module)}</code> as <code>${escapeHtml(place.name)}</code>`;
     return `<li>${url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>`}</li>`;
   });
+  const typeParameters = symbol.typeParameters ?? [];
+  const generic =
+    typeParameters.length === 0
+      ? ''
+      : `&lt;${typeParameters.map((parameter) => escapeHtml(parameter.name)).join(', ')}&gt;`;
+  const icons = typeParameters.length === 0 ? [symbol.kind] : [symbol.kind, 'type-parameter'];
   const main = `<article class="ajd-symbol" data-kind="${escapeHtml(symbol.kind)}">
 <header class="ajd-symbol-header" id="overview">
 <p class="ajd-kind">${escapeHtml(symbol.kind)}</p>
-<h1 class="ajd-symbol-name"><code>${escapeHtml(symbol.page.name)}</code></h1>
-${badgesHtml(symbol)}
+${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(symbol))}
 </header>
-${detailsHtml(site, path, symbol)}
+${detailsHtml(site, path, symbol, true)}
 ${also.length === 0 ? '' : `<h4 class="ajd-block-title">Also exported from</h4><ul class="ajd-block-list">${also.join('')}</ul>`}
 <p class="ajd-source">Source: <code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code></p>
 ${membersHtml(site, path, symbol, symbol, 2, toc)}
@@ -556,6 +761,8 @@ ${membersHtml(site, path, symbol, symbol, 2, toc)}
     path,
     title: symbol.page.name,
     ...(project === undefined ? {} : { project }),
+    module: page.module,
+    symbol: symbol.id,
     crumbs: [
       { label: 'Overview', path: site.plan.overview },
       ...(project === undefined
@@ -613,12 +820,12 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
           : `${project.info.dir}/${record.file}`;
     const context = renderContext(site, path, file);
     parts.push(
-      `<section id="overview">${summaryHtml(record.doc, context)}${descriptionHtml(record.doc, context)}</section>`,
+      `<section id="overview"><div class="ajd-summary">${summaryHtml(record.doc, context)}</div>${descriptionHtml(record.doc, context)}</section>`,
     );
     toc.push({ id: 'overview', label: 'Overview' });
   } else if (isProjectPage && project.info.manifest.description !== undefined) {
     parts.push(
-      `<section id="overview"><p>${escapeHtml(project.info.manifest.description)}</p></section>`,
+      `<section id="overview"><div class="ajd-summary"><p>${escapeHtml(project.info.manifest.description)}</p></div></section>`,
     );
     toc.push({ id: 'overview', label: 'Overview' });
   }
@@ -629,12 +836,12 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
         const target = site.plan.modules.get(node.module);
         return target === undefined
           ? ''
-          : `<li><a href="${url(target.path)}"><code>${escapeHtml(node.module)}</code></a></li>`;
+          : `<li><a href="${url(target.path)}">${icon('module-ts', true)}<code>${escapeHtml(node.module)}</code></a></li>`;
       })
       .filter((item) => item !== '');
     if (entries.length > 0) {
       parts.push(
-        `<section id="entry-points"><h2>Entry points</h2><ul class="ajd-list">${entries.join('')}</ul></section>`,
+        `<section id="entry-points"><h2 class="ajd-section-title">${icon('modules')}Entry points</h2><ul class="ajd-exports">${entries.join('')}</ul></section>`,
       );
       toc.push({ id: 'entry-points', label: 'Entry points' });
     }
@@ -642,18 +849,19 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
   const node = findViewNode(project.tree?.imports ?? [], id);
   const barrels = (node?.children ?? []).map((child) => {
     const target = site.plan.modules.get(child.module);
-    const label = `<code>${escapeHtml(child.namespace ?? project.tree?.modules[child.module]?.file ?? child.module)}</code>`;
+    const childIcon = child.namespace === undefined ? 'module-ts' : 'namespace';
+    const label = `${icon(childIcon, true)}<code>${escapeHtml(child.namespace ?? project.tree?.modules[child.module]?.file ?? child.module)}</code>`;
     return target === undefined
-      ? `<li>${label}</li>`
+      ? `<li><span>${label}</span></li>`
       : `<li><a href="${url(target.path)}">${label}</a></li>`;
   });
   if (barrels.length > 0) {
     parts.push(
-      `<section id="modules"><h2>Modules</h2><ul class="ajd-list">${barrels.join('')}</ul></section>`,
+      `<section id="modules"><h2 class="ajd-section-title">${icon('modules')}Modules</h2><ul class="ajd-exports">${barrels.join('')}</ul></section>`,
     );
     toc.push({ id: 'modules', label: 'Modules' });
   }
-  for (const [label, kinds] of EXPORT_GROUPS) {
+  for (const [label, groupIcon, kinds] of EXPORT_GROUPS) {
     const group = page.symbols.filter((symbol) => kinds.includes(symbol.kind));
     if (group.length === 0) {
       continue;
@@ -662,19 +870,25 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     toc.push({ id: groupId, label });
     const rows = group.map((symbol) => {
       const target = site.plan.symbols.get(symbol.id);
-      const name = `<code>${escapeHtml(symbol.page.name)}</code>`;
+      const name = `${icon(symbol.kind, true)}<code>${escapeHtml(symbol.page.name)}</code>`;
       const summary = shortSummaryHtml(symbol.doc, renderContext(site, path, symbol.source.file));
-      return `<li>${target === undefined ? name : `<a href="${url(target.path)}">${name}</a>`}${summary}</li>`;
+      return `<li>${target === undefined ? `<span>${name}</span>` : `<a href="${url(target.path)}">${name}</a>`}${summary}</li>`;
     });
     parts.push(
-      `<section id="${groupId}"><h2>${escapeHtml(label)}</h2><ul class="ajd-exports">${rows.join('')}</ul></section>`,
+      `<section id="${groupId}"><h2 class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h2><ul class="ajd-exports">${rows.join('')}</ul></section>`,
     );
   }
   const title = record?.importPath ?? record?.file ?? project.info.name;
+  const kindIcon = isProjectPage
+    ? 'package'
+    : record?.file?.endsWith('.js') === true
+      ? 'module-js'
+      : 'module-ts';
   return layout(site, {
     path,
     title,
     project,
+    module: id,
     crumbs: [
       { label: 'Overview', path: site.plan.overview },
       ...(isProjectPage
@@ -682,7 +896,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
         : [{ label: project.info.name, path: site.plan.projectPath(project) }, { label: title }]),
     ],
     main: `<article class="ajd-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
-<header class="ajd-module-header"><p class="ajd-kind">${escapeHtml(isProjectPage ? `${project.info.role} package` : (record?.kind ?? 'module'))}</p><h1><code>${escapeHtml(title)}</code></h1></header>
+<header class="ajd-module-header"><p class="ajd-kind">${escapeHtml(isProjectPage ? `${project.info.role} package` : (record?.kind ?? 'module'))}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
 ${parts.join('\n')}
 </article>`,
     toc,
@@ -727,16 +941,16 @@ export function overviewPage(site: ISiteContext): string {
         project.info.manifest.description === undefined
           ? ''
           : escapeHtml(project.info.manifest.description);
-      return `<tr><th scope="row">${link}</th><td>${escapeHtml(project.info.role)}</td><td>${escapeHtml(project.status)}</td><td>${description}</td></tr>`;
+      return `<tr><th scope="row">${icon('package', true)} ${link}</th><td>${escapeHtml(project.info.role)}</td><td>${escapeHtml(project.status)}</td><td>${description}</td></tr>`;
     })
     .join('');
   return layout(site, {
     path,
     title: 'Overview',
     crumbs: [{ label: 'Overview' }],
-    main: `<article class="ajd-overview"><h1>${escapeHtml(site.title)}</h1>
-<section id="packages"><h2>Packages</h2>
-<table class="ajd-projects-table"><thead><tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table>
+    main: `<article class="ajd-overview">${titleHtml([], escapeHtml(site.title), '', false)}
+<section id="packages"><h2 class="ajd-section-title">${icon('packages')}Packages</h2>
+<table class="ajd-table"><thead><tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table>
 </section></article>`,
     toc: [{ id: 'packages', label: 'Packages' }],
   });
@@ -755,10 +969,10 @@ export function guidePage(site: ISiteContext): string {
     title: 'Open the docs with a local server',
     crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Local server' }],
     main: `<article class="ajd-guide" id="guide">
-<h1>Open the docs with a local server</h1>
+${titleHtml(['info'], 'Open the docs with a local server', '', false)}
 <p>You opened these pages from a folder on your computer. Browsers block some features of pages that come from a folder, so these features are not available: search in the background, saved settings, the playground and sign-in.</p>
 <p>To get all features, serve the folder over HTTP. Do one of these steps in the folder of the docs:</p>
-<ol>
+<ol class="ajd-list">
 <li>Run <code>npx altjsdoc serve .</code></li>
 <li>Run <code>npx vite .</code> (Vite's dev server; you do not need a Vite project).</li>
 <li>Run <code>npx http-server .</code></li>

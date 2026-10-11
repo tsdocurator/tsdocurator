@@ -195,7 +195,16 @@ settings:
 
 catalogs:
   webkrnl:
+    '@webkrnl/core':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
+    '@webkrnl/design-system':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
     '@webkrnl/platform':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
+    '@webkrnl/settings':
       specifier: 0.1.0-rc.2
       version: 0.1.0-rc.2
 
@@ -288,6 +297,24 @@ importers:
       '@altjsdoc/core':
         specifier: workspace:*
         version: link:../core
+      '@altjsdoc/theme':
+        specifier: workspace:*
+        version: link:../theme
+
+  packages/theme:
+    dependencies:
+      '@jetbrains/icons':
+        specifier: 5.23.4
+        version: 5.23.4
+      '@webkrnl/core':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2
+      '@webkrnl/design-system':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
+      '@webkrnl/settings':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
 
   packages/workspace:
     dependencies:
@@ -374,6 +401,9 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@jetbrains/icons@5.23.4':
+    resolution: {integrity: sha512-eAO/VJ3HxEU3DFGMAWMX9vKGG32UFSjrVQzQwpGOiZZAFebnRXEpkZPB75/hbK5KcU3PcfDMEBsYuohJDioIWw==}
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -1451,6 +1481,8 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@jetbrains/icons@5.23.4': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

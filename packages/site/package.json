@@ -24,7 +24,8 @@
     }
   },
   "dependencies": {
-    "@altjsdoc/core": "workspace:*"
+    "@altjsdoc/core": "workspace:*",
+    "@altjsdoc/theme": "workspace:*"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

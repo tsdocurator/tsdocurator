@@ -82,7 +82,7 @@ function callHtml(
   const parameters = signature.parameters
     .map(
       (parameter) =>
-        `${parameter.rest ? '...' : ''}${escapeHtml(parameter.name)}${parameter.optional && parameter.defaultValue === undefined ? '?' : ''}: ${typeHtml(parameter.type, href)}${parameter.defaultValue === undefined ? '' : ` = ${escapeHtml(parameter.defaultValue)}`}`,
+        `${parameter.rest ? '...' : ''}<span class="ajd-param">${escapeHtml(parameter.name)}</span>${parameter.optional && parameter.defaultValue === undefined ? '?' : ''}: ${typeHtml(parameter.type, href)}${parameter.defaultValue === undefined ? '' : ` = ${escapeHtml(parameter.defaultValue)}`}`,
     )
     .join(', ');
   const returns =

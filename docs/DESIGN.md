@@ -71,3 +71,15 @@ All icons come from the `@jetbrains/icons` set. The set has no dedicated code-sy
 - **Stacked icons:** when several icons describe one symbol, they overlap like an avatar group, for example `protected static async *walk()` shows method plus generator with the protected, static and async badges.
 
 `@jetbrains/icons` is the default set. The site shows a dismissable banner saying the icons belong to their owners and must not be used in licensed designs or claimed as IP. There is no fallback set. Users can replace the whole set or single icons in the config, or swap icons one by one in the generated site (`assets/icons/<name>.svg` and `map.json`); the banner shows while any default icon remains (P-029).
+
+## 6. Changes from the deck
+
+The deck wins when this file and the deck disagree. These changes are decisions, each with its reason.
+
+| Token (mode)                 | Deck                    | Site                     | Reason                                                                 |
+| ---------------------------- | ----------------------- | ------------------------ | ---------------------------------------------------------------------- |
+| `color.text-muted` (light)   | `rgba(6, 46, 88, 0.7)`  | `rgba(6, 46, 88, 0.72)`  | Contrast on the page was 4.46:1. It is now 4.68:1 (WCAG AA is 4.5:1).  |
+| `code.type` (dark)           | `#fe4450`               | `#fe4f5a`                | Contrast on the code background was 4.48:1. It is now 4.72:1.          |
+| UI icons                     | drawn by hand           | `@jetbrains/icons`       | `@jetbrains/icons` is the only icon set (R-25). The symbol kinds and the modifiers use the exact icons of the deck. |
+
+The theme tests check the contrast of the text, link and code tokens in all four themes (M5.2).

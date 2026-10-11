@@ -1,0 +1,240 @@
+/**
+ * @fileoverview
+ * @summary Tests of the default theme: the tokens and their contrast, the CSS, the theme script and the icons.
+ * @author MathAid
+ */
+
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import * as designSystem from '@webkrnl/design-system';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  DEFAULT_ICONS,
+  DOCS_TOKENS,
+  GOOGLE_FONTS_HREF,
+  buildIcons,
+  buildTheme,
+  type IIconEntry,
+} from '../src/index.ts';
+import { checkTokens } from '../src/webkrnl.ts';
+
+/**
+ * @summary The contrast function of WebKrnl, with its type (see B-001).
+ * @type {(a: string, b: string) => number}
+ */
+const contrastRatio = (
+  designSystem as unknown as {
+    /** Returns the WCAG contrast ratio of two hex colors. */
+    readonly contrastRatio: (a: string, b: string) => number;
+  }
+).contrastRatio;
+
+/**
+ * @summary Returns a color as a hex color: a translucent `rgba()` color is mixed over a background.
+ * @param {string} color A hex color, or an `rgba()` color.
+ * @param {string} background The hex color behind it.
+ * @param {number} [opacity] An extra opacity, such as the text opacity of prose. Default: `1`.
+ * @returns {string} The hex color that the eye sees.
+ */
+function seen(color: string, background: string, opacity = 1): string {
+  const channels = (hex: string): number[] =>
+    (hex.slice(1).match(/../g) ?? []).map((pair) => parseInt(pair, 16));
+  const rgba = /rgba?\(([^)]+)\)/.exec(color);
+  const parts =
+    rgba === null ? [...channels(color), 1] : (rgba[1] as string).split(',').map(Number);
+  const alpha = (parts[3] ?? 1) * opacity;
+  const back = channels(background);
+  return `#${[0, 1, 2]
+    .map((index) =>
+      Math.round((parts[index] as number) * alpha + (back[index] as number) * (1 - alpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/**
+ * @summary The values of the four themes, with the modes put over the base as WebKrnl does.
+ * @type {ReadonlyArray<[string, Readonly<Record<string, string>>]>}
+ */
+const THEMES: ReadonlyArray<readonly [string, Readonly<Record<string, string>>]> = [
+  ['light', DOCS_TOKENS.base],
+  ['dark', { ...DOCS_TOKENS.base, ...DOCS_TOKENS.modes?.dark }],
+  ['high contrast', { ...DOCS_TOKENS.base, ...DOCS_TOKENS.modes?.contrast }],
+  [
+    'high contrast dark',
+    { ...DOCS_TOKENS.base, ...DOCS_TOKENS.modes?.dark, ...DOCS_TOKENS.modes?.darkContrast },
+  ],
+];
+
+describe('the tokens', () => {
+  it('follow the WebKrnl rules and have the colors of the deck', () => {
+    expect(() => checkTokens(DOCS_TOKENS)).not.toThrow();
+    expect(DOCS_TOKENS.base['color.page']).toBe('#d2d5ee');
+    expect(DOCS_TOKENS.base['color.text']).toBe('#062e58');
+    expect(DOCS_TOKENS.modes?.dark?.['color.code-bg']).toBe('#262335');
+    expect(DOCS_TOKENS.modes?.contrast?.['color.primary']).toBe('#0f4a85');
+    expect(DOCS_TOKENS.modes?.darkContrast?.['color.primary']).toBe('#6fc3df');
+    expect(DOCS_TOKENS.base['font.family.heading']).toContain('Instrument Serif');
+    expect(DOCS_TOKENS.base['font.family.body']).toContain('Wire One');
+    expect(DOCS_TOKENS.base['font.family.code']).toContain('JetBrains Mono');
+  });
+
+  it.each(THEMES)('meet WCAG AA contrast for text, links and code in the %s theme', (_, tokens) => {
+    const page = tokens['color.page'] as string;
+    const panel = tokens['color.panel-solid'] as string;
+    const code = tokens['color.code-bg'] as string;
+    const prose = Number(tokens['text.opacity.prose']);
+    const pairs: Array<[string, string, string]> = [
+      ['text on the page', tokens['color.text'] as string, page],
+      ['prose on the page', seen(tokens['color.text'] as string, page, prose), page],
+      ['muted text on the page', seen(tokens['color.text-muted'] as string, page), page],
+      ['muted text on a panel', seen(tokens['color.text-muted'] as string, panel), panel],
+      ['the accent on a panel', tokens['color.primary'] as string, panel],
+      ['code text', tokens['color.code-text'] as string, code],
+    ];
+    for (const name of [
+      'keyword',
+      'control',
+      'type',
+      'variable',
+      'function',
+      'string',
+      'number',
+      'comment',
+    ]) {
+      pairs.push([`code ${name}`, tokens[`code.${name}`] as string, code]);
+    }
+    const failures = pairs
+      .map(([label, front, back]) => [label, contrastRatio(front, back)] as const)
+      .filter(([, ratio]) => ratio < 4.5);
+    expect(failures).toEqual([]);
+  });
+
+  it('turn high contrast to full opacity and switch glass off', () => {
+    expect(DOCS_TOKENS.modes?.contrast?.['text.opacity.prose']).toBe('1');
+    expect(DOCS_TOKENS.modes?.darkContrast?.['glass.blur']).toBe('0px');
+    expect(DOCS_TOKENS.modes?.darkContrast?.['color.page-image']).toBe('none');
+    expect(DOCS_TOKENS.modes?.dark?.['glass.blur']).toBe('20px');
+  });
+});
+
+describe('buildTheme', () => {
+  it('writes one layered style sheet with the tokens, the glass rules and the icon classes', () => {
+    const css = buildTheme().files.get('assets/css/site.css') ?? '';
+    expect(css.indexOf('@layer ajd.reset, ajd.tokens')).toBeLessThan(
+      css.indexOf('@layer ajd.tokens {'),
+    );
+    expect(css).toContain(
+      ':root[data-color-scheme="dark"]{color-scheme:dark;--ds-color-page:#0a3a6b;',
+    );
+    expect(css).toContain(':root[data-contrast="more"][data-color-scheme="dark"]{');
+    expect(css).toContain(
+      ':root:not(#ajd-glass)[data-glass="off"]{--ds-color-panel:var(--ds-color-panel-solid);',
+    );
+    expect(css).toContain('.ajd-i-class{--ajd-icon:url("../icons/class.svg")}');
+    expect(css).toContain('@layer ajd.responsive');
+  });
+
+  it('writes the WebKrnl theme script with the altjsdoc extension', () => {
+    const script = buildTheme().files.get('assets/js/theme.js') ?? '';
+    expect(script).not.toContain('<script');
+    expect(script).toContain('localStorage.getItem("platform:theme")');
+    expect(script).toContain("r.setAttribute('data-file','')");
+    expect(script).toContain('"ajd:notice:icons"');
+  });
+
+  it('links Google Fonts by default and none when fonts is false', () => {
+    expect(buildTheme().fontsHref).toBe(GOOGLE_FONTS_HREF);
+    expect(buildTheme({ fonts: false }).fontsHref).toBeUndefined();
+    expect(buildTheme({ fonts: 'fonts/faces.css' }).fontsHref).toBe('fonts/faces.css');
+  });
+
+  it('adds project CSS after the layers, so it wins', () => {
+    const css = buildTheme({ css: '.ajd-logo{border-radius:50%}' }).files.get(
+      'assets/css/site.css',
+    );
+    expect(css?.trimEnd().endsWith('.ajd-logo{border-radius:50%}')).toBe(true);
+  });
+
+  it('warns and shows the notice while icons come from @jetbrains/icons', () => {
+    const theme = buildTheme();
+    expect(theme.iconNotice).toBe(true);
+    expect(theme.warnings).toHaveLength(1);
+    expect(theme.warnings[0]).toContain('do not use them in licensed designs');
+  });
+});
+
+describe('buildIcons', () => {
+  /**
+   * @summary A temporary folder with a project icon set.
+   * @type {string}
+   */
+  let dir: string;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'altjsdoc-icons-'));
+    for (const name of Object.keys(DEFAULT_ICONS)) {
+      writeFileSync(
+        join(dir, `${name}.svg`),
+        `<svg viewBox="0 0 16 16"><title>${name}</title></svg>`,
+      );
+    }
+    writeFileSync(join(dir, 'not-svg.svg'), 'hello');
+  });
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('maps the kinds and the modifiers of the deck legend to @jetbrains/icons', () => {
+    const { map, files, defaultNames } = buildIcons();
+    expect(map.class).toEqual({ file: 'class.svg', source: '@jetbrains/icons', icon: 'template' });
+    // `map.constructor` would read `Object.prototype.constructor` in the types, so use a Map.
+    expect(new Map(Object.entries(map)).get('constructor')).toEqual({
+      file: 'constructor.svg',
+      source: '@jetbrains/icons',
+      icon: 'magic-wand',
+    });
+    expect(map.static?.icon).toBe('pin-filled');
+    expect(defaultNames).toHaveLength(Object.keys(DEFAULT_ICONS).length);
+    expect(files.get('assets/icons/class.svg')).toMatch(/^<svg[^>]*fill="currentColor"/);
+    expect(files.get('assets/icons/LICENSE-jetbrains-icons.txt')).toContain('Apache License');
+    const written = JSON.parse(files.get('assets/icons/map.json') ?? '{}') as Record<
+      string,
+      IIconEntry
+    >;
+    expect(Object.keys(written)).toEqual(Object.keys(DEFAULT_ICONS));
+  });
+
+  it('replaces single icons, also the one named "constructor"', () => {
+    const { map, files, defaultNames } = buildIcons({
+      iconOverrides: { class: join(dir, 'class.svg'), constructor: join(dir, 'constructor.svg') },
+    });
+    expect(map.class).toEqual({ file: 'class.svg', source: 'project' });
+    expect(new Map(Object.entries(map)).get('constructor')?.source).toBe('project');
+    expect(files.get('assets/icons/class.svg')).toContain('<title>class</title>');
+    expect(defaultNames).not.toContain('class');
+    expect(defaultNames).toContain('method');
+  });
+
+  it('replaces the whole set, and then has no notice and no license file', () => {
+    const { defaultNames, files } = buildIcons({ icons: dir });
+    expect(defaultNames).toEqual([]);
+    expect(files.has('assets/icons/LICENSE-jetbrains-icons.txt')).toBe(false);
+    expect(buildTheme({ icons: dir }).warnings).toEqual([]);
+  });
+
+  it('refuses unknown names, missing files and files that are not SVG', () => {
+    expect(() => buildIcons({ iconOverrides: { kettle: join(dir, 'class.svg') } })).toThrow(
+      /not an icon name/,
+    );
+    expect(() => buildIcons({ iconOverrides: { class: join(dir, 'missing.svg') } })).toThrow(
+      /missing/,
+    );
+    expect(() => buildIcons({ iconOverrides: { class: join(dir, 'not-svg.svg') } })).toThrow(
+      /not an SVG/,
+    );
+  });
+});

@@ -3,13 +3,15 @@
  * @summary Makes every file of the static site from the linked model, in memory.
  * @description
  * {@linkcode generateSite} plans the pages, writes each page with the templates, adds the
- * sidebar data of each project and the static assets, and returns all files in a map. It
- * does not write to disk, so tests and other tools can read the result. `writeSite` writes
- * the map to a folder.
+ * sidebar data of each project, the design system of `@altjsdoc/theme` and the base
+ * script, and returns all files in a map. It does not write to disk, so tests and other
+ * tools can read the result. `writeSite` writes the map to a folder.
  *
  * ```text
  *   <out>/index.html                              redirect to the current version
- *   <out>/assets/css/site.css, assets/js/base.js  shared by all versions
+ *   <out>/assets/css/site.css                     the theme: tokens, icons, components
+ *   <out>/assets/js/theme.js, assets/js/base.js   theme before paint, base layer
+ *   <out>/assets/icons/<name>.svg, map.json       the icons (P-029)
  *   <out>/<version>/data/nav/<project>.js         the module tree of the sidebar
  *   <out>/<version>/<locale>/index.html           overview
  *   <out>/<version>/<locale>/guide/local-server.html
@@ -37,6 +39,8 @@ import type {
   IViewNode,
 } from '@altjsdoc/core/model';
 
+import { buildTheme, type IThemeOptions } from '@altjsdoc/theme';
+
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
   guidePage,
@@ -59,6 +63,10 @@ export interface IGenerateOptions {
   readonly locale?: string;
   /** The title of the site. Default: `Documentation`. */
   readonly title?: string;
+  /** The text of the footer. Default: `Made with altjsdoc.` */
+  readonly footer?: string;
+  /** The design-system options: tokens, fonts, icons and extra CSS. Default: the theme of the deck. */
+  readonly theme?: IThemeOptions;
 }
 
 /**
@@ -70,6 +78,8 @@ export interface IGeneratedSite {
   readonly plan: ISitePlan;
   /** The content of every file, by its path in the output folder, with `/` separators. */
   readonly files: ReadonlyMap<string, string>;
+  /** The warnings for the user, for example the notice of the default icons (R-25). */
+  readonly warnings: readonly string[];
 }
 
 /**
@@ -196,7 +206,7 @@ function redirectPage(plan: ISitePlan, title: string): string {
  * ```
  *
  * @param {IDocModel} model The linked model.
- * @param {IGenerateOptions} [options] The version, the locale and the title.
+ * @param {IGenerateOptions} [options] The version, the locale, the title, the footer and the theme.
  * @returns {IGeneratedSite} The plan and the files.
  *
  * @public
@@ -226,14 +236,21 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     }
   }
 
+  const theme = buildTheme(options.theme);
   const site: ISiteContext = {
     model,
     plan,
     title,
     locale,
     linkAt: (file, at) => links.get(`${file}\0${at}`),
+    ...(theme.fontsHref === undefined ? {} : { fontsHref: theme.fontsHref }),
+    iconNotice: theme.iconNotice,
+    footer: options.footer ?? 'Made with altjsdoc.',
   };
   const files = new Map<string, string>();
+  for (const [path, content] of theme.files) {
+    files.set(path, content);
+  }
   for (const [path, content] of readTree(ASSETS, ASSETS)) {
     files.set(`assets/${path}`, content);
   }
@@ -252,5 +269,5 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       navScript(project.info.name, navNodes(plan, project, project.tree?.imports ?? [])),
     );
   }
-  return { plan, files };
+  return { plan, files, warnings: theme.warnings };
 }

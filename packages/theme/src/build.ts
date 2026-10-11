@@ -1,0 +1,178 @@
+/**
+ * @fileoverview
+ * @summary Makes the files of the design system of a site: the style sheet, the theme script, the icons and the font link.
+ * @description
+ * {@linkcode buildTheme} returns everything that a generator needs from the theme:
+ *
+ * ```text
+ *   tokens.json --renderThemeCss--> layer ajd.tokens --+
+ *   glass extension -----------------------------------+--> assets/css/site.css
+ *   icon classes (buildIcons) -------------------------+
+ *   assets/css/theme.css (components, layered) --------+
+ *
+ *   renderThemeScript + altjsdoc extension --> assets/js/theme.js (before first paint)
+ *   icons --> assets/icons/<name>.svg, map.json, license
+ * ```
+ *
+ * The theme script is the WebKrnl script, so the reader settings of milestone M5.4
+ * (`@webkrnl/settings`, storage key `platform:theme`) set the same attributes. The
+ * altjsdoc part marks pages that come from disk (`data-file`), reads the liquid-glass
+ * choice and the closed icon notice.
+ *
+ * @example
+ * Make the theme files
+ * ```ts
+ * const theme = buildTheme();
+ * theme.files.get('assets/css/site.css');
+ * ```
+ * @author MathAid
+ */
+
+import { readFileSync } from 'node:fs';
+
+import { buildIcons, type IIconOptions } from './icons.ts';
+import { DOCS_TOKENS, glassCss } from './tokens.ts';
+import { checkTokens, renderThemeCss, renderThemeScriptBody, type ITokenSet } from './webkrnl.ts';
+
+/**
+ * @summary The Google Fonts style sheet of the three faces of the deck.
+ * @type {string}
+ * @public
+ */
+export const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Wire+One&display=swap';
+
+/**
+ * @summary The storage key of the altjsdoc appearance choices that WebKrnl does not have.
+ * @type {string}
+ * @public
+ */
+export const APPEARANCE_STORAGE_KEY = 'ajd:appearance';
+
+/**
+ * @summary The storage key that records a closed icon notice.
+ * @type {string}
+ * @public
+ */
+export const ICON_NOTICE_STORAGE_KEY = 'ajd:notice:icons';
+
+/**
+ * @summary The options of {@linkcode buildTheme}.
+ * @public
+ */
+export interface IThemeOptions extends IIconOptions {
+  /** The token set. Default: the token set of the deck. */
+  readonly tokens?: ITokenSet;
+  /** The URL of a font style sheet, or `false` for no font link (system fonts or local faces in the CSS). Default: Google Fonts. */
+  readonly fonts?: string | false;
+  /** Extra CSS to add after the theme, with no layer, so it wins over the theme. */
+  readonly css?: string;
+}
+
+/**
+ * @summary The design-system files of a site.
+ * @public
+ */
+export interface IBuiltTheme {
+  /** The files, by path in the output folder. */
+  readonly files: ReadonlyMap<string, string>;
+  /** The URL of the font style sheet, or `undefined` for none. */
+  readonly fontsHref?: string;
+  /** `true` while any icon comes from `@jetbrains/icons`: pages show the icon notice. */
+  readonly iconNotice: boolean;
+  /** The warnings that the build prints. */
+  readonly warnings: readonly string[];
+}
+
+/**
+ * @summary The order of the cascade layers of the site style sheet. The component CSS repeats it.
+ * @type {string}
+ */
+const LAYER_ORDER =
+  '@layer ajd.reset, ajd.tokens, ajd.base, ajd.layout, ajd.components, ajd.responsive;';
+
+/**
+ * @summary The altjsdoc part of the theme script.
+ * @type {string}
+ */
+const EXTENSION_SCRIPT = `(function(){var r=document.documentElement;
+if(location.protocol==='file:')r.setAttribute('data-file','');
+try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)})||'{}');
+if(a.glass==='on'||a.glass==='off')r.setAttribute('data-glass',a.glass);
+if(localStorage.getItem(${JSON.stringify(ICON_NOTICE_STORAGE_KEY)})==='closed')r.setAttribute('data-icons-notice','closed');
+}catch(e){}})();
+`;
+
+/**
+ * @summary Makes the design-system files of a site.
+ *
+ * @description
+ * The function checks the token set, writes the CSS of the tokens with WebKrnl's
+ * `renderThemeCss` into the `ajd.tokens` layer, adds the liquid-glass extension, the icon
+ * classes and the component CSS of the package, and puts it all in one file,
+ * `assets/css/site.css`, so a page needs one request. It writes the theme script with
+ * WebKrnl's `renderThemeScript` and the altjsdoc extension to `assets/js/theme.js`, and the
+ * icon files with `buildIcons`.
+ *
+ * While any icon comes from `@jetbrains/icons`, `iconNotice` is `true` and `warnings` has
+ * the build warning of R-25.
+ *
+ * @example
+ * Example 1: The default theme
+ * ```ts
+ * const theme = buildTheme();
+ * theme.iconNotice; // true
+ * ```
+ *
+ * @example
+ * Example 2: Self-hosted fonts and a project icon set
+ * ```ts
+ * buildTheme({ fonts: false, icons: 'design/icons', css: "@font-face{font-family:'Wire One';src:url(...)}" });
+ * ```
+ *
+ * @param {IThemeOptions} [options] The theme options.
+ * @returns {IBuiltTheme} The files, the font link, the notice flag and the warnings.
+ *
+ * @throws {RangeError} When the token set breaks the WebKrnl naming rules.
+ * @throws {Error} When an icon option names a missing or unknown icon.
+ *
+ * @public
+ */
+export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
+  const tokens = options.tokens ?? DOCS_TOKENS;
+  checkTokens(tokens);
+  const icons = buildIcons(options);
+  const components = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+  const iconCss = icons.files.get('assets/css/icons.css') ?? '';
+  const css = [
+    '/* Made by altjsdoc from the design system. Edit the tokens or add a project style sheet. */',
+    // The order of the layers must come before the first layer block.
+    LAYER_ORDER,
+    `@layer ajd.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n}`,
+    `@layer ajd.components {\n${iconCss}}`,
+    components,
+    options.css ?? '',
+  ].join('\n');
+  const script = renderThemeScriptBody(tokens);
+  const files = new Map<string, string>();
+  for (const [path, content] of icons.files) {
+    if (path !== 'assets/css/icons.css') {
+      files.set(path, content);
+    }
+  }
+  files.set('assets/css/site.css', `${css.trimEnd()}\n`);
+  files.set('assets/js/theme.js', `${script}\n${EXTENSION_SCRIPT}`);
+  const fontsHref = options.fonts === undefined ? GOOGLE_FONTS_HREF : options.fonts || undefined;
+  const warnings =
+    icons.defaultNames.length === 0
+      ? []
+      : [
+          `${icons.defaultNames.length} icons come from @jetbrains/icons. The icons belong to their owners: do not use them in licensed designs or claim them as your IP. Replace them with the "icons" or "iconOverrides" option, or edit assets/icons/ in the site.`,
+        ];
+  return {
+    files,
+    ...(fontsHref === undefined ? {} : { fontsHref }),
+    iconNotice: icons.defaultNames.length > 0,
+    warnings,
+  };
+}

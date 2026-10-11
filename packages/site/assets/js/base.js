@@ -1,13 +1,14 @@
 /**
  * @fileoverview
- * @summary The base script of every page: the theme before paint, the limited-mode banner and the sidebar tree.
+ * @summary The base script of every page: the banners and the sidebar tree.
  * @description
- * The script is a classic script, not a module, so it runs from `file://` too. The head
- * of each page loads it with no `defer`, so it sets the theme before the first paint. It
- * does these steps:
+ * The script is a classic script, not a module, so it runs from `file://` too. The theme
+ * script (`theme.js`, from `@altjsdoc/theme`) runs before it and sets the theme before the
+ * first paint. This script does these steps when the page is ready:
  *
- * 1. Read the saved theme and set `data-theme` on the root element.
- * 2. When the page comes from `file://`, show a banner that links to the local-server guide.
+ * 1. When the page comes from `file://`, show the limited-mode banner with a link to the local-server guide.
+ * 2. Make the close button of the icon notice work. Over HTTP, read `assets/icons/map.json`
+ *    and hide the notice when no icon comes from `@jetbrains/icons` any more (P-029).
  * 3. Make the module tree of the sidebar from the data in `window.__AJD__.nav`.
  *
  * Every page works with no script. The script only adds to the page.
@@ -19,6 +20,9 @@
 
   /** The root element of the page. */
   var root = document.documentElement;
+
+  /** The URL of the output folder, relative to the page. */
+  var base = root.getAttribute('data-root') || './';
 
   /**
    * @summary Reads a saved value, or returns `null` when storage is not available.
@@ -47,22 +51,16 @@
     }
   }
 
-  /** The saved theme: `light`, `dark`, `hc-light` or `hc-dark`. */
-  var theme = load('ajd-theme');
-  if (theme === 'light' || theme === 'dark' || theme === 'hc-light' || theme === 'hc-dark') {
-    root.setAttribute('data-theme', theme);
-  }
-
   /**
    * @summary Shows the limited-mode banner when the page comes from disk.
    * @returns {void}
    */
-  function showBanner() {
-    if (location.protocol !== 'file:' || load('ajd-banner-file') === 'closed') {
+  function showFileBanner() {
+    if (location.protocol !== 'file:' || load('ajd:notice:file') === 'closed') {
       return;
     }
     var banner = document.createElement('div');
-    banner.className = 'ajd-banner';
+    banner.className = 'ajd-banner ajd-file-notice';
     banner.setAttribute('role', 'note');
     var text = document.createElement('p');
     text.appendChild(
@@ -74,25 +72,66 @@
     text.appendChild(link);
     var close = document.createElement('button');
     close.type = 'button';
-    close.className = 'ajd-banner-close';
     close.textContent = 'Close';
     close.addEventListener('click', function () {
-      save('ajd-banner-file', 'closed');
+      save('ajd:notice:file', 'closed');
       banner.remove();
     });
     banner.appendChild(text);
     banner.appendChild(close);
-    document.body.insertBefore(banner, document.body.firstChild);
+    var skip = document.querySelector('.ajd-skip');
+    document.body.insertBefore(banner, skip ? skip.nextSibling : document.body.firstChild);
+  }
+
+  /**
+   * @summary Makes the icon notice closable, and hides it when the site no longer uses the default icons.
+   * @returns {void}
+   */
+  function setUpIconNotice() {
+    var notice = document.querySelector('.ajd-icons-notice');
+    if (!notice) {
+      return;
+    }
+    var close = notice.querySelector('[data-notice="icons"]');
+    if (close) {
+      close.hidden = false;
+      close.addEventListener('click', function () {
+        save('ajd:notice:icons', 'closed');
+        root.setAttribute('data-icons-notice', 'closed');
+      });
+    }
+    // The map is the record of the icons. A reader of the site can swap icons in it with no
+    // rebuild, so check it again. Browsers block fetch from disk, so this runs only over HTTP.
+    if (location.protocol === 'file:' || typeof fetch !== 'function') {
+      return;
+    }
+    fetch(base + 'assets/icons/map.json')
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (map) {
+        if (!map) {
+          return;
+        }
+        var stillDefault = Object.keys(map).some(function (name) {
+          return map[name] && map[name].source === '@jetbrains/icons';
+        });
+        if (!stillDefault) {
+          notice.remove();
+        }
+      })
+      .catch(function () {
+        // Keep the notice when the map cannot be read.
+      });
   }
 
   /**
    * @summary Makes a list of tree nodes.
    * @param {Array<{label: string, path?: string, children?: Array<object>}>} nodes The nodes.
-   * @param {string} base The URL of the output folder, relative to the page.
    * @param {string} here The URL of the page, to mark the current node.
    * @returns {HTMLUListElement} The list.
    */
-  function treeList(nodes, base, here) {
+  function treeList(nodes, here) {
     var list = document.createElement('ul');
     nodes.forEach(function (node) {
       var item = document.createElement('li');
@@ -112,7 +151,7 @@
         var summary = document.createElement('summary');
         summary.appendChild(label);
         details.appendChild(summary);
-        var children = treeList(node.children, base, here);
+        var children = treeList(node.children, here);
         details.appendChild(children);
         details.open =
           children.querySelector('[aria-current="page"]') !== null ||
@@ -127,7 +166,7 @@
   }
 
   /**
-   * @summary Fills the sidebar tree from the data of the current project.
+   * @summary Fills the module tree of the sidebar from the data of the current project.
    * @returns {void}
    */
   function showTree() {
@@ -140,18 +179,16 @@
     if (!nodes) {
       return;
     }
-    var here = location.href.split('#')[0];
-    tree.appendChild(treeList(nodes, root.getAttribute('data-root') || './', here));
+    var title = document.createElement('h2');
+    title.textContent = 'Modules';
+    tree.appendChild(title);
+    tree.appendChild(treeList(nodes, location.href.split('#')[0]));
     tree.hidden = false;
-    // The tree has the entry points too, so the static list is not necessary now.
-    var entries = document.querySelector('.ajd-entries');
-    if (entries) {
-      entries.hidden = true;
-    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    showBanner();
+    showFileBanner();
+    setUpIconNotice();
     showTree();
   });
 })();

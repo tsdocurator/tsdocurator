@@ -303,6 +303,9 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       try {
         const count = writeSite(site.files, out, { replace: [version] });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
+        for (const warning of site.warnings) {
+          output.stderr.write(`warning: ${warning}\n`);
+        }
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);
         return 1;

@@ -1,0 +1,991 @@
+/*
+ * The component style sheet of the default theme of altjsdoc.
+ *
+ * The rules use only the tokens (--ds-*), so a token set changes the look. The rules are in
+ * cascade layers. A project style sheet with no layer wins over all of them.
+ *
+ *   ajd.reset       box sizing and margins
+ *   ajd.base        page, text, links, code colors
+ *   ajd.layout      header, package bar, sidebar, main column, rail, footer
+ *   ajd.components  icons, badges, signatures, members, banners
+ *   ajd.responsive  4K, tablet, phone and watch layouts
+ *
+ * The sizes follow the design deck: the deck draws a 4K screen at 1920 by 1080 CSS pixels.
+ * Logical properties (inline, block) keep the layout right for right-to-left locales.
+ */
+
+@layer ajd.reset, ajd.tokens, ajd.base, ajd.layout, ajd.components, ajd.responsive;
+
+@layer ajd.reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  figure,
+  pre {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding: 0;
+  }
+}
+
+@layer ajd.base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-block-size: 100vh;
+    background-color: var(--ds-color-page);
+    background-image: var(--ds-color-page-image);
+    background-attachment: fixed;
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family-body);
+    font-size: var(--ds-font-size-prose);
+    line-height: var(--ds-line-height-prose);
+  }
+
+  /* Wire One is a hairline face, so the deck sets prose heavy, spaced and a little faded. */
+  .ajd-prose,
+  .ajd-main p,
+  .ajd-main li,
+  .ajd-main td {
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+  }
+
+  .ajd-prose,
+  .ajd-main p,
+  .ajd-main td {
+    opacity: var(--ds-text-opacity-prose);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--ds-font-family-heading);
+    font-weight: var(--ds-font-weight-regular);
+    line-height: var(--ds-line-height-tight);
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: var(--ds-color-accent-line);
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--ds-color-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ds-color-focus);
+    outline-offset: 2px;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code);
+    font-weight: var(--ds-font-weight-regular);
+    letter-spacing: normal;
+  }
+
+  .ajd-main p code,
+  .ajd-main li code,
+  .ajd-main td code {
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--ds-color-accent-line);
+    color: var(--ds-color-on-primary);
+  }
+}
+
+@layer ajd.layout {
+  .ajd-skip {
+    position: absolute;
+    inset-inline-start: -9999px;
+  }
+
+  .ajd-skip:focus {
+    inset-inline-start: var(--ds-space-4);
+    inset-block-start: var(--ds-space-4);
+    z-index: var(--ds-z-toast);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    background: var(--ds-color-surface-solid);
+  }
+
+  /* Header: logo, site name, then the actions of later milestones. */
+  .ajd-header {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    block-size: var(--ds-layout-header);
+    padding-inline: var(--ds-space-6);
+  }
+
+  .ajd-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-inline-size: 0;
+    text-decoration: none;
+  }
+
+  .ajd-logo {
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--ds-radius-logo);
+    background: var(--ds-color-logo);
+    color: var(--ds-color-on-logo);
+    font-family: var(--ds-font-family-heading);
+    font-size: 1.375rem;
+    line-height: 2rem;
+    text-align: center;
+  }
+
+  .ajd-brand-name {
+    overflow: hidden;
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-brand);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ajd-spacer {
+    flex: 1;
+  }
+
+  .ajd-menu,
+  .ajd-drawer-close {
+    display: none;
+    color: inherit;
+  }
+
+  /* Package and module bar. */
+  .ajd-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-layout-bar);
+    padding-inline: var(--ds-space-6);
+    border-block-end: 1px solid var(--ds-color-border);
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+  }
+
+  .ajd-bar-label {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding-inline: 0.125rem 0.375rem;
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family-body);
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    opacity: var(--ds-text-opacity-label);
+    white-space: nowrap;
+  }
+
+  .ajd-tabs {
+    display: flex;
+    min-inline-size: 0;
+    overflow-x: auto;
+    list-style: none;
+    /* The tabs scroll sideways on narrow screens, with no scroll bar, as in the deck. */
+    scrollbar-width: none;
+  }
+
+  .ajd-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ajd-tabs a {
+    display: block;
+    padding: 0.375rem 0.625rem;
+    border-block-end: 2px solid transparent;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ajd-tabs a[aria-current] {
+    border-block-end-color: var(--ds-color-accent-line);
+    color: var(--ds-color-text);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-bar .ajd-modules {
+    margin-inline-start: auto;
+  }
+
+  /* The three columns. */
+  .ajd-layout {
+    display: grid;
+    grid-template-columns: var(--ds-layout-sidebar) minmax(0, 1fr) var(--ds-layout-rail);
+    min-block-size: calc(100vh - var(--ds-layout-header) - var(--ds-layout-bar));
+  }
+
+  .ajd-sidebar,
+  .ajd-rail {
+    background: var(--ds-color-panel);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
+    backdrop-filter: blur(var(--ds-glass-blur));
+    overflow-wrap: anywhere;
+  }
+
+  .ajd-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-6) 1.75rem;
+    border-inline-end: 1px solid var(--ds-color-border);
+  }
+
+  .ajd-rail {
+    padding: var(--ds-space-6);
+    border-inline-start: 1px solid var(--ds-color-border);
+  }
+
+  .ajd-sticky {
+    position: sticky;
+    inset-block-start: var(--ds-space-4);
+  }
+
+  .ajd-main {
+    min-inline-size: 0;
+    padding: 2.5rem var(--ds-space-8) var(--ds-space-7);
+  }
+
+  /* Long text stays readable on wide screens. Code and tables use the full width. */
+  .ajd-main p,
+  .ajd-main .ajd-summary {
+    max-inline-size: var(--ds-layout-content);
+  }
+
+  .ajd-main > * + * {
+    margin-block-start: 1.25rem;
+  }
+
+  .ajd-footer {
+    padding: var(--ds-space-4) var(--ds-space-8);
+    padding-inline-start: calc(var(--ds-layout-sidebar) + var(--ds-space-8));
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-small);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+  }
+}
+
+@layer ajd.components {
+  /* Icons: each file is a mask in the text color, so icons follow the theme. */
+  .ajd-icon {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--ds-icon-size);
+    block-size: var(--ds-icon-size);
+    background-color: currentColor;
+    -webkit-mask: var(--ajd-icon) center / contain no-repeat;
+    mask: var(--ajd-icon) center / contain no-repeat;
+    vertical-align: middle;
+  }
+
+  .ajd-icon-small {
+    inline-size: var(--ds-icon-size-small);
+    block-size: var(--ds-icon-size-small);
+  }
+
+  /*
+   * From disk, browsers do not load masks (they need CORS), so icons are plain images.
+   * The images are dark, so the dark themes invert them.
+   */
+  :root[data-file] .ajd-icon {
+    background: var(--ajd-icon) center / contain no-repeat;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  :root[data-file][data-color-scheme='dark'] .ajd-icon {
+    filter: invert(1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-file]:not([data-color-scheme='light']) .ajd-icon {
+      filter: invert(1);
+    }
+  }
+
+  /* Icons that describe one symbol overlap like an avatar group. */
+  .ajd-stack {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ajd-stack > .ajd-icon + .ajd-icon {
+    margin-inline-start: -0.5rem;
+    outline: 2px solid var(--ds-color-page);
+    border-radius: 50%;
+  }
+
+  /* Sidebar: the overview and the symbols of the module, by kind. */
+  .ajd-side-overview {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-subheading);
+    text-decoration: none;
+  }
+
+  .ajd-side-group {
+    padding-block-start: var(--ds-space-5);
+  }
+
+  .ajd-side-group > h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding-block-end: var(--ds-space-1);
+    font-size: var(--ds-font-size-subheading);
+  }
+
+  .ajd-side-group > h2 > .ajd-icon {
+    display: none;
+  }
+
+  .ajd-side-list {
+    list-style: none;
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+    line-height: 2.2;
+  }
+
+  .ajd-side-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--ds-color-text-muted);
+    text-decoration: none;
+  }
+
+  .ajd-side-list a[aria-current] {
+    color: var(--ds-color-primary);
+  }
+
+  .ajd-side-tree {
+    padding-block-start: var(--ds-space-5);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+  }
+
+  .ajd-side-tree ul {
+    padding-inline-start: var(--ds-space-4);
+    list-style: none;
+  }
+
+  .ajd-side-tree > ul {
+    padding-inline-start: 0;
+  }
+
+  .ajd-side-tree a {
+    color: var(--ds-color-text-muted);
+    text-decoration: none;
+  }
+
+  .ajd-side-tree a[aria-current] {
+    color: var(--ds-color-primary);
+  }
+
+  .ajd-panel-title {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    font-size: 1.375rem;
+  }
+
+  /* Right rail: "On this page". */
+  .ajd-toc {
+    margin-block-start: var(--ds-space-3);
+    padding-inline-start: 1.25rem;
+    border-inline-start: 1px solid var(--ds-color-border);
+    list-style: none;
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    line-height: 1.875rem;
+  }
+
+  .ajd-toc a {
+    color: var(--ds-color-text-muted);
+    text-decoration: none;
+    opacity: var(--ds-text-opacity-label);
+  }
+
+  .ajd-toc a:hover {
+    color: var(--ds-color-primary);
+  }
+
+  .ajd-toc ul {
+    padding-inline-start: 0.875rem;
+    list-style: none;
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: var(--ds-font-weight-regular);
+    letter-spacing: normal;
+    line-height: 1.625rem;
+  }
+
+  /* Main column. */
+  .ajd-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    list-style: none;
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    line-height: 1.25rem;
+  }
+
+  .ajd-breadcrumbs li + li::before {
+    content: '/';
+    margin-inline-end: 0.375rem;
+  }
+
+  .ajd-breadcrumbs a {
+    text-decoration: none;
+  }
+
+  .ajd-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-4);
+  }
+
+  .ajd-title h1 {
+    min-inline-size: 0;
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-title);
+    font-weight: var(--ds-font-weight-medium);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .ajd-title h1.ajd-heading-text {
+    font-family: var(--ds-font-family-heading);
+    font-weight: var(--ds-font-weight-regular);
+  }
+
+  .ajd-kind {
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ajd-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    list-style: none;
+  }
+
+  .ajd-main .ajd-badge,
+  .ajd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    background: var(--ds-color-surface-raised);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
+    backdrop-filter: blur(var(--ds-glass-blur));
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: var(--ds-font-weight-regular);
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+
+  .ajd-badge[data-badge='deprecated'] {
+    border-color: var(--ds-color-danger);
+    color: var(--ds-color-danger);
+  }
+
+  .ajd-summary,
+  .ajd-main .ajd-summary p {
+    font-size: 1.5rem;
+    line-height: 2.125rem;
+  }
+
+  .ajd-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding-block-start: var(--ds-space-5);
+    font-size: var(--ds-font-size-heading);
+  }
+
+  .ajd-block-title {
+    padding-block-start: var(--ds-space-3);
+    font-size: var(--ds-font-size-subheading);
+  }
+
+  .ajd-block-list,
+  .ajd-list,
+  .ajd-exports {
+    padding-inline-start: var(--ds-space-5);
+  }
+
+  /* Code: signatures and fenced blocks. */
+  .ajd-signature,
+  .ajd-code {
+    overflow-x: auto;
+    padding: 0.875rem 1.25rem;
+    border: 1px solid var(--ds-color-code-border);
+    border-radius: var(--ds-radius-code);
+    background: var(--ds-color-code-bg);
+    color: var(--ds-color-code-text);
+    line-height: var(--ds-line-height-code);
+    white-space: pre;
+  }
+
+  .ajd-signature {
+    white-space: pre-wrap;
+  }
+
+  .ajd-signature a,
+  .ajd-code a {
+    color: inherit;
+    text-decoration-color: currentColor;
+  }
+
+  .ajd-keyword {
+    color: var(--ds-code-keyword);
+  }
+
+  .ajd-name {
+    color: var(--ds-code-function);
+  }
+
+  .ajd-signature .ajd-type,
+  .ajd-signature a {
+    color: var(--ds-code-type);
+  }
+
+  .ajd-param {
+    color: var(--ds-code-variable);
+  }
+
+  .ajd-string {
+    color: var(--ds-code-string);
+  }
+
+  .ajd-number {
+    color: var(--ds-code-number);
+  }
+
+  .ajd-comment {
+    color: var(--ds-code-comment);
+  }
+
+  /* Members: the signature line, then the description. */
+  .ajd-member {
+    padding-block-start: 1.125rem;
+  }
+
+  .ajd-member-name {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-member > * + * {
+    margin-block-start: var(--ds-space-2);
+  }
+
+  .ajd-member .ajd-member {
+    padding-inline-start: var(--ds-space-5);
+  }
+
+  .ajd-anchor {
+    color: var(--ds-color-text-muted);
+    opacity: 0;
+    text-decoration: none;
+  }
+
+  .ajd-member-name:hover .ajd-anchor,
+  .ajd-anchor:focus {
+    opacity: 1;
+  }
+
+  .ajd-exports {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .ajd-exports > li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 var(--ds-space-3);
+    align-items: baseline;
+    padding-block: var(--ds-space-2);
+  }
+
+  .ajd-exports > li > a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-exports > li > p {
+    font-size: var(--ds-font-size-small);
+  }
+
+  .ajd-params,
+  .ajd-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+
+  .ajd-params th,
+  .ajd-params td,
+  .ajd-table th,
+  .ajd-table td {
+    padding: var(--ds-space-2);
+    border-block-end: 1px solid var(--ds-color-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .ajd-params th,
+  .ajd-table th {
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+  }
+
+  .ajd-callout {
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-inline-start: 4px solid var(--ds-color-primary);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-surface-raised);
+  }
+
+  .ajd-callout[data-callout='deprecated'] {
+    border-inline-start-color: var(--ds-color-danger);
+  }
+
+  .ajd-unlinked {
+    border-block-end: 1px dotted var(--ds-color-text-muted);
+  }
+
+  .ajd-source {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-small);
+  }
+
+  /* Banners: limited mode and the icon notice. */
+  .ajd-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-2) var(--ds-space-6);
+    border-block-end: 1px solid var(--ds-color-border);
+    background: var(--ds-color-surface);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur));
+    backdrop-filter: blur(var(--ds-glass-blur));
+    font-size: var(--ds-font-size-small);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+  }
+
+  .ajd-banner p {
+    flex: 1;
+  }
+
+  .ajd-banner button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1) var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  :root[data-icons-notice='closed'] .ajd-icons-notice {
+    display: none;
+  }
+}
+
+@layer ajd.responsive {
+  /* Large screens: the deck draws 4K at 1920 CSS pixels, so scale up the rem. */
+  @media (min-width: 2400px) {
+    html {
+      font-size: 125%;
+    }
+  }
+
+  @media (min-width: 3000px) {
+    html {
+      font-size: 156.25%;
+    }
+  }
+
+  @media (min-width: 3600px) {
+    html {
+      font-size: 200%;
+    }
+  }
+
+  /* Tablet: the sidebar folds to an icon rail, and "On this page" hides. */
+  @media (max-width: 1279px) {
+    .ajd-layout {
+      grid-template-columns: var(--ds-layout-icon-rail) minmax(0, 1fr);
+    }
+
+    .ajd-rail {
+      display: none;
+    }
+
+    /* The package bar shows only the current package, as in the deck. */
+    .ajd-packages:has([aria-current]) li:not(:has([aria-current])) {
+      display: none;
+    }
+
+    .ajd-main {
+      padding-inline: var(--ds-space-6);
+    }
+
+    .ajd-footer {
+      padding-inline-start: calc(var(--ds-layout-icon-rail) + var(--ds-space-6));
+    }
+
+    .ajd-sidebar:not(:target) {
+      align-items: center;
+      gap: 1.375rem;
+      padding: 1.25rem 0;
+    }
+
+    .ajd-sidebar:not(:target) .ajd-menu {
+      display: inline-flex;
+    }
+
+    .ajd-sidebar:not(:target) .ajd-side-overview span:not(.ajd-icon),
+    .ajd-sidebar:not(:target) .ajd-side-group > h2 > span:not(.ajd-icon),
+    .ajd-sidebar:not(:target) .ajd-side-list,
+    .ajd-sidebar:not(:target) .ajd-side-tree {
+      display: none;
+    }
+
+    .ajd-sidebar:not(:target) .ajd-side-group {
+      padding: 0;
+    }
+
+    .ajd-sidebar:not(:target) .ajd-side-group > h2 > .ajd-icon {
+      display: inline-block;
+    }
+
+    /* The menu link opens the full sidebar as a drawer over the page. */
+    .ajd-sidebar:target {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: var(--ds-z-modal);
+      inline-size: min(20rem, 85vw);
+      overflow-y: auto;
+      background: var(--ds-color-panel-solid);
+      box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
+    }
+
+    .ajd-sidebar:target .ajd-drawer-close {
+      display: inline-flex;
+      align-self: flex-end;
+    }
+  }
+
+  /* Phone: the header keeps the menu, and the sidebar is only a drawer. */
+  @media (max-width: 767px) {
+    .ajd-header,
+    .ajd-bar {
+      padding-inline: var(--ds-space-4);
+    }
+
+    .ajd-header {
+      block-size: 3.5rem;
+      gap: var(--ds-space-3);
+    }
+
+    .ajd-header .ajd-menu {
+      display: inline-flex;
+    }
+
+    .ajd-logo {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      font-size: 1.1875rem;
+      line-height: 1.75rem;
+    }
+
+    .ajd-bar {
+      min-block-size: 2.5rem;
+      font-size: var(--ds-font-size-code-tiny);
+    }
+
+    .ajd-bar-label {
+      display: none;
+    }
+
+    .ajd-bar .ajd-packages {
+      flex: none;
+    }
+
+    .ajd-banner {
+      gap: var(--ds-space-2);
+      padding: var(--ds-space-2) var(--ds-space-4);
+      font-size: 1rem;
+      line-height: 1.3;
+    }
+
+    .ajd-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ajd-sidebar:not(:target) {
+      display: none;
+    }
+
+    .ajd-main {
+      padding: 1.25rem;
+    }
+
+    .ajd-main > * + * {
+      margin-block-start: 0.875rem;
+    }
+
+    .ajd-title h1 {
+      font-size: 1.375rem;
+    }
+
+    .ajd-summary,
+    .ajd-main .ajd-summary p {
+      font-size: var(--ds-font-size-prose);
+      line-height: 1.875rem;
+    }
+
+    .ajd-signature,
+    .ajd-code {
+      font-size: var(--ds-font-size-code-tiny);
+      line-height: 1.25rem;
+    }
+
+    .ajd-signature {
+      overflow-wrap: anywhere;
+    }
+
+    .ajd-exports > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ajd-footer {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  /* Watch: one idea per screen. Code, tables and the package bar are left out. */
+  @media (max-width: 320px) {
+    body {
+      font-size: 1.125rem;
+    }
+
+    .ajd-bar,
+    .ajd-breadcrumbs,
+    .ajd-kind,
+    .ajd-brand-name,
+    .ajd-signature,
+    .ajd-code,
+    .ajd-params,
+    .ajd-block-title,
+    .ajd-block-list,
+    .ajd-source,
+    .ajd-footer,
+    .ajd-member > :not(.ajd-member-name) {
+      display: none;
+    }
+
+    .ajd-main {
+      padding: var(--ds-space-3) var(--ds-space-4);
+    }
+
+    .ajd-title h1 {
+      font-size: 0.8125rem;
+    }
+
+    .ajd-summary,
+    .ajd-main .ajd-summary p {
+      font-size: 1.125rem;
+      line-height: 1.3125rem;
+    }
+
+    .ajd-member {
+      padding-block-start: 0;
+      border-block-start: 1px solid var(--ds-color-border);
+    }
+
+    .ajd-member-name {
+      line-height: 1.5625rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      scroll-behavior: auto;
+    }
+  }
+
+  @media print {
+    .ajd-header,
+    .ajd-bar,
+    .ajd-sidebar,
+    .ajd-rail,
+    .ajd-banner {
+      display: none;
+    }
+
+    .ajd-layout {
+      display: block;
+    }
+  }
+}

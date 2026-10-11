@@ -302,7 +302,11 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 
 The extensions live in an altjsdoc layer over `@webkrnl/design-system` (extra preference keys and token modes), so they can be moved into WebKrnl later.
 
-**Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files).
+**Tokens and CSS (built in M5.2).** `@altjsdoc/theme` keeps the four deck themes in `tokens.json` (WebKrnl `TokenSet`: `base` is light, then the `dark`, `contrast` and `darkContrast` modes). The build writes one style sheet, `assets/css/site.css`: the token CSS from WebKrnl's `renderThemeCss`, the liquid-glass extension, the icon classes and the component CSS, in the cascade layers `ajd.reset`, `ajd.tokens`, `ajd.base`, `ajd.layout`, `ajd.components` and `ajd.responsive`. A project style sheet with no layer wins over all of them. `assets/js/theme.js` is WebKrnl's `renderThemeScript` plus an altjsdoc part (the `data-file` mark for pages from disk, the glass choice, the closed icon notice). The theme reaches WebKrnl through an adapter (`src/webkrnl.ts`) because of B-001.
+
+**Liquid glass.** The dark mode makes the panels translucent and sets `glass.blur`. Every panel color has a `-solid` token. `data-glass="off"`, and browsers with no `backdrop-filter`, use the solid colors (R-26).
+
+**Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files). The theme option `fonts` takes a URL, or `false` for no link.
 
 **Icons.** Default: `@jetbrains/icons`, the only built-in set (there is no fallback set). Users are made aware that these icons belong to their owners and must not be used in licensed designs or claimed as IP: a dismissable banner on the site, a warning from `altjsdoc build`, and notices in the README and the theme docs. Users can change icons in two ways **(P-029)**:
 
@@ -310,6 +314,8 @@ The extensions live in an altjsdoc layer over `@webkrnl/design-system` (extra pr
 - **In the generated site, one by one, with no rebuild:** each icon is its own file (`assets/icons/<name>.svg`), and `assets/icons/map.json` maps every symbol kind, modifier and UI action to a file and records its `source`. Replacing a file and setting its `source` in the map is enough.
 
 The banner and the build warning show while any entry in the map still has `"source": "@jetbrains/icons"`.
+
+Pages show an icon as `<span class="ajd-icon ajd-i-<name>">`. The CSS paints `assets/icons/<name>.svg` as a mask in the text color, so icons follow the theme. Browsers do not load masks from `file://` (they need CORS), so in limited mode the icons are plain images, inverted in the dark themes. The banner is in the HTML, so readers see it with no script. Over HTTP, the base script reads `map.json` again and removes the banner when no default icon is left, so a swap in the generated site needs no rebuild. From disk the base script cannot read the map, so the banner stays until the next build.
 
 ## 11. Search
 
