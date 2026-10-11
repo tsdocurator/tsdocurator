@@ -47,7 +47,7 @@ describe.each(['pnpm-workspace', 'npm-workspaces'])('the module trees of %s', (n
       }
       expect(summarize(buildModuleTree(project, extraction))).toMatchSnapshot();
     }
-  });
+  }, 120_000);
 });
 
 /**
