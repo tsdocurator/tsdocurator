@@ -1,0 +1,49 @@
+/**
+ * @fileoverview
+ * @summary The `@altjsdoc/core/doctree` entry point: the comment tree and its parser.
+ * @description
+ * This barrel is the `com.sun.source.doctree` of altjsdoc. It exports the node types of
+ * the comment tree, the tag definitions and registry, the parser, the printer, the
+ * reference reader and the `tsdoc.json` reader.
+ *
+ * | Export                      | Use                                              |
+ * | --------------------------- | ------------------------------------------------ |
+ * | `parseDocComment`           | One doc comment to a comment tree                |
+ * | `printDocComment`           | A comment tree back to text                      |
+ * | `parseReference`            | A `{@link}` target to its parts                  |
+ * | `formatReference`           | The parts of a reference to the Javadoc form     |
+ * | `TagRegistry`, `STANDARD_TAGS` | The known tags                                |
+ * | `readTsdocConfig`, `createTagRegistry` | Tags from `tsdoc.json` and plugins    |
+ *
+ * @example
+ * Parse a comment with the tags of a project
+ * ```ts
+ * import { createTagRegistry, parseDocComment, readTsdocConfig } from '@altjsdoc/core/doctree';
+ *
+ * const registry = createTagRegistry({ tsdoc: readTsdocConfig(config) });
+ * const { comment, diagnostics } = parseDocComment(source, { registry, start, end });
+ * ```
+ *
+ * @see {@linkcode parseDocComment}
+ * @author MathAid
+ */
+
+export { stripComment, type ICommentText } from './lines.ts';
+export { parseDocComment, type IParseOptions, type IParseResult } from './parser.ts';
+export { printDocComment, type IPrintOptions } from './printer.ts';
+export {
+  formatReference,
+  parseReference,
+  splitLinkContent,
+  type ILinkContent,
+  type IReferenceResult,
+} from './reference.ts';
+export { STANDARD_TAGS, TagRegistry, validateTagDefinition } from './tags.ts';
+export {
+  createTagRegistry,
+  readTsdocConfig,
+  type ICreateRegistryOptions,
+  type ITsdocConfig,
+  type TsdocConfigLoader,
+} from './tsdoc-config.ts';
+export type * from './types.ts';

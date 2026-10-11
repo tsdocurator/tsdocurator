@@ -42,6 +42,7 @@ export default tseslint.config(
     plugins: { internal },
     rules: {
       'internal/i-prefix': 'error',
+      'internal/field-docs': 'error',
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },

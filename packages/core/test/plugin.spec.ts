@@ -19,6 +19,10 @@ import {
   validatePlugin,
 } from '../src/plugin/index.ts';
 
+/**
+ * @summary A valid plugin with one hook, for the tests to change.
+ * @type {IPlugin}
+ */
 const valid = { name: '@altjsdoc/plugin-nx', schemaVersion: '0.1.0', hooks: { workspace: {} } };
 
 describe('validatePlugin', () => {
@@ -27,7 +31,9 @@ describe('validatePlugin', () => {
   });
 
   it('accepts a plugin with every hook kind', () => {
-    const hooks = Object.fromEntries(PLUGIN_HOOK_KINDS.map((kind) => [kind, {}]));
+    const hooks = Object.fromEntries(
+      PLUGIN_HOOK_KINDS.map((kind) => [kind, kind === 'tag' ? { definitions: [] } : {}]),
+    );
     expect(validatePlugin({ ...valid, hooks })).toEqual([]);
   });
 

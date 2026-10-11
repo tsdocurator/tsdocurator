@@ -179,7 +179,15 @@ PriorityQueue#peek             (resolved from the current module's scope, as in 
 
 - The parameter list picks one overload, as in Javadoc. Without it, the link goes to the first overload.
 - For compatibility, `{@link}` also accepts JSDoc namepaths (`module:foo~Bar#baz`) and TSDoc declaration references (`@scope/pkg!Bar#baz`). They are converted to the Javadoc form, and `altjsdoc lint` can suggest the change.
-- The exact grammar (escaping, `default` exports, symbols named by strings) is fixed in M1.
+- **Grammar (fixed in M1, 2026-10-11).** The full grammar is in the file overview of `packages/core/src/doctree/reference.ts`. In short:
+  - The import path ends at the `:` outside quotes and nested parts. Only one such `:` is allowed, after an optional scheme such as `node:`, which stays in the path: `node:fs:readFile`.
+  - `@scope/pkg:` with nothing after the colon refers to the module itself.
+  - `default` is the name of a default export.
+  - A name that is not an identifier is quoted, with `\"` and `\\` as escapes: `"my-name"`.
+  - A member can be a computed key in brackets: `Iterable#[Symbol.iterator]`.
+  - Parameter types are kept as written. Commas inside `<>`, `()`, `[]` and `{}` do not split them: `Foo#bar(Map<string, number>)`.
+  - In `{@link}`, the target ends at a `|` (TSDoc) or at the first space outside the parameter list (Javadoc and JSDoc). The rest is the label.
+  - A TSDoc reference keeps its numeric overload selector (`:1`, `:member(1)`) as an overload number. The Javadoc form has no overload number, so `formatReference` drops it.
 
 **Symbol kinds:** package, module (TS), module (JS), directory, namespace, class, interface, type alias, enum, enum member, function, method, generator, constructor, accessor, field, parameter, variable, type parameter, decorator, keyword, array, object, union. Surfaces add (after alpha): component, endpoint, route, command. **Modifiers:** private, protected, public, static, readonly, abstract, async, exported. Release tags (`@public`, `@beta`, `@alpha`, `@internal`, `@deprecated`) are separate.
 

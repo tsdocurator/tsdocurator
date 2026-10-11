@@ -21,3 +21,21 @@ catalogs:
 
 minimumReleaseAgeExclude:
   - prettier@3.9.10
+  - '@webkrnl/analytics@0.1.0-rc.2'
+  - '@webkrnl/auth@0.1.0-rc.2'
+  - '@webkrnl/consent@0.1.0-rc.2'
+  - '@webkrnl/core@0.1.0-rc.2'
+  - '@webkrnl/crypto@0.1.0-rc.2'
+  - '@webkrnl/design-system@0.1.0-rc.2'
+  - '@webkrnl/global-state@0.1.0-rc.2'
+  - '@webkrnl/hub@0.1.0-rc.2'
+  - '@webkrnl/logger@0.1.0-rc.2'
+  - '@webkrnl/network@0.1.0-rc.2'
+  - '@webkrnl/notification@0.1.0-rc.2'
+  - '@webkrnl/platform@0.1.0-rc.2'
+  - '@webkrnl/queue@0.1.0-rc.2'
+  - '@webkrnl/realtime@0.1.0-rc.2'
+  - '@webkrnl/settings@0.1.0-rc.2'
+  - '@webkrnl/storage@0.1.0-rc.2'
+  - '@webkrnl/sync@0.1.0-rc.2'
+  - '@webkrnl/translation@0.1.0-rc.2'

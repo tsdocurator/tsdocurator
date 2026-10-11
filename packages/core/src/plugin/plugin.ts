@@ -37,6 +37,9 @@
  * @author MathAid
  */
 
+import { validateTagDefinition } from '../doctree/tags.ts';
+import type { ITagDefinition } from '../doctree/types.ts';
+
 /**
  * @summary The version of the model schema that this release of altjsdoc makes.
  * @description
@@ -99,17 +102,53 @@ export type PluginHookKind = (typeof PLUGIN_HOOK_KINDS)[number];
  * @public
  */
 export interface IPluginHook {
+  /** A member of the hook. The milestone that builds the extension point names them. */
   readonly [member: string]: unknown;
+}
+
+/**
+ * @summary The `tag` hook: tag definitions that a plugin adds (a Javadoc taglet).
+ *
+ * @description
+ * The hook has one member, `definitions`. {@linkcode createTagRegistry} adds them to the
+ * tag registry after the standard tags and the `tsdoc.json` tags, so a plugin can add a
+ * tag or change a standard tag. Milestone M1 defines this hook.
+ *
+ * @example
+ * Example 1: A plugin that adds a block tag
+ * ```ts
+ * definePlugin({
+ *   name: 'routes',
+ *   schemaVersion: MODEL_SCHEMA_VERSION,
+ *   hooks: { tag: { definitions: [{ name: 'route', syntax: 'text', placements: ['block'], standards: ['custom'] }] } },
+ * });
+ * ```
+ *
+ * @example
+ * Example 2: A plugin that makes `@note` an inline tag too
+ * ```ts
+ * hooks: { tag: { definitions: [{ name: 'note', syntax: 'text', placements: ['block', 'inline'], standards: ['altjsdoc'] }] } }
+ * ```
+ *
+ * @public
+ */
+export interface ITagHook {
+  /** The tag definitions that the plugin adds, in order. */
+  readonly definitions: readonly ITagDefinition[];
 }
 
 /**
  * @summary The hooks of a plugin, one optional entry for each extension point.
  * @description
  * A plugin sets only the entries of the extension points that it uses. A key that is not
- * in {@linkcode PLUGIN_HOOK_KINDS} makes the plugin invalid.
+ * in {@linkcode PLUGIN_HOOK_KINDS} makes the plugin invalid. The `tag` hook has the shape
+ * {@linkcode ITagHook}. The other hooks get their shapes in later milestones.
  * @public
  */
-export type IPluginHooks = { readonly [K in PluginHookKind]?: IPluginHook };
+export type IPluginHooks = {
+  /** Tag definitions (milestone M1). */
+  readonly tag?: ITagHook;
+} & { readonly [K in Exclude<PluginHookKind, 'tag'>]?: IPluginHook };
 
 /**
  * @summary An altjsdoc plugin.
@@ -146,8 +185,11 @@ export type IPluginHooks = { readonly [K in PluginHookKind]?: IPluginHook };
  * @public
  */
 export interface IPlugin {
+  /** The name of the plugin in messages, usually its package name. */
   readonly name: string;
+  /** The version of the model schema that the plugin supports, for example `0.1.0`. */
   readonly schemaVersion: string;
+  /** One hook object for each extension point that the plugin uses. */
   readonly hooks: IPluginHooks;
 }
 
@@ -367,6 +409,17 @@ export function validatePlugin(value: unknown): string[] {
       );
     } else if (!isRecord(hook)) {
       problems.push(`The "${kind}" hook is not an object.`);
+    } else if (kind === 'tag') {
+      const definitions = hook['definitions'];
+      if (!Array.isArray(definitions)) {
+        problems.push('The "tag" hook has no "definitions" array.');
+      } else {
+        definitions.forEach((definition: unknown, index) => {
+          for (const problem of validateTagDefinition(definition)) {
+            problems.push(`Tag definition ${index + 1}: ${problem}`);
+          }
+        });
+      }
     }
   }
   return problems;

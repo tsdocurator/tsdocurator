@@ -58,7 +58,9 @@ type Expectation = 'clean' | 'errors' | 'pnp';
  * @description The package manager of the fixture and the expected result of each project.
  */
 interface IFixture {
+  /** The package manager that installs the fixture. */
   readonly manager: Manager;
+  /** The path of each project config, relative to the fixture, and its expected result. */
   readonly projects: Readonly<Record<string, Expectation>>;
 }
 
@@ -69,8 +71,11 @@ interface IFixture {
  * usable version. `install` holds the arguments of the install command.
  */
 interface IManagerCommand {
+  /** The executable, for example `pnpm`. */
   readonly command: string;
+  /** Tells if the output of `command --version` is a version that this entry can use. */
   readonly accepts: (version: string) => boolean;
+  /** The arguments of the install command. */
   readonly install: readonly string[];
 }
 
@@ -125,6 +130,16 @@ const TSC = join(
 );
 
 /**
+ * @summary The result of {@linkcode run}.
+ */
+interface IRunResult {
+  /** The exit code. `1` when the command did not start. */
+  readonly status: number;
+  /** The standard output and the standard error, joined. */
+  readonly output: string;
+}
+
+/**
  * @summary Runs a command and returns its exit code and output.
  * @description
  * A package manager runs in a shell on Windows, so `.cmd` files such as `pnpm.cmd` start.
@@ -135,15 +150,14 @@ const TSC = join(
  * @param {readonly string[]} args The arguments.
  * @param {string} cwd The working folder.
  * @param {boolean} [shell=WINDOWS] Run the command in a shell.
- * @returns {{ status: number, output: string }} The exit code (1 when the command did not
- * start) and the standard output and error, joined.
+ * @returns {IRunResult} The exit code and the output.
  */
 function run(
   command: string,
   args: readonly string[],
   cwd: string,
   shell: boolean = WINDOWS,
-): { status: number; output: string } {
+): IRunResult {
   const result = shell
     ? spawnSync([command, ...args].join(' '), { cwd, shell: true, encoding: 'utf8' })
     : spawnSync(command, args, { cwd, encoding: 'utf8' });
@@ -162,12 +176,35 @@ function managerVersion(manager: IManagerCommand, cwd: string): string | undefin
   return status === 0 && manager.accepts(version) ? version : undefined;
 }
 
+/**
+ * @summary The entries of `fixtures/fixtures.json`, by fixture name.
+ * @type {Readonly<Record<string, IFixture>>}
+ */
 const fixtures = JSON.parse(
   readFileSync(join(ROOT, 'fixtures', 'fixtures.json'), 'utf8'),
 ) as Readonly<Record<string, IFixture>>;
+/**
+ * @summary The fixture names from the `FIXTURES` variable, or `undefined` for all fixtures.
+ * @type {string[] | undefined}
+ */
 const only = process.env['FIXTURES']?.split(',').map((name) => name.trim());
+
+/**
+ * @summary `true` when `KEEP_FIXTURES=1`: the script keeps the temporary copies.
+ * @type {boolean}
+ */
 const keep = process.env['KEEP_FIXTURES'] === '1';
+
+/**
+ * @summary The report lines, one for each install, check and skip.
+ * @type {string[]}
+ */
 const lines: string[] = [];
+
+/**
+ * @summary The number of failed installs and unexpected check results.
+ * @type {number}
+ */
 let failures = 0;
 
 for (const [name, fixture] of Object.entries(fixtures)) {

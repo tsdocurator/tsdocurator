@@ -20,6 +20,10 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
+/**
+ * @summary The rule tester, with type information from the project in `test/fixture`.
+ * @type {RuleTester}
+ */
 const ruleTester = new RuleTester({
   languageOptions: {
     parserOptions: {

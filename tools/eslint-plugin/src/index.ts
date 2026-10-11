@@ -8,6 +8,7 @@
  * | Rule                  | Convention                         |
  * | --------------------- | ---------------------------------- |
  * | `internal/i-prefix`   | Section 2.1, the `I` prefix         |
+ * | `internal/field-docs` | Section 3, a doc comment on every field |
  *
  * @example
  * Load the plugin in the root flat config
@@ -21,6 +22,7 @@
  * @author MathAid
  */
 
+import { fieldDocs } from './rules/field-docs.ts';
 import { iPrefix } from './rules/i-prefix.ts';
 
 /**
@@ -32,11 +34,16 @@ import { iPrefix } from './rules/i-prefix.ts';
  * @public
  */
 const plugin = {
+  /** The name of the plugin, for ESLint messages and caching. */
   meta: { name: '@altjsdoc/eslint-plugin-internal' },
+  /** The rules of the plugin, by name. */
   rules: {
+    /** Section 2.1 of the conventions: the `I` prefix. */
     'i-prefix': iPrefix,
+    /** Section 3 of the conventions: a doc comment on every field. */
+    'field-docs': fieldDocs,
   },
 };
 
 export default plugin;
-export { iPrefix };
+export { fieldDocs, iPrefix };

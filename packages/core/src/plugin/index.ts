@@ -25,6 +25,7 @@ export {
   type IPlugin,
   type IPluginHook,
   type IPluginHooks,
+  type ITagHook,
   type PluginErrorCode,
   type PluginHookKind,
 } from './plugin.ts';

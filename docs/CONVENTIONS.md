@@ -44,6 +44,7 @@ Edge cases:
 
 - **All written prose** uses ASD-STE100 Simplified Technical English through the `anthropic-skills:ste-writing` skill. This includes documents, READMEs, error messages, CLI output, pull request text, **doc comments** (`/** */`) and **line and block comments** (`//`, `/* */`). Code itself is not prose and does not change.
 - **Doc comments** are also structured with the `anthropic-skills:jsdoc-writer` skill (`@fileoverview` blocks, functions, classes, constants, generics, overloads). That skill sets the tags and layout; `ste-writing` sets the words.
+- **Every field has its own doc comment**: each member of an interface or a type literal, each class field (also `#private` and `private` fields), each enum member, and each module-level constant or variable. A doc comment on the parent does not replace the doc comment of a field. The internal lint rule `internal/field-docs` enforces this rule. To give the members of an inline object type a doc comment, make it a named interface.
 
 ## 4. Documents
 

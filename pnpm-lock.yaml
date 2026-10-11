@@ -193,6 +193,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  webkrnl:
+    '@webkrnl/platform':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
+
 importers:
 
   .:
@@ -231,7 +237,11 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(vite@8.3.4(@types/node@24.19.2))
 
-  packages/core: {}
+  packages/core:
+    devDependencies:
+      '@webkrnl/platform':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2
 
   tools/eslint-plugin:
     devDependencies:
@@ -651,6 +661,95 @@ packages:
 
   '@vitest/spy@5.0.3':
     resolution: {integrity: sha512-XhFysQTB8AZ+P4gMi+Lpo99vg2AZi0qKpaB9yXQl37+CaMEAPO3iH/wGVnSyL5MPERiLezpqTVtrR6UZH5GCXg==}
+
+  '@webkrnl/analytics@0.1.0-rc.2':
+    resolution: {integrity: sha512-fQ5fdLgwmSL6p39TKtqQ0ZuNZkBgGbAXbvKK6wlXZKaeVcOQu4VB4yB4KWOdVTKUsXc/5w1vyuHWsqZSJ1fdSg==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/auth@0.1.0-rc.2':
+    resolution: {integrity: sha512-opjrazpwJbYOiUsghBnXrP8JN9QYkgzsD8iPb9joOS+BVr/Sd5zO89lS4Lh9OCHklMhsgHszzdbSOeiSRFtUxA==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/consent@0.1.0-rc.2':
+    resolution: {integrity: sha512-SXBWDFH3uL8wOZeyc6lrcBYa6/DdauAGJJKratjbPgkKFq6jG3DVVhQC/dtgb14H68svrfxIn5EjxTsXuBqZeQ==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/core@0.1.0-rc.2':
+    resolution: {integrity: sha512-GnX/3Q/nTkvlDUSYcSWaAYnueSe3hPm/tUJp05mB00haFOciSFA12N6nIR6oZXFiBEbkdkYUyFkC4uJBUwtAUQ==}
+
+  '@webkrnl/crypto@0.1.0-rc.2':
+    resolution: {integrity: sha512-3zvy4fSIAZxxlxhLI8Zov5wlZtWbcYkyVEXELyow9h5ygDaQjeHrMueZakRN+iSATm7yb6rTaALrTMwZNdfbHg==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/design-system@0.1.0-rc.2':
+    resolution: {integrity: sha512-a0uPRWzCYehSlCiQHeHbtAqh3032jLUeGzVZXMmAOzEqaS1qcTZWJDHxzlL/3GXj5ooYymCD8HU8htiYFGm5gw==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/settings': 0.1.0-rc.2
+
+  '@webkrnl/global-state@0.1.0-rc.2':
+    resolution: {integrity: sha512-ednGaLS7Fk7Ukvje2hpkZNWWoYRqZ1lE3p2wjvwrns8f7MPISOyNDztq/BD3eR8zCU+zaBi0lMQy4d/jlrXeAg==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/hub@0.1.0-rc.2':
+    resolution: {integrity: sha512-XIYXiGu9ZXp1l1VHgLAjtdhuk4lglywsYRl59D0DHhpu+Vv2rxQa3ACDs5+/qx84r6hTM/QNv7Dp/XmxUpOOyQ==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/logger@0.1.0-rc.2':
+    resolution: {integrity: sha512-F5tbr5dbgMRW77KFuBKerCKTnn4TxzCNNc0xy6TQH06iVk+sHDSkdWrYXlIU1rmwrn52batHxcQWLcdCW0NEcQ==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/network@0.1.0-rc.2':
+    resolution: {integrity: sha512-td5tWH4Y/cB1t/sEUPMM5IPipJXq8MbvQ4KOrqTfnK1+grKfVp9UO6hq6/vcJhm2k6twsj3lJHdc42G5fOpvkA==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/notification@0.1.0-rc.2':
+    resolution: {integrity: sha512-7MxCV/2OYxxvp3/W51+HlwOA7uwZR73tr2Wa5ag4UD6yNKEyDUKR00g4jRW742pvkMrvil2NMZvwn4YgrL8CJw==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/platform@0.1.0-rc.2':
+    resolution: {integrity: sha512-+GF825xcweAikJEOnGpwkPBrAfeA4GYDqWf0f7AJWE4Kr4dsWRuu+pvsxUVV8yKa0OLL+dvMdYIZg0huFJQzBQ==}
+
+  '@webkrnl/queue@0.1.0-rc.2':
+    resolution: {integrity: sha512-2N0C5JfAvWpez4edaIyAOdc0pqwHRXK5uNLfIyAY6SOlYoCksyW0tT+Fq1rnAaZlXpX+/eQ0Gl8pzDGM3uO8KQ==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/realtime@0.1.0-rc.2':
+    resolution: {integrity: sha512-XFiL0wqtZKXERh4JAKamFogFWRw50s3cFBAN3V16rSm2Ghl87RWSF6VYZc8Ts9I2KO2bxSA4qMoCU9vw1HHmNQ==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/settings@0.1.0-rc.2':
+    resolution: {integrity: sha512-UFnV0uM+1fUZVww5jVuvMO/Dkx8kM71zZBKzBeAZWStGlv5ObCs8QeZUribFjH1Pk3HDf4LMWJPTnefujd2Wig==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/storage@0.1.0-rc.2':
+    resolution: {integrity: sha512-ZNXIPGRf3hm3AVVThxJNoPgfh0XD1jrkx/2M3TRAkKlfacNiGj9V0HXQ6TjywPYS9/uz00f36BNyK0Oebk5Chg==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/crypto': 0.1.0-rc.2
+
+  '@webkrnl/sync@0.1.0-rc.2':
+    resolution: {integrity: sha512-6zZHo9QrQxsFUdjhM218UgB1LFsT1cn9alsMX48BGCKeQnYhAL3QRfm7hHrrBIhJXfgTKZvmAXkDwPN6RWkTJg==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/network': 0.1.0-rc.2
+
+  '@webkrnl/translation@0.1.0-rc.2':
+    resolution: {integrity: sha512-323HDTTduWmMW5XHP9yagiiIyxcO0iLmcsbzcrTDy1a08zMxifcZdMvMXedO8yHH3EwUTIa+QV2dEHdZIfacQA==}
+    peerDependencies:
+      '@webkrnl/core': 0.1.0-rc.2
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -1495,6 +1594,95 @@ snapshots:
       vite: 8.3.4(@types/node@24.19.2)
 
   '@vitest/spy@5.0.3': {}
+
+  '@webkrnl/analytics@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/auth@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/consent@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/core@0.1.0-rc.2': {}
+
+  '@webkrnl/crypto@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/design-system@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/settings': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+
+  '@webkrnl/global-state@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/hub@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/logger@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/network@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/notification@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/platform@0.1.0-rc.2':
+    dependencies:
+      '@webkrnl/analytics': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/auth': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/consent': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/crypto': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/design-system': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
+      '@webkrnl/global-state': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/hub': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/logger': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/network': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/notification': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/queue': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/realtime': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/settings': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/storage': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/crypto@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
+      '@webkrnl/sync': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/network@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
+      '@webkrnl/translation': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+
+  '@webkrnl/queue@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/realtime@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+
+  '@webkrnl/storage@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/crypto@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/crypto': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+
+  '@webkrnl/sync@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/network@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
+      '@webkrnl/network': 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+
+  '@webkrnl/translation@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)':
+    dependencies:
+      '@webkrnl/core': 0.1.0-rc.2
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:

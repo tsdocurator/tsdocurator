@@ -170,24 +170,41 @@ const createRule = ESLintUtils.RuleCreator((_name) => 'docs/CONVENTIONS.md#21-th
  * @public
  */
 export const iPrefix = createRule({
+  /** The name of the rule in the plugin. */
   name: 'i-prefix',
+  /** The data that ESLint shows about the rule. */
   meta: {
+    /** The rule suggests a better name; it does not find a bug. */
     type: 'suggestion',
+    /** The documentation of the rule. */
     docs: {
+      /** One line about the rule. */
       description:
         'Require the I prefix on object-shaped interfaces and type aliases, and forbid it on other types.',
     },
+    /** The messages that the rule reports, by message id. */
     messages: {
+      /** An object shape has no `I` prefix. */
       missingPrefix:
         '"{{name}}" is an object shape. Add the I prefix: "I{{name}}" (docs/CONVENTIONS.md 2.1).',
+      /** A type that is not an object shape has the `I` prefix. */
       unexpectedPrefix:
         '"{{name}}" is not an object shape (function, array, tuple or primitive). Remove the I prefix (docs/CONVENTIONS.md 2.1).',
     },
+    /** The rule has no options. */
     schema: [],
   },
+  /** The rule has no options, so it has no default options. */
   defaultOptions: [],
+  /**
+   * @summary Makes the visitors of the rule for one file.
+   * @param {RuleContext} context The ESLint context of the file.
+   * @returns {RuleListener} The visitors for interface and type alias declarations.
+   */
   create(context) {
+    /** The parser services, which map ESTree nodes to TypeScript nodes. */
     const services = ESLintUtils.getParserServices(context);
+    /** The type checker of the program that holds the file. */
     const checker = services.program.getTypeChecker();
 
     /**
