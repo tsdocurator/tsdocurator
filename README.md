@@ -63,11 +63,13 @@ The repository is a [pnpm](https://pnpm.io) workspace. It needs Node 22.18 or la
 pnpm install
 ```
 
-Run every check: the type check, lint, formatting, the tests and the fixtures.
+Run every check: the type check, lint, formatting, the model schema, the tests and the fixtures.
 
 ```bash
 pnpm check
 ```
+
+Run altjsdoc on a workspace with `pnpm altjsdoc json <root>`, `pnpm altjsdoc lint <root>` or `pnpm altjsdoc doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 
 `pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that altjsdoc uses. The fixture check skips the package managers that are not installed; see [`fixtures/README.md`](fixtures/README.md).
 

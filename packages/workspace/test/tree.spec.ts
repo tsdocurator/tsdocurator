@@ -57,7 +57,7 @@ describe.each(['pnpm-workspace', 'npm-workspaces'])('the module trees of %s', (n
  * @returns {IModuleExtraction} The module.
  */
 function module(file: string, parts: Partial<IModuleExtraction>): IModuleExtraction {
-  return { file, kind: 'module-ts', exports: [], reexports: [], ...parts };
+  return { file, kind: 'module-ts', exports: [], reexports: [], links: [], ...parts };
 }
 
 /**

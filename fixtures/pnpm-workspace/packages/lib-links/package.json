@@ -1,0 +1,16 @@
+{
+  "name": "@fx/lib-links",
+  "version": "2.1.0",
+  "description": "References of every kind, for the linker and the lint rules.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@fx/lib-barrels": "workspace:*"
+  }
+}

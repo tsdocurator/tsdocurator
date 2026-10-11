@@ -38,7 +38,7 @@ jobs:
       - run: pnpm check
 
   webkrnl:
-    name: WebKrnl monorepo (M2 and M3 exit tests)
+    name: WebKrnl monorepo (M2, M3 and M4 exit tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +56,7 @@ jobs:
           git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
           pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
       - name: Extract WebKrnl and compare its module trees
-        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts
+        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts packages/cli/test/webkrnl.spec.ts
         env:
           WEBKRNL_DIR: ${{ runner.temp }}/WebKrnl
 

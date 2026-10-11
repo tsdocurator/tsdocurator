@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./doctree": "./src/doctree/index.ts",
     "./extractor": "./src/extractor/index.ts",
+    "./linker": "./src/linker/index.ts",
     "./model": "./src/model/index.ts",
     "./plugin": "./src/plugin/index.ts"
   },
@@ -31,6 +32,10 @@
       "./extractor": {
         "types": "./dist/extractor/index.d.ts",
         "import": "./dist/extractor/index.js"
+      },
+      "./linker": {
+        "types": "./dist/linker/index.d.ts",
+        "import": "./dist/linker/index.js"
       },
       "./model": {
         "types": "./dist/model/index.d.ts",

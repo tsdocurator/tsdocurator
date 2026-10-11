@@ -26,7 +26,7 @@
  * @author MathAid
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type {
@@ -213,7 +213,9 @@ function roleOf(
  * @public
  */
 export function discoverWorkspace(root: string, options: IDiscoverOptions = {}): IWorkspace {
-  const absolute = resolve(root);
+  // The real path, so it matches the file names that TypeScript reports. On Windows a
+  // short name such as ZBOOK1~1 and its long name would not match.
+  const absolute = existsSync(resolve(root)) ? realpathSync.native(resolve(root)) : resolve(root);
   const diagnostics: IWorkspaceDiagnostic[] = [];
   const hooks = [
     ...(options.plugins ?? []).flatMap((plugin) =>

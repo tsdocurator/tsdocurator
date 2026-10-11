@@ -53,6 +53,11 @@ describe('parseReference: the Javadoc form', () => {
     ['@scope/pkg:default', { importPath: '@scope/pkg', path: ['default'] }],
     ['"my-name"#"odd member"', { path: ['my-name'], member: 'odd member' }],
     ['Iterable#[Symbol.iterator]', { path: ['Iterable'], member: '[Symbol.iterator]' }],
+    ['format(string)', { path: ['format'], parameters: ['string'] }],
+    [
+      '@fx/a:ns.format(number, string)',
+      { importPath: '@fx/a', path: ['ns', 'format'], parameters: ['number', 'string'] },
+    ],
   ])('reads %s', (text, expected) => {
     expect(parts(text)).toEqual(expected);
     expect(parseReference(text).reference?.syntax).toBe('javadoc');

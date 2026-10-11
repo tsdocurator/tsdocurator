@@ -25,6 +25,7 @@
  * @author MathAid
  */
 
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { extractProgram } from '@altjsdoc/core/extractor';
@@ -83,7 +84,10 @@ export interface IProjectRequest {
  * @public
  */
 export function extractProject(request: IProjectRequest): IProjectExtraction {
-  const config = resolve(request.config);
+  // The real path, so the project folder matches the file names that TypeScript reports.
+  const config = existsSync(resolve(request.config))
+    ? realpathSync.native(resolve(request.config))
+    : resolve(request.config);
   const projectDir = dirname(config);
   const empty = { modules: [], symbols: {}, docProblems: [], layout: {} };
   let loaded;

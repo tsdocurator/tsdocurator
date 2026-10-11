@@ -25,6 +25,7 @@
  * @author MathAid
  */
 
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import type { IProjectRequest } from './extract-project.ts';
@@ -81,7 +82,10 @@ export interface IDoctorFinding {
  */
 export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[] {
   return requests.map((request) => {
-    const config = resolve(request.config);
+    // The real path, so the project folder matches the file names that TypeScript reports.
+    const config = existsSync(resolve(request.config))
+      ? realpathSync.native(resolve(request.config))
+      : resolve(request.config);
     const project = request.config;
     let loaded;
     try {

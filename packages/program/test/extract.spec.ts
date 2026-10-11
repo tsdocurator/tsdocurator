@@ -86,7 +86,16 @@ describe.each(TYPESCRIPTS)('with %s', (typescript) => {
         kind: 'class',
         modifiers: ['exported'],
         typeParameters: [{ name: 'T' }],
-        heritage: { extends: [], implements: ['ICollection<T>'] },
+        heritage: {
+          extends: [],
+          implements: [
+            {
+              text: 'ICollection<T>',
+              written: true,
+              references: [{ start: 0, end: 11, target: 'src/collections/types.ts:ICollection' }],
+            },
+          ],
+        },
         text: 'class PriorityQueue<T> implements ICollection<T>',
       });
       const members = (queue.members ?? []).map((id) => symbol(result, id));
@@ -209,7 +218,11 @@ describe.each(TYPESCRIPTS)('with %s', (typescript) => {
     expect(result.status).toBe('documented');
     expect(result.modules.every((module) => module.kind === 'module-js')).toBe(true);
     const format = symbol(result, 'src/money.js:formatMoney').signatures?.[0];
-    expect(format?.parameters[0]?.type).toEqual({ text: 'Money', written: true });
+    expect(format?.parameters[0]?.type).toEqual({
+      text: 'Money',
+      written: true,
+      references: [{ start: 0, end: 5, target: 'src/money.js:Money' }],
+    });
     expect(format?.parameters[1]).toMatchObject({
       name: 'locale',
       optional: true,

@@ -1,0 +1,1277 @@
+{
+  "$id": "https://altjsdoc.invalid/schema/model.schema.json",
+  "title": "altjsdoc documentation model (placeholder name)",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/IDocModel",
+  "definitions": {
+    "IDocModel": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string"
+        },
+        "manager": {
+          "type": "string"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IProjectModel"
+          }
+        },
+        "symbols": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/IDocSymbol"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IModelDiagnostic"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "manager",
+        "projects",
+        "symbols",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    },
+    "IProjectModel": {
+      "type": "object",
+      "properties": {
+        "info": {
+          "$ref": "#/definitions/IProjectInfo"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "failed",
+            "skipped"
+          ]
+        },
+        "typescriptVersion": {
+          "type": "string"
+        },
+        "tree": {
+          "$ref": "#/definitions/IModuleTree"
+        },
+        "moduleLinks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ILinkedReference"
+            }
+          }
+        }
+      },
+      "required": [
+        "info",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "IProjectInfo": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/ProjectRole"
+        },
+        "roleSource": {
+          "$ref": "#/definitions/RoleSource"
+        },
+        "config": {
+          "type": "string"
+        },
+        "manifest": {
+          "$ref": "#/definitions/IPackageManifest"
+        }
+      },
+      "required": [
+        "name",
+        "dir",
+        "role",
+        "roleSource",
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectRole": {
+      "type": "string",
+      "enum": [
+        "library",
+        "application",
+        "tool",
+        "ignored"
+      ],
+      "description": "`library`: documented by its public API. `application`: documented by its source\nfolders. `tool`: like an application, with CLI commands after alpha. `ignored`: not\ndocumented."
+    },
+    "RoleSource": {
+      "type": "string",
+      "enum": [
+        "config",
+        "plugin",
+        "folder",
+        "manifest"
+      ],
+      "description": "In order of precedence: `config` (the `workspace.roles` key), `plugin` (a workspace\nplugin, such as the Nx `projectType`), `folder` (the folder convention) and `manifest`\n(hints in `package.json`)."
+    },
+    "IPackageManifest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "private": {
+          "type": "boolean"
+        },
+        "exports": {
+          "$ref": "#/definitions/JsonValue"
+        },
+        "main": {
+          "type": "string"
+        },
+        "module": {
+          "type": "string"
+        },
+        "types": {
+          "type": "string"
+        },
+        "bin": {
+          "$ref": "#/definitions/JsonValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JsonValue"
+          }
+        },
+        {
+          "$ref": "#/definitions/IJsonObject"
+        }
+      ]
+    },
+    "IJsonObject": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/JsonValue"
+      }
+    },
+    "IModuleTree": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/IModuleRecord"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IViewNode"
+          }
+        },
+        "files": {
+          "$ref": "#/definitions/IViewNode"
+        },
+        "canonical": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ICanonicalPlace"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IWorkspaceDiagnostic"
+          }
+        }
+      },
+      "required": [
+        "project",
+        "modules",
+        "imports",
+        "files",
+        "canonical",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    },
+    "IModuleRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "kind": {
+          "$ref": "#/definitions/ModuleKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "importPath": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IExportEntry"
+          }
+        },
+        "doc": {
+          "$ref": "#/definitions/IDocComment"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visibility",
+        "exports"
+      ],
+      "additionalProperties": false
+    },
+    "ModuleId": {
+      "type": "string",
+      "description": "An entry point has its import path as id, for example `@scope/pkg/collections`. A\nfile has the package name and its path in the project, for example\n`@scope/pkg/src/text/index.ts`. A folder has the same form with a `/` at the end."
+    },
+    "ModuleKind": {
+      "type": "string",
+      "enum": [
+        "entry",
+        "barrel",
+        "file",
+        "directory"
+      ],
+      "description": "`entry`: a public entry point of `exports`. `barrel`: a file that re-exports other\nfiles. `file`: any other source file. `directory`: a folder with no barrel."
+    },
+    "IExportEntry": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/SymbolId"
+        },
+        "external": {
+          "type": "string"
+        },
+        "module": {
+          "type": "string"
+        },
+        "local": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "local"
+      ],
+      "additionalProperties": false
+    },
+    "SymbolId": {
+      "type": "string",
+      "description": "In milestone M2 the module part is the path of the declaring file, relative to the\nproject, for example `src/collections/priority-queue.ts:PriorityQueue#enqueue`. Instance\nmembers follow `#`. Static members, namespace members and enum members follow `.`."
+    },
+    "IDocComment": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "docComment"
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IInlineNode"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IBlockTagNode"
+          }
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "body",
+        "blocks",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "`body` is the inline content before the first block tag: the main description in\nJavadoc. `blocks` holds the block tags in the order they were written. `range` covers\nthe comment from `/**` to the closing delimiter."
+    },
+    "IInlineNode": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ITextNode"
+        },
+        {
+          "$ref": "#/definitions/ICodeSpanNode"
+        },
+        {
+          "$ref": "#/definitions/ICodeFenceNode"
+        },
+        {
+          "$ref": "#/definitions/IInlineTagNode"
+        }
+      ],
+      "description": "A union of the four inline node shapes. Use `kind` to tell them apart."
+    },
+    "ITextNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "The text can have line breaks. Markdown in it is kept as written."
+    },
+    "ISourceRange": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "description": "`start` is the offset of the first character. `end` is the offset after the last\ncharacter, so `end - start` is the length. The offsets count UTF-16 code units from the\nstart of the source text that the parser got."
+    },
+    "ICodeSpanNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "codeSpan"
+        },
+        "code": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "code",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "The parser does not look for tags in a code span."
+    },
+    "ICodeFenceNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "codeFence"
+        },
+        "fenced": {
+          "type": "boolean"
+        },
+        "info": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "fenced",
+        "info",
+        "language",
+        "code",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "A fenced block (between lines of three or more backticks or tildes) has `fenced: true`.\n`info` is the text after the opening fence, for example `ts file=main.ts`, and\n`language` is its first word. A JSDoc `@example` with no fence gives a block with\n`fenced: false`. The parser does not look for tags in a code block."
+    },
+    "IInlineTagNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "inlineTag"
+        },
+        "name": {
+          "type": "string"
+        },
+        "canonicalName": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/definitions/IReference"
+        },
+        "label": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        },
+        "nameRange": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "canonicalName",
+        "content",
+        "range",
+        "nameRange"
+      ],
+      "additionalProperties": false,
+      "description": "`name` is the tag name as written and `canonicalName` is the main name from the tag\nregistry. `content` is the text after the name, as written. For a tag with the\n`reference` syntax, `reference` holds the parsed reference and `label` the text after\nit, when there is one."
+    },
+    "IReference": {
+      "type": "object",
+      "properties": {
+        "syntax": {
+          "$ref": "#/definitions/ReferenceSyntax"
+        },
+        "text": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        },
+        "url": {
+          "type": "string"
+        },
+        "importPath": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "member": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "overloadIndex": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "syntax",
+        "text",
+        "range",
+        "path"
+      ],
+      "additionalProperties": false,
+      "description": "The parser reads the reference text into parts. It does not resolve the reference to a\nsymbol: the linker does that with the type checker (milestone M4). The parts follow the\nJavadoc form of section 7.1 of `docs/ARCHITECTURE.md`:\n\n```text"
+    },
+    "ReferenceSyntax": {
+      "type": "string",
+      "enum": [
+        "javadoc",
+        "tsdoc",
+        "jsdoc",
+        "url"
+      ],
+      "description": "`javadoc` is the altjsdoc form (`@scope/pkg/path:Class#member(Type)`). `tsdoc` and\n`jsdoc` are the other forms that the parser converts. `url` is a web address."
+    },
+    "IBlockTagNode": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "blockTag"
+        },
+        "name": {
+          "type": "string"
+        },
+        "canonicalName": {
+          "type": "string"
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/definitions/ITypeExpression"
+        },
+        "parameter": {
+          "$ref": "#/definitions/ITagName"
+        },
+        "reference": {
+          "$ref": "#/definitions/IReference"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IInlineNode"
+          }
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        },
+        "nameRange": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "canonicalName",
+        "known",
+        "content",
+        "range",
+        "nameRange"
+      ],
+      "additionalProperties": false,
+      "description": "`known` is `false` when the tag registry has no definition of the name. The parser then\nreads the content as text and reports an `unknown-tag` diagnostic. The other optional\nmembers depend on the syntax of the tag: `type` for a type expression, `parameter` for a\nname, `reference` for a `@see`, and `title` for an `@example`. `content` is the rest of\nthe tag."
+    },
+    "ITypeExpression": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "text",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "`text` is the expression without the braces."
+    },
+    "ITagName": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/definitions/ISourceRange"
+        }
+      },
+      "required": [
+        "name",
+        "optional",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "A name in brackets, such as `[x=0]`, is optional and can have a default value. `name`\ncan have dots, for example `options.timeout`."
+    },
+    "IViewNode": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IViewNode"
+          }
+        }
+      },
+      "required": [
+        "module",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "ICanonicalPlace": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "entry",
+            "namespace",
+            "canonical-tag",
+            "config",
+            "barrel",
+            "file"
+          ]
+        },
+        "alsoExportedFrom": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IAlsoExported"
+          }
+        }
+      },
+      "required": [
+        "module",
+        "name",
+        "reason",
+        "alsoExportedFrom"
+      ],
+      "additionalProperties": false
+    },
+    "IAlsoExported": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "module",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "IWorkspaceDiagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/definitions/WorkspaceDiagnosticCode"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceDiagnosticCode": {
+      "type": "string",
+      "enum": [
+        "no-manifest",
+        "no-config",
+        "pnp-resolution",
+        "unmapped-entry",
+        "no-entry-points",
+        "export-conflict",
+        "reexport-cycle",
+        "unknown-canonical"
+      ],
+      "description": "| Code               | Problem                                                                 |\n| ------------------ | ----------------------------------------------------------------------- |\n| `no-manifest`      | A workspace folder has no readable `package.json`                       |\n| `no-config`        | No `tsconfig.json` or `jsconfig.json` covers the project                 |\n| `pnp-resolution`   | Yarn Plug'n'Play: imports between packages may not resolve (R-03)      |\n| `unmapped-entry`   | An `exports` target does not map back to a source file (R-55)          |\n| `no-entry-points`  | A library has no entry point                                            |\n| `export-conflict`  | Two `export *` export the same name, and TypeScript drops it (R-04)     |\n| `reexport-cycle`   | Files re-export each other in a cycle                                   |\n| `unknown-canonical`| A `@canonical` tag names an import path that is not an entry point     |"
+    },
+    "ILinkedReference": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "number"
+        },
+        "column": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/ILinkTarget"
+        },
+        "resolvedBy": {
+          "type": "string",
+          "enum": [
+            "checker",
+            "linker"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "file",
+        "line",
+        "column",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "ILinkTarget": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/definitions/SymbolRef"
+        },
+        "module": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "url": {
+          "type": "string"
+        },
+        "external": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Exactly one of `ref`, `module`, `url` and `external` is set."
+    },
+    "SymbolRef": {
+      "type": "string"
+    },
+    "IDocSymbol": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/SymbolId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/SymbolKind"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Modifier"
+          }
+        },
+        "parent": {
+          "$ref": "#/definitions/SymbolId"
+        },
+        "typeParameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ITypeParameter"
+          }
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ISignature"
+          }
+        },
+        "type": {
+          "$ref": "#/definitions/ITypeText"
+        },
+        "value": {
+          "type": "string"
+        },
+        "heritage": {
+          "$ref": "#/definitions/IHeritage"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SymbolId"
+          }
+        },
+        "decorators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IDecoratorUsage"
+          }
+        },
+        "doc": {
+          "$ref": "#/definitions/IDocComment"
+        },
+        "text": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/ISourceLocation"
+        },
+        "project": {
+          "type": "string"
+        },
+        "page": {
+          "$ref": "#/definitions/IPage"
+        },
+        "since": {
+          "type": "string"
+        },
+        "inheritedFrom": {
+          "$ref": "#/definitions/SymbolRef"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ILinkedReference"
+          }
+        }
+      },
+      "required": [
+        "decorators",
+        "id",
+        "kind",
+        "links",
+        "modifiers",
+        "name",
+        "page",
+        "project",
+        "source",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "The symbol has the members of {@linkcode ITypeData }, with these changes: `id`,\n`parent`, `members`, decorator targets and type reference targets hold symbol references\n(`SymbolRef`), and file paths are relative to the workspace root. `links` holds the\nresolved references of the doc comments, `page` the page of the symbol, `since` the text\nof its `@since` tag, and `inheritedFrom` the symbol that its doc comes from with\n`{@inheritDoc}`, or by the Javadoc rule for an override with no doc."
+    },
+    "SymbolKind": {
+      "type": "string",
+      "enum": [
+        "package",
+        "module-ts",
+        "module-js",
+        "directory",
+        "namespace",
+        "class",
+        "interface",
+        "type-alias",
+        "enum",
+        "enum-member",
+        "function",
+        "method",
+        "generator",
+        "constructor",
+        "accessor",
+        "field",
+        "parameter",
+        "variable",
+        "type-parameter",
+        "decorator",
+        "keyword",
+        "array",
+        "object",
+        "union"
+      ],
+      "description": "The extractor makes all kinds except `package`, `module-ts`, `module-js`, `directory`\nand `keyword`: the module tree (milestone M3) makes the first four, and the site uses\n`keyword` for keywords in code. A type alias of a union is a `union`, and a type alias\nof an object type is an `object`. A variable with an array value is an `array`, and a\nvariable with an object value is an `object`."
+    },
+    "Modifier": {
+      "type": "string",
+      "enum": [
+        "private",
+        "protected",
+        "public",
+        "static",
+        "readonly",
+        "abstract",
+        "async",
+        "exported"
+      ],
+      "description": "`private` is set for the `private` keyword and for a `#private` name. `readonly` is also\nset for an accessor with a getter and no setter. `exported` is set for a symbol that its\nmodule exports."
+    },
+    "ITypeParameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "constraint": {
+          "type": "string"
+        },
+        "default": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "ISignature": {
+      "type": "object",
+      "properties": {
+        "typeParameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ITypeParameter"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IParameter"
+          }
+        },
+        "returnType": {
+          "$ref": "#/definitions/ITypeText"
+        },
+        "doc": {
+          "$ref": "#/definitions/IDocComment"
+        },
+        "text": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/ISourceLocation"
+        }
+      },
+      "required": [
+        "typeParameters",
+        "parameters",
+        "text",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "IParameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/definitions/ITypeText"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "rest": {
+          "type": "boolean"
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "decorators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IDecoratorUsage"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "optional",
+        "rest",
+        "decorators"
+      ],
+      "additionalProperties": false
+    },
+    "ITypeText": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "written": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ITypeReference"
+          }
+        }
+      },
+      "required": [
+        "text",
+        "written"
+      ],
+      "additionalProperties": false
+    },
+    "ITypeReference": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "target": {
+          "$ref": "#/definitions/SymbolId"
+        },
+        "external": {
+          "type": "string"
+        },
+        "foreign": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "description": "`start` and `end` are offsets in the `text` of the {@linkcode ITypeText }. In an\nextraction, `target` is a provisional symbol id. In the linked model, it is a symbol\nreference."
+    },
+    "IDecoratorUsage": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/SymbolId"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IDecoratorArgument"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "additionalProperties": false
+    },
+    "IDecoratorArgument": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/definitions/JsonValue"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "ISourceLocation": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "number"
+        },
+        "column": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
+      "additionalProperties": false
+    },
+    "IHeritage": {
+      "type": "object",
+      "properties": {
+        "extends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ITypeText"
+          }
+        },
+        "implements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ITypeText"
+          }
+        }
+      },
+      "required": [
+        "extends",
+        "implements"
+      ],
+      "additionalProperties": false
+    },
+    "IPage": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "$ref": "#/definitions/ModuleId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "entry",
+            "namespace",
+            "canonical-tag",
+            "config",
+            "barrel",
+            "file"
+          ]
+        }
+      },
+      "required": [
+        "module",
+        "name",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "IModelDiagnostic": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/definitions/DiagnosticSource"
+        },
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "number"
+        },
+        "column": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "code",
+        "severity",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "DiagnosticSource": {
+      "type": "string",
+      "enum": [
+        "program",
+        "doc",
+        "workspace",
+        "link",
+        "lint"
+      ],
+      "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules."
+    }
+  }
+}

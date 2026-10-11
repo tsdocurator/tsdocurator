@@ -34,12 +34,13 @@ import type * as TS from 'typescript';
 
 import { parseDocComment } from '../doctree/parser.ts';
 import type { TagRegistry } from '../doctree/tags.ts';
-import type { IDocComment } from '../doctree/types.ts';
+import type { IBlockTagNode, IDocComment, IInlineNode } from '../doctree/types.ts';
 import type {
   IDecoratorUsage,
   IDocProblem,
   IExportEntry,
   IHeritage,
+  ILinkResolution,
   IModuleExtraction,
   IParameter,
   IProjectExtraction,
@@ -48,6 +49,7 @@ import type {
   ISourceLocation,
   ITypeData,
   ITypeParameter,
+  ITypeReference,
   ITypeText,
   Modifier,
   SymbolId,
@@ -95,6 +97,22 @@ interface IContext {
   readonly started: Set<SymbolId>;
   /** The doc comment problems found so far. */
   readonly docProblems: IDocProblem[];
+  /** What the checker found for each link tag, by file name and source offset (`file#offset`). */
+  readonly checkerLinks: Map<string, ICheckerTarget>;
+  /** The comments parsed so far, by file name and start offset, so a comment is parsed once and its problems are kept once. */
+  readonly comments: Map<string, IDocComment>;
+}
+
+/**
+ * @summary What the checker found for one name: a project symbol or an outside declaration.
+ */
+interface ICheckerTarget {
+  /** The symbol, when the project declares it. */
+  readonly target?: SymbolId;
+  /** The package path of the declaration, when it is outside the project. */
+  readonly external?: string;
+  /** The provisional id of a declaration in another project of the workspace, with an absolute path. */
+  readonly foreign?: string;
 }
 
 /**
@@ -248,15 +266,20 @@ function docOf(context: IContext, node: TS.Node): IDocComment | undefined {
   if (comment === undefined) {
     return undefined;
   }
-  return parseComment(context, node.getSourceFile(), comment.pos, comment.end);
+  return parseComment(context, node.getSourceFile(), comment.pos, comment.end, comment);
 }
 
 /**
- * @summary Parses one doc comment of a file and keeps its problems.
+ * @summary Parses one doc comment of a file, keeps its problems, and records what the checker finds for its links.
+ * @description
+ * When the TypeScript node of the comment is given, the checker resolves each `{@link}`,
+ * `{@linkcode}`, `{@linkplain}` and `@see` name of it, and the result is kept by source
+ * offset for {@linkcode linksOf}.
  * @param {IContext} context The extraction state.
  * @param {TS.SourceFile} file The file.
  * @param {number} start The offset of `/**`.
  * @param {number} end The offset after the closing delimiter.
+ * @param {TS.JSDoc} [node] The TypeScript node of the comment.
  * @returns {IDocComment} The parsed comment.
  */
 function parseComment(
@@ -264,16 +287,214 @@ function parseComment(
   file: TS.SourceFile,
   start: number,
   end: number,
+  node?: TS.JSDoc,
 ): IDocComment {
+  const key = `${file.fileName}#${start}`;
+  const parsed = context.comments.get(key);
+  if (parsed !== undefined) {
+    return parsed;
+  }
+  if (node !== undefined) {
+    recordCheckerLinks(context, file, node);
+  }
   const result = parseDocComment(file.text, {
     start,
     end,
     ...(context.registry === undefined ? {} : { registry: context.registry }),
   });
   for (const diagnostic of result.diagnostics) {
-    context.docProblems.push({ diagnostic, file: relative(context, file.fileName) });
+    const { line, character } = file.getLineAndCharacterOfPosition(diagnostic.range.start);
+    context.docProblems.push({
+      diagnostic,
+      file: relative(context, file.fileName),
+      line: line + 1,
+      column: character + 1,
+    });
   }
+  context.comments.set(key, result.comment);
   return result.comment;
+}
+
+/**
+ * @summary Resolves a declaration to a project symbol id or an outside package path.
+ * @description Parameters and type parameters are not symbols of the model, so they give nothing.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Symbol | undefined} symbol The symbol that the checker found.
+ * @returns {ICheckerTarget | undefined} The target, or `undefined`.
+ */
+function targetOf(context: IContext, symbol: TS.Symbol | undefined): ICheckerTarget | undefined {
+  const { ts } = context;
+  if (symbol === undefined) {
+    return undefined;
+  }
+  const declaration = resolveAlias(context, symbol).declarations?.[0];
+  if (
+    declaration === undefined ||
+    ts.isSourceFile(declaration) ||
+    ts.isTypeParameterDeclaration(declaration) ||
+    (ts.isParameter(declaration) && !ts.isConstructorDeclaration(declaration.parent))
+  ) {
+    return undefined;
+  }
+  if (inProject(context, declaration.getSourceFile())) {
+    return { target: idOf(context, declaration) };
+  }
+  const external = externalOf(context, declaration);
+  // A declaration outside node_modules is in another project of the workspace, such as a
+  // package that a development condition resolves to its source.
+  return declaration.getSourceFile().fileName.includes('/node_modules/')
+    ? { external }
+    : { external, foreign: idOf(context, declaration) };
+}
+
+/**
+ * @summary Asks the checker for the target of each link and `@see` name in a TypeScript doc comment.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The file of the comment.
+ * @param {TS.JSDoc} comment The TypeScript node of the comment.
+ */
+function recordCheckerLinks(context: IContext, file: TS.SourceFile, comment: TS.JSDoc): void {
+  const { ts, checker } = context;
+  const resolveName = (
+    name: TS.EntityName | TS.JSDocMemberName | undefined,
+  ): TS.Symbol | undefined =>
+    name === undefined
+      ? undefined
+      : checker.getSymbolAtLocation(ts.isJSDocMemberName(name) ? name.right : name);
+  const visit = (node: TS.Node): void => {
+    let name: TS.EntityName | TS.JSDocMemberName | undefined;
+    if (ts.isJSDocLink(node) || ts.isJSDocLinkCode(node) || ts.isJSDocLinkPlain(node)) {
+      name = node.name;
+    } else if (ts.isJSDocSeeTag(node)) {
+      name = node.name?.name;
+    }
+    if (name !== undefined) {
+      const target = targetOf(context, resolveName(name));
+      if (target !== undefined) {
+        context.checkerLinks.set(`${file.fileName}#${node.pos}`, target);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(comment);
+}
+
+/**
+ * @summary Lists the references of doc comments, with what the checker found for each one.
+ * @description
+ * A reference is an inline tag with the `reference` syntax that has content, such as
+ * `{@link Foo}`, or a block tag with a parsed reference, such as `@see Foo`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The file of the comments.
+ * @param {ReadonlyArray<IDocComment | undefined>} docs The parsed comments.
+ * @returns {ILinkResolution[]} The references, in source order.
+ */
+function linksOf(
+  context: IContext,
+  file: TS.SourceFile,
+  docs: ReadonlyArray<IDocComment | undefined>,
+): ILinkResolution[] {
+  const links: ILinkResolution[] = [];
+  const add = (at: number, text: string): void => {
+    const { line, character } = file.getLineAndCharacterOfPosition(at);
+    const found = context.checkerLinks.get(`${file.fileName}#${at}`);
+    links.push({
+      at,
+      file: relative(context, file.fileName),
+      line: line + 1,
+      column: character + 1,
+      text,
+      ...(found?.target === undefined ? {} : { target: found.target }),
+      ...(found?.external === undefined ? {} : { external: found.external }),
+      ...(found?.foreign === undefined ? {} : { foreign: found.foreign }),
+    });
+  };
+  const inline = (nodes: readonly IInlineNode[]): void => {
+    for (const node of nodes) {
+      if (
+        node.kind === 'inlineTag' &&
+        node.content !== '' &&
+        isReferenceTag(context, node.canonicalName)
+      ) {
+        add(node.range.start, node.reference?.text ?? node.content);
+      }
+    }
+  };
+  const block = (tag: IBlockTagNode): void => {
+    if (tag.reference !== undefined) {
+      add(tag.range.start, tag.reference.text);
+    }
+    inline(tag.content);
+  };
+  for (const doc of docs) {
+    if (doc !== undefined) {
+      inline(doc.body);
+      doc.blocks.forEach(block);
+    }
+  }
+  return links.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * @summary Tells if a tag has the `reference` syntax, such as `link`, `linkcode`, `see` or `inheritDoc`.
+ * @param {IContext} context The extraction state.
+ * @param {string} name The main name of the tag.
+ * @returns {boolean} `true` for a tag whose content is a reference.
+ */
+function isReferenceTag(context: IContext, name: string): boolean {
+  const definition = context.registry?.get(name);
+  return definition !== undefined
+    ? definition.syntax === 'reference'
+    : ['link', 'linkcode', 'linkplain', 'value', 'inheritDoc', 'see', 'canonical'].includes(name);
+}
+
+/**
+ * @summary Lists the names in a written type node that the checker resolves.
+ * @description
+ * The names are type references (`Foo<T>`), `extends` and `implements` expressions, and
+ * `typeof` queries. The offsets are relative to the start of `root`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} root The written type node.
+ * @returns {ITypeReference[]} The resolved names, in source order.
+ */
+function referencesOf(context: IContext, root: TS.Node): ITypeReference[] {
+  const { ts, checker } = context;
+  const file = root.getSourceFile();
+  const base = root.getStart(file);
+  const found: ITypeReference[] = [];
+  const add = (name: TS.Node): void => {
+    const target = targetOf(context, checker.getSymbolAtLocation(name));
+    if (target !== undefined) {
+      found.push({ start: name.getStart(file) - base, end: name.getEnd() - base, ...target });
+    }
+  };
+  const visit = (node: TS.Node): void => {
+    if (ts.isTypeReferenceNode(node)) {
+      add(node.typeName);
+    } else if (ts.isExpressionWithTypeArguments(node)) {
+      add(node.expression);
+    } else if (ts.isTypeQueryNode(node)) {
+      add(node.exprName);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(root);
+  return found;
+}
+
+/**
+ * @summary Makes a written type text with its references.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The written type node.
+ * @returns {ITypeText} The text, marked as written, with the references when there are any.
+ */
+function writtenType(context: IContext, node: TS.Node): ITypeText {
+  const references = referencesOf(context, node);
+  return {
+    text: node.getText(),
+    written: true,
+    ...(references.length === 0 ? {} : { references }),
+  };
 }
 
 /**
@@ -356,7 +577,7 @@ function typeOf(context: IContext, node: TS.Node, typeNode: TS.TypeNode | undefi
   const javascript = /\.[cm]?jsx?$/.test(node.getSourceFile().fileName);
   const written = typeNode ?? (javascript ? ts.getJSDocType(node) : undefined);
   if (written !== undefined) {
-    return { text: written.getText(), written: true };
+    return writtenType(context, written);
   }
   return inferred(context, checker.getTypeAtLocation(node), node);
 }
@@ -492,7 +713,7 @@ function signatureOf(
     const written =
       declaration.type ?? (javascript ? ts.getJSDocReturnType(declaration) : undefined);
     if (written !== undefined) {
-      returnType = { text: written.getText(), written: true };
+      returnType = writtenType(context, written);
     } else {
       const signature = checker.getSignatureFromDeclaration(declaration);
       if (signature !== undefined) {
@@ -569,6 +790,10 @@ function addSymbol(context: IContext, id: SymbolId, parts: ISymbolParts): Symbol
     source: locationOf(context, parts.declaration),
     ...parts.extra,
     ...(doc === undefined ? {} : { doc }),
+    links: linksOf(context, parts.declaration.getSourceFile(), [
+      doc,
+      ...(parts.extra.signatures ?? []).map((signature) => signature.doc),
+    ]),
   };
   context.symbols.set(id, symbol);
   return id;
@@ -674,6 +899,7 @@ function readMembers(
         initializer !== undefined && isSimpleValue(context, initializer)
           ? initializer.getText()
           : undefined;
+      const paramDoc = context.ts.isParameter(node) ? parameterDocOf(context, node) : undefined;
       ids.push(
         addSymbol(context, id, {
           name,
@@ -684,12 +910,35 @@ function readMembers(
           extra: {
             type: typeOf(context, node, node.type),
             ...(value === undefined ? {} : { value }),
+            ...(paramDoc === undefined ? {} : { doc: paramDoc }),
           },
         }),
       );
     }
   }
   return ids;
+}
+
+/**
+ * @summary Returns the doc of a parameter property: the text of the `@param` tag of its constructor.
+ * @description
+ * `constructor(readonly capacity: number)` declares a field. Its doc is the `@param
+ * capacity` tag of the constructor comment, as a comment with that text as its body.
+ * @param {IContext} context The extraction state.
+ * @param {TS.ParameterDeclaration} parameter The parameter property.
+ * @returns {IDocComment | undefined} The doc, or `undefined` when the constructor does not document it.
+ */
+function parameterDocOf(
+  context: IContext,
+  parameter: TS.ParameterDeclaration,
+): IDocComment | undefined {
+  const name = parameter.name.getText();
+  const block = docOf(context, parameter.parent)?.blocks.find(
+    (tag) => tag.canonicalName === 'param' && tag.parameter?.name === name,
+  );
+  return block === undefined || block.content.length === 0
+    ? undefined
+    : { kind: 'docComment', body: block.content, blocks: [], range: block.range };
 }
 
 /**
@@ -830,7 +1079,7 @@ function readSymbol(
         : 'type-alias';
     return base(aliasNode, kind, {
       typeParameters: typeParametersOf(context, aliasNode),
-      type: { text: aliasNode.type.getText(), written: true },
+      type: writtenType(context, aliasNode.type),
       ...(ts.isTypeLiteralNode(typeNode)
         ? { members: readMembers(context, id, typeNode.members) }
         : {}),
@@ -920,19 +1169,19 @@ function readTypedef(
         type:
           property.typeExpression === undefined
             ? inferred(context, checker.getTypeAtLocation(property))
-            : { text: property.typeExpression.type.getText(), written: true },
+            : writtenType(context, property.typeExpression.type),
       },
     });
   });
   const comment = tag.parent;
   const doc = ts.isJSDoc(comment)
-    ? parseComment(context, tag.getSourceFile(), comment.pos, comment.end)
+    ? parseComment(context, tag.getSourceFile(), comment.pos, comment.end, comment)
     : undefined;
   const type: ITypeText =
     expression !== undefined &&
     !ts.isJSDocTypeLiteral(expression) &&
     ts.isJSDocTypeExpression(expression)
-      ? { text: expression.type.getText(), written: true }
+      ? writtenType(context, expression.type)
       : inferred(context, checker.getTypeAtLocation(tag), tag);
   return addSymbol(context, id, {
     name,
@@ -1013,10 +1262,10 @@ function heritageOf(
 ): Pick<ITypeData, 'heritage'> {
   const { ts } = context;
   const clauses = node.heritageClauses ?? [];
-  const texts = (token: TS.SyntaxKind): string[] =>
+  const texts = (token: TS.SyntaxKind): ITypeText[] =>
     clauses
       .filter((clause) => clause.token === token)
-      .flatMap((clause) => clause.types.map((type) => type.getText()));
+      .flatMap((clause) => clause.types.map((type) => writtenType(context, type)));
   const extendsTypes = texts(ts.SyntaxKind.ExtendsKeyword);
   const implementsTypes = texts(ts.SyntaxKind.ImplementsKeyword);
   const heritage: IHeritage = { extends: extendsTypes, implements: implementsTypes };
@@ -1115,12 +1364,14 @@ function readModule(
       }
     }
   }
+  const overview = overviewOf(context, file);
   return {
     file: relative(context, file.fileName),
     kind: /\.[cm]?jsx?$/.test(file.fileName) ? 'module-js' : 'module-ts',
-    ...overviewOf(context, file),
+    ...overview,
     exports,
     reexports: reexportsOf(context, file),
+    links: linksOf(context, file, [overview.doc]),
   };
 }
 
@@ -1232,6 +1483,8 @@ export function extractProgram(
     symbols: new Map(),
     started: new Set(),
     docProblems: [],
+    checkerLinks: new Map(),
+    comments: new Map(),
   };
   const modules = program
     .getSourceFiles()

@@ -6,7 +6,7 @@
  * `docs/ARCHITECTURE.md`). This file fixes its grammar:
  *
  * ```text
- *   reference  := [ importPath ":" ] [ name { "." name } ] [ "#" member [ "(" types ")" ] ]
+ *   reference  := [ importPath ":" ] [ name { "." name } [ "(" types ")" ] ] [ "#" member [ "(" types ")" ] ]
  *   importPath := a module specifier with no white space, for example
  *                 @scope/pkg/sub, ./local.ts, node:fs (a scheme such as "node:" is kept)
  *   name       := identifier | quoted
@@ -17,6 +17,8 @@
  *
  * - `@scope/pkg:` with nothing after the colon is a reference to the module itself.
  * - `#member` with no names is a member of the current class.
+ * - A parameter list after the last name, as in `format(string)`, picks an overload of a
+ *   function. It is not allowed when a `#member` follows.
  * - `default` is the name of a default export.
  * - A symbol with a name that is not an identifier, for example `"my-name"`, is quoted.
  *
@@ -229,16 +231,33 @@ function parseJavadoc(text: string): IReferenceParts | string {
   const hash = topLevel(rest, '#')?.[0];
   const namesText = hash === undefined ? rest : rest.slice(0, hash);
   const path: string[] = [];
+  let functionParameters: string[] | undefined;
   if (namesText !== '') {
-    for (const part of splitTop(namesText, '.') ?? []) {
-      const name = readName(part, false);
+    const parts = splitTop(namesText, '.') ?? [];
+    const last = parts.length - 1;
+    for (const [index, part] of parts.entries()) {
+      let nameText = part;
+      // A parameter list after the last name picks an overload of a function: format(string).
+      if (index === last && hash === undefined && part.endsWith(')') && part.indexOf('(') > 0) {
+        const read = readMember(part);
+        if (typeof read === 'string') {
+          return read;
+        }
+        nameText = part.slice(0, part.indexOf('('));
+        functionParameters = [...(read.parameters ?? [])];
+      }
+      const name = readName(nameText, false);
       if (name === undefined) {
         return `"${part}" in the reference "${text}" is not a name.`;
       }
       path.push(name);
     }
   }
-  const base = importPath === undefined ? { path } : { importPath, path };
+  const base = {
+    ...(importPath === undefined ? {} : { importPath }),
+    path,
+    ...(functionParameters === undefined ? {} : { parameters: functionParameters }),
+  };
   if (hash === undefined) {
     return importPath === undefined && path.length === 0 ? 'The reference is empty.' : base;
   }

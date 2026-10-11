@@ -116,6 +116,10 @@ config ─► 1 Discover ─► 2 Program ─► 3 Diagnose ─► 4 Extract ─
 
 After step 6 the program is released, so only one program is in memory per worker (§20).
 
+**How links resolve (M4).** The checker resolves links during step 4, while the program exists. The extractor lists every reference with its place, and the linker (step 6, with no compiler) resolves the rest. It tries, in order: an import path in the module trees, a web address, the current class (`#member`), the exports of the current file, a unique top-level name in the project, then in the workspace. A parameter list (`format(string)`) or a TSDoc overload number picks a signature. A reference that nothing resolves is an `unresolved-link` diagnostic, and two or more candidates give `ambiguous-link`.
+
+**Inherited docs (M4).** `{@inheritDoc}` copies the comment of the named symbol, or of the overridden member when no symbol is named. A member with no comment that overrides or implements a documented member inherits its comment, as in Javadoc. Block tags that the member does not have (`@param`, `@returns` and others) come from the source.
+
 ## 6. Workspace
 
 ### 6.1 Package managers
@@ -189,6 +193,7 @@ PriorityQueue#peek             (resolved from the current module's scope, as in 
   - A name that is not an identifier is quoted, with `\"` and `\\` as escapes: `"my-name"`.
   - A member can be a computed key in brackets: `Iterable#[Symbol.iterator]`.
   - Parameter types are kept as written. Commas inside `<>`, `()`, `[]` and `{}` do not split them: `Foo#bar(Map<string, number>)`.
+  - A parameter list after the last name picks an overload of a function: `format(string)` (added in M4).
   - In `{@link}`, the target ends at a `|` (TSDoc) or at the first space outside the parameter list (Javadoc and JSDoc). The rest is the label.
   - A TSDoc reference keeps its numeric overload selector (`:1`, `:member(1)`) as an overload number. The Javadoc form has no overload number, so `formatReference` drops it.
 

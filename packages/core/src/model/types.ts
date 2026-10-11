@@ -111,6 +111,57 @@ export interface ITypeText {
   readonly text: string;
   /** `true` when the source writes the type, `false` when the checker inferred it. */
   readonly written: boolean;
+  /** The names in a written type that the checker resolved, so a page can link them. An inferred type has none. */
+  readonly references?: readonly ITypeReference[];
+}
+
+/**
+ * @summary A name inside a type text and the symbol it refers to.
+ * @description
+ * `start` and `end` are offsets in the `text` of the {@linkcode ITypeText}. In an
+ * extraction, `target` is a provisional symbol id. In the linked model, it is a symbol
+ * reference.
+ * @public
+ */
+export interface ITypeReference {
+  /** The offset of the first character of the name in the type text. */
+  readonly start: number;
+  /** The offset after the last character of the name in the type text. */
+  readonly end: number;
+  /** The symbol, when the project declares it. */
+  readonly target?: SymbolId;
+  /** The package path of the declaration, when it is outside the project. */
+  readonly external?: string;
+  /** The provisional id of a symbol in another project of the workspace, with an absolute file path. The linker turns it into a reference and removes it. */
+  readonly foreign?: string;
+}
+
+/**
+ * @summary One reference in a doc comment, such as the target of `{@link}` or `@see`, with what the checker found.
+ * @description
+ * The extractor lists every reference of the doc comments of a symbol or a module. `at`
+ * is the source offset of the tag, which is also the `range.start` of the inline or block
+ * tag node, so a page can find the node. When the checker resolves the reference,
+ * `target` (a project symbol) or `external` is set. The linker resolves the others.
+ * @public
+ */
+export interface ILinkResolution {
+  /** The source offset of the tag: the `{` of an inline tag or the `@` of a block tag. */
+  readonly at: number;
+  /** The file of the comment, relative to the folder of the project config. */
+  readonly file: string;
+  /** The line of the tag, from 1. */
+  readonly line: number;
+  /** The column of the tag, from 1. */
+  readonly column: number;
+  /** The reference as written. */
+  readonly text: string;
+  /** The symbol that the checker resolved, when the project declares it. */
+  readonly target?: SymbolId;
+  /** The package path of the declaration that the checker resolved, when it is outside the project. */
+  readonly external?: string;
+  /** The provisional id of a symbol in another project of the workspace, with an absolute file path. The linker turns it into a reference and removes it. */
+  readonly foreign?: string;
 }
 
 /**
@@ -208,10 +259,10 @@ export interface ISignature {
  * @public
  */
 export interface IHeritage {
-  /** The types after `extends`, as written. */
-  readonly extends: readonly string[];
-  /** The types after `implements`, as written. */
-  readonly implements: readonly string[];
+  /** The types after `extends`, as written, with their references. */
+  readonly extends: readonly ITypeText[];
+  /** The types after `implements`, as written, with their references. */
+  readonly implements: readonly ITypeText[];
 }
 
 /**
@@ -269,6 +320,8 @@ export interface ITypeData {
   readonly text: string;
   /** The place of the declaration. */
   readonly source: ISourceLocation;
+  /** The references in the doc comments of the symbol and of its signatures. */
+  readonly links: readonly ILinkResolution[];
 }
 
 /**
@@ -334,6 +387,8 @@ export interface IModuleExtraction {
   readonly exports: readonly IExportEntry[];
   /** The re-export statements, in source order. */
   readonly reexports: readonly IReexport[];
+  /** The references in the file overview. */
+  readonly links: readonly ILinkResolution[];
 }
 
 /**
@@ -358,6 +413,10 @@ export interface IDocProblem {
   readonly diagnostic: IDocDiagnostic;
   /** The path of the file, relative to the folder of the project config. */
   readonly file: string;
+  /** The line of the problem, from 1. */
+  readonly line: number;
+  /** The column of the problem, from 1. */
+  readonly column: number;
 }
 
 /**

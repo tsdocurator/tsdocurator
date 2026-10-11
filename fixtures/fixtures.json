@@ -6,7 +6,8 @@
       "packages/lib-flat/tsconfig.json": "clean",
       "packages/lib-js/jsconfig.json": "clean",
       "packages/lib-broken/tsconfig.json": "errors",
-      "apps/web-app/tsconfig.json": "clean"
+      "apps/web-app/tsconfig.json": "clean",
+      "packages/lib-links/tsconfig.json": "clean"
     }
   },
   "npm-workspaces": {

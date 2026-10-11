@@ -123,3 +123,23 @@ canonical:
   src/money.js:parseMoney -> @fx/lib-js parseMoney (entry)
 diagnostics:"
 `;
+
+exports[`the module trees of pnpm-workspace > match the reviewed snapshots 6`] = `
+"project @fx/lib-links
+imports:
+  entry @fx/lib-links (src/index.ts)
+files:
+  directory @fx/lib-links [public]
+    directory src [public]
+      barrel index.ts [public]
+      file format.ts [public]
+      file shapes.ts [public]
+canonical:
+  src/format.ts:describe -> @fx/lib-links describe (entry)
+  src/format.ts:format -> @fx/lib-links format (entry)
+  src/format.ts:undocumented -> @fx/lib-links undocumented (entry)
+  src/shapes.ts:Circle -> @fx/lib-links Circle (entry)
+  src/shapes.ts:IShape -> @fx/lib-links IShape (entry)
+  src/shapes.ts:Square -> @fx/lib-links Square (entry)
+diagnostics:"
+`;

@@ -65,13 +65,18 @@ describe('globs', () => {
         'packages/*',
         '!packages/lib-broken',
       ]),
-    ).toEqual(['packages/lib-barrels', 'packages/lib-flat', 'packages/lib-js']);
+    ).toEqual([
+      'packages/lib-barrels',
+      'packages/lib-flat',
+      'packages/lib-js',
+      'packages/lib-links',
+    ]);
   });
 });
 
 describe('discoverWorkspace on the fixtures', () => {
   it.each([
-    ['pnpm-workspace', 'pnpm', 5],
+    ['pnpm-workspace', 'pnpm', 6],
     ['npm-workspaces', 'npm', 2],
     ['yarn-classic', 'yarn-classic', 2],
     ['yarn-berry-pnp', 'yarn-berry', 2],
@@ -112,6 +117,13 @@ describe('discoverWorkspace on the fixtures', () => {
       ],
       ['@fx/lib-flat', 'packages/lib-flat', 'library', 'folder', 'packages/lib-flat/tsconfig.json'],
       ['@fx/lib-js', 'packages/lib-js', 'library', 'folder', 'packages/lib-js/jsconfig.json'],
+      [
+        '@fx/lib-links',
+        'packages/lib-links',
+        'library',
+        'folder',
+        'packages/lib-links/tsconfig.json',
+      ],
     ]);
     expect(workspace.projects[1]?.manifest.version).toBe('1.2.0');
   });
