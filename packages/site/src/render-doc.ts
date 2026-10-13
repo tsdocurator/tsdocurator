@@ -33,6 +33,7 @@ import type {
 import type { ILinkTarget, ITypeText } from '@altjsdoc/core/model';
 
 import { escapeHtml, escapeUrl } from './html.ts';
+import { textDirection } from './webkrnl-i18n.ts';
 
 /**
  * @summary What the renderer needs to make links on one page.
@@ -45,6 +46,12 @@ export interface IRenderContext {
   readonly linkAt: (file: string, at: number) => ILinkTarget | undefined;
   /** Returns the relative URL of a target from the current page, or `undefined` when it has no page. */
   readonly href: (target: ILinkTarget) => string | undefined;
+  /** Tells if inline nodes are a fallback to the source text of a translation. Not there in the source locale. */
+  readonly untranslated?: (nodes: readonly IInlineNode[]) => boolean;
+  /** The source locale, for the `lang` of a fallback. */
+  readonly sourceLocale?: string;
+  /** The note of a fallback, such as "Not translated", in the language of the page. */
+  readonly untranslatedNote?: string;
 }
 
 /**
@@ -74,7 +81,18 @@ export function inlineHtml(nodes: readonly IInlineNode[], context: IRenderContex
         break;
     }
   }
-  return `<p>${html}</p>`.replace(/<p>\s*<\/p>/g, '');
+  const out = `<p>${html}</p>`.replace(/<p>\s*<\/p>/g, '');
+  if (context.untranslated?.(nodes) === true && context.sourceLocale !== undefined) {
+    // The fallback keeps the language and the direction of the source, for screen readers,
+    // fonts and layout, and a note.
+    const note = escapeHtml(context.untranslatedNote ?? '');
+    const dir = textDirection(context.sourceLocale);
+    return out.replace(
+      /<p>/g,
+      `<p lang="${escapeHtml(context.sourceLocale)}" dir="${dir}" data-untranslated="${note}">`,
+    );
+  }
+  return out;
 }
 
 /**

@@ -210,6 +210,9 @@ catalogs:
     '@webkrnl/settings':
       specifier: 0.1.0-rc.2
       version: 0.1.0-rc.2
+    '@webkrnl/translation':
+      specifier: 0.1.0-rc.2
+      version: 0.1.0-rc.2
 
 importers:
 
@@ -331,6 +334,9 @@ importers:
         specifier: catalog:webkrnl
         version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)(@webkrnl/settings@0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2))
       '@webkrnl/settings':
+        specifier: catalog:webkrnl
+        version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
+      '@webkrnl/translation':
         specifier: catalog:webkrnl
         version: 0.1.0-rc.2(@webkrnl/core@0.1.0-rc.2)
 

@@ -23,9 +23,9 @@
           "type": "string",
           "description": "The version folder of the site. Default: the version in the root package.json, else \"current\"."
         },
-        "locale": {
-          "type": "string",
-          "description": "The language of the pages. Default: `en`."
+        "locales": {
+          "$ref": "#/definitions/ILocalesConfig",
+          "description": "The languages of the site and the translation catalogs (P-019)."
         },
         "footer": {
           "type": "string",
@@ -51,6 +51,27 @@
         "site": {
           "$ref": "#/definitions/ISiteConfig",
           "description": "The options of the generated site."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ILocalesConfig": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`."
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The other locales of the site, such as `[\"fr\", \"ar\"]`. Each gets its own pages. Default: none."
+        },
+        "catalogs": {
+          "type": "string",
+          "description": "The folder of the translation catalogs, one `<locale>.json` for each target. Default: `i18n`."
         }
       },
       "additionalProperties": false

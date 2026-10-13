@@ -27,6 +27,7 @@ import type { IDocSymbol, IProjectModel, SymbolRef } from '@altjsdoc/core/model'
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
   docFileOf,
+  docOf,
   heritageLinkHtml,
   icon,
   layout,
@@ -41,15 +42,15 @@ import { blocksOf, inlineHtml, shortSummaryHtml } from './render-doc.ts';
 import { anchorFor, relativeUrl } from './urls.ts';
 
 /**
- * @summary The sections of a "Use" page, in order: the kind of use and its title.
+ * @summary The sections of a "Use" page, in order: the kind of use and the message key of its title.
  * @type {ReadonlyArray<[UseKind, string]>}
  */
 const USE_SECTIONS: ReadonlyArray<readonly [kind: UseKind, title: string]> = [
-  ['heritage', 'Types that extend or implement it'],
-  ['parameter', 'Parameters of this type'],
-  ['return', 'Return values of this type'],
-  ['member', 'Properties and variables of this type'],
-  ['definition', 'Type aliases that use it'],
+  ['heritage', 'use.heritage'],
+  ['parameter', 'use.parameter'],
+  ['return', 'use.return'],
+  ['member', 'use.member'],
+  ['definition', 'use.definition'],
 ];
 
 /**
@@ -195,8 +196,8 @@ export function treePage(site: ISiteContext): string {
     const own = tops.filter((entry) => entry.project === project.info.name);
     const trees: string[] = [];
     for (const [kind, title] of [
-      ['class', 'Class hierarchy'],
-      ['interface', 'Interface hierarchy'],
+      ['class', 'tree.classes'],
+      ['interface', 'tree.interfaces'],
     ] as const) {
       const roots = own
         .filter((entry) => entry.symbol.kind === kind)
@@ -231,7 +232,7 @@ export function treePage(site: ISiteContext): string {
         );
       }
       trees.push(
-        `<h3 class="ajd-block-title">${title}</h3><ul class="ajd-tree">${items.join('')}</ul>`,
+        `<h3 class="ajd-block-title">${site.i18n.t(title)}</h3><ul class="ajd-tree">${items.join('')}</ul>`,
       );
     }
     if (trees.length > 0) {
@@ -244,10 +245,13 @@ export function treePage(site: ISiteContext): string {
   }
   return layout(site, {
     path,
-    title: 'Hierarchy',
-    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Hierarchy' }],
-    main: `<article class="ajd-tree-page">${titleHtml(['hierarchy'], 'Hierarchy', '', false)}
-${sections.length === 0 ? '<p>The site has no classes or interfaces.</p>' : sections.join('\n')}
+    title: site.i18n.text('tree.title'),
+    crumbs: [
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
+      { label: site.i18n.text('tree.title') },
+    ],
+    main: `<article class="ajd-tree-page">${titleHtml(['hierarchy'], site.i18n.t('tree.title'), '', false)}
+${sections.length === 0 ? `<p>${site.i18n.t('tree.empty')}</p>` : sections.join('\n')}
 </article>`,
     toc,
   });
@@ -280,7 +284,7 @@ ${sections.length === 0 ? '<p>The site has no classes or interfaces.</p>' : sect
 export function deprecatedPage(site: ISiteContext): string {
   const path = site.plan.deprecated;
   const deprecated = shownSymbols(site).filter(
-    (entry) => blocksOf(entry.symbol.doc, 'deprecated').length > 0,
+    (entry) => blocksOf(docOf(site, entry.symbol), 'deprecated').length > 0,
   );
   const toc: ITocEntry[] = [];
   const sections = projectsOf(site, deprecated).map((project) => {
@@ -291,7 +295,7 @@ export function deprecatedPage(site: ISiteContext): string {
       .sort((a, b) => qualifiedName(a).localeCompare(qualifiedName(b)))
       .map((entry) => {
         const context = renderContext(site, path, docFileOf(site, entry.symbol));
-        const text = blocksOf(entry.symbol.doc, 'deprecated')
+        const text = blocksOf(docOf(site, entry.symbol), 'deprecated')
           .map((block) => inlineHtml(block.content, context))
           .join('');
         return `<dt>${entryLink(path, entry)}</dt><dd>${text}</dd>`;
@@ -300,10 +304,13 @@ export function deprecatedPage(site: ISiteContext): string {
   });
   return layout(site, {
     path,
-    title: 'Deprecated',
-    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Deprecated' }],
-    main: `<article class="ajd-deprecated-page">${titleHtml(['deprecated'], 'Deprecated', '', false)}
-${sections.length === 0 ? '<p>Nothing in the site is deprecated.</p>' : sections.join('\n')}
+    title: site.i18n.text('deprecated.title'),
+    crumbs: [
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
+      { label: site.i18n.text('deprecated.title') },
+    ],
+    main: `<article class="ajd-deprecated-page">${titleHtml(['deprecated'], site.i18n.t('deprecated.title'), '', false)}
+${sections.length === 0 ? `<p>${site.i18n.t('deprecated.empty')}</p>` : sections.join('\n')}
 </article>`,
     toc,
   });
@@ -371,30 +378,42 @@ export function indexPage(site: ISiteContext): string {
   const sections = letters.map((letter) => {
     const rows = (groups.get(letter) ?? []).map((entry) => {
       const owner = entry.symbol === entry.top ? undefined : entry.top;
+      const kind = site.i18n.text(`kind.${entry.symbol.kind}`);
       const place =
         owner === undefined
-          ? `${escapeHtml(entry.symbol.kind)} in <code>${escapeHtml(entry.symbol.page.module)}</code>`
-          : `${escapeHtml(entry.symbol.kind)} of <code>${escapeHtml(owner.page.name)}</code>`;
+          ? site.i18n.t(
+              'index.in',
+              { kind },
+              { place: `<code>${escapeHtml(entry.symbol.page.module)}</code>` },
+            )
+          : site.i18n.t(
+              'index.of',
+              { kind },
+              { owner: `<code>${escapeHtml(owner.page.name)}</code>` },
+            );
       const summary = shortSummaryHtml(
-        entry.symbol.doc,
+        docOf(site, entry.symbol),
         renderContext(site, path, docFileOf(site, entry.symbol)),
       );
       return `<dt>${entryLink(path, entry)} <span class="ajd-muted">${place}</span></dt><dd>${summary}</dd>`;
     });
     const id = `letter-${letter === '#' ? 'other' : letter}`;
-    return `<section id="${id}"><h2 class="ajd-section-title">${escapeHtml(letter === '#' ? 'Other' : letter)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
+    return `<section id="${id}"><h2 class="ajd-section-title">${letter === '#' ? site.i18n.t('index.other') : escapeHtml(letter)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
   });
   return layout(site, {
     path,
-    title: 'Index',
-    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Index' }],
-    main: `<article class="ajd-index-page">${titleHtml(['index'], 'Index', '', false)}
-<nav class="ajd-letters" aria-label="Letters"><ul>${nav}</ul></nav>
+    title: site.i18n.text('index.title'),
+    crumbs: [
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
+      { label: site.i18n.text('index.title') },
+    ],
+    main: `<article class="ajd-index-page">${titleHtml(['index'], site.i18n.t('index.title'), '', false)}
+<nav class="ajd-letters" aria-label="${site.i18n.t('index.letters')}"><ul>${nav}</ul></nav>
 ${sections.join('\n')}
 </article>`,
     toc: letters.map((letter) => ({
       id: `letter-${letter === '#' ? 'other' : letter}`,
-      label: letter === '#' ? 'Other' : letter,
+      label: letter === '#' ? site.i18n.text('index.other') : letter,
     })),
   });
 }
@@ -448,7 +467,7 @@ export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined 
         const top = site.plan.symbols.get(use.by)?.symbol ?? topSymbol(site, user);
         const entry: IShownSymbol = { symbol: user, top, path: target, project: user.project };
         const summary = shortSummaryHtml(
-          user.doc,
+          docOf(site, user),
           renderContext(site, path, docFileOf(site, user)),
         );
         return [`<dt>${entryLink(path, entry)}</dt><dd>${summary}</dd>`];
@@ -456,30 +475,30 @@ export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined 
     if (rows.length === 0) {
       return [];
     }
-    toc.push({ id: `use-${kind}`, label: title });
+    toc.push({ id: `use-${kind}`, label: site.i18n.text(title) });
     return [
-      `<section id="use-${kind}"><h2 class="ajd-section-title">${escapeHtml(title)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`,
+      `<section id="use-${kind}"><h2 class="ajd-section-title">${site.i18n.t(title)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`,
     ];
   });
   const back = `<a href="${escapeUrl(relativeUrl(path, page.path))}"><code>${escapeHtml(symbol.page.name)}</code></a>`;
   return layout(site, {
     path,
-    title: `Uses of ${symbol.page.name}`,
+    title: site.i18n.text('use.title', { name: symbol.page.name }),
     ...(project === undefined ? {} : { project }),
     module: page.module,
     symbol: ref,
     crumbs: [
-      { label: 'Overview', path: site.plan.overview },
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       ...(project === undefined
         ? []
         : [{ label: project.info.name, path: site.plan.projectPath(project) }]),
       { label: symbol.page.name, path: page.path },
-      { label: 'Uses' },
+      { label: site.i18n.text('use.crumb') },
     ],
     main: `<article class="ajd-use-page">
-<p class="ajd-kind">${escapeHtml(symbol.kind)}</p>
-${titleHtml(['uses'], `Uses of ${escapeHtml(symbol.page.name)}`, '', false)}
-<p>The symbols of the site that use ${back}.</p>
+<p class="ajd-kind">${site.i18n.t(`kind.${symbol.kind}`)}</p>
+${titleHtml(['uses'], site.i18n.t('use.title', { name: symbol.page.name }), '', false)}
+<p>${site.i18n.t('use.intro', {}, { name: back })}</p>
 ${sections.join('\n')}
 </article>`,
     toc,

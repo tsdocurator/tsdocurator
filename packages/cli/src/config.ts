@@ -129,6 +129,19 @@ export interface INewsConfig {
 }
 
 /**
+ * @summary The languages of the site.
+ * @public
+ */
+export interface ILocalesConfig {
+  /** The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`. */
+  readonly source?: string;
+  /** The other locales of the site, such as `["fr", "ar"]`. Each gets its own pages. Default: none. */
+  readonly targets?: readonly string[];
+  /** The folder of the translation catalogs, one `<locale>.json` for each target. Default: `i18n`. */
+  readonly catalogs?: string;
+}
+
+/**
  * @summary The options of the generated site.
  * @public
  */
@@ -154,8 +167,8 @@ export interface IAltjsdocConfig {
   readonly out?: string;
   /** The version folder of the site. Default: the version in the root package.json, else "current". */
   readonly version?: string;
-  /** The language of the pages. Default: `en`. */
-  readonly locale?: string;
+  /** The languages of the site and the translation catalogs (P-019). */
+  readonly locales?: ILocalesConfig;
   /** The text of the footer. Default: "Made with altjsdoc." */
   readonly footer?: string;
   /** A package name or path of the TypeScript to use. Default: the TypeScript of each project. */

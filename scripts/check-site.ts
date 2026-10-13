@@ -143,6 +143,9 @@ const DECK_SLIDES: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * @summary Picks the pages to check: the overview, a package page, a symbol page with members, and the index.
+ * @description
+ * The pages come from the first locale of the site. For each other locale, such as a
+ * right-to-left one, the check adds its overview and its symbol page (M7).
  * @param {string} site The folder of the site.
  * @returns {string[]} The paths of the pages, relative to the site.
  */
@@ -160,7 +163,13 @@ function pickPages(site: string): string[] {
   };
   walk(site);
   const overview = html.filter((path) => /^[^/]+\/[^/]+\/index\.html$/.test(path)).sort()[0];
-  const api = html.filter((path) => path.includes('/api/') && !path.includes('/~use/'));
+  // The first locale is the one of the overview that the root page sends the reader to.
+  const rootPage = readFileSync(join(site, 'index.html'), 'utf8');
+  const first =
+    /url=([^/"]+\/[^/"]+)\//.exec(rootPage)?.[1] ?? overview?.split('/').slice(0, 2).join('/');
+  const api = html.filter(
+    (path) => path.startsWith(`${first}/`) && path.includes('/api/') && !path.includes('/~use/'),
+  );
   const project =
     api.find((path) => readFileSync(join(site, path), 'utf8').includes('id="entry-points"')) ??
     api.find((path) => path.endsWith('/index.html'));
@@ -169,8 +178,21 @@ function pickPages(site: string): string[] {
       const text = readFileSync(join(site, path), 'utf8');
       return text.includes('id="methods"') && text.includes('id="hierarchy"');
     }) ?? api.find((path) => readFileSync(join(site, path), 'utf8').includes('id="methods"'));
-  const index = html.find((path) => path.endsWith('/index-all.html'));
-  return [overview, project, symbol, index].filter((path): path is string => path !== undefined);
+  const index = html.find(
+    (path) => path.startsWith(`${first}/`) && path.endsWith('/index-all.html'),
+  );
+  const start = `${first}/index.html`;
+  const others = html
+    .filter((path) => /^[^/]+\/[^/]+\/index\.html$/.test(path) && path !== start)
+    .flatMap((path) => {
+      const locale = path.split('/').slice(0, 2).join('/');
+      const other =
+        symbol === undefined ? undefined : `${locale}/${symbol.slice((first ?? '').length + 1)}`;
+      return other !== undefined && html.includes(other) ? [path, other] : [path];
+    });
+  return [start, project, symbol, index, ...others].filter(
+    (path): path is string => path !== undefined && html.includes(path),
+  );
 }
 
 /**

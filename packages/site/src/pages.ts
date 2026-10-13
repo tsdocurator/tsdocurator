@@ -44,6 +44,7 @@ import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from '.
 import type { IHeritageLink, IRelations } from './relations.ts';
 import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
 import type { IAccent } from '@altjsdoc/theme';
+import type { ITranslator } from './i18n.ts';
 import {
   blocksOf,
   descriptionHtml,
@@ -68,6 +69,12 @@ export interface ISiteContext {
   readonly title: string;
   /** The language of the pages, for the `lang` attribute. */
   readonly locale: string;
+  /** The translations of the locale of the pages. */
+  readonly i18n: ITranslator;
+  /** Every locale of the site, the source first, for the language picker and `hreflang`. */
+  readonly locales: readonly string[];
+  /** Runs the search in a worker: only for a large index (`SEARCH_WORKER_SIZE`). */
+  readonly searchWorker?: boolean;
   /** Returns the target of the reference whose tag starts at a source offset of a file. */
   readonly linkAt: (file: string, at: number) => ILinkTarget | undefined;
   /** The URL of the font style sheet, when the theme has one. */
@@ -138,20 +145,20 @@ export interface IShell {
 }
 
 /**
- * @summary The member groups of a symbol page, in order: id, label, icon and kinds.
+ * @summary The member groups of a symbol page, in order: id, message key of the label, icon and kinds.
  * @type {ReadonlyArray<[string, string, string, readonly string[]]>}
  */
 const MEMBER_GROUPS: ReadonlyArray<
   readonly [id: string, label: string, icon: string, kinds: readonly string[]]
 > = [
-  ['constructors', 'Constructors', 'constructor', ['constructor']],
-  ['properties', 'Properties', 'field', ['field']],
-  ['accessors', 'Accessors', 'accessor', ['accessor']],
-  ['methods', 'Methods', 'method', ['method', 'generator']],
-  ['enum-members', 'Members', 'enum-member', ['enum-member']],
+  ['constructors', 'group.constructors', 'constructor', ['constructor']],
+  ['properties', 'group.properties', 'field', ['field']],
+  ['accessors', 'group.accessors', 'accessor', ['accessor']],
+  ['methods', 'group.methods', 'method', ['method', 'generator']],
+  ['enum-members', 'group.members', 'enum-member', ['enum-member']],
   [
     'namespace-members',
-    'Members',
+    'group.members',
     'namespace',
     [
       'function',
@@ -170,19 +177,19 @@ const MEMBER_GROUPS: ReadonlyArray<
 ];
 
 /**
- * @summary The export groups of a module page and of the sidebar, in order: label, icon and kinds.
- * @type {ReadonlyArray<[string, string, readonly string[]]>}
+ * @summary The export groups of a module page and of the sidebar, in order: id, message key of the label, icon and kinds.
+ * @type {ReadonlyArray<[string, string, string, readonly string[]]>}
  */
 const EXPORT_GROUPS: ReadonlyArray<
-  readonly [label: string, icon: string, kinds: readonly string[]]
+  readonly [id: string, label: string, icon: string, kinds: readonly string[]]
 > = [
-  ['Classes', 'class', ['class']],
-  ['Interfaces', 'interface', ['interface']],
-  ['Functions', 'function', ['function', 'generator', 'decorator']],
-  ['Type aliases', 'type-alias', ['type-alias', 'union', 'object']],
-  ['Enums', 'enum', ['enum']],
-  ['Namespaces', 'namespace', ['namespace']],
-  ['Variables', 'variable', ['variable', 'array']],
+  ['classes', 'group.classes', 'class', ['class']],
+  ['interfaces', 'group.interfaces', 'interface', ['interface']],
+  ['functions', 'group.functions', 'function', ['function', 'generator', 'decorator']],
+  ['type-aliases', 'group.typeAliases', 'type-alias', ['type-alias', 'union', 'object']],
+  ['enums', 'group.enums', 'enum', ['enum']],
+  ['namespaces', 'group.namespaces', 'namespace', ['namespace']],
+  ['variables', 'group.variables', 'variable', ['variable', 'array']],
 ];
 
 /**
@@ -228,7 +235,33 @@ export function renderContext(site: ISiteContext, path: string, file: string): I
     file,
     linkAt: site.linkAt,
     href: (target) => hrefOf(site, path, target),
+    untranslated: site.i18n.untranslated,
+    sourceLocale: site.i18n.source,
+    untranslatedNote: site.i18n.text('doc.untranslated'),
   };
+}
+
+/**
+ * @summary Returns the translated doc comment of a symbol, or of one overload of it.
+ * @description
+ * An inherited comment uses the keys of the symbol it comes from, so one translation
+ * serves every symbol that inherits it.
+ * @param {ISiteContext} site The site.
+ * @param {IDocSymbol} symbol The symbol.
+ * @param {number} [overload] The position of the overload, for the comment of one signature.
+ * @returns {IDocComment | undefined} The comment, translated where the catalog has it.
+ * @internal
+ */
+export function docOf(
+  site: ISiteContext,
+  symbol: IDocSymbol,
+  overload?: number,
+): IDocComment | undefined {
+  const base = `sym:${symbol.inheritedFrom ?? symbol.id}`;
+  if (overload === undefined) {
+    return site.i18n.doc(symbol.doc, base);
+  }
+  return site.i18n.doc(symbol.signatures?.[overload]?.doc, `${base}(${overload})`);
 }
 
 /**
@@ -292,11 +325,11 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
           `<li><a href="${url(site.plan.projectPath(project))}">${icon('package', true)}<span>${escapeHtml(project.info.name)}</span></a></li>`,
       )
       .join('');
-    html += `<section class="ajd-side-group"><h2>${icon('packages')}<span>Packages</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+    html += `<section class="ajd-side-group"><h2>${icon('packages')}<span>${site.i18n.t('nav.packages')}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
   } else {
     const here = page.path === shell.path ? ' aria-current="page"' : '';
-    html += `<a class="ajd-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>Overview</span></a>`;
-    for (const [label, groupIcon, kinds] of EXPORT_GROUPS) {
+    html += `<a class="ajd-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
+    for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
       const group = page.symbols
         .filter((symbol) => kinds.includes(symbol.kind))
         .sort((a, b) => a.page.name.localeCompare(b.page.name, 'en', { sensitivity: 'base' }));
@@ -311,7 +344,7 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
           return `<li>${target === undefined ? inner : `<a href="${url(target.path)}"${current}>${inner}</a>`}</li>`;
         })
         .join('');
-      html += `<section class="ajd-side-group"><h2>${icon(groupIcon)}<span>${escapeHtml(label)}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+      html += `<section class="ajd-side-group"><h2>${icon(groupIcon)}<span>${site.i18n.t(label)}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
     }
   }
   if (shell.project !== undefined) {
@@ -355,7 +388,7 @@ function moduleTreeHtml(
       // A branch opens when it holds the current module, so the reader sees where the page is.
       // The toggle is its own control beside the link: a link in a summary is a nested control.
       const open = containsModule(node, shell.module) ? ' open' : '';
-      return `<li class="ajd-branch">${link}<details${open}><summary><span class="ajd-visually-hidden">Show what is under ${escapeHtml(label)}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
+      return `<li class="ajd-branch">${link}<details${open}><summary><span class="ajd-visually-hidden">${site.i18n.t('nav.showUnder', { name: label })}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
     })
     .join('');
 }
@@ -384,7 +417,8 @@ function containsModule(node: IViewNode, module: ModuleId | undefined): boolean 
  * label.
  *
  * @param {string} kind `packages` or `modules`: the class and the icon of the section.
- * @param {string} label The text of the section, for example `Packages`.
+ * @param {string} label The HTML of the text of the section, for example `Packages`.
+ * @param {string} all The HTML of the name of the dropdown, for screen readers, for example `All packages`.
  * @param {string} tabs The HTML of the tab items.
  * @param {string} menu The HTML of the dropdown items.
  * @param {string} current The name of the current item, for the label on a phone, or `''`.
@@ -393,14 +427,15 @@ function containsModule(node: IViewNode, module: ModuleId | undefined): boolean 
 function barSectionHtml(
   kind: 'packages' | 'modules',
   label: string,
+  all: string,
   tabs: string,
   menu: string,
   current: string,
 ): string {
-  const title = `<span class="ajd-bar-label">${icon(kind)}${escapeHtml(label)}</span>`;
+  const title = `<span class="ajd-bar-label">${icon(kind)}${label}</span>`;
   return `<div class="ajd-bar-section ajd-${kind}">
 ${kind === 'packages' ? title : ''}<ul class="ajd-tabs">${tabs}</ul>
-<details class="ajd-more"><summary>${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-visually-hidden">All ${escapeHtml(label.toLowerCase())}</span><span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
+<details class="ajd-more"><summary>${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-visually-hidden">${all}</span><span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
 <div class="ajd-more-menu"><ul class="ajd-more-list${kind === 'modules' ? ' ajd-tree-list' : ''}">${menu}</ul></div>
 </details>
 ${kind === 'modules' ? title : ''}</div>`;
@@ -422,7 +457,8 @@ function barHtml(site: ISiteContext, shell: IShell): string {
   };
   const packages = barSectionHtml(
     'packages',
-    'Packages',
+    site.i18n.t('nav.packages'),
+    site.i18n.t('nav.allPackages'),
     projects.map((project) => packageItem(project, false)).join(''),
     projects.map((project) => packageItem(project, true)).join(''),
     shell.project?.info.name ?? '',
@@ -444,12 +480,13 @@ function barHtml(site: ISiteContext, shell: IShell): string {
       ? ''
       : barSectionHtml(
           'modules',
-          'Modules',
+          site.i18n.t('nav.modules'),
+          site.i18n.t('nav.allModules'),
           tabs,
           moduleTreeHtml(site, shell, project, entries, true),
           currentEntry === undefined ? '' : entryLabel(project, currentEntry.module),
         );
-  return `<nav class="ajd-bar" aria-label="Packages and modules">
+  return `<nav class="ajd-bar" aria-label="${site.i18n.t('nav.packagesAndModules')}">
 ${packages}
 ${modules}
 </nav>`;
@@ -522,32 +559,36 @@ function switchHtml(option: string, label: string, switchIcon: string): string {
  * @returns {string} The HTML.
  */
 function appearanceHtml(site: ISiteContext): string {
-  const accents = Object.entries(site.accents).map(
-    ([name, accent]) => [name, accent.label, accent.light] as const,
-  );
+  const text = site.i18n.text;
+  // A built-in accent has a message; an accent of the project keeps its own label.
+  const accents = Object.entries(site.accents).map(([name, accent]) => {
+    const key = `accent.${name}`;
+    const label = text(key);
+    return [name, label === key ? accent.label : label, accent.light] as const;
+  });
   return `<section class="ajd-appearance" aria-labelledby="ajd-appearance-title" hidden>
-<h2 class="ajd-panel-title" id="ajd-appearance-title">${icon('appearance')}Appearance</h2>
-<div class="ajd-option ajd-option-group"><label class="ajd-option-label" for="ajd-font-scale">${icon('text-size')}Text size</label><input id="ajd-font-scale" type="range" min="0.875" max="1.5" step="0.125" value="1" data-option="fontScale"></div>
-${choicesHtml('textStyle', 'Text style', 'keyword', [
-  ['regular', 'Regular'],
-  ['italic', 'Italic'],
-  ['bold', 'Bold'],
+<h2 class="ajd-panel-title" id="ajd-appearance-title">${icon('appearance')}${site.i18n.t('appearance.title')}</h2>
+<div class="ajd-option ajd-option-group"><label class="ajd-option-label" for="ajd-font-scale">${icon('text-size')}${site.i18n.t('appearance.textSize')}</label><input id="ajd-font-scale" type="range" min="0.875" max="1.5" step="0.125" value="1" data-option="fontScale"></div>
+${choicesHtml('textStyle', text('appearance.textStyle'), 'keyword', [
+  ['regular', text('appearance.regular')],
+  ['italic', text('appearance.italic')],
+  ['bold', text('appearance.bold')],
 ])}
-${choicesHtml('accent', 'Accent', 'accent', accents)}
-${choicesHtml('surfaces', 'Surfaces', 'surfaces', [
-  ['flat', 'Flat'],
-  ['outlined', 'Outlined'],
-  ['raised', 'Raised'],
+${choicesHtml('accent', text('appearance.accent'), 'accent', accents)}
+${choicesHtml('surfaces', text('appearance.surfaces'), 'surfaces', [
+  ['flat', text('appearance.flat')],
+  ['outlined', text('appearance.outlined')],
+  ['raised', text('appearance.raised')],
 ])}
-${switchHtml('dark', 'Dark mode', 'dark-mode')}
-${switchHtml('glass', 'Liquid glass', 'liquid-glass')}
-${switchHtml('contrast', 'High contrast', 'high-contrast')}
-${choicesHtml('width', 'Layout width', 'layout-width', [
-  ['compact', 'Compact'],
-  ['comfort', 'Comfort'],
-  ['wide', 'Wide'],
+${switchHtml('dark', text('appearance.darkMode'), 'dark-mode')}
+${switchHtml('glass', text('appearance.liquidGlass'), 'liquid-glass')}
+${switchHtml('contrast', text('appearance.highContrast'), 'high-contrast')}
+${choicesHtml('width', text('appearance.layoutWidth'), 'layout-width', [
+  ['compact', text('appearance.compact')],
+  ['comfort', text('appearance.comfort')],
+  ['wide', text('appearance.wide')],
 ])}
-<button type="button" data-option-reset>Reset to the defaults</button>
+<button type="button" data-option-reset>${site.i18n.t('appearance.reset')}</button>
 </section>`;
 }
 
@@ -570,7 +611,8 @@ function newsHtml(site: ISiteContext): string {
       year: 'numeric',
       timeZone: 'UTC',
     });
-    const meta = item.label === undefined ? date : `${item.label} · ${date}`;
+    const meta =
+      item.label === undefined ? date : site.i18n.text('news.meta', { label: item.label, date });
     const title =
       item.url === undefined
         ? escapeHtml(item.title)
@@ -581,7 +623,7 @@ function newsHtml(site: ISiteContext): string {
     news.url !== undefined && /^https?:/i.test(news.url)
       ? ` data-news-url="${escapeUrl(news.url)}" data-news-count="${count}"`
       : '';
-  return `<section class="ajd-news" id="news"${live}><h2 class="ajd-section-title">${icon('news')}News</h2><ul class="ajd-news-list">${items.join('')}</ul></section>`;
+  return `<section class="ajd-news" id="news"${live}><h2 class="ajd-section-title">${icon('news')}${site.i18n.t('section.news')}</h2><ul class="ajd-news-list">${items.join('')}</ul></section>`;
 }
 
 /**
@@ -607,23 +649,19 @@ function headerLinksHtml(site: ISiteContext): string {
  * @returns {string} The HTML, or `''`.
  */
 function socialHtml(site: ISiteContext): string {
-  const labels: ReadonlyArray<readonly [key: keyof ISocialLinks, label: string]> = [
-    ['repository', 'Source repository'],
-    ['chat', 'Community chat'],
-    ['video', 'Video channel'],
-    ['feed', 'News feed'],
-  ];
-  const links = labels.flatMap(([key, label]) => {
+  const kinds: ReadonlyArray<keyof ISocialLinks> = ['repository', 'chat', 'video', 'feed'];
+  const links = kinds.flatMap((key) => {
     const href = site.social[key];
+    const label = site.i18n.t(`social.${key}`);
     return href === undefined
       ? []
       : [
-          `<a href="${escapeUrl(href)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" rel="noopener">${icon(key)}</a>`,
+          `<a href="${escapeUrl(href)}" aria-label="${label}" title="${label}" rel="noopener">${icon(key)}</a>`,
         ];
   });
   return links.length === 0
     ? ''
-    : `<nav class="ajd-social" aria-label="Community">${links.join('')}</nav>\n`;
+    : `<nav class="ajd-social" aria-label="${site.i18n.t('nav.community')}">${links.join('')}</nav>\n`;
 }
 
 /**
@@ -640,8 +678,8 @@ function socialHtml(site: ISiteContext): string {
  * @returns {string} The HTML.
  */
 function searchHtml(site: ISiteContext, url: (to: string) => string): string {
-  const prompt = 'Search symbols, packages and guides';
-  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}">
+  const prompt = site.i18n.t('search.prompt');
+  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}"${site.searchWorker === true ? ' data-search-worker' : ''}>
 <label class="ajd-visually-hidden" for="ajd-search-input">${prompt}</label>
 ${icon('search')}
 <input class="ajd-search-input" id="ajd-search-input" type="search" name="q" placeholder="${prompt}" autocomplete="off" spellcheck="false" aria-controls="ajd-search-results" aria-describedby="ajd-search-status">
@@ -649,7 +687,59 @@ ${icon('search')}
 <p class="ajd-visually-hidden" id="ajd-search-status" role="status"></p>
 <div class="ajd-search-panel" id="ajd-search-results" hidden><ul class="ajd-search-list"></ul></div>
 </form>
-<a class="ajd-search-open" href="${url(site.plan.index)}" aria-label="Search">${icon('search')}</a>`;
+<a class="ajd-search-open" href="${url(site.plan.index)}" aria-label="${site.i18n.t('search.open')}">${icon('search')}</a>`;
+}
+
+/**
+ * @summary Returns the path of the same page in another locale.
+ * @description Every locale has the same pages under its own folder, `<version>/<locale>/`.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {string} locale The other locale.
+ * @returns {string} The output path in the other locale.
+ * @internal
+ */
+export function localePath(site: ISiteContext, path: string, locale: string): string {
+  const prefix = `${site.plan.prefix}/`;
+  return path.startsWith(prefix)
+    ? `${site.plan.version}/${locale}/${path.slice(prefix.length)}`
+    : path;
+}
+
+/**
+ * @summary Returns the name of a locale in its own language, for example `Français` for `fr`.
+ * @param {string} locale The locale.
+ * @returns {string} The name.
+ */
+function localeName(locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return locale;
+  }
+}
+
+/**
+ * @summary Writes the language picker of the header: the language of the page, and links to the same page in the other languages.
+ * @description A site with one locale has no picker. The links work with no script.
+ * @param {ISiteContext} site The site.
+ * @param {IShell} shell The parts of the page.
+ * @returns {string} The HTML, or `''`.
+ */
+function languageHtml(site: ISiteContext, shell: IShell): string {
+  if (site.locales.length < 2) {
+    return '';
+  }
+  const items = site.locales
+    .map((locale) => {
+      const current = locale === site.locale ? ' aria-current="true"' : '';
+      return `<li><a href="${escapeUrl(relativeUrl(shell.path, localePath(site, shell.path, locale)))}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}"${current}>${escapeHtml(localeName(locale))}</a></li>`;
+    })
+    .join('');
+  return `<details class="ajd-more ajd-language"><summary>${icon('language')}<span class="ajd-language-name">${escapeHtml(localeName(site.locale))}</span><span class="ajd-visually-hidden">${site.i18n.t('nav.language')}</span></summary>
+<div class="ajd-more-menu"><ul class="ajd-more-list">${items}</ul></div>
+</details>`;
 }
 
 /**
@@ -679,54 +769,73 @@ export function layout(site: ISiteContext, shell: IShell): string {
       : `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${escapeUrl(site.fontsHref)}">\n`;
+  const t = site.i18n.t;
   const notice = site.iconNotice
-    ? `<div class="ajd-banner ajd-icons-notice" role="note">${icon('info')}<p>The icons of this site come from <code>@jetbrains/icons</code>. They belong to their owners: do not use them in licensed designs or claim them as your IP. <a href="${url('assets/icons/LICENSE-jetbrains-icons.txt')}">License</a>.</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}Close</button></div>\n`
+    ? `<div class="ajd-banner ajd-icons-notice" role="note">${icon('info')}<p>${t(
+        'notice.icons',
+        {},
+        {
+          package: '<code>@jetbrains/icons</code>',
+          license: `<a href="${url('assets/icons/LICENSE-jetbrains-icons.txt')}">${t('notice.license')}</a>`,
+        },
+      )}</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
     : '';
   const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
   const news = shell.news === true ? newsHtml(site) : '';
-  const toc = tocHtml(news === '' ? shell.toc : [...shell.toc, { id: 'news', label: 'News' }]);
+  const toc = tocHtml(
+    news === '' ? shell.toc : [...shell.toc, { id: 'news', label: site.i18n.text('section.news') }],
+  );
+  const alternates = site.locales
+    .map(
+      (locale) =>
+        `<link rel="alternate" hreflang="${escapeHtml(locale)}" href="${url(localePath(site, shell.path, locale))}">`,
+    )
+    .join('\n');
   return `<!doctype html>
-<html lang="${escapeHtml(site.locale)}" data-root="${escapeHtml(root)}" data-guide="${url(site.plan.guide)}" data-cards="${url(`${site.plan.version}/data/cards.js`)}">
+<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-guide="${url(site.plan.guide)}" data-cards="${url(`${site.plan.version}/data/cards/${site.locale}.js`)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(shell.title)} · ${escapeHtml(site.title)}</title>
+<title>${t('site.pageTitle', { page: shell.title, site: site.title })}</title>
+${alternates}
 <script src="${url('assets/js/theme.js')}"></script>
 ${fonts}<link rel="stylesheet" href="${url('assets/css/site.css')}">
 <script src="${url('assets/js/base.js')}"></script>
+<script src="${url(`${site.plan.version}/data/i18n/${site.locale}.js`)}" defer></script>
 ${navData}</head>
 <body>
-<a class="ajd-skip" href="#main">Skip to the content</a>
+<a class="ajd-skip" href="#main">${t('site.skip')}</a>
 ${notice}<header class="ajd-header">
-<a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">${icon('menu')}</a>
+<a class="ajd-menu" href="#ajd-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
 <a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
 <span class="ajd-spacer"></span>
 ${searchHtml(site, url)}
 <span class="ajd-spacer"></span>
-<nav class="ajd-header-links" aria-label="Site">
+<nav class="ajd-header-links" aria-label="${t('nav.site')}">
 ${headerLinksHtml(site)}
-<a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>Tree</span></a>
-<a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>Deprecated</span></a>
-<a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>Index</span></a>
+<a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>${t('nav.tree')}</span></a>
+<a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>${t('nav.deprecated')}</span></a>
+<a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>${t('nav.index')}</span></a>
 </nav>
-<a class="ajd-sheet-open" href="#ajd-rail" aria-label="Contents and appearance">${icon('appearance')}</a>
+${languageHtml(site, shell)}
+<a class="ajd-sheet-open" href="#ajd-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
 </header>
 ${barHtml(site, shell)}
 <div class="ajd-layout">
-<nav class="ajd-sidebar" id="ajd-nav" aria-label="Symbols">
-<a class="ajd-menu" href="#ajd-nav" aria-label="Open the sidebar">${icon('sidebar-expand')}</a>
-<a class="ajd-drawer-close" href="#main" aria-label="Close the navigation">${icon('close')}</a>
+<nav class="ajd-sidebar" id="ajd-nav" aria-label="${t('nav.symbols')}">
+<a class="ajd-menu" href="#ajd-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
+<a class="ajd-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
 ${sidebarHtml(site, shell)}
 </nav>
 <main id="main" class="ajd-main" tabindex="-1">
-<nav class="ajd-breadcrumbs" aria-label="Breadcrumbs"><ol>${crumbs}</ol></nav>
+<nav class="ajd-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>
 ${shell.main}
 ${news}
 <footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </main>
-<aside class="ajd-rail" id="ajd-rail" aria-label="On this page and appearance"><div>
-<a class="ajd-drawer-close" href="#main" aria-label="Close the sheet">${icon('close')}</a>
-${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}On this page</h2>\n<ul class="ajd-toc">${toc}</ul>`}
+<aside class="ajd-rail" id="ajd-rail" aria-label="${t('nav.rail')}"><div>
+<a class="ajd-drawer-close" href="#main" aria-label="${t('nav.closeSheet')}">${icon('close')}</a>
+${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}${t('nav.onThisPage')}</h2>\n<ul class="ajd-toc">${toc}</ul>`}
 ${appearanceHtml(site)}
 </div></aside>
 </div>
@@ -748,21 +857,23 @@ export function navFileOf(project: IProjectModel): string {
 
 /**
  * @summary Writes the badges of a symbol: modifiers, release tags, deprecation and version, each with its icon.
+ * @param {ISiteContext} site The site, for the names of the badges.
  * @param {IDocSymbol} symbol The symbol.
  * @returns {string} The HTML of the badge list, or `''`.
  * @internal
  */
-export function badgesHtml(symbol: IDocSymbol): string {
+export function badgesHtml(site: ISiteContext, symbol: IDocSymbol): string {
+  const text = site.i18n.text;
   const badges: Array<readonly [name: string, label: string]> = symbol.modifiers.map(
-    (modifier) => [modifier, modifier] as const,
+    (modifier) => [modifier, text(`modifier.${modifier}`)] as const,
   );
   for (const tag of ['deprecated', 'beta', 'alpha', 'experimental', 'internal']) {
     if (blocksOf(symbol.doc, tag).length > 0) {
-      badges.push([tag, tag]);
+      badges.push([tag, text(`modifier.${tag}`)]);
     }
   }
   if (symbol.since !== undefined) {
-    badges.push(['since', `since ${symbol.since}`]);
+    badges.push(['since', text('doc.since', { version: symbol.since })]);
   }
   if (badges.length === 0) {
     return '';
@@ -773,7 +884,7 @@ export function badgesHtml(symbol: IDocSymbol): string {
     const badgeIcon = Object.hasOwn(BADGE_ICONS, name) ? (BADGE_ICONS[name] as string) : name;
     return `<li class="ajd-badge" data-badge="${escapeHtml(name)}" tabindex="0" title="${escapeHtml(label)}">${icon(badgeIcon, true)}<span class="ajd-badge-text">${escapeHtml(label)}</span></li>`;
   });
-  return `<ul class="ajd-badges" aria-label="Modifiers and tags">${items.join('')}</ul>`;
+  return `<ul class="ajd-badges" aria-label="${site.i18n.t('doc.badges')}">${items.join('')}</ul>`;
 }
 
 /**
@@ -800,7 +911,7 @@ export function titleHtml(
 
 /**
  * @summary Writes a list of block tags with a title, such as the `@throws` or `@see` of a symbol.
- * @param {string} title The title of the list.
+ * @param {string} title The HTML of the title of the list.
  * @param {readonly IBlockTagNode[]} blocks The blocks.
  * @param {IRenderContext} context The link context.
  * @param {(block: IBlockTagNode) => string} [prefix] Writes the part before the content of a block.
@@ -818,7 +929,7 @@ function blockList(
   const items = blocks
     .map((block) => `<li>${prefix(block)}${inlineHtml(block.content, context)}</li>`)
     .join('');
-  return `<h4 class="ajd-block-title">${escapeHtml(title)}</h4><ul class="ajd-block-list">${items}</ul>`;
+  return `<h4 class="ajd-block-title">${title}</h4><ul class="ajd-block-list">${items}</ul>`;
 }
 
 /**
@@ -831,12 +942,13 @@ function blockList(
  */
 function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead = false): string {
   const context = renderContext(site, path, docFileOf(site, symbol));
-  const doc = symbol.doc;
+  const doc = docOf(site, symbol);
+  const t = site.i18n.t;
   const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
   const parts: string[] = [];
   for (const block of blocksOf(doc, 'deprecated')) {
     parts.push(
-      `<div class="ajd-callout" data-callout="deprecated"><p><strong>Deprecated.</strong></p>${inlineHtml(block.content, context)}</div>`,
+      `<div class="ajd-callout" data-callout="deprecated"><p><strong>${t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
     );
   }
   if (lead) {
@@ -845,7 +957,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   }
   const signatures = signaturesHtml(symbol, href);
   symbol.signatures?.forEach((signature, index) => {
-    const own = signature.doc;
+    const own = docOf(site, symbol, index);
     if (signatures.length > 1 && own !== undefined) {
       parts.push(
         `<pre class="ajd-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
@@ -853,6 +965,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
       parts.push(summaryHtml(own, renderContext(site, path, signature.source.file)));
       parts.push(
         parametersHtml(
+          site,
           own,
           signature.parameters.map((parameter) => parameter.name),
           renderContext(site, path, signature.source.file),
@@ -874,6 +987,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
     parts.push(descriptionHtml(doc, context));
     parts.push(
       parametersHtml(
+        site,
         doc,
         symbol.signatures?.[0]?.parameters.map((parameter) => parameter.name) ?? [],
         context,
@@ -884,15 +998,15 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   }
   parts.push(
     blockList(
-      'Type parameters',
+      t('doc.typeParameters'),
       blocksOf(doc, 'template'),
       context,
       (block) => `<code>${escapeHtml(block.parameter?.name ?? '')}</code> `,
     ),
   );
-  parts.push(blockList('Returns', blocksOf(doc, 'returns'), context));
+  parts.push(blockList(t('doc.returns'), blocksOf(doc, 'returns'), context));
   parts.push(
-    blockList('Throws', blocksOf(doc, 'throws'), context, (block) =>
+    blockList(t('doc.throws'), blocksOf(doc, 'throws'), context, (block) =>
       block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
     ),
   );
@@ -901,9 +1015,9 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
       `<div class="ajd-example">${example.title === undefined ? '' : `<p class="ajd-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
     );
   }
-  parts.push(blockList('Notes', blocksOf(doc, 'note'), context));
+  parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
   parts.push(
-    blockList('See also', blocksOf(doc, 'see'), context, (block) => {
+    blockList(t('doc.seeAlso'), blocksOf(doc, 'see'), context, (block) => {
       if (block.reference === undefined) {
         return '';
       }
@@ -924,14 +1038,14 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
       return `<li><code>${url === undefined ? name : `<a href="${escapeUrl(url)}">${name}</a>`}${args}</code></li>`;
     });
     parts.push(
-      `<h4 class="ajd-block-title">Decorators</h4><ul class="ajd-block-list">${items.join('')}</ul>`,
+      `<h4 class="ajd-block-title">${t('doc.decorators')}</h4><ul class="ajd-block-list">${items.join('')}</ul>`,
     );
   }
   if (symbol.inheritedFrom !== undefined) {
     const url = href({ ref: symbol.inheritedFrom });
     const label = `<code>${escapeHtml(symbol.inheritedFrom)}</code>`;
     parts.push(
-      `<p class="ajd-inherited">The description comes from ${url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>`}.</p>`,
+      `<p class="ajd-inherited">${t('doc.inheritedFrom', {}, { source: url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>` })}</p>`,
     );
   }
   return parts.join('');
@@ -939,12 +1053,14 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
 
 /**
  * @summary Writes the parameter table of a comment, in the order of the parameters.
+ * @param {ISiteContext} site The site, for the titles.
  * @param {IDocComment | undefined} doc The comment with the `@param` blocks.
  * @param {readonly string[]} names The parameter names of the signature.
  * @param {IRenderContext} context The link context.
  * @returns {string} The HTML table, or `''` when no parameter is documented.
  */
 function parametersHtml(
+  site: ISiteContext,
   doc: IDocComment | undefined,
   names: readonly string[],
   context: IRenderContext,
@@ -966,7 +1082,8 @@ function parametersHtml(
         `<tr><th scope="row"><code>${escapeHtml(block.parameter?.name ?? '')}</code></th><td>${inlineHtml(block.content, context)}</td></tr>`,
     )
     .join('');
-  return `<h4 class="ajd-block-title">Parameters</h4><table class="ajd-params"><thead><tr><th scope="col">Name</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const t = site.i18n.t;
+  return `<h4 class="ajd-block-title">${t('doc.parameters')}</h4><table class="ajd-params"><thead><tr><th scope="col">${t('doc.name')}</th><th scope="col">${t('doc.description')}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 /**
@@ -1010,20 +1127,20 @@ function membersHtml(
     }
     const groupId = owner === top ? id : `${anchorFor(owner.id.slice(top.id.length))}-${id}`;
     const children: ITocEntry[] = [];
-    html += `<details class="ajd-members ajd-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="ajd-section-title">${icon(groupIcon)}${escapeHtml(label)}</h${level}></summary>`;
+    html += `<details class="ajd-members ajd-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="ajd-section-title">${icon(groupIcon)}${site.i18n.t(label)}</h${level}></summary>`;
     for (const member of group) {
       const anchor = anchorFor(member.id.slice(top.id.length));
       children.push({ id: anchor, label: memberLabel(member) });
       const heading = Math.min(level + 1, 6);
       html += `<section class="ajd-member" id="${escapeHtml(anchor)}" data-kind="${escapeHtml(member.kind)}">`;
-      html += `<h${heading} class="ajd-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="ajd-anchor" href="#${escapeUrl(anchor)}" aria-label="Link to ${escapeHtml(member.name)}">#</a></h${heading}>${badgesHtml(member)}`;
+      html += `<h${heading} class="ajd-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="ajd-anchor" href="#${escapeUrl(anchor)}" aria-label="${site.i18n.t('doc.linkTo', { name: member.name })}">#</a></h${heading}>${badgesHtml(site, member)}`;
       html += detailsHtml(site, path, member);
       html += membersHtml(site, path, top, member, Math.min(level + 2, 6), toc);
       html += '</section>';
     }
     html += '</details>';
     if (owner === top) {
-      toc.push({ id: groupId, label, children });
+      toc.push({ id: groupId, label: site.i18n.text(label), children });
     }
   }
   return html;
@@ -1102,17 +1219,21 @@ function hierarchyHtml(
     } else {
       items = bases.map((each) => heritageLinkHtml(site, path, each));
     }
-    const label = symbol.kind === 'class' ? 'Superclasses' : 'Extends';
+    const label = site.i18n.t(
+      symbol.kind === 'class' ? 'hierarchy.superclasses' : 'hierarchy.extends',
+    );
     rows.push(`<dt>${label}</dt><dd>${items.join(', ')}</dd>`);
   }
   const interfaces = relations.implements.get(symbol.id) ?? [];
   if (interfaces.length > 0) {
     const items = interfaces.map((each) => heritageLinkHtml(site, path, each));
-    rows.push(`<dt>Implements</dt><dd>${items.join(', ')}</dd>`);
+    rows.push(`<dt>${site.i18n.t('hierarchy.implements')}</dt><dd>${items.join(', ')}</dd>`);
   }
   const subtypes = relations.subtypes.get(symbol.id) ?? [];
   if (subtypes.length > 0) {
-    const label = symbol.kind === 'class' ? 'Direct subclasses' : 'Subinterfaces';
+    const label = site.i18n.t(
+      symbol.kind === 'class' ? 'hierarchy.subclasses' : 'hierarchy.subinterfaces',
+    );
     rows.push(
       `<dt>${label}</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, subtypes)}</ul></dd>`,
     );
@@ -1120,14 +1241,14 @@ function hierarchyHtml(
   const implementers = relations.implementers.get(symbol.id) ?? [];
   if (implementers.length > 0) {
     rows.push(
-      `<dt>Implementing classes</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, implementers)}</ul></dd>`,
+      `<dt>${site.i18n.t('hierarchy.implementers')}</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, implementers)}</ul></dd>`,
     );
   }
   if (rows.length === 0) {
     return '';
   }
-  toc.push({ id: 'hierarchy', label: 'Hierarchy' });
-  return `<section id="hierarchy"><h2 class="ajd-section-title">${icon('hierarchy')}Hierarchy</h2><dl class="ajd-facts">${rows.join('')}</dl></section>`;
+  toc.push({ id: 'hierarchy', label: site.i18n.text('section.hierarchy') });
+  return `<section id="hierarchy"><h2 class="ajd-section-title">${icon('hierarchy')}${site.i18n.t('section.hierarchy')}</h2><dl class="ajd-facts">${rows.join('')}</dl></section>`;
 }
 
 /**
@@ -1149,10 +1270,14 @@ function usesLinkHtml(
   if (uses.length === 0 || target === undefined) {
     return '';
   }
-  toc.push({ id: 'uses', label: 'Uses' });
+  toc.push({ id: 'uses', label: site.i18n.text('section.uses') });
   const users = new Set(uses.map((use) => use.by)).size;
-  const count = users === 1 ? '1 symbol uses' : `${users} symbols use`;
-  return `<section id="uses"><h2 class="ajd-section-title">${icon('uses')}Uses</h2><p><a href="${escapeUrl(relativeUrl(path, target))}">${count} <code>${escapeHtml(symbol.page.name)}</code></a>.</p></section>`;
+  const text = site.i18n.t(
+    'uses.link',
+    { count: users },
+    { name: `<code>${escapeHtml(symbol.page.name)}</code>` },
+  );
+  return `<section id="uses"><h2 class="ajd-section-title">${icon('uses')}${site.i18n.t('section.uses')}</h2><p><a href="${escapeUrl(relativeUrl(path, target))}">${text}</a></p></section>`;
 }
 
 /**
@@ -1187,11 +1312,19 @@ export function symbolPage(site: ISiteContext, page: ISymbolPage): string {
   const { symbol, path } = page;
   const modulePage = site.plan.modules.get(page.module);
   const project = modulePage?.project;
-  const toc: ITocEntry[] = [{ id: 'overview', label: 'Overview' }];
+  const t = site.i18n.t;
+  const toc: ITocEntry[] = [{ id: 'overview', label: site.i18n.text('section.overview') }];
   const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
   const also = (project?.tree?.canonical[symbol.id]?.alsoExportedFrom ?? []).map((place) => {
     const url = href({ module: place.module });
-    const label = `<code>${escapeHtml(place.module)}</code> as <code>${escapeHtml(place.name)}</code>`;
+    const label = t(
+      'doc.exportedAs',
+      {},
+      {
+        module: `<code>${escapeHtml(place.module)}</code>`,
+        name: `<code>${escapeHtml(place.name)}</code>`,
+      },
+    );
     return `<li>${url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>`}</li>`;
   });
   const typeParameters = symbol.typeParameters ?? [];
@@ -1202,12 +1335,12 @@ export function symbolPage(site: ISiteContext, page: ISymbolPage): string {
   const icons = typeParameters.length === 0 ? [symbol.kind] : [symbol.kind, 'type-parameter'];
   const main = `<article class="ajd-symbol" data-kind="${escapeHtml(symbol.kind)}">
 <header class="ajd-symbol-header" id="overview">
-<p class="ajd-kind">${escapeHtml(symbol.kind)}</p>
-${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(symbol))}
+<p class="ajd-kind">${t(`kind.${symbol.kind}`)}</p>
+${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(site, symbol))}
 </header>
 ${detailsHtml(site, path, symbol, true)}
-${also.length === 0 ? '' : `<h4 class="ajd-block-title">Also exported from</h4><ul class="ajd-block-list">${also.join('')}</ul>`}
-<p class="ajd-source">Source: <code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code></p>
+${also.length === 0 ? '' : `<h4 class="ajd-block-title">${t('doc.alsoExportedFrom')}</h4><ul class="ajd-block-list">${also.join('')}</ul>`}
+<p class="ajd-source">${t('doc.source', {}, { place: `<code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code>` })}</p>
 ${hierarchyHtml(site, path, symbol, toc)}
 ${membersHtml(site, path, symbol, symbol, 2, toc)}
 ${usesLinkHtml(site, path, symbol, toc)}
@@ -1219,7 +1352,7 @@ ${usesLinkHtml(site, path, symbol, toc)}
     module: page.module,
     symbol: symbol.id,
     crumbs: [
-      { label: 'Overview', path: site.plan.overview },
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       ...(project === undefined
         ? []
         : [{ label: project.info.name, path: site.plan.projectPath(project) }]),
@@ -1281,6 +1414,9 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
   const url = (to: string): string => escapeUrl(relativeUrl(path, to));
   const parts: string[] = [];
   const isProjectPage = id === project.info.name;
+  const t = site.i18n.t;
+  const overview = site.i18n.text('section.overview');
+  const moduleDoc = site.i18n.doc(record?.doc, `mod:${id}`);
   if (record?.doc !== undefined) {
     const file =
       record.file === undefined
@@ -1290,14 +1426,14 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
           : `${project.info.dir}/${record.file}`;
     const context = renderContext(site, path, file);
     parts.push(
-      `<section id="overview"><div class="ajd-summary">${summaryHtml(record.doc, context)}</div>${descriptionHtml(record.doc, context)}</section>`,
+      `<section id="overview"><div class="ajd-summary">${summaryHtml(moduleDoc, context)}</div>${descriptionHtml(moduleDoc, context)}</section>`,
     );
-    toc.push({ id: 'overview', label: 'Overview' });
+    toc.push({ id: 'overview', label: overview });
   } else if (isProjectPage && project.info.manifest.description !== undefined) {
     parts.push(
       `<section id="overview"><div class="ajd-summary"><p>${escapeHtml(project.info.manifest.description)}</p></div></section>`,
     );
-    toc.push({ id: 'overview', label: 'Overview' });
+    toc.push({ id: 'overview', label: overview });
   }
   if (isProjectPage) {
     const entries = (project.tree?.imports ?? [])
@@ -1313,11 +1449,11 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       parts.push(
         accordionHtml(
           'entry-points',
-          `${icon('modules')}Entry points`,
+          `${icon('modules')}${t('section.entryPoints')}`,
           `<ul class="ajd-exports">${entries.join('')}</ul>`,
         ),
       );
-      toc.push({ id: 'entry-points', label: 'Entry points' });
+      toc.push({ id: 'entry-points', label: site.i18n.text('section.entryPoints') });
     }
   }
   const node = findViewNode(project.tree?.imports ?? [], id);
@@ -1333,29 +1469,31 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     parts.push(
       accordionHtml(
         'modules',
-        `${icon('modules')}Modules`,
+        `${icon('modules')}${t('section.modules')}`,
         `<ul class="ajd-exports">${barrels.join('')}</ul>`,
       ),
     );
-    toc.push({ id: 'modules', label: 'Modules' });
+    toc.push({ id: 'modules', label: site.i18n.text('section.modules') });
   }
-  for (const [label, groupIcon, kinds] of EXPORT_GROUPS) {
+  for (const [groupId, label, groupIcon, kinds] of EXPORT_GROUPS) {
     const group = page.symbols.filter((symbol) => kinds.includes(symbol.kind));
     if (group.length === 0) {
       continue;
     }
-    const groupId = label.toLowerCase().replace(/\s+/g, '-');
-    toc.push({ id: groupId, label });
+    toc.push({ id: groupId, label: site.i18n.text(label) });
     const rows = group.map((symbol) => {
       const target = site.plan.symbols.get(symbol.id);
       const name = `${icon(symbol.kind, true)}<code>${escapeHtml(symbol.page.name)}</code>`;
-      const summary = shortSummaryHtml(symbol.doc, renderContext(site, path, symbol.source.file));
+      const summary = shortSummaryHtml(
+        docOf(site, symbol),
+        renderContext(site, path, docFileOf(site, symbol)),
+      );
       return `<li>${target === undefined ? `<span>${name}</span>` : `<a href="${url(target.path)}">${name}</a>`}${summary}</li>`;
     });
     parts.push(
       accordionHtml(
         groupId,
-        `${icon(groupIcon)}${escapeHtml(label)}`,
+        `${icon(groupIcon)}${t(label)}`,
         `<ul class="ajd-exports">${rows.join('')}</ul>`,
       ),
     );
@@ -1372,13 +1510,13 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     project,
     module: id,
     crumbs: [
-      { label: 'Overview', path: site.plan.overview },
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       ...(isProjectPage
         ? [{ label: project.info.name }]
         : [{ label: project.info.name, path: site.plan.projectPath(project) }, { label: title }]),
     ],
     main: `<article class="ajd-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
-<header class="ajd-module-header"><p class="ajd-kind">${escapeHtml(isProjectPage ? `${project.info.role} package` : (record?.kind ?? 'module'))}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
+<header class="ajd-module-header"><p class="ajd-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
 ${parts.join('\n')}
 </article>`,
     toc,
@@ -1424,18 +1562,19 @@ export function overviewPage(site: ISiteContext): string {
         project.info.manifest.description === undefined
           ? ''
           : escapeHtml(project.info.manifest.description);
-      return `<tr><th scope="row">${icon('package', true)} ${link}</th><td>${escapeHtml(project.info.role)}</td><td>${escapeHtml(project.status)}</td><td>${description}</td></tr>`;
+      return `<tr><th scope="row">${icon('package', true)} ${link}</th><td>${site.i18n.t(`role.${project.info.role}`)}</td><td>${site.i18n.t(`status.${project.status}`)}</td><td>${description}</td></tr>`;
     })
     .join('');
+  const t = site.i18n.t;
   return layout(site, {
     path,
-    title: 'Overview',
-    crumbs: [{ label: 'Overview' }],
+    title: site.i18n.text('nav.overview'),
+    crumbs: [{ label: site.i18n.text('nav.overview') }],
     main: `<article class="ajd-overview">${titleHtml([], escapeHtml(site.title), '', false)}
-<section id="packages"><h2 class="ajd-section-title">${icon('packages')}Packages</h2>
-<table class="ajd-table"><thead><tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table>
+<section id="packages"><h2 class="ajd-section-title">${icon('packages')}${t('section.packages')}</h2>
+<table class="ajd-table"><thead><tr><th scope="col">${t('overview.package')}</th><th scope="col">${t('overview.role')}</th><th scope="col">${t('overview.status')}</th><th scope="col">${t('overview.description')}</th></tr></thead><tbody>${rows}</tbody></table>
 </section></article>`,
-    toc: [{ id: 'packages', label: 'Packages' }],
+    toc: [{ id: 'packages', label: site.i18n.text('section.packages') }],
     news: true,
   });
 }
@@ -1448,22 +1587,28 @@ export function overviewPage(site: ISiteContext): string {
  * @public
  */
 export function guidePage(site: ISiteContext): string {
+  const t = site.i18n.t;
+  const run = (command: string): string =>
+    t('guide.run', {}, { command: `<code>${command}</code>` });
   return layout(site, {
     path: site.plan.guide,
-    title: 'Open the docs with a local server',
-    crumbs: [{ label: 'Overview', path: site.plan.overview }, { label: 'Local server' }],
+    title: site.i18n.text('guide.title'),
+    crumbs: [
+      { label: site.i18n.text('nav.overview'), path: site.plan.overview },
+      { label: site.i18n.text('guide.crumb') },
+    ],
     main: `<article class="ajd-guide" id="guide">
-${titleHtml(['info'], 'Open the docs with a local server', '', false)}
-<p>You opened these pages from a folder on your computer. Browsers block some features of pages that come from a folder, so these features are not available: search in the background, saved settings, the playground and sign-in.</p>
-<p>To get all features, serve the folder over HTTP. Do one of these steps in the folder of the docs:</p>
+${titleHtml(['info'], t('guide.title'), '', false)}
+<p>${t('guide.intro')}</p>
+<p>${t('guide.serve')}</p>
 <ol class="ajd-list">
-<li>Run <code>npx altjsdoc serve .</code></li>
-<li>Run <code>npx vite .</code> (Vite's dev server; you do not need a Vite project).</li>
-<li>Run <code>npx http-server .</code></li>
-<li>Run <code>python -m http.server</code></li>
-<li>In VS Code, open the folder and start the Live Server extension.</li>
+<li>${run('npx altjsdoc serve .')}</li>
+<li>${t('guide.vite', {}, { command: '<code>npx vite .</code>' })}</li>
+<li>${run('npx http-server .')}</li>
+<li>${run('python -m http.server')}</li>
+<li>${t('guide.vscode')}</li>
 </ol>
-<p>Then open the address that the server shows, for example <code>http://localhost:4173</code>.</p>
+<p>${t('guide.then', {}, { url: '<code>http://localhost:4173</code>' })}</p>
 </article>`,
     toc: [],
   });

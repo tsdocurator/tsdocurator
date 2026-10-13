@@ -2,7 +2,8 @@
 
 exports[`the static site of the pnpm fixture > has the reviewed list of files 1`] = `
 [
-  "1.0.0/data/cards.js",
+  "1.0.0/data/cards/en.js",
+  "1.0.0/data/i18n/en.js",
   "1.0.0/data/nav/~40fx~2flib-barrels.js",
   "1.0.0/data/nav/~40fx~2flib-flat.js",
   "1.0.0/data/nav/~40fx~2flib-js.js",

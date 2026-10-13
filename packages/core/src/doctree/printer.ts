@@ -62,12 +62,32 @@ function printCodeSpan(code: string): string {
 }
 
 /**
- * @summary Writes inline nodes as text.
- * @description A code fence always starts and ends on its own line.
+ * @summary Writes inline nodes as the text of a doc comment, so the parser reads the same nodes back.
+ *
+ * @description
+ * Text is escaped where the parser would read it another way (`{@`, backticks, a `@` at
+ * the start of a line). Code spans get enough backticks for the code inside, inline tags
+ * keep their name and content, and a code fence starts and ends on its own line. The
+ * translation catalogs use this text as the source of a part of a comment (P-019).
+ *
+ * @example
+ * Example 1: The summary of a comment
+ * ```ts
+ * printInline(comment.body); // 'Returns the first value. See {@link Queue.dequeue}.'
+ * ```
+ *
+ * @example
+ * Example 2: Read the text back
+ * ```ts
+ * parseDocComment(`/** ${printInline(nodes)} *\/`).comment.body; // the same nodes
+ * ```
+ *
  * @param {readonly IInlineNode[]} nodes The nodes.
  * @returns {string} The text.
+ *
+ * @public
  */
-function printInline(nodes: readonly IInlineNode[]): string {
+export function printInline(nodes: readonly IInlineNode[]): string {
   let out = '';
   for (const node of nodes) {
     switch (node.kind) {

@@ -125,9 +125,10 @@
 }
 
 @layer ajd.layout {
+  /* Off the screen upward, so a right-to-left page does not get wider. */
   .ajd-skip {
     position: absolute;
-    inset-inline-start: -9999px;
+    inset-block-start: -9999px;
   }
 
   .ajd-skip:focus {
@@ -1582,6 +1583,178 @@
   .ajd-search-open {
     display: none;
     color: inherit;
+  }
+}
+
+/*
+ * Languages and scripts (M7, R-28).
+ *
+ *   code and names    always left to right, isolated from the text around them
+ *   arrows            turn the other way on right-to-left pages
+ *   connected scripts no letter spacing: tracking breaks the joins of Arabic letters
+ *   script fonts      the Noto font of the script comes first, the theme font gives the Latin letters
+ *
+ * The rules are in ajd.components, so a token set does not change them, but a project style
+ * sheet with no layer does.
+ */
+@layer ajd.components {
+  :root:is(:lang(ar), :lang(fa), :lang(ur)) {
+    --ds-font-family-body: 'Noto Sans Arabic', 'Wire One', Tahoma, sans-serif;
+    --ds-font-family-sans: 'Noto Sans Arabic', 'Wire One', Tahoma, sans-serif;
+    --ds-font-family-heading: 'Noto Naskh Arabic', 'Instrument Serif', serif;
+  }
+
+  :root:lang(he) {
+    --ds-font-family-body: 'Noto Sans Hebrew', 'Wire One', Arial, sans-serif;
+    --ds-font-family-sans: 'Noto Sans Hebrew', 'Wire One', Arial, sans-serif;
+    --ds-font-family-heading: 'Noto Sans Hebrew', 'Instrument Serif', serif;
+  }
+
+  :root:lang(ja) {
+    --ds-font-family-body: 'Noto Sans JP', 'Wire One', sans-serif;
+    --ds-font-family-heading: 'Noto Sans JP', 'Instrument Serif', serif;
+  }
+
+  :root:lang(zh) {
+    --ds-font-family-body: 'Noto Sans SC', 'Wire One', sans-serif;
+    --ds-font-family-heading: 'Noto Sans SC', 'Instrument Serif', serif;
+  }
+
+  :root:lang(ko) {
+    --ds-font-family-body: 'Noto Sans KR', 'Wire One', sans-serif;
+    --ds-font-family-heading: 'Noto Sans KR', 'Instrument Serif', serif;
+  }
+
+  :root:lang(th) {
+    --ds-font-family-body: 'Noto Sans Thai', 'Wire One', sans-serif;
+    --ds-font-family-heading: 'Noto Sans Thai', 'Instrument Serif', serif;
+  }
+
+  :root:lang(hi) {
+    --ds-font-family-body: 'Noto Sans Devanagari', 'Wire One', sans-serif;
+    --ds-font-family-heading: 'Noto Sans Devanagari', 'Instrument Serif', serif;
+  }
+
+  /* Wire One has no Cyrillic or Greek letters. */
+  :root:is(:lang(ru), :lang(uk), :lang(bg), :lang(el)) {
+    --ds-font-family-body: 'Noto Sans', Arial, sans-serif;
+    --ds-font-family-heading: 'Noto Sans', 'Instrument Serif', serif;
+  }
+
+  /* Scripts with connected letters, and scripts with no spaces between words. */
+  :root:is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th), :lang(ja), :lang(zh), :lang(ko)) {
+    --ds-font-tracking-prose: 0;
+  }
+
+  :is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th), :lang(ja), :lang(zh), :lang(ko))
+    .ajd-kind {
+    letter-spacing: 0;
+  }
+
+  /* Inline code reads left to right in every language. */
+  code,
+  kbd {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* Code blocks and signatures: left to right, at the left. */
+  pre,
+  .ajd-signature,
+  .ajd-code {
+    direction: ltr;
+    text-align: left;
+  }
+
+  /*
+   * Names: the first letter sets the direction of the text, so `Queue<T>.peek()` keeps its
+   * brackets in place. The icons around the names still follow the page.
+   */
+  .ajd-title h1:not(.ajd-heading-text),
+  .ajd-member-name,
+  .ajd-card-name,
+  .ajd-card-place,
+  .ajd-search-name,
+  .ajd-search-place,
+  .ajd-exports > li > a,
+  .ajd-side-list a,
+  .ajd-side-tree a,
+  .ajd-letters a,
+  .ajd-bar a,
+  .ajd-more-current,
+  .ajd-more-list a,
+  .ajd-breadcrumbs li,
+  .ajd-toc a {
+    unicode-bidi: plaintext;
+  }
+
+  /*
+   * The links in the contents: one line high, so they are large enough to touch, and the
+   * tall glyphs of a script such as Arabic do not make them overlap.
+   */
+  .ajd-toc a {
+    display: inline-block;
+    min-block-size: 1.5rem;
+  }
+
+  [dir='rtl'] .ajd-title h1:not(.ajd-heading-text) {
+    text-align: right;
+  }
+
+  /* Arrows that point along the line turn the other way. */
+  [dir='rtl'] :is(.ajd-i-back, .ajd-i-sidebar-collapse, .ajd-i-sidebar-expand) {
+    transform: scaleX(-1);
+  }
+
+  [dir='rtl'] .ajd-branch > details > summary::before,
+  [dir='rtl'] .ajd-accordion > summary::after {
+    transform: rotate(45deg);
+  }
+
+  [dir='rtl'] .ajd-branch > details[open] > summary::before,
+  [dir='rtl'] .ajd-accordion[open] > summary::after {
+    transform: rotate(-45deg);
+  }
+
+  [dir='rtl'] .ajd-switch:checked::after {
+    transform: translateX(-1.125rem);
+  }
+
+  /* The language picker, at the end of the header. */
+  .ajd-language .ajd-more-menu {
+    inset-inline: auto 0;
+    min-inline-size: 12rem;
+  }
+
+  /* On a phone, the picker shows only its icon. A watch has no room for it: the root page picks the language. */
+  @media (max-width: 767px) {
+    .ajd-language-name {
+      display: none;
+    }
+  }
+
+  @media (max-width: 320px) {
+    .ajd-language {
+      display: none;
+    }
+  }
+
+  /*
+   * A part with no translation shows the source text, with a note. The note is in the
+   * `data-untranslated` attribute, so the page needs no other element for it.
+   */
+  [data-untranslated] {
+    padding-inline-start: var(--ds-space-3);
+    border-inline-start: 2px dashed var(--ds-color-border);
+  }
+
+  [data-untranslated]::before {
+    content: attr(data-untranslated);
+    display: block;
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    letter-spacing: normal;
   }
 }
 

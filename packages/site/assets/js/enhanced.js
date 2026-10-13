@@ -237,6 +237,8 @@ async function refreshNews() {
 /**
  * @summary Runs the symbol search in a worker, so a large index never blocks typing.
  * @description
+ * The build marks the search form with `data-search-worker` only when the index is large
+ * (over 1 MB), because for a small index the messages cost more than the query.
  * The worker loads the same engine and index as the page. The base script asks
  * `window.__AJD__.searchProvider` first; when the worker fails, it removes the provider and
  * searches on the page.
@@ -244,7 +246,8 @@ async function refreshNews() {
  */
 function startSearchWorker() {
   const form = document.querySelector('.ajd-search');
-  if (!form || typeof Worker !== 'function') {
+  // Only a large index uses the worker: for a small one, the messages cost more than the query.
+  if (!form || !form.hasAttribute('data-search-worker') || typeof Worker !== 'function') {
     return;
   }
   const worker = new Worker(new URL('search-worker.js', import.meta.url));

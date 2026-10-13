@@ -24,6 +24,7 @@ export {
   type IAltjsdocConfig,
   type IFontsConfig,
   type IHeaderConfig,
+  type ILocalesConfig,
   type ILoadedConfig,
   type INewsConfig,
   type ISiteConfig,
@@ -31,6 +32,14 @@ export {
   type ITokenOverrides,
   type IWorkspaceConfig,
 } from './config.ts';
+export {
+  catalogFile,
+  catalogFolder,
+  readCatalog,
+  readCatalogs,
+  writeCatalog,
+  type IReadCatalogs,
+} from './catalogs.ts';
 export { createModel, type ICreateModelOptions } from './model.ts';
 export { siteOptions, type ISiteOptions } from './site-options.ts';
 export { run, type IOutput, type IWritable } from './run.ts';

@@ -129,7 +129,8 @@ describe('the static site of the pnpm fixture', () => {
   it('registers the sidebar data of each documented project', () => {
     const nav = file('1.0.0/data/nav/~40fx~2flib-barrels.js');
     expect(nav).toContain('window.__AJD__.nav["@fx/lib-barrels"] = [');
-    expect(nav).toContain('"path":"1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html"');
+    // Relative to the locale folder, so every locale of the version shares the file.
+    expect(nav).toContain('"path":"api/@fx/lib-barrels/PriorityQueue.html"');
     expect(site.files.has('1.0.0/data/nav/~40fx~2flib-broken.js')).toBe(false);
   });
 
@@ -296,7 +297,9 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
   });
 
   it('writes the hover-card data of symbols and members, and points pages at it', () => {
-    const script = file('1.0.0/data/cards.js');
+    const script = file('1.0.0/data/cards/en.js');
+    // The search worker loads the cards too, and a worker has no `window`.
+    expect(script).toMatch(/^\(globalThis\.__AJD__ = /);
     const cards = JSON.parse(
       script
         .slice(script.indexOf('.cards = ') + '.cards = '.length)
@@ -313,7 +316,7 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
       'PriorityQueue.peek',
     );
     expect(Object.keys(cards).some((key) => key.includes('heap'))).toBe(false);
-    expect(file('1.0.0/en/index.html')).toContain('data-cards="../data/cards.js"');
+    expect(file('1.0.0/en/index.html')).toContain('data-cards="../data/cards/en.js"');
   });
 });
 

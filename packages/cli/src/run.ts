@@ -31,9 +31,10 @@ import { parseArgs } from 'node:util';
 import { lintModel } from '@altjsdoc/core/linker';
 import type { IModelDiagnostic } from '@altjsdoc/core/model';
 import { runDoctor } from '@altjsdoc/program';
-import { generateSite, serveSite, writeSite } from '@altjsdoc/site';
+import { contentSources, extractCatalog, generateSite, serveSite, writeSite } from '@altjsdoc/site';
 import { discoverWorkspace } from '@altjsdoc/workspace';
 
+import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
 import { siteOptions } from './site-options.ts';
@@ -69,6 +70,8 @@ Commands:
   lint                  Print the problems of the build and of the lint rules.
   doctor                Check the workspace and each config before a build.
   build                 Write the static documentation site.
+  i18n extract          Write the translation catalog of each target locale:
+                        new parts, changed parts (stale) and removed parts.
   serve [folder]        Serve a built site on 127.0.0.1. Default folder: docs-out.
 
 Options:
@@ -79,6 +82,7 @@ Options:
   --title <text>        build: the title of the site. Default: the name in the
                         root package.json, else "Documentation".
   --port <n>            serve: the port. Default: 4173.
+  --locale <locale>     i18n extract: only this target locale.
   --strict              lint: exit with code 1 also for warnings.
   --format <text|json>  lint: the output format. Default: text.
   --workers <n>         The number of worker threads. 0 runs in one thread.
@@ -202,6 +206,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         title: { type: 'string' },
         port: { type: 'string' },
         config: { type: 'string' },
+        locale: { type: 'string' },
         help: { type: 'boolean', default: false },
       },
     });
@@ -210,7 +215,9 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     return 2;
   }
   const { values, positionals } = parsed;
-  const [command, rootArgument] = positionals;
+  const [command] = positionals;
+  // "i18n extract" has a subcommand, so its root is the third argument.
+  const rootArgument = command === 'i18n' ? positionals[2] : positionals[1];
   if (values.help || command === undefined) {
     output.stdout.write(HELP);
     return command === undefined && !values.help ? 2 : 0;
@@ -356,6 +363,42 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);
         return 1;
+      }
+      return 0;
+    }
+    case 'i18n': {
+      if (positionals[1] !== 'extract') {
+        output.stderr.write(
+          `Unknown i18n command "${positionals[1] ?? ''}". Use "altjsdoc i18n extract".\n`,
+        );
+        return 2;
+      }
+      const targets = config.locales?.targets ?? [];
+      const locales = values.locale === undefined ? targets : [values.locale];
+      if (locales.length === 0) {
+        output.stderr.write(
+          'The config has no target locales. Set "locales.targets", or give --locale.\n',
+        );
+        return 2;
+      }
+      const model = await createModel(root, options);
+      const sources = contentSources(model);
+      for (const locale of locales) {
+        let before;
+        try {
+          before = readCatalog(loaded, locale);
+        } catch (error) {
+          output.stderr.write(`${(error as Error).message}\n`);
+          return 2;
+        }
+        const report = extractCatalog(before, locale, sources);
+        const file = writeCatalog(loaded, report.catalog);
+        output.stdout.write(
+          `${locale}: ${report.translated} of ${sources.length} parts translated, ${report.added.length} new, ${report.stale.length} stale, ${report.obsolete.length} obsolete. Wrote ${file}.\n`,
+        );
+        for (const key of report.obsolete) {
+          output.stdout.write(`  obsolete: ${key} (the site no longer has it; the entry stays)\n`);
+        }
       }
       return 0;
     }

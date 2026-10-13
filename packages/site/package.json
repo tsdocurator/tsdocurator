@@ -10,7 +10,8 @@
   },
   "files": [
     "dist",
-    "assets"
+    "assets",
+    "i18n"
   ],
   "sideEffects": false,
   "publishConfig": {
@@ -29,7 +30,8 @@
     "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/consent": "catalog:webkrnl",
     "@webkrnl/settings": "catalog:webkrnl",
-    "@webkrnl/design-system": "catalog:webkrnl"
+    "@webkrnl/design-system": "catalog:webkrnl",
+    "@webkrnl/translation": "catalog:webkrnl"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

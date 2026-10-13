@@ -29,6 +29,21 @@ export {
   type ISocialLinks,
 } from './generate.ts';
 export { loadNews, type ILoadedNews, type INewsItem } from './news.ts';
+export { contentSources } from './extract.ts';
+export {
+  builtInMessages,
+  commentParts,
+  createTranslator,
+  extractCatalog,
+  sourceHash,
+  type ICatalog,
+  type ICommentPart,
+  type IContentEntry,
+  type IContentSource,
+  type IExtractReport,
+  type ITranslator,
+  type ITranslatorOptions,
+} from './i18n.ts';
 export { VENDORED_PACKAGES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
 export { navFileOf, type ISiteContext } from './pages.ts';

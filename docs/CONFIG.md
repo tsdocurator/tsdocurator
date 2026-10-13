@@ -53,7 +53,9 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `title`                 | string                        | the name in the root `package.json`            | The title of the site.                                                   |
 | `out`                   | path                          | `docs-out`                                     | The output folder of `altjsdoc build`.                                   |
 | `version`               | string                        | the version in the root `package.json`         | The version folder of the site.                                          |
-| `locale`                | string                        | `en`                                           | The language of the pages.                                               |
+| `locales.source`        | locale                        | `en`                                           | The language of the code and the comments, and the first locale of the site. |
+| `locales.targets`       | list of locales               | none                                           | The other languages of the site, such as `["fr", "ar"]`. Each gets its own pages. |
+| `locales.catalogs`      | folder                        | `i18n`                                         | The folder of the translation catalogs, one `<locale>.json` for each target. |
 | `footer`                | string                        | `Made with altjsdoc.`                          | The text of the footer.                                                  |
 | `typescript`            | package name or path          | the TypeScript of each project                 | The TypeScript that reads the projects.                                  |
 | `workers`               | number, 0 or more             | from the number of CPUs                        | The worker threads that read projects. 0 reads them in one thread.       |
@@ -95,4 +97,35 @@ site:
     count: 3
 ```
 
-The options of later milestones (search, locales, versions, resources, examples, the playground and sign-in) come with those milestones, with their schema.
+## Languages
+
+A site has one source locale and any number of target locales. Each locale gets its own pages under `<version>/<locale>/`, and the root page sends a reader to the first locale that matches the language of their browser.
+
+1. Set the locales in the config:
+
+   ```json
+   { "locales": { "source": "en", "targets": ["fr", "ar"] } }
+   ```
+
+2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`, with one entry for each part of each doc comment that the site shows:
+
+   ```bash
+   altjsdoc i18n extract
+   ```
+
+3. Fill in the `text` of the entries, and build.
+
+An entry looks like this:
+
+```json
+"sym:@strata/core:Queue#summary": { "source": "A queue.", "hash": "3f2a9c01d4e7", "text": "Une file." }
+```
+
+- The keys are stable: `sym:<symbol>#summary`, `#description`, `#param:<name>`, `#returns`, `#throws.<n>`, `#remarks`, `#deprecated`, `#note.<n>` and `#template:<name>`. An overload adds `(<n>)` after the symbol. A module uses `mod:<module>`.
+- The `text` is doc-comment text, not ICU. Keep the `{@link}` tags: a link in the translation goes to the same place as the source link with the same target.
+- Run `altjsdoc i18n extract` again after a change to the code. A new part gets an empty entry. A part whose source changed gets the new source and `"stale": true`: check the translation, then remove the mark. A part that the site no longer has stays in the file, and the command lists it as obsolete.
+- A part with no translation, or a stale one, shows the source text with a "Not translated" note.
+- The UI text of altjsdoc comes in English, French and Arabic. To change a UI message, or to add a language that altjsdoc does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@altjsdoc/site/i18n/en.json`.
+- Right-to-left locales (Arabic, Hebrew, Persian, Urdu) get `dir="rtl"`. Code and names stay left to right. The site loads a Noto font for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic text.
+
+The options of later milestones (versions, resources, examples, the playground and sign-in) come with those milestones, with their schema.

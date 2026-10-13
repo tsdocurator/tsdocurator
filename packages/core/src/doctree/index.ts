@@ -30,7 +30,7 @@
 
 export { stripComment, type ICommentText } from './lines.ts';
 export { parseDocComment, type IParseOptions, type IParseResult } from './parser.ts';
-export { printDocComment, type IPrintOptions } from './printer.ts';
+export { printDocComment, printInline, type IPrintOptions } from './printer.ts';
 export {
   formatReference,
   parseReference,

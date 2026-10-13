@@ -27,6 +27,7 @@ import { readFileSync } from 'node:fs';
 import { loadNews, type IGenerateOptions } from '@altjsdoc/site';
 import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@altjsdoc/theme';
 
+import { readCatalogs } from './catalogs.ts';
 import { ConfigError, configPath, type ILoadedConfig } from './config.ts';
 
 /**
@@ -139,7 +140,7 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
  * @summary Makes the options of `generateSite` from a loaded config.
  *
  * @description
- * The function maps the theme, the header links, the social links, the footer, the locale
+ * The function maps the theme, the header links, the social links, the footer, the locales
  * and the title of the config (see the table of this file). It reads the news feed now,
  * so the pages have the entries with no script. A feed that cannot be read gives a warning
  * and no news. The version and the output folder stay with the caller, because the command
@@ -168,7 +169,8 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
 export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> {
   const config = loaded.config;
   const site = config.site ?? {};
-  const warnings: string[] = [];
+  const { catalogs, warnings: catalogWarnings } = readCatalogs(loaded);
+  const warnings: string[] = [...catalogWarnings];
   let news: IGenerateOptions['news'];
   if (site.news !== undefined) {
     const remote = /^https?:/i.test(site.news.feed);
@@ -187,7 +189,10 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
     options: {
       theme: themeOf(loaded),
       ...(config.title === undefined ? {} : { title: config.title }),
-      ...(config.locale === undefined ? {} : { locale: config.locale }),
+      ...(config.locales?.source === undefined ? {} : { locale: config.locales.source }),
+      ...(config.locales?.targets === undefined
+        ? {}
+        : { targets: config.locales.targets, catalogs }),
       ...(config.footer === undefined ? {} : { footer: config.footer }),
       ...(site.header?.links === undefined ? {} : { headerLinks: site.header.links }),
       ...(site.social === undefined ? {} : { social: site.social }),

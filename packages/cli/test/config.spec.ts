@@ -136,7 +136,7 @@ describe('the config schema', () => {
         title: 'Strata',
         out: 'site',
         version: '4.2.0',
-        locale: 'en',
+        locales: { source: 'en', targets: ['fr', 'ar'], catalogs: 'i18n' },
         footer: '© 2026 Strata · MIT licence',
         typescript: 'typescript',
         workers: 2,

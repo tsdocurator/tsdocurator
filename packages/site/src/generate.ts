@@ -43,6 +43,7 @@ import { buildTheme, type IThemeOptions } from '@altjsdoc/theme';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
+  docOf,
   guidePage,
   modulePage,
   navFileOf,
@@ -51,6 +52,7 @@ import {
   type ISiteContext,
 } from './pages.ts';
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
+import { createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
 import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { findRelations } from './relations.ts';
@@ -65,11 +67,15 @@ import { vendorFiles } from './vendor.ts';
 export interface IGenerateOptions {
   /** The version folder, for example `1.0.0`. Default: `current`. */
   readonly version?: string;
-  /** The locale folder and the `lang` of the pages. Default: `en`. */
+  /** The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`. */
   readonly locale?: string;
-  /** The title of the site. Default: `Documentation`. */
+  /** The other locales of the site, such as `['fr', 'ar']`. Each gets its own folder of pages. Default: none. */
+  readonly targets?: readonly string[];
+  /** The translation catalogs of the project, by target locale (P-019). */
+  readonly catalogs?: Readonly<Record<string, ICatalog>>;
+  /** The title of the site. Default: "Documentation" in the language of each locale. */
   readonly title?: string;
-  /** The text of the footer. Default: `Made with altjsdoc.` */
+  /** The text of the footer. Default: "Made with altjsdoc." in the language of each locale. */
   readonly footer?: string;
   /** The design-system options: tokens, fonts, icons and extra CSS. Default: the theme of the deck. */
   readonly theme?: IThemeOptions;
@@ -129,8 +135,10 @@ export interface INewsOptions {
  * @public
  */
 export interface IGeneratedSite {
-  /** The plan of the pages. */
+  /** The plan of the pages of the source locale. */
   readonly plan: ISitePlan;
+  /** The plans of the pages, by locale, the source first. */
+  readonly plans: ReadonlyMap<string, ISitePlan>;
   /** The content of every file, by its path in the output folder, with `/` separators. */
   readonly files: ReadonlyMap<string, string>;
   /** The warnings for the user, for example the notice of the default icons (R-25). */
@@ -143,7 +151,7 @@ export interface IGeneratedSite {
 interface INavNode {
   /** The text of the node. */
   readonly label: string;
-  /** The path of the page of the node, relative to the output folder. */
+  /** The path of the page of the node, relative to the locale folder, so every locale shares the data. */
   readonly path?: string;
   /** The child nodes. */
   readonly children?: readonly INavNode[];
@@ -182,17 +190,18 @@ function navNodes(
   project: IProjectModel,
   nodes: readonly IViewNode[],
 ): INavNode[] {
+  const local = (path: string): string => path.slice(plan.prefix.length + 1);
   return nodes.map((node) => {
     const record = project.tree?.modules[node.module];
     const page = plan.modules.get(node.module);
     const symbols = (page?.symbols ?? []).flatMap((symbol): INavNode[] => {
       const path = plan.symbols.get(symbol.id)?.path;
-      return path === undefined ? [] : [{ label: symbol.page.name, path }];
+      return path === undefined ? [] : [{ label: symbol.page.name, path: local(path) }];
     });
     const children = [...navNodes(plan, project, node.children), ...symbols];
     return {
       label: node.namespace ?? record?.importPath ?? record?.name ?? node.module,
-      ...(page === undefined ? {} : { path: page.path }),
+      ...(page === undefined ? {} : { path: local(page.path) }),
       ...(children.length === 0 ? {} : { children }),
     };
   });
@@ -217,16 +226,16 @@ function navScript(name: string, nodes: readonly INavNode[]): string {
  * @summary Makes the classic script with the hover-card data of every symbol and member that has a page.
  *
  * @description
- * The script adds `window.__AJD__.cards`: by output path (with the anchor of a member),
+ * The script adds `globalThis.__AJD__.cards` for one locale: by output path (with the anchor of a member),
  * the kind, the name, the place and the plain-text summary. The base script loads it the
  * first time the reader points at a link, so pages that need no card do not load it. It is
  * a classic script, so it works from `file://` too.
  *
- * @param {IDocModel} model The linked model.
- * @param {ISitePlan} plan The plan.
+ * @param {ISiteContext} site The site of one locale: its model, plan and translations.
  * @returns {string} The script.
  */
-function cardsScript(model: IDocModel, plan: ISitePlan): string {
+function cardsScript(site: ISiteContext): string {
+  const { model, plan } = site;
   const cards: Record<
     string,
     readonly [kind: string, name: string, place: string, summary: string]
@@ -243,33 +252,172 @@ function cardsScript(model: IDocModel, plan: ISitePlan): string {
         : `<${symbol.typeParameters.map((parameter) => parameter.name).join(', ')}>`;
     const name =
       parent === undefined ? `${symbol.page.name}${generic}` : `${parent.name}.${symbol.name}`;
-    cards[path] = [symbol.kind, name, symbol.page.module, summaryText(symbol.doc)];
+    cards[path] = [symbol.kind, name, symbol.page.module, summaryText(docOf(site, symbol))];
   }
   // `<` is escaped, so a summary cannot close a script element when a page inlines the data.
   const json = JSON.stringify(cards).replace(/</g, '\\u003c');
-  return `(window.__AJD__ = window.__AJD__ || {}).cards = ${json};\n`;
+  // globalThis, not window: the search worker loads the cards too.
+  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).cards = ${json};\n`;
 }
 
 /**
- * @summary Makes the root page, which sends the browser to the overview of the current version.
- * @param {ISitePlan} plan The plan.
- * @param {string} title The title of the site.
+ * @summary The UI messages that the scripts of a page show, which the build sends as compiled ICU.
+ * @type {readonly string[]}
+ */
+const RUNTIME_MESSAGES: readonly string[] = [
+  'notice.close',
+  'notice.file',
+  'notice.fileLink',
+  'nav.showUnder',
+  'nav.modules',
+  'search.results',
+  'card.place',
+  ...[
+    'package',
+    'module-ts',
+    'module-js',
+    'directory',
+    'namespace',
+    'class',
+    'interface',
+    'type-alias',
+    'enum',
+    'enum-member',
+    'function',
+    'method',
+    'generator',
+    'constructor',
+    'accessor',
+    'field',
+    'parameter',
+    'variable',
+    'type-parameter',
+    'decorator',
+    'keyword',
+    'array',
+    'object',
+    'union',
+    'page',
+  ].map((kind) => `kind.${kind}`),
+];
+
+/**
+ * @summary Makes the classic script with the compiled UI messages that the scripts of a page show.
+ * @description
+ * The messages are compiled ICU (plain JSON), so the base script formats them with a small
+ * renderer, also from `file://` where WebKrnl does not run.
+ * @param {ITranslator} i18n The translations of the locale.
+ * @returns {string} The script.
+ */
+function messagesScript(i18n: ITranslator): string {
+  const json = JSON.stringify({
+    locale: i18n.locale,
+    messages: i18n.compiled(RUNTIME_MESSAGES),
+  }).replace(/</g, '\\u003c');
+  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).i18n = ${json};\n`;
+}
+
+/**
+ * @summary Makes the root page: it sends the browser to the overview in the language of the reader, else in the source locale.
+ * @description
+ * A short script compares `navigator.languages` with the locales of the site. With no
+ * script, the refresh goes to the source locale, and the page lists every language.
+ * @param {ReadonlyMap<string, ISitePlan>} plans The plans, by locale, the source first.
+ * @param {ReadonlyMap<string, ITranslator>} translators The translations, by locale.
+ * @param {string} title The title of the site in the source locale.
  * @returns {string} The HTML document.
  */
-function redirectPage(plan: ISitePlan, title: string): string {
-  const url = escapeUrl(plan.overview);
+function redirectPage(
+  plans: ReadonlyMap<string, ISitePlan>,
+  translators: ReadonlyMap<string, ITranslator>,
+  title: string,
+): string {
+  const [source, sourcePlan] = [...plans][0] as [string, ISitePlan];
+  const url = escapeUrl(sourcePlan.overview);
+  const overviews = Object.fromEntries([...plans].map(([locale, plan]) => [locale, plan.overview]));
+  const links = [...plans]
+    .map(
+      ([locale, plan]) =>
+        `<li><a href="${escapeUrl(plan.overview)}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}">${translators.get(locale)?.t('site.redirect') ?? ''}</a></li>`,
+    )
+    .join('');
+  const pick =
+    plans.size < 2
+      ? ''
+      : `<script>(function(){var o=${JSON.stringify(overviews).replace(/</g, '\\u003c')},w=navigator.languages||[navigator.language||''];
+for(var i=0;i<w.length;i++){var t=String(w[i]).toLowerCase();for(var p=0;p<2;p++){for(var l in o){var k=l.toLowerCase();if(p?t.split('-')[0]===k.split('-')[0]:t===k){location.replace(o[l]);return;}}}}})();</script>\n`;
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(source)}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=${url}">
+${pick}<meta http-equiv="refresh" content="0; url=${url}">
 <title>${escapeHtml(title)}</title>
 </head>
 <body>
-<p><a href="${url}">Open the documentation</a>.</p>
+<ul>${links}</ul>
 </body>
 </html>
 `;
+}
+
+/**
+ * @summary The size of a search index, in characters, above which the search runs in a worker.
+ * @description
+ * A worker keeps a slow query from blocking typing, but each query then waits for a message
+ * in both directions. On the M6 check (a phone with the CPU 4× slower), the worker made the
+ * WebKrnl search (an index of 130 KB) about 1.6 times slower. So only a large index, whose
+ * queries cost more than the messages, uses the worker.
+ * @type {number}
+ */
+const SEARCH_WORKER_SIZE = 1_000_000;
+
+/**
+ * @summary The Google Fonts families of the scripts that the faces of the deck do not cover (R-28), by language.
+ * @type {Readonly<Record<string, string>>}
+ */
+const SCRIPT_FONTS: Readonly<Record<string, string>> = {
+  /** Arabic script. */
+  ar: 'Noto+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;700',
+  /** Arabic script. */
+  fa: 'Noto+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;700',
+  /** Arabic script. */
+  ur: 'Noto+Sans+Arabic:wght@400;500;700&family=Noto+Naskh+Arabic:wght@400;700',
+  /** Hebrew script. */
+  he: 'Noto+Sans+Hebrew:wght@400;500;700',
+  /** Japanese. */
+  ja: 'Noto+Sans+JP:wght@400;500;700',
+  /** Simplified Chinese. */
+  zh: 'Noto+Sans+SC:wght@400;500;700',
+  /** Korean. */
+  ko: 'Noto+Sans+KR:wght@400;500;700',
+  /** Thai. */
+  th: 'Noto+Sans+Thai:wght@400;500;700',
+  /** Devanagari. */
+  hi: 'Noto+Sans+Devanagari:wght@400;500;700',
+  /** Cyrillic. */
+  ru: 'Noto+Sans:wght@400;500;700',
+  /** Cyrillic. */
+  uk: 'Noto+Sans:wght@400;500;700',
+  /** Greek. */
+  el: 'Noto+Sans:wght@400;500;700',
+};
+
+/**
+ * @summary Adds the font of the script of a locale to the Google Fonts style sheet, when the site uses Google Fonts.
+ * @param {string | undefined} href The font style sheet of the theme.
+ * @param {string} locale The locale.
+ * @returns {string | undefined} The style sheet for the locale.
+ */
+function localeFonts(href: string | undefined, locale: string): string | undefined {
+  const family = SCRIPT_FONTS[locale.split('-')[0]?.toLowerCase() ?? ''];
+  if (
+    href === undefined ||
+    family === undefined ||
+    !href.startsWith('https://fonts.googleapis.com/css2?')
+  ) {
+    return href;
+  }
+  return href.replace('&display=swap', `&family=${family}&display=swap`);
 }
 
 /**
@@ -305,10 +453,9 @@ function redirectPage(plan: ISitePlan, title: string): string {
  */
 export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
   const version = options.version ?? 'current';
-  const locale = options.locale ?? 'en';
+  const source = options.locale ?? 'en';
+  const locales = [source, ...(options.targets ?? []).filter((locale) => locale !== source)];
   const documented = model.projects.filter((project) => project.status === 'documented');
-  const title = options.title ?? 'Documentation';
-  const plan = planSite(model, { version, locale });
 
   // One index of every resolved reference, by file and source offset of the tag.
   const links = new Map<string, ILinkTarget>();
@@ -329,21 +476,6 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   }
 
   const theme = buildTheme(options.theme);
-  const site: ISiteContext = {
-    model,
-    plan,
-    title,
-    locale,
-    linkAt: (file, at) => links.get(`${file}\0${at}`),
-    ...(theme.fontsHref === undefined ? {} : { fontsHref: theme.fontsHref }),
-    iconNotice: theme.iconNotice,
-    footer: options.footer ?? 'Made with altjsdoc.',
-    relations: findRelations(model, plan),
-    accents: theme.accents,
-    headerLinks: options.headerLinks ?? [],
-    social: options.social ?? {},
-    ...(options.news === undefined ? {} : { news: options.news }),
-  };
   const files = new Map<string, string>();
   for (const [path, content] of theme.files) {
     files.set(path, content);
@@ -357,32 +489,75 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   )) {
     files.set(`assets/${path}`, content);
   }
-  files.set('index.html', redirectPage(plan, title));
-  files.set(plan.overview, overviewPage(site));
-  files.set(plan.guide, guidePage(site));
-  for (const [id, page] of plan.modules) {
-    files.set(page.path, modulePage(site, id, page));
-  }
-  for (const page of plan.symbols.values()) {
-    files.set(page.path, symbolPage(site, page));
-  }
-  files.set(plan.tree, treePage(site));
-  files.set(plan.deprecated, deprecatedPage(site));
-  files.set(plan.index, indexPage(site));
-  for (const ref of site.relations.uses.keys()) {
-    const path = plan.usePathOf(ref);
-    const html = usePage(site, ref);
-    if (path !== undefined && html !== undefined) {
-      files.set(path, html);
+
+  const plans = new Map<string, ISitePlan>();
+  const translators = new Map<string, ITranslator>();
+  for (const locale of locales) {
+    const plan = planSite(model, { version, locale });
+    const catalog = options.catalogs?.[locale];
+    const i18n = createTranslator({
+      locale,
+      source,
+      ...(catalog === undefined ? {} : { catalog }),
+    });
+    plans.set(locale, plan);
+    translators.set(locale, i18n);
+    const fontsHref = localeFonts(theme.fontsHref, locale);
+    const context: ISiteContext = {
+      model,
+      plan,
+      title: options.title ?? i18n.text('site.defaultTitle'),
+      locale,
+      i18n,
+      locales,
+      linkAt: (file, at) => links.get(`${file}\0${at}`),
+      ...(fontsHref === undefined ? {} : { fontsHref }),
+      iconNotice: theme.iconNotice,
+      footer: options.footer ?? i18n.text('site.footer'),
+      relations: findRelations(model, plan),
+      accents: theme.accents,
+      headerLinks: options.headerLinks ?? [],
+      social: options.social ?? {},
+      ...(options.news === undefined ? {} : { news: options.news }),
+    };
+    const searchScript = searchIndexScript(context);
+    const site: ISiteContext = {
+      ...context,
+      searchWorker: searchScript.length > SEARCH_WORKER_SIZE,
+    };
+    files.set(plan.overview, overviewPage(site));
+    files.set(plan.guide, guidePage(site));
+    for (const [id, page] of plan.modules) {
+      files.set(page.path, modulePage(site, id, page));
     }
+    for (const page of plan.symbols.values()) {
+      files.set(page.path, symbolPage(site, page));
+    }
+    files.set(plan.tree, treePage(site));
+    files.set(plan.deprecated, deprecatedPage(site));
+    files.set(plan.index, indexPage(site));
+    for (const ref of site.relations.uses.keys()) {
+      const path = plan.usePathOf(ref);
+      const html = usePage(site, ref);
+      if (path !== undefined && html !== undefined) {
+        files.set(path, html);
+      }
+    }
+    files.set(`${version}/data/cards/${locale}.js`, cardsScript(site));
+    files.set(`${version}/data/search/${locale}.js`, searchScript);
+    files.set(`${version}/data/i18n/${locale}.js`, messagesScript(i18n));
   }
-  files.set(`${version}/data/cards.js`, cardsScript(model, plan));
-  files.set(`${version}/data/search/${locale}.js`, searchIndexScript(site));
+  const sourcePlan = plans.get(source) as ISitePlan;
   for (const project of documented) {
     files.set(
       `${version}/data/nav/${navFileOf(project)}`,
-      navScript(project.info.name, navNodes(plan, project, project.tree?.imports ?? [])),
+      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
     );
   }
-  return { plan, files, warnings: theme.warnings };
+  const sourceI18n = translators.get(source) as ITranslator;
+  files.set(
+    'index.html',
+    redirectPage(plans, translators, options.title ?? sourceI18n.text('site.defaultTitle')),
+  );
+  return { plan: sourcePlan, plans, files, warnings: theme.warnings };
 }

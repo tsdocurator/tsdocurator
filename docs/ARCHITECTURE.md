@@ -344,6 +344,16 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - Missing translations fall back to the source text with a "not translated" marker.
 - Locale formatting uses `Intl`. Right-to-left locales set `dir="rtl"`, and the CSS uses logical properties.
 
+### 12.1 What M7 built
+
+- **UI text.** Every string of the pages and their scripts is an ICU message with a key, such as `nav.tree` or `search.results`. altjsdoc ships `en`, `fr` and `ar` catalogs (`packages/site/i18n/`). A project catalog can change any message in its `ui` section. The lookup order is the project catalog, the altjsdoc catalog of the locale, of its language, of the source locale, then English. `parseMessage` and `formatMessage` of `@webkrnl/translation` compile and format the messages. The scripts of the page get the compiled messages that they use in `<version>/data/i18n/<locale>.js`, and format them with a small ICU formatter (plural, select, `#`).
+- **Content.** `altjsdoc i18n extract` writes `<catalogs>/<locale>.json` with one entry for each part of each comment that the site shows: `{ source, hash, text, stale? }`. The hash is the first 12 hex digits of the SHA-256 of the source text.
+  - **Deviation:** content entries are doc-comment text, not ICU. A doc comment has `{@link}` tags, code spans and Markdown, and ICU syntax (`{`, `}`, `'`) would clash with them. The translation is parsed as a comment. Each link gets the place of the source link with the same target, so links keep working.
+  - An inherited comment has the keys of the symbol it comes from, so it is translated once. Private members are not in the catalog.
+  - Resources (`res:<path>#<blockHash>`) and whole-file translations move to M8, with the resources.
+- **Pages.** Each locale gets `<version>/<locale>/…`, its cards, its search index and its messages. The navigation data is shared: its paths are relative to the locale folder. Each page has `lang`, `dir`, `hreflang` alternates and a language picker. The root page picks the locale from `navigator.languages` (an exact match first, then the language), with a refresh to the source locale when scripts are off.
+- **Scripts and directions (R-28).** The CSS puts the Noto font of the script first for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic, and the build adds the font to the Google Fonts link. Arabic and the other connected scripts get no letter spacing. Code, signatures and symbol names stay left to right; arrows turn on right-to-left pages.
+
 ## 13. Resources
 
 - **Where from:** the configured folders and every folder under them, the root README and package READMEs, and the local files they link to (images, icons, videos), which are copied to the output.

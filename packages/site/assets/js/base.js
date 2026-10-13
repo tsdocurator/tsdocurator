@@ -26,6 +26,95 @@
   /** The URL of the output folder, relative to the page. */
   var base = root.getAttribute('data-root') || './';
 
+  /** The folder of the pages of this version and locale, for example `1.0.0/fr`. */
+  var prefix = root.getAttribute('data-prefix') || '';
+
+  /**
+   * @summary The Intl formatters of the page, by kind. One page has one locale, so each is made once.
+   * @type {Record<string, object>}
+   */
+  var formatters = {};
+
+  /**
+   * @summary Returns a cached Intl formatter: making one is slow on a phone, and a search renders many messages.
+   * @param {string} kind The kind, such as `number` or `cardinal`.
+   * @param {() => object} make Makes the formatter.
+   * @returns {object} The formatter.
+   */
+  function intl(kind, make) {
+    if (!Object.prototype.hasOwnProperty.call(formatters, kind)) {
+      formatters[kind] = make();
+    }
+    return formatters[kind];
+  }
+
+  /**
+   * @summary Formats compiled ICU nodes: text, arguments, numbers, plurals and selects.
+   * @description
+   * The build compiles the UI messages with WebKrnl's ICU engine into plain JSON
+   * (`<version>/data/i18n/<locale>.js`). This small renderer formats them on the page, also
+   * from `file://` where WebKrnl does not run.
+   * @param {Array<string | object>} nodes The compiled nodes.
+   * @param {Record<string, unknown>} params The parameters.
+   * @param {number | null} pound The number of the nearest plural, for `#`.
+   * @returns {string} The text.
+   */
+  function formatNodes(nodes, params, pound) {
+    var locale = root.lang || 'en';
+    var number = function (value) {
+      try {
+        return intl('number', function () {
+          return new Intl.NumberFormat(locale);
+        }).format(Number(value));
+      } catch {
+        return String(value);
+      }
+    };
+    var out = '';
+    nodes.forEach(function (node) {
+      if (typeof node === 'string') {
+        out += node;
+        return;
+      }
+      var value = params[node.name];
+      if (node.type === 'argument') {
+        out += value === undefined || value === null ? '' : String(value);
+      } else if (node.type === 'number') {
+        out += number(value);
+      } else if (node.type === 'pound') {
+        out += pound === null ? '#' : number(pound);
+      } else if (node.type === 'plural') {
+        var count = Number(value) - (node.offset || 0);
+        var type = node.ordinal ? 'ordinal' : 'cardinal';
+        var rule = intl(type, function () {
+          return new Intl.PluralRules(locale, { type: type });
+        });
+        var chosen =
+          node.options['=' + Number(value)] ||
+          node.options[rule.select(count)] ||
+          node.options.other;
+        out += formatNodes(chosen || [], params, count);
+      } else if (node.type === 'select') {
+        out += formatNodes(node.options[String(value)] || node.options.other || [], params, pound);
+      } else if (node.type === 'date' || node.type === 'time') {
+        out += new Date(value).toLocaleString(locale);
+      }
+    });
+    return out;
+  }
+
+  /**
+   * @summary Returns a UI message in the language of the page, as plain text.
+   * @param {string} key The key, for example `notice.close`.
+   * @param {Record<string, unknown>} [params] The parameters.
+   * @returns {string} The text, or the key when the message is missing.
+   */
+  function message(key, params) {
+    var data = window.__AJD__ && window.__AJD__.i18n;
+    var compiled = data && data.messages && data.messages[key];
+    return compiled ? formatNodes(compiled, params || {}, null) : key;
+  }
+
   /**
    * @summary Reads a saved value, or returns `null` when storage is not available.
    * @param {string} key The key.
@@ -65,16 +154,14 @@
     banner.className = 'ajd-banner ajd-file-notice';
     banner.setAttribute('role', 'note');
     var text = document.createElement('p');
-    text.appendChild(
-      document.createTextNode('You opened these pages from a folder, so some features are off. '),
-    );
+    text.appendChild(document.createTextNode(message('notice.file') + ' '));
     var link = document.createElement('a');
     link.href = root.getAttribute('data-guide') || '#';
-    link.textContent = 'Use a local server for all features.';
+    link.textContent = message('notice.fileLink');
     text.appendChild(link);
     var close = document.createElement('button');
     close.type = 'button';
-    close.textContent = 'Close';
+    close.textContent = message('notice.close');
     close.addEventListener('click', function () {
       save('ajd:notice:file', 'closed');
       banner.remove();
@@ -141,7 +228,8 @@
       var label;
       if (node.path) {
         label = document.createElement('a');
-        label.href = base + node.path;
+        // The paths of the data are relative to the locale folder, so every locale shares it.
+        label.href = base + (prefix ? prefix + '/' : '') + node.path;
         if (label.href === here) {
           label.setAttribute('aria-current', 'page');
         }
@@ -157,7 +245,7 @@
         var summary = document.createElement('summary');
         var hidden = document.createElement('span');
         hidden.className = 'ajd-visually-hidden';
-        hidden.textContent = 'Show what is under ' + node.label;
+        hidden.textContent = message('nav.showUnder', { name: node.label });
         summary.appendChild(hidden);
         details.appendChild(summary);
         var children = treeList(node.children, here);
@@ -187,7 +275,7 @@
       return;
     }
     var title = document.createElement('h2');
-    title.textContent = 'Modules';
+    title.textContent = message('nav.modules');
     tree.appendChild(title);
     tree.appendChild(treeList(nodes, location.href.split('#')[0]));
     tree.hidden = false;
@@ -296,7 +384,7 @@
     name.appendChild(document.createTextNode(data[1]));
     var place = document.createElement('p');
     place.className = 'ajd-card-place';
-    place.textContent = data[0] + ' · ' + data[2];
+    place.textContent = message('card.place', { kind: message('kind.' + data[0]), place: data[2] });
     card.appendChild(name);
     card.appendChild(place);
     if (data[3]) {
@@ -912,7 +1000,10 @@
         link.appendChild(name);
         var place = document.createElement('span');
         place.className = 'ajd-search-place';
-        place.textContent = result.kind + ' · ' + result.place;
+        place.textContent = message('card.place', {
+          kind: message('kind.' + result.kind),
+          place: result.place,
+        });
         link.appendChild(place);
         // The worker sends the summary; from disk it comes from the card data of the page.
         var card = cards[result.path];
@@ -926,12 +1017,7 @@
         item.appendChild(link);
         list.appendChild(item);
       });
-      status.textContent =
-        results.length === 0
-          ? 'No results for “' + text + '”.'
-          : results.length === 1
-            ? '1 result.'
-            : results.length + ' results.';
+      status.textContent = message('search.results', { count: results.length, query: text });
       panel.hidden = false;
     };
 
