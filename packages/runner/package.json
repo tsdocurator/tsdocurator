@@ -17,6 +17,7 @@
   ],
   "sideEffects": false,
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
@@ -40,5 +41,14 @@
   "devDependencies": {
     "@tsdocurator/resources": "workspace:*",
     "@types/ws": "8.18.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/runner"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/runner#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
   }
 }

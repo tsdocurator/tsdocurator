@@ -82,19 +82,28 @@ export interface IVendorOptions {
 export const VENDOR_FOLDER = 'assets/js/vendor/webkrnl';
 
 /**
+ * @summary The folder beside this module where a release of this package has the WebKrnl modules for the browser. The repository has no such folder.
+ * @type {string}
+ * @internal
+ */
+export const BROWSER_COPY = 'webkrnl-browser';
+
+/**
  * @summary The specifier of each static import or re-export of an ES module of WebKrnl.
  * @type {RegExp}
  */
 const IMPORT = /^(?:import|export)\s+(?:[\w$*{}\s,]+\sfrom\s+)?["']([^"']+)["']/gm;
 
 /**
- * @summary Returns the installed `dist` folder of a WebKrnl package.
+ * @summary Returns the `dist` folder of a WebKrnl package: the copy in a release of this package, or the installed one.
  * @param {string} name The name of the package, without its scope.
  * @returns {string} The folder.
  * @throws {Error} When the package is not installed.
  */
 function distOf(name: string): string {
-  return dirname(fileURLToPath(import.meta.resolve(`@webkrnl/${name}`)));
+  // `scripts/build-packages.ts` puts the copy beside this module.
+  const copy = fileURLToPath(new URL(`./${BROWSER_COPY}/${name}/dist`, import.meta.url));
+  return existsSync(copy) ? copy : dirname(fileURLToPath(import.meta.resolve(`@webkrnl/${name}`)));
 }
 
 /**

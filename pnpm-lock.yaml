@@ -362,16 +362,15 @@ importers:
       '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
+      '@types/markdown-it':
+        specifier: 14.1.2
+        version: 14.1.2
       markdown-it:
         specifier: 14.1.0
         version: 14.1.0
       yaml:
         specifier: 2.9.1
         version: 2.9.1
-    devDependencies:
-      '@types/markdown-it':
-        specifier: 14.1.2
-        version: 14.1.2
 
   packages/runner:
     dependencies:
@@ -418,6 +417,10 @@ importers:
       '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
+    devDependencies:
+      '@tsdocurator/runner':
+        specifier: workspace:*
+        version: link:../runner
       '@webkrnl/branding':
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)))
@@ -433,16 +436,13 @@ importers:
       '@webkrnl/transport':
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)
-    devDependencies:
-      '@tsdocurator/runner':
-        specifier: workspace:*
-        version: link:../runner
 
   packages/theme:
     dependencies:
       '@jetbrains/icons':
         specifier: 5.23.4
         version: 5.23.4
+    devDependencies:
       '@webkrnl/branding':
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)))

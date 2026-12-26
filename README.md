@@ -74,6 +74,7 @@ Each package has a README and a guide:
 | [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                            |
 | [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                           |
 | [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options |
+| [`docs/RELEASING.md`](docs/RELEASING.md)           | How to push, release and publish                      |
 
 Precedence when documents disagree: a decision in `OPEN-QUESTIONS.md` > an accepted proposal in `PROPOSALS.md` > `ARCHITECTURE.md` > `DESIGN.md`.
 
@@ -90,6 +91,8 @@ Run every check: the type check, lint, formatting, the model schema, the tests a
 ```bash
 pnpm check
 ```
+
+`pnpm self:docs` builds the docs of tsdocurator itself in `.docs/`, and serves them. `pnpm build` makes the `dist` folder of each package for a release ([`docs/RELEASING.md`](docs/RELEASING.md)).
 
 Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocurator lint <root>` or `pnpm tsdocurator doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 

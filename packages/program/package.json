@@ -14,6 +14,7 @@
   ],
   "sideEffects": false,
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
@@ -40,5 +41,14 @@
     "typescript-5.8": "npm:typescript@5.8.3"
   },
   "author": "MathAid",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/program"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/program#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
+  }
 }

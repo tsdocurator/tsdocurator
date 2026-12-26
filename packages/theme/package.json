@@ -11,10 +11,12 @@
   "files": [
     "dist",
     "assets",
+    "tokens.json",
     "getting-started.md"
   ],
   "sideEffects": false,
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
@@ -25,7 +27,9 @@
     }
   },
   "dependencies": {
-    "@jetbrains/icons": "5.23.4",
+    "@jetbrains/icons": "5.23.4"
+  },
+  "devDependencies": {
     "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/security": "catalog:webkrnl",
@@ -33,5 +37,14 @@
     "@webkrnl/transport": "catalog:webkrnl"
   },
   "author": "MathAid",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/theme"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/theme#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
+  }
 }

@@ -21,6 +21,12 @@ Thumbs.db
 .env.*
 !.env.example
 
+# A token of a registry goes in an npmrc. scripts/publish.ts does not need this file.
+.npmrc
+
+# The docs of tsdocurator itself (pnpm self:docs)
+/.docs/
+
 # Test output
 coverage/
 

@@ -17,6 +17,7 @@
     "getting-started.md"
   ],
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
@@ -41,5 +42,14 @@
     "yaml": "2.9.1"
   },
   "author": "MathAid",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
+  }
 }

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=./packages/cli/schema/config.schema.json
+# The docs of tsdocurator, made by tsdocurator: `pnpm self:docs`.
+title: tsdocurator
+out: .docs
+workspace:
+  roles:
+    # The lint rules of this repository. Nobody installs them.
+    'tools/*': ignored
+site:
+  social:
+    repository: https://github.com/tsdocurator/tsdocurator

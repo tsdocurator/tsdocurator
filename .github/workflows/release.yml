@@ -1,0 +1,92 @@
+# Publishes the packages to GitHub Packages and to npm (docs/RELEASING.md).
+#
+#   a tag such as v0.1.0     GitHub Packages, and npm when the variable PUBLISH_TO_NPM is "true"
+#   gh workflow run          the registry that you name. A dry run by default.
+#
+# No job has a token of yours. GitHub makes GITHUB_TOKEN for each run, and npm trusts this
+# workflow file (trusted publishing). npm knows the name of the file, so do not rename it.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      registry:
+        description: The registry
+        type: choice
+        options: [github, npm, both]
+        default: github
+      dry-run:
+        description: Only show what a publish would do
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      # Publishes to a registry in the job, installs from it, and uses the packages.
+      - run: pnpm check:packages
+
+  github:
+    name: GitHub Packages
+    needs: check
+    if: github.event_name == 'push' || inputs.registry != 'npm'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:publish --registry github ${{ inputs.dry-run && '--dry-run' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  npm:
+    name: npm
+    needs: check
+    if: (github.event_name == 'push' && vars.PUBLISH_TO_NPM == 'true') || (github.event_name == 'workflow_dispatch' && inputs.registry != 'github')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm checks the identity of this workflow in place of a token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:publish --registry npm ${{ inputs.dry-run && '--dry-run' || '' }}

@@ -14,6 +14,7 @@
   ],
   "sideEffects": false,
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
@@ -26,12 +27,19 @@
   "dependencies": {
     "@tsdocurator/core": "workspace:*",
     "@tsdocurator/workspace": "workspace:*",
+    "@types/markdown-it": "14.1.2",
     "markdown-it": "14.1.0",
     "yaml": "2.9.1"
   },
   "author": "MathAid",
   "license": "UNLICENSED",
-  "devDependencies": {
-    "@types/markdown-it": "14.1.2"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/resources"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/resources#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
   }
 }

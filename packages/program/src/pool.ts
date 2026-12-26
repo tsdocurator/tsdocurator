@@ -23,6 +23,7 @@
  */
 
 import { availableParallelism } from 'node:os';
+import { extname } from 'node:path';
 import { Worker } from 'node:worker_threads';
 
 import type { IProjectExtraction } from '@tsdocurator/core/model';
@@ -42,10 +43,10 @@ export interface IPoolOptions {
 }
 
 /**
- * @summary The URL of the worker file.
+ * @summary The URL of the worker file: `worker.ts` in the repository, `worker.js` in a release.
  * @type {URL}
  */
-const WORKER_URL = new URL('./worker.ts', import.meta.url);
+const WORKER_URL = new URL(`./worker${extname(import.meta.url)}`, import.meta.url);
 
 /**
  * @summary Makes a failed extraction for a request whose worker threw or stopped.

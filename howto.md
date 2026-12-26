@@ -34,6 +34,7 @@ Short answers for each task. The packages are not published yet. So every comman
 
 - [Use a package in your own tool](#use-a-package-in-your-own-tool)
 - [Work on tsdocurator](#work-on-tsdocurator)
+- [Release tsdocurator](#release-tsdocurator)
 
 ## Set up the repository
 
@@ -301,4 +302,16 @@ A job starts with an empty folder, so it must get the published site first, buil
 
 - After a change of the model, the config or the messages of the runner, build the schemas again: `pnpm build:schemas`.
 - After a change of the site or the theme, check the pages in Chrome: `pnpm check:versions`, `pnpm check:sign-in`, and `pnpm check:site --site <folder>`.
+- After a change of a `package.json` or of a file that a package has, run `pnpm check:packages`.
+- To read the docs of tsdocurator itself, run `pnpm self:docs`.
 - [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose. [Milestones](docs/MILESTONES.md) has the plan.
+
+## Release tsdocurator
+
+A tag such as `v0.1.0` publishes the packages from GitHub Actions. To see what a publish would do, run this on your computer:
+
+```bash
+pnpm release:publish --registry github --dry-run
+```
+
+[Releasing](docs/RELEASING.md) has the steps before the first release, and says where the tokens come from.

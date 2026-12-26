@@ -18,6 +18,7 @@
   ],
   "sideEffects": false,
   "publishConfig": {
+    "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
@@ -32,5 +33,14 @@
     "ajv": "8.20.0"
   },
   "author": "MathAid",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/runner-protocol"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/runner-protocol#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
+  }
 }
