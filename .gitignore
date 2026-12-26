@@ -24,9 +24,6 @@ Thumbs.db
 # A token of a registry goes in an npmrc. scripts/publish.ts does not need this file.
 .npmrc
 
-# The docs of tsdocurator itself (pnpm self:docs)
-/.docs/
-
 # Test output
 coverage/
 
@@ -41,5 +38,5 @@ coverage/
 /packages/site/model.json
 /packages/site/site/
 
-# Generated docs
+# Generated docs of tsdocurator itself (pnpm self:docs)
 .docs/
