@@ -29,9 +29,11 @@
  * @author MathAid
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
+
+import { folderEntries } from '@tsdocurator/workspace';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { relativeUrl } from './urls.ts';
@@ -393,7 +395,7 @@ export function readVersions(
   if (!existsSync(root)) {
     return [];
   }
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry): IVersionRecord[] => {
+  return folderEntries(root).flatMap((entry): IVersionRecord[] => {
     const file = join(root, entry.name, RECORD);
     if (!entry.isDirectory() || RESERVED.test(entry.name) || !existsSync(file)) {
       return [];

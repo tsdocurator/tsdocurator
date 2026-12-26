@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The tsdocurator command and the createModel library call that runs the whole pipeline.",
   "type": "module",
   "main": "./src/index.ts",
@@ -42,7 +42,7 @@
     "yaml": "2.9.1"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

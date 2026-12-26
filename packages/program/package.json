@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/program",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Loads the TypeScript of each project, makes one program per project, and runs the extractor of tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",
@@ -41,7 +41,7 @@
     "typescript-5.8": "npm:typescript@5.8.3"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

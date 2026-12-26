@@ -101,7 +101,8 @@ const MANAGERS: Readonly<Record<Manager, IManagerCommand>> = {
   'yarn-berry': {
     command: 'yarn',
     accepts: (version) => /^[2-9]\./.test(version),
-    install: ['install'],
+    // Yarn refuses to make a lockfile on a CI machine, and the fixtures have none.
+    install: ['install', '--no-immutable'],
   },
   bun: { command: 'bun', accepts: () => true, install: ['install'] },
 };

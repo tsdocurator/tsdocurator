@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/runner",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The reference server of the tsdocurator Runner Protocol: compiles examples, and runs them on Node.js or for the page. Not hardened for a public network.",
   "type": "module",
   "main": "./src/index.ts",
@@ -37,7 +37,7 @@
     "ws": "8.23.4"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "devDependencies": {
     "@tsdocurator/resources": "workspace:*",
     "@types/ws": "8.18.2"

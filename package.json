@@ -44,7 +44,7 @@
     }
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tsdocurator/eslint-plugin-internal": "workspace:*",

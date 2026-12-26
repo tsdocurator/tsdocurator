@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The model, the comment tree, the extractor and the plugin interface of tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",
@@ -53,7 +53,7 @@
     }
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "devDependencies": {
     "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",

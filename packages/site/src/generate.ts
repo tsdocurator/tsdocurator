@@ -37,7 +37,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,6 +51,7 @@ import type {
 
 import { sandboxScripts } from '@tsdocurator/runner-protocol';
 import { buildTheme, type IThemeOptions } from '@tsdocurator/theme';
+import { folderEntries } from '@tsdocurator/workspace';
 
 import {
   docOf,
@@ -231,7 +232,7 @@ const ASSETS = fileURLToPath(new URL('../assets/', import.meta.url));
  * @returns {Array<[string, string]>} The paths, with `/` separators, and the contents.
  */
 function readTree(folder: string, base: string): Array<[string, string]> {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry): Array<[string, string]> => {
+  return folderEntries(folder).flatMap((entry): Array<[string, string]> => {
     const path = join(folder, entry.name);
     return entry.isDirectory()
       ? readTree(path, base)

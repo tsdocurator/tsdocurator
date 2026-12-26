@@ -36,7 +36,7 @@
  * @author MathAid
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import type {
@@ -46,7 +46,7 @@ import type {
   IExampleSource,
   IModelDiagnostic,
 } from '@tsdocurator/core/model';
-import { globToRegExp } from '@tsdocurator/workspace';
+import { folderEntries, globToRegExp } from '@tsdocurator/workspace';
 import type Token from 'markdown-it/lib/token.mjs';
 
 import type { IResourceProject } from './discover.ts';
@@ -435,7 +435,7 @@ export function discoverExamples(
   };
 
   const walk = (folder: string, project: string): void => {
-    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+    for (const entry of folderEntries(join(root, folder))) {
       const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
       if (entry.isDirectory()) {
         if (!SKIPPED.test(entry.name) && !projectDirs.has(path) && !skip.has(path)) {

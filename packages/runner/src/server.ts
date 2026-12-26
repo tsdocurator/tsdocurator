@@ -35,6 +35,7 @@ import {
   type OutgoingHttpHeaders,
   type ServerResponse,
 } from 'node:http';
+import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -44,14 +45,20 @@ import { WebSocketServer } from 'ws';
 
 import { LANGUAGES } from './compile.ts';
 import { createEnvironments } from './environments.ts';
+import { programNode } from './node.ts';
 import { readWorkspacePackages } from './packages.ts';
 import { createSession, type IRunnerServices, type ISession } from './session.ts';
 
 /**
- * @summary The version of the server, for `initialize`.
+ * @summary The version of the server, for `initialize`: the one of its package.
  * @type {string}
  */
-const VERSION = '0.0.0';
+const VERSION: string = (
+  createRequire(import.meta.url)('../package.json') as {
+    /** The version. */
+    readonly version: string;
+  }
+).version;
 
 /**
  * @summary The time that a new client has for `initialize`, in milliseconds.
@@ -191,11 +198,13 @@ async function readBody(request: IncomingMessage, limit: number): Promise<string
  * @returns {Promise<IRunningRunner>} The server, when it listens.
  *
  * @throws {TypeError} When an origin of the options is not an origin, or when the sandbox page has the host name of the runner or of a site.
- * @throws {Error} When the port is taken, or a manifest cannot be read.
+ * @throws {Error} When the port is taken, when a manifest cannot be read, or when there is no Node.js that takes the rights of a program away.
  *
  * @public
  */
 export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunningRunner> {
+  // Without it no program is safe, so the server does not start.
+  await programNode();
   const host = options.host ?? '127.0.0.1';
   const local = LOOPBACK.has(host) || host === '::1';
   const limits: ILimits = { ...DEFAULT_LIMITS, ...options.limits };

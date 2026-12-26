@@ -26,8 +26,9 @@
  * @author MathAid
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -96,14 +97,41 @@ const IMPORT = /^(?:import|export)\s+(?:[\w$*{}\s,]+\sfrom\s+)?["']([^"']+)["']/
 
 /**
  * @summary Returns the `dist` folder of a WebKrnl package: the copy in a release of this package, or the installed one.
+ *
+ * @description
+ * The packages of WebKrnl have no entry for `require`, and a test runner on Deno has no
+ * `import.meta.resolve`. So the function looks in the `node_modules` folders itself.
+ *
+ * @example
+ * Example 1: The core
+ * ```ts
+ * distOf('core'); // '/repo/node_modules/.pnpm/…/@webkrnl/core/dist'
+ * ```
+ *
+ * @example
+ * Example 2: A package that is not installed
+ * ```ts
+ * distOf('nothing'); // throws
+ * ```
+ *
  * @param {string} name The name of the package, without its scope.
- * @returns {string} The folder.
+ * @returns {string} The folder, with no links in its path.
+ *
  * @throws {Error} When the package is not installed.
+ *
+ * @internal
  */
-function distOf(name: string): string {
-  // `scripts/build-packages.ts` puts the copy beside this module.
-  const copy = fileURLToPath(new URL(`./${BROWSER_COPY}/${name}/dist`, import.meta.url));
-  return existsSync(copy) ? copy : dirname(fileURLToPath(import.meta.resolve(`@webkrnl/${name}`)));
+export function distOf(name: string): string {
+  const places = createRequire(import.meta.url).resolve.paths(`@webkrnl/${name}`) ?? [];
+  const found = [
+    // `scripts/build-packages.ts` puts the copy beside this module.
+    fileURLToPath(new URL(`./${BROWSER_COPY}/${name}/dist`, import.meta.url)),
+    ...places.map((place) => join(place, '@webkrnl', name, 'dist')),
+  ].find((folder) => existsSync(folder));
+  if (found === undefined) {
+    throw new Error(`The package @webkrnl/${name} is not installed.`);
+  }
+  return realpathSync(found);
 }
 
 /**

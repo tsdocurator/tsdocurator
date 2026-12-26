@@ -6,6 +6,9 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# The license in each package (scripts/build-packages.ts)
+/packages/*/LICENSE
+
 # Logs
 *.log
 

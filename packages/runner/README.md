@@ -40,7 +40,7 @@ A site on this computer can always use a server on this computer. Every other si
 ## What a run gets
 
 - **Its files, and packages.** A program can import its own files, the packages of the workspace or of its environment, and the modules of Node.js.
-- **No other file.** Node.js runs with `--permission`. A program cannot read a file outside its packages, write a file, start another program or see the variables of the server.
+- **No other file.** Node.js runs with `--permission`. A program cannot read a file outside its packages, write a file, start another program or see the variables of the server. You can start the runner itself with Bun or Deno, but they have no such option. So the runner then looks for Node.js 22.13 or later on `PATH`, and does not start without it.
 - **Limits:** 10 seconds, 256 KB of output, 256 KB of source, 256 MB of memory, and two runs at the same time for each reader.
 
 ## What it does not do

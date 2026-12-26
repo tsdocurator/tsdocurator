@@ -12,6 +12,7 @@
  * | `resolveEntryPoints`    | Map the `exports` of a package to source files         |
  * | `expandWorkspaceGlobs`  | Find the folders that workspace globs name             |
  * | `BUILT_IN_WORKSPACES`   | The built-in workspace hooks                          |
+ * | `folderEntries`         | Read a folder in one order on every runtime           |
  *
  * @example
  * Discover a workspace and build the tree of each documented project
@@ -34,6 +35,7 @@ export {
   type IEntryPoint,
   type IEntryResult,
 } from './entries.ts';
+export { folderEntries } from './folder.ts';
 export { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
 export { BUILT_IN_WORKSPACES, readPnpmPackages } from './managers.ts';
 export { DEFAULT_BARRELS, DEFAULT_EXCLUDES, buildModuleTree, type ITreeOptions } from './tree.ts';

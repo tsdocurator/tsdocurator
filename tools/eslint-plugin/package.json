@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/eslint-plugin-internal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "ESLint rules that enforce the conventions of this repository (docs/CONVENTIONS.md).",
   "type": "module",
@@ -10,7 +10,7 @@
     ".": "./src/index.ts"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "peerDependencies": {
     "@typescript-eslint/utils": "^8.71.1",
     "typescript": ">=5.0.0 <6.1.0"

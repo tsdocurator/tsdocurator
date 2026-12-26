@@ -256,9 +256,13 @@ function checkContents(registry: ITestRegistry): void {
     const targets = JSON.stringify([manifest.main, manifest.types, manifest.exports, manifest.bin])
       .match(/\.\/[^"]+\.\w+(?=")/g)
       ?.map((path) => path.slice(2));
-    const missing = [...(targets ?? []), 'README.md', 'getting-started.md', 'dist/index.js'].filter(
-      (path) => !paths.includes(path),
-    );
+    const missing = [
+      ...(targets ?? []),
+      'README.md',
+      'LICENSE',
+      'getting-started.md',
+      'dist/index.js',
+    ].filter((path) => !paths.includes(path));
     const strange = Object.entries((manifest.dependencies ?? {}) as Record<string, string>).filter(
       ([, range]) => !/^[\^~]?\d/.test(range),
     );

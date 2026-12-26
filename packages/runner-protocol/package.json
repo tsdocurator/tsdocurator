@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/runner-protocol",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The tsdocurator Runner Protocol: the messages, their JSON Schema, fixtures and a conformance runner for servers that run examples.",
   "type": "module",
   "main": "./src/index.ts",
@@ -33,7 +33,7 @@
     "ajv": "8.20.0"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

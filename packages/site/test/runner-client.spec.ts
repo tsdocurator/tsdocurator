@@ -12,8 +12,8 @@
  * @author MathAid
  */
 
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { serveRunner, type IRunningRunner } from '@tsdocurator/runner';
 import { ERROR_CODE, type IRunExitParams } from '@tsdocurator/runner-protocol';
@@ -26,7 +26,7 @@ import {
   type IWebkrnlParts,
   type RunnerClientError,
 } from '../assets/js/runner-client.js';
-import { VENDORED_MODULES } from '../src/index.ts';
+import { VENDORED_MODULES, distOf } from '../src/vendor.ts';
 
 /**
  * @summary An event of the small event source.
@@ -141,7 +141,7 @@ class NoWebSocket {
  */
 async function webkrnl(): Promise<IWebkrnlParts> {
   const path = VENDORED_MODULES['@webkrnl/transport/realtime'] ?? '';
-  const dist = dirname(fileURLToPath(import.meta.resolve('@webkrnl/transport')));
+  const dist = distOf('transport');
   const realtime = (await import(
     pathToFileURL(join(dist, path.slice('transport/'.length))).href
   )) as IWebkrnlParts;

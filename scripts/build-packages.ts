@@ -286,6 +286,9 @@ export function buildPackages(log: (line: string) => void = () => {}): void {
       rmSync(dist, { recursive: true, force: true });
       cpSync(join(out, 'packages', folder, 'src'), dist, { recursive: true });
       correctTypes(dist);
+      // pnpm adds the license of the root only to a package with no license file in it, and the
+      // copies of WebKrnl have one. Git ignores this copy.
+      cpSync(join(ROOT, 'LICENSE'), join(dir, 'LICENSE'));
       const runs = manifest.devDependencies?.['@webkrnl/core'] !== undefined;
       const bundled =
         (runs ? bundleWebkrnl(dir) : 0) + (folder === 'site' ? copyBrowserModules(dir) : 0);

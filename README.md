@@ -100,4 +100,4 @@ Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocu
 
 ## License
 
-Not chosen yet.
+[ISC](LICENSE). The icons of a site belong to their owners ([`packages/theme`](packages/theme/README.md)).

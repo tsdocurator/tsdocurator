@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/workspace",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Finds the projects of a workspace, gives each a role, and builds the module tree of each project for tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",
@@ -31,7 +31,7 @@
     "@tsdocurator/program": "workspace:*"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

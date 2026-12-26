@@ -14,10 +14,9 @@
  * @author MathAid
  */
 
-import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { discoverWorkspace, resolveEntryPoints } from '@tsdocurator/workspace';
+import { discoverWorkspace, folderEntries, resolveEntryPoints } from '@tsdocurator/workspace';
 
 import type { IPackageSources } from './compile.ts';
 
@@ -39,7 +38,7 @@ export interface IWorkspacePackages extends IPackageSources {
 function sourceFiles(folder: string, prefix: string): string[] {
   let names;
   try {
-    names = readdirSync(folder, { withFileTypes: true });
+    names = folderEntries(folder);
   } catch {
     return [];
   }

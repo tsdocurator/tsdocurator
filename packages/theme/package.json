@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/theme",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The default design system of tsdocurator: tokens for the four themes of the design deck, layered CSS, fonts and the icon map.",
   "type": "module",
   "main": "./src/index.ts",
@@ -37,7 +37,7 @@
     "@webkrnl/transport": "catalog:webkrnl"
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

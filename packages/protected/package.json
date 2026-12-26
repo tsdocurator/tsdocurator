@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/protected",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The reference middleware for the protected pages of a tsdocurator site: it gives a page only to a reader with a valid token.",
   "type": "module",
   "main": "./src/index.ts",
@@ -28,7 +28,7 @@
     }
   },
   "author": "MathAid",
-  "license": "UNLICENSED",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tsdocurator/tsdocurator.git",

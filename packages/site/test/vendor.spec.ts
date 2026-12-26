@@ -18,6 +18,7 @@ import {
   SIGN_IN_MODULE,
   VENDORED_MODULES,
   VENDOR_FOLDER,
+  distOf,
   vendorFiles,
 } from '../src/vendor.ts';
 
@@ -68,7 +69,7 @@ describe('the vendored WebKrnl modules', () => {
     for (const [names, specifier] of imports) {
       const path = VENDORED_MODULES[specifier] ?? '';
       const [name = ''] = path.split('/');
-      const dist = dirname(fileURLToPath(import.meta.resolve(`@webkrnl/${name}`)));
+      const dist = distOf(name);
       const module = (await import(
         pathToFileURL(join(dist, path.slice(name.length + 1))).href
       )) as Record<string, unknown>;

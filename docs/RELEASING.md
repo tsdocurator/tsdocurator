@@ -7,37 +7,32 @@ How the repository goes to GitHub, and how the packages go to GitHub Packages an
                                                            +--> npm               trusted publishing, no token
 ```
 
-Nothing is pushed or published yet. The scripts are tested against a registry on the computer (`pnpm check:packages`), and not against the two real ones.
+Nothing is published yet. The scripts are tested against a registry on the computer (`pnpm check:packages`), and not against the two real ones.
 
-## Before the first push
+## The repository
 
-Only the owner can do these steps, because they make accounts and public places.
+The repository is [tsdocurator/tsdocurator](https://github.com/tsdocurator/tsdocurator), since 2026-12-26.
 
-1. **Check the name.** `tsdocurator` was free on npm and on GitHub on 2026-12-26. Nobody checked trademarks, and the name has "tsdoc" in it ([`NAMES.md`](NAMES.md)).
-2. **Make a GitHub organization with the name `tsdocurator`.** GitHub Packages takes `@tsdocurator/*` only from an owner with that name. With another name, the scope of every package must change.
-3. **Make the repository and push.** This command does both:
+- **The organization has the name of the scope.** GitHub Packages takes `@tsdocurator/*` only from an owner with the name `tsdocurator`.
+- **Every package has the address of the repository** in `repository`. GitHub Packages and npm compare it with the repository of the workflow, so change both together.
+- **Nobody checked trademarks.** The name has "tsdoc" in it, and TSDoc is a standard of Microsoft ([`NAMES.md`](NAMES.md)). Check this before the first publish.
 
-   ```bash
-   gh repo create tsdocurator/tsdocurator --public --source . --remote origin --push
-   ```
+## Before each publish
 
-   The `repository` field of every package has this address. GitHub Packages and npm compare it with the repository of the workflow, so change both together.
-4. **Look at the CI run.** The workflow `ci.yml` has never run on GitHub.
-
-## Before the first publish
-
-1. **Choose a license.** Every package says `UNLICENSED`, which gives nobody the right to use it. Write the license in `license` of each package, and put a `LICENSE` file in the root. WebKrnl has ISC. `pnpm release:publish` refuses to publish with no license.
-2. **Set the version** of all packages, and commit it:
+1. **Set the version** of all packages, and commit it. The packages have `0.1.0` now. The next one can be:
 
    ```bash
-   pnpm version -r 0.1.0 --filter "@tsdocurator/*"
+   pnpm version -r 0.2.0 --filter "@tsdocurator/*"
    ```
 
-3. **Check the packages** as a user gets them:
+   The root keeps its own version, because it is private. A docs site gets its version from the packages.
+2. **Check the packages** as a user gets them:
 
    ```bash
    pnpm check:packages
    ```
+
+The license is ISC, as in WebKrnl. It is in the root and in each published package.
 
 ## Publish to GitHub Packages
 
@@ -116,11 +111,12 @@ To look at a publish from your computer:
 pnpm release:publish --registry github --dry-run
 ```
 
-It ends with exit code 1 while something is not ready, such as the license.
+It ends with exit code 1 while something is not ready, such as a version that is not set.
 
 ## What a package has
 
 - **`dist`**, from `pnpm build`. In the repository a package runs from `src`, and `publishConfig` names the files of `dist`.
+- **The license.** The build copies the `LICENSE` of the root into each package. pnpm does not do that for a package that already has the license of WebKrnl in it.
 - **A copy of the parts of WebKrnl that it uses**, with their license, in `@tsdocurator/theme` and `@tsdocurator/site`. tsdocurator uses a canary of WebKrnl, and WebKrnl deletes a canary after 20 newer ones. pnpm also refuses a package whose own dependency is a web address. With the copy, a release does not need the canary.
 
 `pnpm check:packages` publishes to a small registry on the computer, installs the packages in an empty project, loads every entry point, compiles the types, and compares a site from the installed command with a site from the source.

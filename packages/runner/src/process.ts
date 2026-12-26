@@ -4,7 +4,8 @@
  * @description
  * Each run has its own process and its own temporary folder. The permission model of Node.js
  * lets the program read only that folder. It cannot write files, start programs, or load
- * native add-ons, and it gets no environment variables of the server.
+ * native add-ons, and it gets no environment variables of the server. Bun and Deno have no such
+ * model, so `node.ts` looks for a Node.js that obeys it.
  *
  * ```text
  *   node --permission --allow-fs-read=<folder> --max-old-space-size=256 <folder>/main.mjs
@@ -28,6 +29,7 @@ import { pathToFileURL } from 'node:url';
 import type { ExitReason, OutputStream } from '@tsdocurator/runner-protocol';
 
 import { EXAMPLE_SCHEME } from './compile.ts';
+import { programNode } from './node.ts';
 
 /**
  * @summary The end of a program.
@@ -190,18 +192,19 @@ function hideFolder(folder: string): (text: string, last: boolean) => string {
  * @param {IProgramOptions} options The code, the limits and the output.
  * @returns {Promise<IProgram>} The program.
  *
- * @throws {Error} When the temporary folder cannot be made.
+ * @throws {Error} When the temporary folder cannot be made, or when there is no Node.js that takes the rights of a program away.
  *
  * @public
  */
 export async function startProgram(options: IProgramOptions): Promise<IProgram> {
+  const node = await programNode();
   // The permission model compares real paths, and a temporary folder can be a link.
   const folder = await mkdtemp(join(realpathSync.native(tmpdir()), 'tsdocurator-run-'));
   const file = join(folder, 'main.mjs');
   await writeFile(file, options.code);
   const start = performance.now();
   const child = spawn(
-    process.execPath,
+    node,
     [
       '--permission',
       `--allow-fs-read=${folder}`,
