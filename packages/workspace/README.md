@@ -4,6 +4,8 @@
 
 This package finds the projects of a workspace, gives each project a role, and builds the module tree of each project: its entry points, barrels, files and folders, in two views, and the page of each symbol.
 
+To find your first projects, see [Get started](getting-started.md).
+
 ## Find the projects
 
 ```ts

@@ -1,0 +1,266 @@
+# How to
+
+Short answers for each task. `altjsdoc` is a placeholder name, and the packages are not published yet. So every command here runs in a clone of this repository, as `pnpm altjsdoc <command>`. After the first release, install `@altjsdoc/cli` in your project and use the same commands there.
+
+**Start**
+
+- [Set up the repository](#set-up-the-repository)
+- [Make the docs of your project](#make-the-docs-of-your-project)
+- [Find and correct problems](#find-and-correct-problems)
+
+**Write**
+
+- [Write a doc comment](#write-a-doc-comment)
+- [Add guides and other documents](#add-guides-and-other-documents)
+- [Add an example](#add-an-example)
+- [Translate the site](#translate-the-site)
+
+**Change the site**
+
+- [Write a config file](#write-a-config-file)
+- [Change the look](#change-the-look)
+- [Let a reader run the examples](#let-a-reader-run-the-examples)
+
+**Publish**
+
+- [Publish a version](#publish-a-version)
+- [Publish a canary](#publish-a-canary)
+- [Add the docs of past releases](#add-the-docs-of-past-releases)
+- [Publish from a CI job](#publish-from-a-ci-job)
+
+**Build on altjsdoc**
+
+- [Use a package in your own tool](#use-a-package-in-your-own-tool)
+- [Work on altjsdoc](#work-on-altjsdoc)
+
+## Set up the repository
+
+You need Node.js 22.18 or later, and pnpm 11.
+
+1. Clone the repository.
+2. Install the packages:
+
+   ```bash
+   pnpm install
+   ```
+
+3. Check that the command works. This one reads altjsdoc itself:
+
+   ```bash
+   pnpm altjsdoc doctor .
+   ```
+
+To learn the tool with a small library, follow [Get started with `@altjsdoc/cli`](packages/cli/getting-started.md).
+
+## Make the docs of your project
+
+1. Install the packages of your project, and make sure that it compiles. altjsdoc does not document a project with compile errors.
+2. Build the site. Give the path of your project:
+
+   ```bash
+   pnpm altjsdoc build ../my-project --out ../my-project/docs-out
+   ```
+
+3. Read it:
+
+   ```bash
+   pnpm altjsdoc serve ../my-project/docs-out
+   ```
+
+altjsdoc finds the projects of a pnpm, npm, Yarn or Bun workspace, and it also reads a repository with one package. It uses the TypeScript of each project. When a project has none, or only TypeScript 7, name one that the current folder has: `--typescript typescript`.
+
+## Find and correct problems
+
+| Command                       | Tells you                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm altjsdoc doctor <root>` | Why a project cannot be read: no TypeScript, no config, or compile errors          |
+| `pnpm altjsdoc lint <root>`   | Problems of comments and documents: missing comments, links to nothing, wrong tags |
+
+`lint` ends with exit code 1 when it finds an error. With `--strict`, a warning is enough. So you can use it in CI.
+
+## Write a doc comment
+
+altjsdoc reads TSDoc and JSDoc. Write the comment above the code:
+
+````ts
+/**
+ * Adds a job to the queue.
+ *
+ * @param job - The job to add. See {@link Job}.
+ * @returns The number of jobs in the queue.
+ *
+ * @example
+ * Add one job
+ * ```ts
+ * queue.add({ name: 'build' });
+ * ```
+ */
+````
+
+- The text before the first tag is the summary. Lists show its first paragraph.
+- `{@link Queue}` goes to a class, `{@link Queue#size}` to a member, and `{@link @strata/core!Queue}` to a class of another package.
+- `lint` gives a warning for a tag that altjsdoc does not know.
+
+## Add guides and other documents
+
+Put Markdown files in the folder `docs/` of your project. altjsdoc adds them, the README of each package, and every Markdown file that they link to. The front matter can set the title and the layout:
+
+```yaml
+---
+title: The plan
+type: roadmap
+---
+```
+
+[Resources](docs/CONFIG.md#resources) has the layouts and the rules for links.
+
+## Add an example
+
+Write an `EXAMPLES.md` in the folder of the code, or `<name>.example.md` beside a file. Each example has a heading, a marker, its code and its output:
+
+````md
+## Run the jobs in order
+
+<!-- example id="queue/order" runtime="any" -->
+
+```ts file=main.ts
+console.log([3, 1, 2].sort().join());
+```
+
+```text output
+1,2,3
+```
+````
+
+altjsdoc does not run the code, so run it one time before you publish it.
+
+## Translate the site
+
+1. Name the languages in the config:
+
+   ```yaml
+   locales:
+     targets: [fr, ar]
+   ```
+
+2. Write the catalogs:
+
+   ```bash
+   pnpm altjsdoc i18n extract ../my-project
+   ```
+
+3. Fill in each `text` in `i18n/fr.json` and `i18n/ar.json`. Then build.
+
+A part with no translation shows the source text with a note. [Languages](docs/CONFIG.md#languages) has the rules.
+
+## Write a config file
+
+Put `altjsdoc.config.yaml`, `.json` or `.ts` in the root of your project:
+
+```yaml
+title: Strata
+out: docs-out
+workspace:
+  roles:
+    'examples/*': ignored
+```
+
+[The config file](docs/CONFIG.md) has every option, and the setup for completion in VS Code.
+
+## Change the look
+
+| To change            | Use                                                                  |
+| -------------------- | -------------------------------------------------------------------- |
+| A color or a size    | `theme.tokens`, for example `{ base: { color.primary: '#7a3db8' } }` |
+| The fonts            | `theme.fonts`                                                        |
+| An icon              | `theme.iconOverrides`, or `theme.icons` for all of them              |
+| Anything else        | `theme.css`, a file with your own CSS                                |
+| The links at the top | `site.header.links`                                                  |
+
+Check the contrast of a new color in light, dark and the two high-contrast themes.
+
+## Let a reader run the examples
+
+altjsdoc never runs your code. A server that you supply does. To try it on your computer:
+
+1. Start the reference server. Give it your project:
+
+   ```bash
+   node packages/runner/src/bin.ts --workspace ../my-project
+   ```
+
+2. Put its address in the config of your project, and build again:
+
+   ```yaml
+   playground:
+     server: ws://127.0.0.1:4280
+     sandbox: http://sandbox.localhost:4280/
+   ```
+
+**Do not use the reference server for a public site.** Read [The playground](docs/CONFIG.md#the-playground) first.
+
+## Publish a version
+
+Each build adds one version to the output folder, and the picker of every page lists it. The version is the one that your published packages share.
+
+```bash
+pnpm altjsdoc build ../my-project --out ../my-project/docs-out
+```
+
+- To name the version, add `--version-name 2.0.0`.
+- When your packages have different versions, set `versionPackage` in the config to the package that gives the version.
+- Copy the whole folder to your host. Keep the versions that are there already.
+
+## Publish a canary
+
+A channel is one folder that each build replaces:
+
+```bash
+pnpm altjsdoc build ../my-project --channel canary --out ../my-project/docs-out
+```
+
+## Add the docs of past releases
+
+1. Look at the releases that altjsdoc finds in your tags, on npm and on GitHub:
+
+   ```bash
+   pnpm altjsdoc releases --root ../my-project
+   ```
+
+2. Build their docs. This installs the packages of each release, with no install scripts:
+
+   ```bash
+   pnpm altjsdoc releases build --root ../my-project --out ../my-project/docs-out
+   ```
+
+A second run builds only new releases. [Past releases](docs/CONFIG.md#past-releases) has the options, for example how to name the commit of a release with no tag.
+
+## Publish from a CI job
+
+A job starts with an empty folder, so it must get the published site first, build, and publish all files together. [Keep the old versions in CI](docs/CONFIG.md#keep-the-old-versions-in-ci) has a job for GitHub Pages.
+
+## Use a package in your own tool
+
+| You want to                              | Package                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| Get the whole model of a workspace       | [`@altjsdoc/cli`](packages/cli/README.md#library)                          |
+| Read doc comments, or add a tag          | [`@altjsdoc/core`](packages/core/getting-started.md)                       |
+| Read the symbols of a TypeScript project | [`@altjsdoc/program`](packages/program/getting-started.md)                 |
+| Find the projects of a monorepo          | [`@altjsdoc/workspace`](packages/workspace/getting-started.md)             |
+| Render Markdown and find examples        | [`@altjsdoc/resources`](packages/resources/getting-started.md)             |
+| Make a site from a model                 | [`@altjsdoc/site`](packages/site/getting-started.md)                       |
+| Use or change the design system          | [`@altjsdoc/theme`](packages/theme/getting-started.md)                     |
+| Write a server that runs examples        | [`@altjsdoc/runner-protocol`](packages/runner-protocol/getting-started.md) |
+| Run examples on your computer            | [`@altjsdoc/runner`](packages/runner/getting-started.md)                   |
+
+## Work on altjsdoc
+
+- Run every check before a commit:
+
+  ```bash
+  pnpm check
+  ```
+
+- After a change of the model, the config or the messages of the runner, build the schemas again: `pnpm build:schemas`.
+- After a change of the site or the theme, check the pages in Chrome: `pnpm check:versions`, and `pnpm check:site --site <folder>`.
+- [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose. [Milestones](docs/MILESTONES.md) has the plan.

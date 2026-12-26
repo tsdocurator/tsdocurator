@@ -4,6 +4,8 @@
 
 This package is the **altjsdoc Runner Protocol**: how a docs site asks a server to run an example. altjsdoc does not compile or run code. You supply the server, in any language. [`@altjsdoc/runner`](../runner/README.md) is a server to start from.
 
+To check your first message, see [Get started](getting-started.md).
+
 The package has:
 
 - `schema/messages.schema.json`: the JSON Schema of every message

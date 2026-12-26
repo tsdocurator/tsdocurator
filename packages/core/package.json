@@ -14,7 +14,8 @@
     "./plugin": "./src/plugin/index.ts"
   },
   "files": [
-    "dist"
+    "dist",
+    "getting-started.md"
   ],
   "sideEffects": false,
   "publishConfig": {

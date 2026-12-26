@@ -36,6 +36,25 @@ It can also create a **separate framework project** (Vite with Vue, React, Svelt
 
 The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc), summarized in [`docs/DESIGN.md`](docs/DESIGN.md).
 
+## Start here
+
+- [**How to**](howto.md) has a short answer for each task, from the first site to a CI job.
+- [**Get started with the command**](packages/cli/getting-started.md) makes a small library and its docs.
+
+Each package has a README and a guide:
+
+| Package                                                           | Does                                                                  | Guide                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| [`@altjsdoc/cli`](packages/cli/README.md)                         | The `altjsdoc` command, and the model of a workspace in one call      | [Start](packages/cli/getting-started.md)             |
+| [`@altjsdoc/core`](packages/core/README.md)                       | The model, the comment parser, the extractor, the linker, the plugins | [Start](packages/core/getting-started.md)            |
+| [`@altjsdoc/program`](packages/program/README.md)                 | Reads projects with their own TypeScript                              | [Start](packages/program/getting-started.md)         |
+| [`@altjsdoc/workspace`](packages/workspace/README.md)             | Finds the projects, their roles and their module trees                | [Start](packages/workspace/getting-started.md)       |
+| [`@altjsdoc/resources`](packages/resources/README.md)             | Finds documents and examples, and renders Markdown                    | [Start](packages/resources/getting-started.md)       |
+| [`@altjsdoc/site`](packages/site/README.md)                       | Makes the static site                                                 | [Start](packages/site/getting-started.md)            |
+| [`@altjsdoc/theme`](packages/theme/README.md)                     | The design system: tokens, CSS, fonts and icons                       | [Start](packages/theme/getting-started.md)           |
+| [`@altjsdoc/runner-protocol`](packages/runner-protocol/README.md) | How a site asks a server to run an example                            | [Start](packages/runner-protocol/getting-started.md) |
+| [`@altjsdoc/runner`](packages/runner/README.md)                   | A server for the examples, for your own computer                      | [Start](packages/runner/getting-started.md)          |
+
 ## Documents
 
 | Document                                           | Contents                                              |
@@ -49,6 +68,7 @@ The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau
 | [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                     |
 | [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                          |
 | [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                            |
+| [`docs/NAMES.md`](docs/NAMES.md)                   | Candidates for the name of the project                |
 | [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                            |
 | [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                           |
 | [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options |

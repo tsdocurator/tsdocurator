@@ -10,7 +10,8 @@
   },
   "files": [
     "dist",
-    "assets"
+    "assets",
+    "getting-started.md"
   ],
   "sideEffects": false,
   "publishConfig": {

@@ -4,6 +4,8 @@
 
 The `altjsdoc` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
 
+To build your first site, see [Get started](getting-started.md). [How to](../../howto.md) has a short answer for each task.
+
 ## Commands
 
 ```bash

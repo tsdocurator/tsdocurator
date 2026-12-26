@@ -4,6 +4,8 @@
 
 This package is the reference server of the [altjsdoc Runner Protocol](../runner-protocol/README.md). It compiles and runs the examples of a docs site on Node.js, and it compiles them for the page of the reader.
 
+To run your first program from a script, see [Get started](getting-started.md).
+
 > **This server is not hardened.** It is for your computer, or for a network of people that you trust. For a public site, run it in containers or micro-VMs with no network, or write a server for the protocol.
 
 ## Start it

@@ -13,7 +13,8 @@
     "dist",
     "assets",
     "schema",
-    "fixtures"
+    "fixtures",
+    "getting-started.md"
   ],
   "sideEffects": false,
   "publishConfig": {

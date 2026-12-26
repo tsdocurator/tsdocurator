@@ -13,7 +13,8 @@
   },
   "files": [
     "dist",
-    "schema"
+    "schema",
+    "getting-started.md"
   ],
   "publishConfig": {
     "main": "./dist/index.js",

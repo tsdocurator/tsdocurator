@@ -48,9 +48,10 @@ Edge cases:
 
 ## 4. Documents
 
+- Each package has a `README.md` (what it is, and its reference) and a `getting-started.md` (one small task, from start to end). The root has a `howto.md` with a short answer for each task. `packages/cli/test/guides.spec.ts` runs the code of the guides and compares the output with the guide.
 - Proposals: `P-nnn` in [`PROPOSALS.md`](PROPOSALS.md). Questions: `Q-nn` in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md). Bugs: `B-nnn` in [`BUGS.md`](BUGS.md). Fixes: `F-nnn` in [`FIXES.md`](FIXES.md). Milestones: `M<n>` in [`MILESTONES.md`](MILESTONES.md).
 - Dates are ISO 8601 (`2026-10-10`).
 
 ## 5. The project name
 
-`altjsdoc` and the scope `@altjsdoc` are **placeholders**. Keep the name in few places (package names, the CLI binary, the `ajd-` prefix, the config file name) so it is easy to replace.
+`altjsdoc` and the scope `@altjsdoc` are **placeholders**. Keep the name in few places (package names, the CLI binary, the `ajd-` prefix, the config file name) so it is easy to replace. [`NAMES.md`](NAMES.md) has the candidates (Q-21).

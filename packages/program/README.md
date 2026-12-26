@@ -4,6 +4,8 @@
 
 This package reads the projects of a workspace. For each project, it loads the project's own TypeScript, makes one program from the `tsconfig.json` (or `jsconfig.json`), checks it for compile errors, and runs the extractor of `@altjsdoc/core`. A project with compile errors is not documented. Its errors are reported, and the other projects continue.
 
+To read your first project, see [Get started](getting-started.md).
+
 ## Extract projects
 
 ```ts
