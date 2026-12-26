@@ -209,19 +209,26 @@
       return;
     }
     waiting[entry.folder] = [then];
-    loadScript(
+    var url =
       base +
-        encodeURIComponent(entry.folder) +
-        '/data/pages.js?v=' +
-        encodeURIComponent(entry.build || ''),
-      function () {
+      encodeURIComponent(entry.folder) +
+      '/data/pages.js?v=' +
+      encodeURIComponent(entry.build || '');
+    var load = function (address) {
+      loadScript(address, function () {
         var all = waiting[entry.folder];
         delete waiting[entry.folder];
         all.forEach(function (each) {
           each(known());
         });
-      },
-    );
+      });
+    };
+    // A signed-in reader gets the list with the protected pages.
+    if (shared.source) {
+      shared.source(url).then(load);
+    } else {
+      load(url);
+    }
   }
 
   /**

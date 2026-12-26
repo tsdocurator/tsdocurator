@@ -81,6 +81,8 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 | `site.header.links`     | list of `{ label, href, description?, icon? }` | none                          | The links of the header, such as a store or a blog.                      |
 | `site.social`           | `{ repository?, chat?, video?, feed? }` | none                                 | The floating pill of social links.                                       |
 | `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. A web address is read again in the browser. |
+| `landing`               | path, object or `false`       | the README of the root                         | The first page of the site (see [Landing page and sign-in](#landing-page-and-sign-in)). `false` shows only the title and the packages. |
+| `signIn`                | object                        | none, and every page is public                 | The protected files, and how a reader signs in (see [Protected pages](#protected-pages)). |
 | `releases`              | object                        | see [Past releases](#past-releases)            | Where `tsdocurator releases` finds the past releases, and the ones whose docs it builds. |
 
 ## Example
@@ -335,4 +337,103 @@ In CI, get the full history, because the default checkout has one commit and no 
 
 A second run builds only the releases that are new, so the command can stay in the job.
 
-The options of sign-in come with its milestone, with their schema.
+## Landing page and sign-in
+
+### The landing page
+
+The first page of each version and language shows the README of the root, and then a table of the packages. To show another file, name it:
+
+```yaml
+landing: docs/landing.md
+```
+
+| Option             | Default                           | Does                                                                                     |
+| ------------------ | --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `landing.file`     | the README of the root            | A Markdown file or an HTML file, relative to the config file. `landing: <file>` is the short form. |
+| `landing.layout`   | `wide` for HTML, else `page`      | `wide` gives the page the whole width. `page` puts it between the sidebar and the rail.  |
+| `landing.packages` | `true`                            | Shows the table of the packages under the page.                                          |
+
+- **An HTML file is a part of a page,** with no `<html>` and no `<head>`. tsdocurator puts it in the page as it is, so it can have scripts. Use only a file that you trust. Put its styles in `theme.css`.
+- Links and images work as in a document: `href="GUIDE.md"` goes to the page of the guide, `src="images/logo.svg"` is copied, and `{@link PriorityQueue}` goes to the symbol.
+- `docs/landing.fr.html` beside `docs/landing.html` is the text for French.
+
+### Protected pages
+
+A static host gives every file to every reader, so a sign-in alone protects nothing. With `signIn`, the build writes two folders:
+
+| Folder                | Has                                                                        | Goes to                               |
+| --------------------- | -------------------------------------------------------------------------- | ------------------------------------- |
+| `docs-out/`           | The public site. The page of a protected file only asks for a sign-in.     | Your static host, as before           |
+| `docs-out-protected/` | The complete version of each page that shows something protected.           | A content server, which checks a token |
+
+```yaml
+signIn:
+  protect:
+    - packages/billing/**
+    - docs/internal/**
+  handlers: docs/sign-in.js
+  content: https://docs-content.example.com/
+  form: password
+```
+
+| Option            | Default                          | Does                                                                                                       |
+| ----------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `signIn.protect`  | required                         | Globs of source files and documents, relative to the workspace root. `**` protects the whole site.         |
+| `signIn.handlers` | required                         | An ES module with your side of the sign-in.                                                                |
+| `signIn.content`  | required                         | The address of the content server, or a path on the server of the site, such as `/protected/`.             |
+| `signIn.form`     | `none`                           | `password` shows a dialog for a name and a password. `none` calls the handlers, for the sign-in page of an identity server. |
+| `signIn.out`      | the output folder and `-protected` | The folder of the protected pages. It cannot be in the output folder.                                    |
+
+**What is protected.** A glob that matches `package.json` of a project, such as `packages/billing/**`, protects all of the project. A glob for a source file protects its symbols. The public search, the sidebars, the hover cards, the indexes, the tree and the "Use" pages do not have the protected parts. A signed-in reader gets the complete ones.
+
+**The handlers** are the handlers of `createAuth` of `@webkrnl/security`. They run in the browser, so they hold no secret. The module must be one file, with no imports:
+
+```js
+const identity = 'https://id.example.com/';
+
+const ask = async (path, body) => {
+  const response = await fetch(identity + path, {
+    method: 'POST',
+    credentials: 'include',
+    body: JSON.stringify(body ?? {}),
+  });
+  return response.ok ? response.json() : null;
+};
+
+const session = async (path, body) => {
+  const result = await ask(path, body);
+  if (result === null) {
+    throw new Error('The identity server refused the request.');
+  }
+  // { user: { id, name, roles, permissions, level }, accessToken, refreshToken, accessExpiresAt }
+  return result;
+};
+
+export const handlers = {
+  login: (credentials) => session('login', credentials),
+  refresh: () => session('session'),
+  restore: () => ask('session'),
+  logout: () => ask('logout'),
+};
+```
+
+- `login` gets `{ username, password }` from the dialog. With `form: none` it gets nothing, and it can send the reader to another page.
+- `restore` gives the session back on the next page, or `null` for a reader with no session. The tokens stay in the memory of one page, and never go to storage. So keep the session in an `HttpOnly` cookie of your identity server. Without `restore`, a reader must sign in on each page.
+- A token that ends is renewed one time with `refresh`. Then the reader must sign in again.
+
+**The content server.** For Node.js, use [`@tsdocurator/protected`](../packages/protected/README.md). It also has the rules for a server in another language, and a check for them. The content server must allow the origin of the site (CORS), or be on the same origin.
+
+**What stays public.** Check this list before you protect something secret:
+
+- **The addresses of the protected pages.** An address has the names of the package, the module and the symbol, or the path of the document.
+- **Public code that uses protected code.** A signature shows the names of its types, and a comment shows its text. A link to a protected page goes to the page that asks for a sign-in.
+- **A version that you built before.** The option does not change the folders of older versions. Build them again, or remove them.
+- **The notes of your releases** on `releases.html`, unless you protect `**`.
+
+After a build, look for a few secret words in the public folder:
+
+```bash
+grep -rl "a secret word" docs-out
+```
+
+The protected pages do not work from the disk, because the sign-in needs a web server.

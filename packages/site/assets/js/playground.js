@@ -431,7 +431,11 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
         const hash = file.getAttribute('data-environment-hash');
         await client.prepare(
           hash,
-          async () => (await fetch(environment)).text(),
+          async () => {
+            // With a site that is all protected, the manifest is on the content server.
+            const source = window.__TDC__?.source;
+            return (await fetch(source ? await source(environment) : environment)).text();
+          },
           ifCurrent(() => {
             setStatus(message('playground.preparing'));
           }),

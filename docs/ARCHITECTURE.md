@@ -73,6 +73,8 @@ All packages are in the scope `@tsdocurator`. The repository is a pnpm workspace
 | `@tsdocurator/resources`            | Resources, assets, examples (`*.example.md`, `EXAMPLES.md`, `@example`)                      |
 | `@tsdocurator/i18n`                 | Extraction and loading of content translation catalogs                                      |
 | `@tsdocurator/runner-protocol`      | The runner protocol: message schema, fixtures, conformance runner, client                   |
+| `@tsdocurator/runner`               | The reference server of the runner protocol                                                 |
+| `@tsdocurator/protected`            | The reference content server of the protected pages, its rules (OpenAPI) and a check for other servers (§9.4) |
 | `@tsdocurator/site`                 | The default generator: the static multi-page site                                          |
 | `@tsdocurator/theme`                | The default design system: tokens, CSS, icons, fonts, components                            |
 | `@tsdocurator/cli`                  | `tsdocurator build | json | lint | serve | i18n | create-app | doctor`, the config loader and its JSON Schema |
@@ -226,7 +228,7 @@ Because the model comes from source, decorators, parameter defaults, `async`, ge
 
 ```text
 dist/docs/
-  index.html                opens the newest release in the language of the reader (M10.3: an optional landing page)
+  index.html                opens the newest release in the language of the reader
   versions.json  versions.js  versions.html  versions.<locale>.html   the list of the versions (§16)
   latest/<locale>/<page>    a redirect to the page of the newest release, for every page of every version
   <version>/<locale>/
@@ -248,14 +250,15 @@ dist/docs/
     design/tokens.json  css/  icons/  fonts/   the design system (§10)
     js/theme.js  js/base.js  js/versions.js  js/news.js  js/enhanced.js  js/vendor/webkrnl/<package>/…
     js/playground.js  js/playground-frame.js  js/runner-client.js  js/console-format.js   only with a playground
+    js/sign-in.js  js/sign-in-handlers.js   only with a sign-in, with data/sign-in.js
 ```
 
 - Every page is complete HTML, readable without JavaScript. JavaScript adds search, the sidebar tree, the playground, hover cards and the Appearance panel.
 - **Two viewing modes (Q-34, decided).** The same output works both ways (§9.5):
   - *From disk* (`file://`, like Javadoc): pages, navigation, search and theming work, with fewer features. A banner says that some features are missing and the experience is not the best. The banner links to a guide page.
   - *Over HTTP* (any static host, `tsdocurator serve`, or another local server): all features.
-- **Landing page (optional).** By default the root README. The config can name a resource or an HTML file instead.
-- **Sign-in (optional).** Turned on in the config. It uses `@webkrnl/security` with handlers the user supplies (for example OIDC), and can guard the whole site or some routes. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
+- **Landing page (built in M10.3).** `<version>/<locale>/index.html` shows the root README, and then the packages. The config can name a Markdown file or an HTML file instead (`landing`). An HTML file goes into the page as it is, because it comes from the owner of the site. Its links and images are resolved as in a document.
+- **Sign-in (optional, built in M10.3).** Turned on in the config. It uses `@webkrnl/security` with handlers the user supplies (for example OIDC), and can guard the whole site or some files. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
 - **Header links** (Store, Blog …) and their hover descriptions come from the config. Labels are translation keys.
 - **News feed.** A URL that returns JSON (tsdocurator's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
 - **Responsive** from watch size to 4K, in the four themes of the design deck ([`DESIGN.md`](DESIGN.md)).
@@ -267,12 +270,44 @@ Interactive parts are light-DOM custom elements (`tdc-*`) **(P-004)**: sidebar t
 
 ### 9.4 Protected content
 
-Recommendation **(P-025)**: tsdocurator defines a small contract, and the user runs the server.
+**Built in M10.3 (P-021, P-025).** tsdocurator defines a small contract, and the user runs the server. A static host gives every file to every reader, so the protected text must not be in the public output at all.
 
-- The build writes protected pages and data to a **separate folder** (`dist/docs-protected/`), never into the public output. The public output holds only a stub page for each protected route.
-- The stub signs the reader in through `@webkrnl/security`, then requests `GET <protectedUrl>/<version>/<locale>/<path>` with `Authorization: Bearer <token>`. The server returns the file from `docs-protected/` or `401` / `403`.
-- The stub swaps the returned content into the page.
-- tsdocurator ships the contract (an OpenAPI document), a conformance test and a small reference middleware for Node. Checking the token (for example an OIDC JWT) is the server's job.
+```text
+  the model ----------------------> the whole plan ----> the complete pages and data
+      |                                  |                        |
+      | publicModel: no protected part   | the same addresses     | only the files that differ
+      v                                  v                        v
+  the public model ---------------> the public plan      docs-out-protected/  (content server)
+                                         |
+                                         v
+                                    docs-out/  (static host)
+```
+
+**The split.** The generator filters the **model**, not the pages. `publicModel` removes the protected projects, modules, symbols, documents, examples and files, and every record of them. The public pages and data files are made from what is left. So a new page or a new data file cannot leak a protected part by mistake. The complete site is made a second time from the whole model. A file that is the same in both goes only to the public folder.
+
+| The public folder has                         | Mark on `<html>`  | A signed-in reader gets                            |
+| --------------------------------------------- | ----------------- | -------------------------------------------------- |
+| A page with nothing protected                 | none              | The same page                                      |
+| A page whose complete version has more, such as the A–Z index | `data-has-more` | The complete page from the content server |
+| For a protected page: a page that asks for a sign-in | `data-locked` | The complete page from the content server          |
+
+- Both plans use the same addresses, so a link works before and after the sign-in. This makes the addresses public (R-27).
+- The search index, the navigation, the hover cards and the list of the pages exist two times when they differ. The complete ones are data of the content server.
+- With `**`, only the guide for reading from disk is public.
+- The two folders cannot be one in the other. The build stops with exit code 2.
+
+**The page.** `sign-in.js` loads only on a site with a sign-in. A reader with no session on a public page sends nothing to the identity server.
+
+1. It starts `@webkrnl/security` with the handlers of the owner, with no storage of tokens. `localStorage` has only a mark that a session exists.
+2. It calls `restore`. With no session, it shows the button, and `login` starts the session.
+3. It asks for `<content>/<path of the page>` with `Authorization: Bearer <token>`. After a 401 it calls `refresh`, and asks one more time.
+4. The complete page takes the place of the document, and its scripts start again. The module stays loaded, so the token stays in its memory.
+
+An image or a data file cannot send a token on its own. So the complete page names those files in `data-tdc-src` and `data-tdc-href`, and the script gets them and gives them to the page as `blob:` addresses.
+
+**The contract** is `openapi.json` of `@tsdocurator/protected`. `checkContentServer` asks any server, and tells which rules it keeps. `protectedContent` is the reference middleware for Node.js, Express and Connect. It checks the token before it looks for the file, so a reader without a token gets 401 for every path. To check the token is the job of the owner (`verify`).
+
+`pnpm check:sign-in` builds a fixture with protected parts, starts the site and the content server on two origins, and signs in with Chrome.
 
 ### 9.5 Viewing from disk
 
@@ -640,7 +675,7 @@ Formats **(P-018)**: `tsdocurator.config.json`, `tsdocurator.config.yaml` / `.ym
 
 ```text
 docs/                   these documents; CONFIG.md is the guide to the config file
-packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ runner/ site/ theme/ cli/
+packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ runner/ protected/ site/ theme/ cli/
 packages/plugin-*/      built-in plugins
 packages/app-*/         framework project templates
 fixtures/               small monorepos for tests: pnpm, npm, yarn (node_modules and PnP), bun;

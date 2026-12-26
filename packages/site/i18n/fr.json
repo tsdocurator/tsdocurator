@@ -283,5 +283,21 @@
   "release.deprecated": "npm signale cette version comme obsolète.",
   "since.label": "Ajoutés depuis",
   "since.any": "N’importe quelle version",
-  "since.count": "{shown, number} noms sur {total, number}"
+  "since.count": "{shown, number} noms sur {total, number}",
+  "signIn.open": "Se connecter",
+  "signIn.title": "Connectez-vous pour lire cette page",
+  "signIn.locked": "Cette page est réservée aux lecteurs qui ont un compte.",
+  "signIn.noScript": "La connexion a besoin de JavaScript.",
+  "signIn.name": "E-mail ou nom d’utilisateur",
+  "signIn.password": "Mot de passe",
+  "signIn.showPassword": "Afficher le mot de passe",
+  "signIn.cancel": "Annuler",
+  "signIn.failed": "La connexion a échoué. Vérifiez le nom et le mot de passe, puis réessayez.",
+  "signIn.lockedOut": "Il y a eu trop d’essais. Réessayez plus tard.",
+  "signIn.wait": "La page se charge.",
+  "signIn.denied": "Votre compte ne peut pas lire cette page.",
+  "signIn.notFound": "Le serveur de contenu n’a pas cette page.",
+  "signIn.unavailable": "Le serveur de contenu ne répond pas. Réessayez plus tard.",
+  "signIn.account": "Compte : {name}",
+  "signIn.logOut": "Se déconnecter"
 }

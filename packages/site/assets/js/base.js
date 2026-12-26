@@ -322,10 +322,12 @@
       return;
     }
     cardsLoading = true;
-    var script = document.createElement('script');
-    script.src = url;
-    script.onload = then;
-    document.head.appendChild(script);
+    withSource(url, function (address) {
+      var script = document.createElement('script');
+      script.src = address;
+      script.onload = then;
+      document.head.appendChild(script);
+    });
   }
 
   /**
@@ -845,11 +847,18 @@
     ) {
       return;
     }
+    // The page took the place of another one after a sign-in. The modules are loaded already.
+    if (window.__TDC__.startEnhanced) {
+      window.__TDC__.startEnhanced();
+      return;
+    }
     var scripts = folder + 'assets/js/';
     var vendor = scripts + 'vendor/webkrnl/';
     // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
     var imports = {
       '@webkrnl/core': vendor + 'core/index.js',
+      // Only a site with sign-in has this one.
+      '@webkrnl/security/auth': vendor + 'security/auth/index.js',
       '@webkrnl/security/consent': vendor + 'security/consent/index.js',
       '@webkrnl/state/settings': vendor + 'state/settings/index.js',
       '@webkrnl/branding/design-system': vendor + 'branding/design-system/index.js',
@@ -857,9 +866,11 @@
       '@webkrnl/transport/realtime': vendor + 'transport/realtime/index.js',
     };
     // The scripts import each other with no hash in the address, so the map adds it.
-    ['news.js', 'playground.js', 'runner-client.js'].forEach(function (name) {
-      imports[scripts + name] = scripts + name + stamp;
-    });
+    ['news.js', 'playground.js', 'runner-client.js', 'sign-in.js', 'sign-in-handlers.js'].forEach(
+      function (name) {
+        imports[scripts + name] = scripts + name + stamp;
+      },
+    );
     var map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({ imports: imports });
@@ -902,6 +913,20 @@
     }
   }
 
+  /**
+   * @summary Gives the address of a data file: for a signed-in reader, the complete file of the content server.
+   * @param {string} url The public address.
+   * @param {(address: string) => void} then Gets the address to load.
+   * @returns {void}
+   */
+  function withSource(url, then) {
+    if (window.__TDC__.source && url.indexOf('/data/') > 0) {
+      window.__TDC__.source(url).then(then);
+    } else {
+      then(url);
+    }
+  }
+
   /** The callbacks of the classic scripts that are loading, by URL. */
   var loading = {};
 
@@ -921,19 +946,21 @@
       return;
     }
     loading[url] = [then];
-    var script = document.createElement('script');
-    script.src = url;
-    script.onload = function () {
-      var waiting = loading[url];
-      loading[url] = true;
-      waiting.forEach(function (callback) {
-        callback();
-      });
-    };
-    script.onerror = function () {
-      delete loading[url];
-    };
-    document.head.appendChild(script);
+    withSource(url, function (address) {
+      var script = document.createElement('script');
+      script.src = address;
+      script.onload = function () {
+        var waiting = loading[url];
+        loading[url] = true;
+        waiting.forEach(function (callback) {
+          callback();
+        });
+      };
+      script.onerror = function () {
+        delete loading[url];
+      };
+      document.head.appendChild(script);
+    });
   }
 
   /**
@@ -1217,6 +1244,15 @@
     filter.hidden = false;
     // The browser can bring back the choice of the reader when they come back to the page.
     apply();
+  }
+
+  // A reader with a session does not see the page that asks for a sign-in, while the complete page loads.
+  try {
+    if (localStorage.getItem('tdc:signed-in') !== null) {
+      root.setAttribute('data-signed-in', '');
+    }
+  } catch {
+    // Storage is blocked.
   }
 
   // The other scripts of the page show UI messages too.

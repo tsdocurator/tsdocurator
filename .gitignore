@@ -28,6 +28,7 @@ coverage/
 .site-check/
 .playground-check/
 .versions-check/
+.sign-in-check/
 
 # The scripts and the output of the guides (packages/*/getting-started.md)
 /packages/*/start.ts

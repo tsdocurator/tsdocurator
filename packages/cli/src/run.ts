@@ -26,7 +26,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { lintModel } from '@tsdocurator/core/linker';
@@ -50,7 +50,13 @@ import { discoverWorkspace } from '@tsdocurator/workspace';
 import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
-import { isLoopback, siteOptions } from './site-options.ts';
+import {
+  factsFolder,
+  isLoopback,
+  landingFile,
+  protectedFolder,
+  siteOptions,
+} from './site-options.ts';
 import { releasesCommand } from './releases-command.ts';
 import { siteVersion, type ISiteVersion } from './site-version.ts';
 
@@ -332,6 +338,12 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     ...(workspace.configs === undefined ? {} : { configs: workspace.configs }),
   };
   const workerCount = workers ?? config.workers;
+  const landing = landingFile(loaded);
+  // The build of a past release has the config of today, but it reads the files of the release.
+  const fromRoot = (path: string): string => {
+    const here = relative(root, path);
+    return (here.startsWith('..') ? relative(loaded.dir, path) : here).split('\\').join('/');
+  };
   const options = {
     ...(workerCount === undefined ? {} : { workers: workerCount }),
     ...typescript,
@@ -339,6 +351,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     ...(config.examples === undefined ? {} : { examples: config.examples }),
     resources: {
       ...config.resources,
+      ...(landing === undefined ? {} : { landing: fromRoot(landing) }),
       // i18n extract can name a locale that is not a target yet.
       locales: [
         ...new Set([
@@ -423,9 +436,12 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       const manifest = rootManifest(root);
       const named = values['version-name'] ?? config.version;
       const channel = (values.channel ?? config.channel) || undefined;
+      const out = outFolder(loaded, values.out);
       let fromConfig;
+      let closed: string | undefined;
       try {
         versionFolder(channel ?? named ?? 'current');
+        closed = protectedFolder(loaded, out);
         fromConfig = await siteOptions(loaded);
       } catch (error) {
         if (error instanceof ConfigError || error instanceof RangeError) {
@@ -466,21 +482,34 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       const { version, warning } = found;
       const warn = (message: string): unknown => output.stderr.write(`warning: ${message}\n`);
       const title = values.title ?? config.title ?? manifest.name;
-      const out = outFolder(loaded, values.out);
       const site = generateSite(model, {
         ...fromConfig.options,
         version,
         ...(channel === undefined ? {} : { channel }),
         date: codeDate(root),
         versions: readVersions(out, warn),
-        releases: readReleases(out, warn),
+        ...(closed === undefined ? {} : { protectedVersions: readVersions(closed, warn) }),
+        releases: readReleases(factsFolder(loaded, out), warn),
         ...(title === undefined ? {} : { title }),
       });
       try {
-        const copies = new Map(
-          [...site.copies].map(([path, source]) => [path, join(root, source)] as const),
-        );
-        const count = writeSite(site.files, out, { replace: [site.folder, LATEST], copies });
+        const inRoot = (copies: ReadonlyMap<string, string>): ReadonlyMap<string, string> =>
+          new Map([...copies].map(([path, source]) => [path, join(root, source)] as const));
+        // First, so the public site never asks for a page that the content server does not have yet.
+        if (closed !== undefined && site.protectedPart !== undefined) {
+          const { files, copies } = site.protectedPart;
+          const count = writeSite(files, closed, {
+            replace: [site.folder],
+            copies: inRoot(copies),
+          });
+          output.stderr.write(
+            `Wrote ${count} protected files to ${closed}. Give them only to the content server, never to a public web server.\n`,
+          );
+        }
+        const count = writeSite(site.files, out, {
+          replace: [site.folder, LATEST],
+          copies: inRoot(site.copies),
+        });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
         const sandbox = fromConfig.options.playground?.sandbox;
         // The runner gives the page on the computer of the reader.

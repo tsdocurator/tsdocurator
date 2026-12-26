@@ -106,6 +106,32 @@ export interface ISiteContext {
   readonly news?: INewsOptions;
   /** The playground, when the config has a runner server. */
   readonly playground?: IPlaygroundPlan;
+  /** The options of the landing page. */
+  readonly landing?: ILandingOptions;
+  /** The sign-in, for a site with protected pages (M10.3). */
+  readonly signIn?: ISignInPlan;
+}
+
+/**
+ * @summary The options of the landing page: the overview of the site (M10.3).
+ * @public
+ */
+export interface ILandingOptions {
+  /** `page`: the sidebar, the page and the rail. `wide`: the page takes the whole width. Default: `wide` for an HTML landing page, else `page`. */
+  readonly layout?: 'page' | 'wide';
+  /** Shows the table of the packages under the landing page. Default: `true`. */
+  readonly packages?: boolean;
+  /** Shows the README of the root when the site has no landing page. Default: `true`. */
+  readonly readme?: boolean;
+}
+
+/**
+ * @summary What the pages say about the sign-in of the site.
+ * @internal
+ */
+export interface ISignInPlan {
+  /** The output path of the script with the options of the sign-in. */
+  readonly data: string;
 }
 
 /**
@@ -163,6 +189,10 @@ export interface IShell {
   readonly resource?: boolean;
   /** The HTML of the sidebar, in place of the symbols of the module. */
   readonly sidebar?: string;
+  /** `true` for a page that takes the whole width: no sidebar, and the rail is under the page. */
+  readonly wide?: boolean;
+  /** `true` for the public page in place of a protected page: it asks the reader to sign in. */
+  readonly isLocked?: boolean;
 }
 
 /**
@@ -343,6 +373,9 @@ export function localHrefOf(
       return hash === '' ? url(path) : hash;
     }
     return `${url(resource.path)}${hash}`;
+  }
+  if (plan.landing.has(target)) {
+    return `${url(plan.overview)}${hash}`;
   }
   const examples = plan.examplesPath(target);
   if (examples !== undefined) {
@@ -830,6 +863,23 @@ function versionHtml(site: ISiteContext, url: (to: string) => string): string {
 }
 
 /**
+ * @summary Writes the account part of the header: the sign-in button, and the menu of a signed-in reader.
+ * @description Both are hidden until `assets/js/sign-in.js` knows if the reader has a session.
+ * @param {ISiteContext} site The site.
+ * @returns {string} The HTML, or `''` for a site with no sign-in.
+ */
+function accountHtml(site: ISiteContext): string {
+  const t = site.i18n.t;
+  return site.signIn === undefined
+    ? ''
+    : `<button type="button" class="tdc-sign-in" hidden>${icon('user')}<span>${t('signIn.open')}</span></button>
+<details class="tdc-more tdc-account" hidden><summary>${icon('user')}<span class="tdc-account-name" aria-hidden="true"></span><span class="tdc-visually-hidden tdc-account-label"></span></summary>
+<div class="tdc-more-menu"><ul class="tdc-more-list"><li><button type="button" class="tdc-log-out">${t('signIn.logOut')}</button></li></ul></div>
+</details>
+`;
+}
+
+/**
  * @summary Writes the shared layout of every page.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -881,10 +931,10 @@ export function layout(site: ISiteContext, shell: IShell): string {
     )
     .join('\n');
   return `<!doctype html>
-<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-version="${escapeHtml(site.plan.version)}" data-build="${escapeHtml(site.build)}" data-page="${escapeHtml(shell.path.slice(site.plan.prefix.length + 1))}" data-guide="${url(site.plan.guide)}" data-cards="${built(`data/cards/${site.locale}.js`)}">
+<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-version="${escapeHtml(site.plan.version)}" data-build="${escapeHtml(site.build)}" data-page="${escapeHtml(shell.path.slice(site.plan.prefix.length + 1))}" data-guide="${url(site.plan.guide)}" data-cards="${built(`data/cards/${site.locale}.js`)}"${shell.isLocked === true ? ' data-locked' : ''}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${shell.isLocked === true ? '<meta name="robots" content="noindex">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t('site.pageTitle', { page: shell.title, site: site.title })}</title>
 ${alternates}
 <script src="${built('assets/js/theme.js')}"></script>
@@ -892,7 +942,7 @@ ${fonts}<link rel="stylesheet" href="${built('assets/css/site.css')}">
 <script src="${built('assets/js/base.js')}"></script>
 <script src="${built(`data/i18n/${site.locale}.js`)}" defer></script>
 <script src="${built('assets/js/versions.js')}" defer></script>
-${navData}</head>
+${site.signIn === undefined ? '' : `<script src="${url(site.signIn.data)}?v=${site.build}" defer></script>\n`}${navData}</head>
 <body>
 <a class="tdc-skip" href="#main">${t('site.skip')}</a>
 ${notice}<header class="tdc-header">
@@ -910,10 +960,10 @@ ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourc
 </nav>
 ${versionHtml(site, url)}
 ${languageHtml(site, shell)}
-<a class="tdc-sheet-open" href="#tdc-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
+${accountHtml(site)}<a class="tdc-sheet-open" href="#tdc-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
 </header>
 ${barHtml(site, shell)}
-<div class="tdc-layout">
+<div class="tdc-layout${shell.wide === true ? ' tdc-layout-wide' : ''}">
 <nav class="tdc-sidebar" id="tdc-nav" aria-label="${t('nav.symbols')}">
 <a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
 <a class="tdc-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
@@ -1640,42 +1690,6 @@ function findViewNode(nodes: readonly IViewNode[], id: string): IViewNode | unde
     }
   }
   return undefined;
-}
-
-/**
- * @summary Writes the overview page: the projects of the workspace with their roles and status.
- * @param {ISiteContext} site The site.
- * @returns {string} The HTML document.
- * @public
- */
-export function overviewPage(site: ISiteContext): string {
-  const path = site.plan.overview;
-  const rows = site.model.projects
-    .map((project) => {
-      const name = `<code>${escapeHtml(project.info.name)}</code>`;
-      const link =
-        project.status === 'documented'
-          ? `<a href="${escapeUrl(relativeUrl(path, site.plan.projectPath(project)))}">${name}</a>`
-          : name;
-      const description =
-        project.info.manifest.description === undefined
-          ? ''
-          : escapeHtml(project.info.manifest.description);
-      return `<tr><th scope="row">${icon('package', true)} ${link}</th><td>${site.i18n.t(`role.${project.info.role}`)}</td><td>${site.i18n.t(`status.${project.status}`)}</td><td>${description}</td></tr>`;
-    })
-    .join('');
-  const t = site.i18n.t;
-  return layout(site, {
-    path,
-    title: site.i18n.text('nav.overview'),
-    crumbs: [{ label: site.i18n.text('nav.overview') }],
-    main: `<article class="tdc-overview">${titleHtml([], escapeHtml(site.title), '', false)}
-<section id="packages"><h2 class="tdc-section-title">${icon('packages')}${t('section.packages')}</h2>
-<table class="tdc-table"><thead><tr><th scope="col">${t('overview.package')}</th><th scope="col">${t('overview.role')}</th><th scope="col">${t('overview.status')}</th><th scope="col">${t('overview.description')}</th></tr></thead><tbody>${rows}</tbody></table>
-</section></article>`,
-    toc: [{ id: 'packages', label: site.i18n.text('section.packages') }],
-    news: true,
-  });
 }
 
 /**

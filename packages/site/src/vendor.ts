@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
  */
 export const VENDORED_MODULES: Readonly<Record<string, string>> = {
   '@webkrnl/core': 'core/index.js',
+  '@webkrnl/security/auth': 'security/auth/index.js',
   '@webkrnl/security/consent': 'security/consent/index.js',
   '@webkrnl/state/settings': 'state/settings/index.js',
   '@webkrnl/branding/design-system': 'branding/design-system/index.js',
@@ -56,12 +57,21 @@ export const VENDORED_MODULES: Readonly<Record<string, string>> = {
 export const PLAYGROUND_MODULES: ReadonlySet<string> = new Set(['@webkrnl/transport/realtime']);
 
 /**
+ * @summary The module that only a site with sign-in loads, by import specifier.
+ * @type {string}
+ * @internal
+ */
+export const SIGN_IN_MODULE = '@webkrnl/security/auth';
+
+/**
  * @summary The options of {@linkcode vendorFiles}.
  * @internal
  */
 export interface IVendorOptions {
   /** Adds the modules of the playground. Default: `false`. */
   readonly playground?: boolean;
+  /** Adds the module of the sign-in. Default: `false`. */
+  readonly signIn?: boolean;
 }
 
 /**
@@ -117,7 +127,11 @@ function distOf(name: string): string {
 export function vendorFiles(options: IVendorOptions = {}): Map<string, string> {
   const files = new Map<string, string>();
   const queue = Object.entries(VENDORED_MODULES)
-    .filter(([specifier]) => options.playground === true || !PLAYGROUND_MODULES.has(specifier))
+    .filter(
+      ([specifier]) =>
+        (options.playground === true || !PLAYGROUND_MODULES.has(specifier)) &&
+        (options.signIn === true || specifier !== SIGN_IN_MODULE),
+    )
     .map(([, path]) => path);
   for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
     const target = `${VENDOR_FOLDER}/${path}`;

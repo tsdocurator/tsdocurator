@@ -283,5 +283,21 @@
   "release.deprecated": "يصنّف npm هذا الإصدار على أنه مهمل.",
   "since.label": "أضيفت منذ",
   "since.any": "أي إصدار",
-  "since.count": "{shown, number} من {total, number} أسماء"
+  "since.count": "{shown, number} من {total, number} أسماء",
+  "signIn.open": "تسجيل الدخول",
+  "signIn.title": "سجّل الدخول لقراءة هذه الصفحة",
+  "signIn.locked": "هذه الصفحة مخصّصة للقرّاء الذين لديهم حساب.",
+  "signIn.noScript": "يحتاج تسجيل الدخول إلى JavaScript.",
+  "signIn.name": "البريد الإلكتروني أو اسم المستخدم",
+  "signIn.password": "كلمة المرور",
+  "signIn.showPassword": "إظهار كلمة المرور",
+  "signIn.cancel": "إلغاء",
+  "signIn.failed": "لم ينجح تسجيل الدخول. تحقّق من الاسم وكلمة المرور ثم حاول مرة أخرى.",
+  "signIn.lockedOut": "كانت هناك محاولات كثيرة. حاول لاحقًا.",
+  "signIn.wait": "يجري تحميل الصفحة.",
+  "signIn.denied": "لا يستطيع حسابك قراءة هذه الصفحة.",
+  "signIn.notFound": "لا توجد هذه الصفحة على خادم المحتوى.",
+  "signIn.unavailable": "لا يستجيب خادم المحتوى. حاول لاحقًا.",
+  "signIn.account": "الحساب: {name}",
+  "signIn.logOut": "تسجيل الخروج"
 }

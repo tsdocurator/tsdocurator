@@ -95,3 +95,25 @@ export interface IResource {
   /** The translations of the whole file, by locale. */
   readonly translations: Readonly<Record<string, IResourceTranslation>>;
 }
+
+/**
+ * @summary The text of the landing page in one language.
+ * @public
+ */
+export interface ILandingText {
+  /** The file, relative to the workspace root, for example `docs/landing.fr.md`. */
+  readonly path: string;
+  /** The Markdown after the front matter, or the HTML. */
+  readonly body: string;
+}
+
+/**
+ * @summary The landing page of the site: a file of the workspace that the overview shows in place of the README (M10.3).
+ * @public
+ */
+export interface ILandingFile extends ILandingText {
+  /** The format: `html` for an `.html` file, else `markdown`. */
+  readonly format: 'markdown' | 'html';
+  /** The texts in other languages, by locale. */
+  readonly translations: Readonly<Record<string, ILandingText>>;
+}

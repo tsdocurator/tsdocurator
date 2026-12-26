@@ -60,7 +60,7 @@ import {
 import { relativeUrl } from './urls.ts';
 
 /**
- * @summary The rendered documents, by plan and resource path: a page and the search index both need them.
+ * @summary The rendered documents, by plan and page path: a page and the search index both need them.
  * @type {WeakMap<object, Map<string, IRenderedMarkdown>>}
  */
 const rendered = new WeakMap<object, Map<string, IRenderedMarkdown>>();
@@ -83,6 +83,12 @@ const RESERVED_IDS: readonly string[] = [
   'tdc-search-input',
   'resource',
 ];
+
+/**
+ * @summary The ids of the sections that the overview adds after the README.
+ * @type {readonly string[]}
+ */
+const OVERVIEW_IDS: readonly string[] = ['packages', 'news'];
 
 /**
  * @summary Renders the source of a document one time, for the locales.
@@ -150,6 +156,67 @@ function textOf(html: string): string {
 }
 
 /**
+ * @summary Returns the URL of a `{@link}` tag of a document.
+ * @param {ISiteContext} site The site.
+ * @param {string} from The output path of the page that shows the document.
+ * @param {string} text The reference, such as `Queue#peek`.
+ * @param {string} [project] The project whose folder has the document.
+ * @returns {string | undefined} The URL, or `undefined` when the site has no page for it.
+ * @internal
+ */
+export function referenceUrl(
+  site: ISiteContext,
+  from: string,
+  text: string,
+  project?: string,
+): string | undefined {
+  const found = resolveReference(site.model, text, project).target;
+  if (found?.url !== undefined) {
+    return found.url;
+  }
+  const path = found === undefined ? undefined : site.plan.pathOf(found);
+  return path === undefined ? undefined : relativeUrl(from, path);
+}
+
+/**
+ * @summary Makes the entries of "On this page" from the headings of a document.
+ * @param {ISiteContext} site The site.
+ * @param {IRenderedMarkdown} out The rendered document.
+ * @returns {ITocEntry[]} One entry for each `##` heading, with its `###` headings.
+ * @internal
+ */
+export function documentToc(site: ISiteContext, out: IRenderedMarkdown): ITocEntry[] {
+  const toc: ITocEntry[] = [];
+  for (const heading of out.headings) {
+    const lang = headingLang(site, out, heading);
+    const mark = lang === undefined ? {} : { lang };
+    if (heading.level === 2) {
+      toc.push({ id: heading.id, label: heading.text, children: [], plain: true, ...mark });
+    } else if (heading.level === 3 && toc.length > 0) {
+      const last = toc[toc.length - 1] as ITocEntry;
+      toc[toc.length - 1] = {
+        ...last,
+        children: [...(last.children ?? []), { id: heading.id, label: heading.text, ...mark }],
+      };
+    }
+  }
+  return toc;
+}
+
+/**
+ * @summary Writes a rendered document, with the mark of a document that has no translation.
+ * @param {ISiteContext} site The site.
+ * @param {IRenderedMarkdown} out The rendered document.
+ * @param {string} [className] More classes. Default: none.
+ * @returns {string} The HTML.
+ * @internal
+ */
+export function documentHtml(site: ISiteContext, out: IRenderedMarkdown, className = ''): string {
+  return `<div class="tdc-document${className === '' ? '' : ` ${className}`}"${isFallback(out) ? fallbackAttributes(site.i18n) : ''}>
+${out.html}</div>`;
+}
+
+/**
  * @summary Renders the document of a resource page once for each plan, with the links of the site.
  *
  * @description
@@ -182,12 +249,10 @@ export function renderResource(site: ISiteContext, page: IResourcePage): IRender
     cache = new Map();
     rendered.set(site.plan, cache);
   }
-  const known = cache.get(page.resource.path);
+  const known = cache.get(page.path);
   if (known !== undefined) {
     return known;
   }
-  const { plan, model } = site;
-  const url = (to: string): string => relativeUrl(page.path, to);
   const { resource } = page;
   const target = site.locale !== site.i18n.source;
   const file = target ? resource.translations[site.locale] : undefined;
@@ -198,17 +263,11 @@ export function renderResource(site: ISiteContext, page: IResourcePage): IRender
     ...(translation === undefined ? {} : { translation }),
     ...(file === undefined ? {} : { sourceHeadings: renderSource(resource).headings }),
     href: (href) => localHrefOf(site, page.path, file?.path ?? resource.path, href),
-    reference: (text) => {
-      const found = resolveReference(model, text, resource.project).target;
-      if (found?.url !== undefined) {
-        return found.url;
-      }
-      const path = found === undefined ? undefined : plan.pathOf(found);
-      return path === undefined ? undefined : url(path);
-    },
-    reservedIds: RESERVED_IDS,
+    reference: (text) => referenceUrl(site, page.path, text, resource.project),
+    reservedIds:
+      page.path === site.plan.overview ? [...RESERVED_IDS, ...OVERVIEW_IDS] : RESERVED_IDS,
   });
-  cache.set(page.resource.path, out);
+  cache.set(page.path, out);
   return out;
 }
 
@@ -405,20 +464,6 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
   const out = renderResource(site, page);
   const t = site.i18n.t;
   const [before, className] = layoutParts(site, resource, out);
-  const toc: ITocEntry[] = [];
-  for (const heading of out.headings) {
-    const lang = headingLang(site, out, heading);
-    const mark = lang === undefined ? {} : { lang };
-    if (heading.level === 2) {
-      toc.push({ id: heading.id, label: heading.text, children: [], plain: true, ...mark });
-    } else if (heading.level === 3 && toc.length > 0) {
-      const last = toc[toc.length - 1] as ITocEntry;
-      toc[toc.length - 1] = {
-        ...last,
-        children: [...(last.children ?? []), { id: heading.id, label: heading.text, ...mark }],
-      };
-    }
-  }
   const { source } = site.i18n;
   const title = resourceTitle(site.i18n, resource);
   const file = site.locale === source ? undefined : resource.translations[site.locale];
@@ -448,11 +493,10 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
     sidebar: resourceSidebar(site, page.path),
     main: `<article class="tdc-resource" id="resource">
 ${kind}${titleHtml([TYPE_ICONS[resource.type] ?? 'resource'], titleTextHtml(title), '', false)}
-${outdated}${before}<div class="tdc-document${className === '' ? '' : ` ${className}`}"${isFallback(out) ? fallbackAttributes(site.i18n) : ''}>
-${out.html}</div>
+${outdated}${before}${documentHtml(site, out, className)}
 <p class="tdc-source-line">${t('resource.source', {}, { path: `<code>${escapeHtml(file?.path ?? resource.path)}</code>` })}</p>
 </article>`,
-    toc,
+    toc: documentToc(site, out),
   });
 }
 

@@ -13,7 +13,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { PLAYGROUND_MODULES, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from '../src/vendor.ts';
+import {
+  PLAYGROUND_MODULES,
+  SIGN_IN_MODULE,
+  VENDORED_MODULES,
+  VENDOR_FOLDER,
+  vendorFiles,
+} from '../src/vendor.ts';
 
 /**
  * @summary The folder of the scripts of the site.
@@ -36,12 +42,13 @@ describe('the vendored WebKrnl modules', () => {
   it('have every module that the enhanced layer imports, and every name', async () => {
     const enhanced = readFileSync(join(SCRIPTS, 'enhanced.js'), 'utf8');
     const playground = readFileSync(join(SCRIPTS, 'playground.js'), 'utf8');
+    const signIn = readFileSync(join(SCRIPTS, 'sign-in.js'), 'utf8');
     const imports: Array<readonly [string, string]> = [
       ...enhanced.matchAll(/^import \{([^}]+)\} from '(@webkrnl\/[^']+)';/gm),
     ].map(([, names = '', specifier = '']) => [names, specifier]);
     expect(imports.map(([, specifier]) => specifier).sort()).toEqual(
       Object.keys(VENDORED_MODULES)
-        .filter((specifier) => !PLAYGROUND_MODULES.has(specifier))
+        .filter((specifier) => !PLAYGROUND_MODULES.has(specifier) && specifier !== SIGN_IN_MODULE)
         .sort(),
     );
     // The playground imports its modules at the first run: `const [{ A }, { B }] = ... import('b')`.
@@ -49,8 +56,13 @@ describe('the vendored WebKrnl modules', () => {
       (match) => match[1],
     );
     expect(lazy.sort()).toEqual(['@webkrnl/core', ...PLAYGROUND_MODULES].sort());
+    const signInImports = [
+      ...signIn.matchAll(/import\('(@webkrnl\/[^']+)'\)|from '(@webkrnl\/[^']+)'/g),
+    ].map((match) => match[1] ?? match[2]);
+    expect(signInImports.sort()).toEqual(['@webkrnl/core', SIGN_IN_MODULE]);
     imports.push(
       ['Kernel', '@webkrnl/core'],
+      ['createAuth, AUTH_ID', SIGN_IN_MODULE],
       ['createRealtime, REALTIME_ID', '@webkrnl/transport/realtime'],
     );
     for (const [names, specifier] of imports) {
@@ -67,7 +79,7 @@ describe('the vendored WebKrnl modules', () => {
   });
 
   it('are only the files that the page needs, with a license for each package', () => {
-    const files = vendorFiles({ playground: true });
+    const files = vendorFiles({ playground: true, signIn: true });
     for (const path of Object.values(VENDORED_MODULES)) {
       expect(files.has(`${VENDOR_FOLDER}/${path}`), path).toBe(true);
       expect(files.has(`${VENDOR_FOLDER}/${path.split('/')[0]}/LICENSE`), path).toBe(true);
@@ -80,9 +92,11 @@ describe('the vendored WebKrnl modules', () => {
     expect(size).toBeLessThan(500_000);
   });
 
-  it('have the transport only for a site with a runner server', () => {
+  it('have the transport only for a site with a runner server, and the auth only with sign-in', () => {
     const paths = [...vendorFiles().keys()];
     expect(paths.some((path) => path.includes('/core/'))).toBe(true);
-    expect(paths.filter((path) => path.includes('webkrnl/transport/'))).toEqual([]);
+    expect(paths.filter((path) => /webkrnl\/(?:transport|security\/auth)\//.test(path))).toEqual(
+      [],
+    );
   });
 });

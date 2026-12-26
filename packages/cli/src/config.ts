@@ -263,6 +263,42 @@ export interface IReleasesConfig {
 }
 
 /**
+ * @summary The landing page of the site: the first page of each version and language.
+ * @public
+ */
+export interface ILandingConfig {
+  /** A Markdown file or an HTML file, relative to this file, such as `docs/landing.md`. `docs/landing.fr.md` is its French text. Default: the README of the root. */
+  readonly file?: string;
+  /** `page`: the page is between the sidebar and the rail. `wide`: the page takes the whole width. Default: `wide` for an HTML file, else `page`. */
+  readonly layout?: 'page' | 'wide';
+  /** Shows the table of the packages under the landing page. Default: `true`. */
+  readonly packages?: boolean;
+}
+
+/**
+ * @summary The sign-in of a site with protected pages.
+ * @public
+ */
+export interface ISignInConfig {
+  /**
+   * Globs of the protected files, relative to the workspace root, such as `packages/secret/**` or `docs/internal/**`. `**` protects the whole site.
+   * @minItems 1
+   */
+  readonly protect: readonly string[];
+  /** An ES module with the handlers of `createAuth` of `@webkrnl/security`, relative to this file. It runs in the browser, so it holds no secret, and it imports no other file. */
+  readonly handlers: string;
+  /**
+   * The address of the content server, such as `https://docs-content.example.com/`, or a path on the server of the site, such as `/protected/`.
+   * @pattern ^(https?://[^/?#@]+)?/[^?#]*$|^https?://[^/?#@]+$
+   */
+  readonly content: string;
+  /** `password`: a dialog asks for the name and the password. `none`: the button calls the handlers, for the sign-in page of another server. Default: `none`. */
+  readonly form?: 'password' | 'none';
+  /** The folder of the protected pages, for the content server, relative to this file. Never put it on a public web server. Default: the output folder with `-protected` at its end. */
+  readonly out?: string;
+}
+
+/**
  * @summary The tsdocurator config of a workspace, in `tsdocurator.config.{ts,mts,mjs,js,json,yaml,yml}`.
  * @public
  */
@@ -305,6 +341,10 @@ export interface ITsdocuratorConfig {
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */
   readonly site?: ISiteConfig;
+  /** The landing page: a Markdown file, an HTML file, or `false` for only the title and the packages. Default: the README of the root. */
+  readonly landing?: string | false | ILandingConfig;
+  /** The sign-in and the protected files. Default: none, and every page is public. */
+  readonly signIn?: ISignInConfig;
   /** The past releases, for `tsdocurator releases`. */
   readonly releases?: IReleasesConfig;
 }

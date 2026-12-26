@@ -30,6 +30,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import type {
+  ILandingFile,
+  ILandingText,
   IModelDiagnostic,
   IResource,
   IResourceTranslation,
@@ -39,7 +41,7 @@ import type {
 import { globToRegExp } from '@tsdocurator/workspace';
 
 import { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
-import { markdownLinks, renderMarkdown, type IMarkdownScan } from './markdown.ts';
+import { htmlLinks, markdownLinks, renderMarkdown, type IMarkdownScan } from './markdown.ts';
 import { documentHash } from './translate.ts';
 
 /**
@@ -70,6 +72,8 @@ export interface IDiscoverResourcesOptions {
   readonly locales?: readonly string[];
   /** The example files, relative to the workspace root. They are not resources, but their links are read too. */
   readonly examples?: readonly string[];
+  /** The landing page, relative to the workspace root: a Markdown or an HTML file. It is not a resource, but its links are read too. */
+  readonly landing?: string;
 }
 
 /**
@@ -96,6 +100,8 @@ export interface IResourceDiscovery {
   readonly resources: readonly IResource[];
   /** The local files that the resources embed or link to, in path order. */
   readonly assets: readonly string[];
+  /** The landing page, when the options name a file that exists. */
+  readonly landing?: ILandingFile;
   /** The `{@link}` tags of the resources and of the example files, to resolve against the model. */
   readonly references: readonly IResourceReference[];
   /** The problems: broken links, links out of the workspace, secret files, bad front matter. */
@@ -290,7 +296,7 @@ function translationFiles(path: string, locale: string): string[] {
   const folder = posix.dirname(path);
   const name = posix.basename(path);
   return [
-    posix.join(folder, name.replace(/(\.(?:md|markdown))$/i, `.${locale}$1`)),
+    posix.join(folder, name.replace(/(\.(?:md|markdown|html?))$/i, `.${locale}$1`)),
     posix.join(folder, locale, name),
   ];
 }
@@ -552,13 +558,52 @@ export function discoverResources(
     return out;
   };
 
+  // Reads the landing page and its texts in the target locales, and the files they link to.
+  const landingOf = (named: string): ILandingFile | undefined => {
+    const path = posix.normalize(named);
+    if (path.startsWith('..') || !isFile(path) || isSecretFile(path)) {
+      diagnostics.push({
+        source: 'resource',
+        code: 'missing-landing',
+        severity: 'error',
+        message: `The landing page "${named}" is not a file of the workspace.`,
+      });
+      return undefined;
+    }
+    const format = isMarkdown(path) ? 'markdown' : 'html';
+    const read = (file: string): ILandingText => {
+      const front =
+        format === 'markdown'
+          ? readFront(file)
+          : { body: readFileSync(join(root, file), 'utf8'), bodyLine: 1 };
+      const scan = format === 'markdown' ? markdownLinks(front.body) : htmlLinks(front.body);
+      follow(file, front.bodyLine, scan, projectOf(projects, file));
+      return { path: file, body: front.body };
+    };
+    const translations: Record<string, ILandingText> = {};
+    for (const locale of locales) {
+      const file = translationFiles(path, locale).find(isFile);
+      if (file !== undefined) {
+        translations[locale] = read(file);
+      }
+    }
+    return { ...read(path), format, translations };
+  };
+
   for (const path of examples) {
     const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
     follow(path, front.bodyLine, markdownLinks(front.body), projectOf(projects, path));
   }
+  const landing = options.landing === undefined ? undefined : landingOf(options.landing);
+  const landingFiles = new Set(
+    landing === undefined
+      ? []
+      : [landing.path, ...Object.values(landing.translations).map((text) => text.path)],
+  );
   while (queue.length > 0) {
     const [path, origin] = queue.shift() as [string, IResource['origin']];
     if (
+      landingFiles.has(path) ||
       resources.has(path) ||
       examples.has(path) ||
       excluded.some((pattern) => pattern.test(path))
@@ -615,5 +660,11 @@ export function discoverResources(
   const list = [...resources.values()].sort((a, b) =>
     a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
   );
-  return { resources: list, assets: [...assets].sort(), references, diagnostics };
+  return {
+    resources: list,
+    assets: [...assets].sort(),
+    ...(landing === undefined ? {} : { landing }),
+    references,
+    diagnostics,
+  };
 }

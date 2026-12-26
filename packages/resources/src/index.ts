@@ -8,6 +8,8 @@
  *   renderMarkdown      Markdown --> HTML, headings, title, unresolved {@link} tags
  *   renderCommentMarkdown   the Markdown of a doc comment --> HTML
  *   markdownLinks       Markdown --> the addresses and {@link} tags in it
+ *   htmlLinks           HTML --> the addresses and {@link} tags in it
+ *   renderHtml          HTML of a landing page --> HTML with the links of the site
  *   splitFrontMatter    file text --> front matter, body
  * ```
  *
@@ -47,7 +49,9 @@ export {
 } from './examples.ts';
 export { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
 export {
+  htmlLinks,
   markdownLinks,
+  renderHtml,
   renderMarkdown,
   slugify,
   type IMarkdownHeading,

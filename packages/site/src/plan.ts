@@ -49,6 +49,8 @@ export interface IPlanOptions {
   readonly version: string;
   /** The locale folder of the site, for example `en`. */
   readonly locale: string;
+  /** The plan of the whole site, for the plan of its public part: a page has the same path in both. */
+  readonly whole?: ISitePlan;
 }
 
 /**
@@ -112,6 +114,8 @@ export interface ISitePlan {
   readonly resources: ReadonlyMap<string, IResourcePage>;
   /** The whole-file translations, by their path: the resource and the locale (M8.3). */
   readonly translations: ReadonlyMap<string, ITranslatedFile>;
+  /** The files of the landing page. A link to one of them goes to the overview. */
+  readonly landing: ReadonlySet<string>;
   /** The path of the list of all resources, when the site has resources. */
   readonly resourceIndex?: string;
   /** Returns the output path of the copy of an asset, by its path in the workspace. */
@@ -339,7 +343,9 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
       usedNames.set(folder, used);
       for (const symbol of symbolsOf.get(id) ?? []) {
         symbols.set(symbol.id, {
-          path: `${folder}/${fileNameFor(symbol.page.name, used)}.html`,
+          path:
+            options.whole?.symbols.get(symbol.id)?.path ??
+            `${folder}/${fileNameFor(symbol.page.name, used)}.html`,
           symbol,
           module: id,
         });
@@ -391,6 +397,11 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     examplesPath: (file) => examplePages.get(file),
     resources,
     translations,
+    landing: new Set(
+      model.landing === undefined
+        ? []
+        : [model.landing, ...Object.values(model.landing.translations)].map((text) => text.path),
+    ),
     ...(resources.size === 0 ? {} : { resourceIndex: `${prefix}/resources.html` }),
     assetPath: (path) => `${options.version}/files/${path}`,
     fileModule: (path) => files.get(path),

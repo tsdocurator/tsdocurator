@@ -219,3 +219,47 @@ describe('isSecretFile and resolveLocalLink', () => {
     expect(resolveLocalLink('docs/GUIDE.md', '#install')).toBeUndefined();
   });
 });
+
+describe('the landing page', () => {
+  let folder: string;
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'tsdocurator-landing-'));
+    mkdirSync(join(folder, 'docs'));
+    writeFileSync(
+      join(folder, 'docs', 'home.html'),
+      '<h1>Home</h1><img src="logo.svg" alt=""><a href=".env">x</a>',
+    );
+    writeFileSync(join(folder, 'docs', 'home.fr.html'), '<h1>Accueil</h1>');
+    writeFileSync(join(folder, 'docs', 'home.md'), '---\ntitle: Home\n---\n# Home\n');
+    writeFileSync(join(folder, 'docs', 'logo.svg'), '<svg/>');
+    writeFileSync(join(folder, 'docs', '.env'), 'TOKEN=1');
+  });
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it('is an HTML file with its translations and its images, and never a secret file', () => {
+    const { landing, assets, diagnostics } = discoverResources(folder, {
+      landing: 'docs/home.html',
+      locales: ['fr'],
+    });
+    expect(landing).toMatchObject({ path: 'docs/home.html', format: 'html' });
+    expect(Object.values(landing?.translations ?? {})).toMatchObject([
+      { path: 'docs/home.fr.html', body: '<h1>Accueil</h1>' },
+    ]);
+    expect(assets).toEqual(['docs/logo.svg']);
+    expect(diagnostics.map(({ code }) => code)).toEqual(['secret-file']);
+  });
+
+  it('is a Markdown file with no front matter in its body, and not a resource too', () => {
+    const { landing, resources } = discoverResources(folder, { landing: 'docs/home.md' });
+    expect(landing).toMatchObject({ format: 'markdown', body: '# Home\n' });
+    expect(resources).toEqual([]);
+  });
+
+  it('that is not there is an error', () => {
+    const { landing, diagnostics } = discoverResources(folder, { landing: 'docs/no.html' });
+    expect(landing).toBeUndefined();
+    expect(diagnostics).toMatchObject([{ code: 'missing-landing', severity: 'error' }]);
+  });
+});

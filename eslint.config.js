@@ -54,6 +54,7 @@ export default tseslint.config(
         fetch: 'readonly',
         URL: 'readonly',
         HTMLScriptElement: 'readonly',
+        localStorage: 'readonly',
       },
     },
   },
@@ -64,10 +65,13 @@ export default tseslint.config(
       'packages/site/assets/js/enhanced.js',
       'packages/site/assets/js/playground.js',
       'packages/site/assets/js/runner-client.js',
+      'packages/site/assets/js/sign-in.js',
     ],
     languageOptions: {
       sourceType: 'module',
       globals: {
+        DOMParser: 'readonly',
+        Element: 'readonly',
         localStorage: 'readonly',
         console: 'readonly',
         Worker: 'readonly',

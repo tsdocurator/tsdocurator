@@ -221,9 +221,15 @@ importers:
 
   .:
     devDependencies:
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.12.0)
       '@tsdocurator/eslint-plugin-internal':
         specifier: workspace:*
         version: link:tools/eslint-plugin
+      '@tsdocurator/protected':
+        specifier: workspace:*
+        version: link:packages/protected
       '@tsdocurator/runner':
         specifier: workspace:*
         version: link:packages/runner
@@ -233,9 +239,6 @@ importers:
       '@tsdocurator/site':
         specifier: workspace:*
         version: link:packages/site
-      '@eslint/js':
-        specifier: ^10.0.1
-        version: 10.0.1(eslint@10.12.0)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2
@@ -348,6 +351,8 @@ importers:
       typescript-5.8:
         specifier: npm:typescript@5.8.3
         version: typescript@5.8.3
+
+  packages/protected: {}
 
   packages/resources:
     dependencies:

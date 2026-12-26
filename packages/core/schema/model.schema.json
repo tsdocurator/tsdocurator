@@ -43,6 +43,9 @@
             "$ref": "#/definitions/IExampleFile"
           }
         },
+        "landing": {
+          "$ref": "#/definitions/ILandingFile"
+        },
         "diagnostics": {
           "type": "array",
           "items": {
@@ -1446,6 +1449,53 @@
         "name",
         "language",
         "code"
+      ],
+      "additionalProperties": false
+    },
+    "ILandingFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "markdown",
+            "html"
+          ]
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ILandingText"
+          }
+        }
+      },
+      "required": [
+        "body",
+        "format",
+        "path",
+        "translations"
+      ],
+      "additionalProperties": false
+    },
+    "ILandingText": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "body"
       ],
       "additionalProperties": false
     },

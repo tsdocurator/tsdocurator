@@ -44,7 +44,7 @@ import {
   type IReleaseStatus,
 } from './releases.ts';
 import type { IOutput } from './run.ts';
-import { siteOptions } from './site-options.ts';
+import { factsFolder, protectedFolder, siteOptions } from './site-options.ts';
 import { versionPackages } from './site-version.ts';
 
 /**
@@ -243,15 +243,16 @@ function releasesToBuild(
  * @throws {Error} When the output folder has files that tsdocurator did not make.
  */
 function writeFacts(
-  { out }: IReleasesCommand,
+  { loaded, out }: IReleasesCommand,
   search: IReleaseSearch,
   built: ReadonlySet<string>,
 ): void {
   // The canaries of a project go away after some time, so the page does not name them.
-  const releases = keepFacts(readReleases(out), search).filter(
+  const folder = factsFolder(loaded, out);
+  const releases = keepFacts(readReleases(folder), search).filter(
     ({ kind, version }) => kind !== 'channel' || built.has(version),
   );
-  writeSite(new Map([[RELEASES_FILE, releasesJson(releases)]]), out);
+  writeSite(new Map([[RELEASES_FILE, releasesJson(releases)]]), folder);
 }
 
 /**
@@ -332,7 +333,9 @@ export async function releasesCommand(
     return 0;
   }
   let options: IGenerateOptions;
+  let closed: string | undefined;
   try {
+    closed = protectedFolder(loaded, out);
     options = (await siteOptions(loaded)).options;
     // First, so the build of each release makes the page of the releases too.
     writeFacts(command, search, new Set([...built, ...todo.map(({ release }) => release.version)]));
@@ -346,7 +349,8 @@ export async function releasesCommand(
       ...options,
       ...(command.title === undefined ? {} : { title: command.title }),
       versions: readVersions(out, warn),
-      releases: readReleases(out, warn),
+      ...(closed === undefined ? {} : { protectedVersions: readVersions(closed, warn) }),
+      releases: readReleases(factsFolder(loaded, out), warn),
     }),
     out,
   );

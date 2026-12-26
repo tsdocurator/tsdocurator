@@ -14,6 +14,8 @@
  * | `site.header.links`, `site.social` | `headerLinks`, `social`                         |
  * | `site.news.feed`            | `news`: the entries that `loadNews` reads now          |
  * | `playground`                | `playground`, with the text of each `package.json`     |
+ * | `landing`                   | `landing`: the file itself is in the model             |
+ * | `signIn`                    | `signIn`, with the text of the handlers                |
  *
  * @example
  * Make the generator options of a config
@@ -24,12 +26,26 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { isAbsolute, relative, sep } from 'node:path';
 
-import { loadNews, type IGenerateOptions, type IPlaygroundOptions } from '@tsdocurator/site';
+import {
+  loadNews,
+  protection,
+  type IGenerateOptions,
+  type ILandingOptions,
+  type IPlaygroundOptions,
+  type ISignInOptions,
+} from '@tsdocurator/site';
 import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@tsdocurator/theme';
 
 import { readCatalogs } from './catalogs.ts';
-import { ConfigError, configPath, type ILoadedConfig, type IPlaygroundConfig } from './config.ts';
+import {
+  ConfigError,
+  configPath,
+  type ILoadedConfig,
+  type IPlaygroundConfig,
+  type ISignInConfig,
+} from './config.ts';
 
 /**
  * @summary The generator options of a config, and the warnings for the user.
@@ -206,6 +222,133 @@ function playgroundOf(
 }
 
 /**
+ * @summary Returns the landing page of a config, as an absolute path.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {string | undefined} The path, or `undefined` when the config names no file.
+ * @internal
+ */
+export function landingFile(loaded: ILoadedConfig): string | undefined {
+  const { landing } = loaded.config;
+  const file = typeof landing === 'object' ? landing.file : landing;
+  return file === undefined || file === false ? undefined : configPath(loaded, file);
+}
+
+/**
+ * @summary Makes the options of the landing page.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {ILandingOptions | undefined} The options, or `undefined` for the defaults.
+ */
+function landingOf(loaded: ILoadedConfig): ILandingOptions | undefined {
+  const { landing } = loaded.config;
+  if (landing === undefined || typeof landing === 'string') {
+    return undefined;
+  }
+  return landing === false
+    ? { readme: false }
+    : {
+        ...(landing.layout === undefined ? {} : { layout: landing.layout }),
+        ...(landing.packages === undefined ? {} : { packages: landing.packages }),
+      };
+}
+
+/**
+ * @summary Makes the options of the sign-in, with the text of the handlers.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @param {ISignInConfig} signIn The options of the config.
+ * @param {string[]} warnings Gets a warning about a setup that cannot work, or that is not safe.
+ * @returns {ISignInOptions} The options.
+ * @throws {ConfigError} When the file of the handlers cannot be read.
+ */
+function signInOf(
+  loaded: ILoadedConfig,
+  signIn: ISignInConfig,
+  warnings: string[],
+): ISignInOptions {
+  const path = configPath(loaded, signIn.handlers);
+  let handlers: string;
+  try {
+    handlers = readFileSync(path, 'utf8');
+  } catch (error) {
+    throw new ConfigError(loaded.file ?? loaded.dir, [
+      `/signIn/handlers: the file ${path} cannot be read: ${(error as Error).message}`,
+    ]);
+  }
+  if (/^https?:/i.test(signIn.content) && isPlainAddress(signIn.content)) {
+    warnings.push(
+      `signIn.content: ${signIn.content} has no encryption, so other people can read the tokens and the pages. Use https:.`,
+    );
+  }
+  if (/^\s*(?:import|export)\b[^'"`;]*\bfrom\s*['"]|^\s*import\s*['"]/m.test(handlers)) {
+    warnings.push(
+      'signIn.handlers: the module imports another file, and the site does not have that file. Put the code in one module.',
+    );
+  }
+  if (!/\brestore\b/.test(handlers)) {
+    warnings.push(
+      'signIn.handlers: the module has no "restore", so a reader must sign in again on each page. The tokens stay in the memory of one page.',
+    );
+  }
+  return {
+    protect: signIn.protect,
+    content: signIn.content,
+    handlers,
+    ...(signIn.form === undefined ? {} : { form: signIn.form }),
+  };
+}
+
+/**
+ * @summary Returns the folder of the protected pages: `signIn.out`, or the output folder with `-protected` at its end.
+ *
+ * @example
+ * Example 1: The default
+ * ```ts
+ * protectedFolder({ config: { signIn }, dir: '/repo' }, '/repo/docs-out'); // '/repo/docs-out-protected'
+ * ```
+ *
+ * @example
+ * Example 2: A site with no sign-in
+ * ```ts
+ * protectedFolder({ config: {}, dir: '/repo' }, '/repo/docs-out'); // undefined
+ * ```
+ *
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @param {string} out The output folder, as an absolute path.
+ * @returns {string | undefined} The absolute path, or `undefined` for a site with no sign-in.
+ * @throws {ConfigError} When one folder is in the other one, because a web server would give the protected pages to everybody.
+ * @internal
+ */
+export function protectedFolder(loaded: ILoadedConfig, out: string): string | undefined {
+  const { signIn } = loaded.config;
+  if (signIn === undefined) {
+    return undefined;
+  }
+  const folder = signIn.out === undefined ? `${out}-protected` : configPath(loaded, signIn.out);
+  const isInside = (inner: string, outer: string): boolean => {
+    const path = relative(outer, inner);
+    return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path));
+  };
+  if (isInside(folder, out) || isInside(out, folder)) {
+    throw new ConfigError(loaded.file ?? loaded.dir, [
+      `/signIn/out: the folder ${folder} and the output folder ${out} must not be one in the other. A web server of the site would give the protected pages to everybody.`,
+    ]);
+  }
+  return folder;
+}
+
+/**
+ * @summary Returns the folder that keeps the facts of the past releases, `releases.json`.
+ * @description The notes of the releases are content. So a site that is all protected keeps them with the protected pages.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @param {string} out The output folder, as an absolute path.
+ * @returns {string} The absolute path.
+ * @internal
+ */
+export function factsFolder(loaded: ILoadedConfig, out: string): string {
+  const isClosed = protection(loaded.config.signIn?.protect ?? []).everything;
+  return (isClosed ? protectedFolder(loaded, out) : undefined) ?? out;
+}
+
+/**
  * @summary Makes the options of `generateSite` from a loaded config.
  *
  * @description
@@ -231,7 +374,7 @@ function playgroundOf(
  * @param {ILoadedConfig} loaded The loaded config.
  * @returns {Promise<ISiteOptions>} The options and the warnings.
  *
- * @throws {ConfigError} When a token is unknown or the CSS file cannot be read.
+ * @throws {ConfigError} When a token is unknown, or when the CSS file or the handlers of the sign-in cannot be read.
  *
  * @public
  */
@@ -254,6 +397,7 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
       ...(site.news.count === undefined ? {} : { count: site.news.count }),
     };
   }
+  const landing = landingOf(loaded);
   return {
     options: {
       theme: themeOf(loaded),
@@ -269,6 +413,8 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
       ...(config.playground === undefined
         ? {}
         : { playground: playgroundOf(loaded, config.playground, warnings) }),
+      ...(landing === undefined ? {} : { landing }),
+      ...(config.signIn === undefined ? {} : { signIn: signInOf(loaded, config.signIn, warnings) }),
     },
     warnings,
   };

@@ -1881,6 +1881,230 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /*
+   * A landing page can take the whole width: the package bar has the packages, and the rail
+   * with the Appearance panel is under the page. On a smaller screen, the rail is a sheet.
+   */
+  .tdc-layout-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tdc-layout-wide > .tdc-sidebar {
+    display: none;
+  }
+
+  @media (min-width: 1280px) {
+    /* The page and the rail are one column, which scrolls as one. */
+    .tdc-layout-wide {
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+
+    .tdc-layout-wide > .tdc-rail :is(.tdc-panel-title:has(+ .tdc-toc), .tdc-toc) {
+      display: none;
+    }
+
+    .tdc-layout-wide > .tdc-main,
+    .tdc-layout-wide > .tdc-rail {
+      overflow-y: visible;
+    }
+
+    .tdc-layout-wide > .tdc-rail {
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--ds-color-border);
+    }
+
+    .tdc-layout-wide > .tdc-rail > div {
+      inline-size: min(100%, var(--ds-layout-rail));
+    }
+  }
+
+  /* The HTML of a landing page belongs to the owner. These rules only keep it on the page. */
+  .tdc-landing {
+    overflow-wrap: anywhere;
+  }
+
+  .tdc-landing :is(img, video, svg) {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  .tdc-overview > * + section {
+    margin-block-start: var(--ds-space-8);
+  }
+
+  /*
+   * The sign-in: the button and the account menu of the header, the page in place of a
+   * protected page, and the dialog for the name and the password.
+   */
+  :is(.tdc-sign-in, .tdc-sign-in-open, .tdc-account)[hidden] {
+    display: none;
+  }
+
+  .tdc-sign-in,
+  .tdc-button,
+  .tdc-reveal {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-block-size: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    background: transparent;
+    color: var(--ds-color-text);
+    font: inherit;
+    font-size: var(--ds-font-size-label);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  :is(.tdc-sign-in, .tdc-button, .tdc-reveal):hover {
+    background: var(--ds-color-panel-solid);
+  }
+
+  :is(.tdc-sign-in, .tdc-button):disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  .tdc-sign-in-open,
+  .tdc-button-main {
+    border-color: var(--ds-color-accent-line);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .tdc-account .tdc-more-menu {
+    inset-inline: auto 0;
+    min-inline-size: 10rem;
+  }
+
+  .tdc-account-name {
+    overflow: hidden;
+    max-inline-size: 10rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tdc-log-out {
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: var(--ds-radius-md);
+    background: transparent;
+    color: var(--ds-color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .tdc-log-out:hover {
+    background: var(--ds-color-panel-solid);
+  }
+
+  /* While the complete page loads, a reader with a session does not see the question to sign in. */
+  :root[data-signed-in][data-locked] .tdc-locked > :not(.tdc-sign-in-status) {
+    visibility: hidden;
+  }
+
+  .tdc-dialog {
+    inline-size: min(24rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: var(--ds-space-6);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-card);
+    background: var(--ds-color-surface-solid);
+    box-shadow: var(--ds-shadow-card);
+    color: var(--ds-color-text);
+  }
+
+  .tdc-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+
+  .tdc-dialog form {
+    display: grid;
+    gap: var(--ds-space-2);
+  }
+
+  .tdc-dialog h2 {
+    font-size: var(--ds-font-size-subheading);
+  }
+
+  .tdc-dialog label {
+    margin-block-start: var(--ds-space-2);
+    font-size: var(--ds-font-size-label);
+  }
+
+  .tdc-dialog input {
+    min-block-size: 2.5rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    background: transparent;
+    color: inherit;
+    /* A smaller size makes the browser of a phone zoom in. */
+    font: inherit;
+    font-size: max(1rem, 16px);
+  }
+
+  .tdc-reveal {
+    justify-self: start;
+  }
+
+  .tdc-reveal[aria-pressed='true'] {
+    border-color: var(--ds-color-accent-line);
+  }
+
+  .tdc-dialog-problem {
+    min-block-size: 1.5rem;
+    font-size: var(--ds-font-size-label);
+  }
+
+  .tdc-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--ds-space-3);
+  }
+
+  /* The menus of the header are above the bar, which is above the page. */
+  .tdc-header .tdc-more-menu {
+    z-index: calc(var(--ds-z-dropdown) + 1);
+  }
+
+  /* On a small screen, the header shows only the icon of the reader. */
+  @media (max-width: 1279px) {
+    .tdc-sign-in {
+      padding-inline: 0.375rem;
+      border-color: transparent;
+    }
+
+    .tdc-sign-in > span:not(.tdc-icon) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .tdc-account-name {
+      display: none;
+    }
+  }
+
+  @media (max-width: 320px) {
+    .tdc-sign-in,
+    .tdc-account {
+      display: none;
+    }
+  }
+
   /* The page of the past releases: a section for each one, with its facts in one row. */
   .tdc-release > * + * {
     margin-block-start: var(--ds-space-3);
@@ -2610,6 +2834,12 @@
     /* The header links keep only their icons. */
     .tdc-header-links {
       gap: var(--ds-space-3);
+    }
+
+    /* The sign-in is one more icon, so the icons are nearer to each other. */
+    .tdc-header:has(> .tdc-sign-in),
+    .tdc-header:has(> .tdc-sign-in) > .tdc-header-links {
+      gap: 0.375rem;
     }
 
     .tdc-header-links span:not(.tdc-icon) {

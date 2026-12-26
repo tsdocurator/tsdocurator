@@ -271,6 +271,41 @@ function referenceRule(state: StateInline, silent: boolean): boolean {
 }
 
 /**
+ * @summary Writes a `{@link}` tag: a link, or text when the reference has no target.
+ * @param {IReferenceMeta} meta The parts of the tag.
+ * @param {string | undefined} href The URL.
+ * @returns {string} The HTML.
+ */
+function referenceHtml(meta: IReferenceMeta, href: string | undefined): string {
+  const text = escape(meta.label ?? meta.target);
+  // A symbol name keeps the order of its characters in right-to-left text.
+  const plain = meta.label === undefined ? `<bdi>${text}</bdi>` : text;
+  const inner = meta.tag === 'linkcode' ? `<code>${text}</code>` : plain;
+  return href === undefined
+    ? `<span class="tdc-unlinked">${inner}</span>`
+    : `<a href="${escape(href)}">${inner}</a>`;
+}
+
+/**
+ * @summary Writes the local addresses of raw HTML for a page.
+ * @param {string} html The HTML.
+ * @param {Pick<IMarkdownOptions, 'href'>} options How to find an address.
+ * @returns {string} The HTML.
+ */
+function rewriteAddresses(html: string, options: Pick<IMarkdownOptions, 'href'>): string {
+  return html.replace(
+    HTML_ADDRESS,
+    (all, name: string, equals: string, double?: string, single?: string) => {
+      const value = double ?? single ?? '';
+      const kind = name.toLowerCase() === 'src' ? 'image' : 'link';
+      const next = options.href?.(value, kind);
+      // Raw HTML is the author's: an address that the site does not have stays as written.
+      return next === undefined || next === null ? all : `${name}${equals}"${escape(next)}"`;
+    },
+  );
+}
+
+/**
  * @summary Makes a markdown-it instance with the rules of tsdocurator.
  * @param {boolean} html Keeps raw HTML.
  * @returns {MarkdownIt} The instance.
@@ -283,16 +318,11 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
 
   rules['tdc_reference'] = (tokens, index, _options, env: IRenderEnv) => {
     const meta = tokens[index]?.meta as IReferenceMeta;
-    const text = escape(meta.label ?? meta.target);
-    // A symbol name keeps the order of its characters in right-to-left text.
-    const plain = meta.label === undefined ? `<bdi>${text}</bdi>` : text;
-    const inner = meta.tag === 'linkcode' ? `<code>${text}</code>` : plain;
     const href = env.options.reference?.(meta.target);
     if (href === undefined) {
       env.unresolved.push(meta.target);
-      return `<span class="tdc-unlinked">${inner}</span>`;
     }
-    return `<a href="${escape(href)}">${inner}</a>`;
+    return referenceHtml(meta, href);
   };
 
   // A link to a file that the site does not have becomes text, as an unresolved
@@ -335,21 +365,10 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       : image(tokens, index, options, env, self);
   };
 
-  const rewriteHtml = (content: string, env: IRenderEnv): string =>
-    content.replace(
-      HTML_ADDRESS,
-      (all, name: string, equals: string, double?: string, single?: string) => {
-        const value = double ?? single ?? '';
-        const kind = name.toLowerCase() === 'src' ? 'image' : 'link';
-        const next = env.options.href?.(value, kind);
-        // Raw HTML is the author's: an address that the site does not have stays as written.
-        return next === undefined || next === null ? all : `${name}${equals}"${escape(next)}"`;
-      },
-    );
   rules['html_block'] = (tokens, index, _options, env: IRenderEnv) =>
-    rewriteHtml(tokens[index]?.content ?? '', env);
+    rewriteAddresses(tokens[index]?.content ?? '', env.options);
   rules['html_inline'] = (tokens, index, _options, env: IRenderEnv) =>
-    rewriteHtml(tokens[index]?.content ?? '', env);
+    rewriteAddresses(tokens[index]?.content ?? '', env.options);
 
   const code = (content: string, language: string): string =>
     `<pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${escape(content)}</code></pre>\n`;
@@ -559,6 +578,94 @@ export function markdownLinks(source: string): IMarkdownScan {
   const first = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
   const title = first < 0 ? undefined : plainText(tokens[first + 1]?.children ?? []);
   return { links, references, ...(title === undefined ? {} : { title }) };
+}
+
+/**
+ * @summary A `{@link}` tag anywhere in HTML text.
+ * @type {RegExp}
+ */
+const HTML_REFERENCE = new RegExp(REFERENCE.source.slice(1), 'g');
+
+/**
+ * @summary Returns the addresses and the `{@link}` tags of an HTML file, such as a landing page.
+ *
+ * @description
+ * It reads the `src` and `href` attributes, as {@linkcode markdownLinks} does for the raw
+ * HTML of a Markdown file. {@linkcode renderHtml} writes the same addresses for a page.
+ *
+ * @example
+ * Example 1: The picture of a landing page
+ * ```ts
+ * htmlLinks('<img src="hero.png" alt="">').links[0]; // { href: 'hero.png', kind: 'image', line: 1 }
+ * ```
+ *
+ * @example
+ * Example 2: A symbol
+ * ```ts
+ * htmlLinks('<p>\n{@link Queue the queue}</p>').references; // [{ target: 'Queue', line: 2 }]
+ * ```
+ *
+ * @param {string} source The HTML.
+ * @returns {IMarkdownScan} The addresses and the references, with their lines.
+ *
+ * @public
+ */
+export function htmlLinks(source: string): IMarkdownScan {
+  const lineAt = (index: number): number => source.slice(0, index).split('\n').length;
+  return {
+    links: [...source.matchAll(HTML_ADDRESS)].map((match) => ({
+      href: match[3] ?? match[4] ?? '',
+      kind: (match[1] as string).toLowerCase() === 'src' ? 'image' : 'link',
+      line: lineAt(match.index),
+    })),
+    references: [...source.matchAll(HTML_REFERENCE)].map((match) => ({
+      target: match[2] as string,
+      line: lineAt(match.index),
+    })),
+  };
+}
+
+/**
+ * @summary Writes the HTML of a file for a page: the local addresses and the `{@link}` tags become links of the site.
+ *
+ * @description
+ * The rest of the HTML stays as it is: the file belongs to the owner of the site, like its
+ * CSS file. An address that the site does not have stays as written.
+ *
+ * @example
+ * Example 1: A link to a document
+ * ```ts
+ * renderHtml('<a href="GUIDE.md">Start</a>', { href: () => 'resources/docs/GUIDE.html' });
+ * // '<a href="resources/docs/GUIDE.html">Start</a>'
+ * ```
+ *
+ * @example
+ * Example 2: A link to a symbol
+ * ```ts
+ * renderHtml('{@link Queue}', { reference: () => 'api/Queue.html' });
+ * // '<a href="api/Queue.html"><bdi>Queue</bdi></a>'
+ * ```
+ *
+ * @param {string} source The HTML.
+ * @param {Pick<IMarkdownOptions, 'href' | 'reference'>} options How to find an address and a symbol.
+ * @returns {string} The HTML.
+ *
+ * @public
+ */
+export function renderHtml(
+  source: string,
+  options: Pick<IMarkdownOptions, 'href' | 'reference'>,
+): string {
+  return rewriteAddresses(source, options).replace(
+    HTML_REFERENCE,
+    (_all, tag: string, target: string, afterBar?: string, afterSpace?: string) => {
+      const label = (afterBar ?? afterSpace)?.trim() ?? '';
+      return referenceHtml(
+        { tag, target, ...(label === '' ? {} : { label }) },
+        options.reference?.(target),
+      );
+    },
+  );
 }
 
 /**

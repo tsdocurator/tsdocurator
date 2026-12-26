@@ -81,6 +81,25 @@
           "$ref": "#/definitions/ISiteConfig",
           "description": "The options of the generated site."
         },
+        "landing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "$ref": "#/definitions/ILandingConfig"
+            }
+          ],
+          "description": "The landing page: a Markdown file, an HTML file, or `false` for only the title and the packages. Default: the README of the root."
+        },
+        "signIn": {
+          "$ref": "#/definitions/ISignInConfig",
+          "description": "The sign-in and the protected files. Default: none, and every page is public."
+        },
         "releases": {
           "$ref": "#/definitions/IReleasesConfig",
           "description": "The past releases, for `tsdocurator releases`."
@@ -455,6 +474,68 @@
       },
       "required": [
         "feed"
+      ],
+      "additionalProperties": false
+    },
+    "ILandingConfig": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "A Markdown file or an HTML file, relative to this file, such as `docs/landing.md`. `docs/landing.fr.md` is its French text. Default: the README of the root."
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "page",
+            "wide"
+          ],
+          "description": "`page`: the page is between the sidebar and the rail. `wide`: the page takes the whole width. Default: `wide` for an HTML file, else `page`."
+        },
+        "packages": {
+          "type": "boolean",
+          "description": "Shows the table of the packages under the landing page. Default: `true`."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ISignInConfig": {
+      "type": "object",
+      "properties": {
+        "protect": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of the protected files, relative to the workspace root, such as `packages/secret/**` or `docs/internal/**`. `**` protects the whole site.",
+          "minItems": 1
+        },
+        "handlers": {
+          "type": "string",
+          "description": "An ES module with the handlers of `createAuth` of `@webkrnl/security`, relative to this file. It runs in the browser, so it holds no secret, and it imports no other file."
+        },
+        "content": {
+          "type": "string",
+          "description": "The address of the content server, such as `https://docs-content.example.com/`, or a path on the server of the site, such as `/protected/`.",
+          "pattern": "^(https?://[^/?#@]+)?/[^?#]*$|^https?://[^/?#@]+$"
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "password",
+            "none"
+          ],
+          "description": "`password`: a dialog asks for the name and the password. `none`: the button calls the handlers, for the sign-in page of another server. Default: `none`."
+        },
+        "out": {
+          "type": "string",
+          "description": "The folder of the protected pages, for the content server, relative to this file. Never put it on a public web server. Default: the output folder with `-protected` at its end."
+        }
+      },
+      "required": [
+        "protect",
+        "handlers",
+        "content"
       ],
       "additionalProperties": false
     },

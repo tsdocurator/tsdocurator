@@ -283,5 +283,21 @@
   "release.deprecated": "npm marks this release as deprecated.",
   "since.label": "Added since",
   "since.any": "Any version",
-  "since.count": "{shown, number} of {total, number} names"
+  "since.count": "{shown, number} of {total, number} names",
+  "signIn.open": "Sign in",
+  "signIn.title": "Sign in to read this page",
+  "signIn.locked": "This page is only for readers with an account.",
+  "signIn.noScript": "The sign-in needs JavaScript.",
+  "signIn.name": "Email or user name",
+  "signIn.password": "Password",
+  "signIn.showPassword": "Show the password",
+  "signIn.cancel": "Cancel",
+  "signIn.failed": "The sign-in did not work. Check the name and the password, then try again.",
+  "signIn.lockedOut": "There were too many attempts. Try again later.",
+  "signIn.wait": "The page loads.",
+  "signIn.denied": "Your account cannot read this page.",
+  "signIn.notFound": "The content server does not have this page.",
+  "signIn.unavailable": "The content server does not answer. Try again later.",
+  "signIn.account": "Account: {name}",
+  "signIn.logOut": "Log out"
 }

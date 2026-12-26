@@ -19,7 +19,9 @@ Short answers for each task. The packages are not published yet. So every comman
 
 - [Write a config file](#write-a-config-file)
 - [Change the look](#change-the-look)
+- [Change the first page](#change-the-first-page)
 - [Let a reader run the examples](#let-a-reader-run-the-examples)
+- [Protect pages with a sign-in](#protect-pages-with-a-sign-in)
 
 **Publish**
 
@@ -183,6 +185,16 @@ workspace:
 
 Check the contrast of a new color in light, dark and the two high-contrast themes.
 
+## Change the first page
+
+The first page shows the README of the root. To show another Markdown or HTML file, name it in the config:
+
+```yaml
+landing: docs/landing.html
+```
+
+An HTML page has the whole width. [The landing page](docs/CONFIG.md#the-landing-page) has the other options.
+
 ## Let a reader run the examples
 
 tsdocurator never runs your code. A server that you supply does. To try it on your computer:
@@ -202,6 +214,27 @@ tsdocurator never runs your code. A server that you supply does. To try it on yo
    ```
 
 **Do not use the reference server for a public site.** Read [The playground](docs/CONFIG.md#the-playground) first.
+
+## Protect pages with a sign-in
+
+You need an identity server that gives tokens, and a server for the protected pages.
+
+1. Write an ES module with your side of the sign-in. [Protected pages](docs/CONFIG.md#protected-pages) has one to start from.
+2. Name the protected files in the config:
+
+   ```yaml
+   signIn:
+     protect: ['packages/billing/**', 'docs/internal/**']
+     handlers: docs/sign-in.js
+     content: https://docs-content.example.com/
+     form: password
+   ```
+
+3. Build the site. The build writes `docs-out` and `docs-out-protected`.
+4. Put `docs-out` on your static host.
+5. Put `docs-out-protected` behind a content server, such as [`@tsdocurator/protected`](packages/protected/getting-started.md). **Never put this folder on a public host.**
+
+Some names stay public, such as the addresses of the protected pages. Read [what stays public](docs/CONFIG.md#protected-pages) first.
 
 ## Publish a version
 
@@ -245,17 +278,18 @@ A job starts with an empty folder, so it must get the published site first, buil
 
 ## Use a package in your own tool
 
-| You want to                              | Package                                                                       |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| Get the whole model of a workspace       | [`@tsdocurator/cli`](packages/cli/README.md#library)                          |
-| Read doc comments, or add a tag          | [`@tsdocurator/core`](packages/core/getting-started.md)                       |
-| Read the symbols of a TypeScript project | [`@tsdocurator/program`](packages/program/getting-started.md)                 |
-| Find the projects of a monorepo          | [`@tsdocurator/workspace`](packages/workspace/getting-started.md)             |
-| Render Markdown and find examples        | [`@tsdocurator/resources`](packages/resources/getting-started.md)             |
-| Make a site from a model                 | [`@tsdocurator/site`](packages/site/getting-started.md)                       |
-| Use or change the design system          | [`@tsdocurator/theme`](packages/theme/getting-started.md)                     |
-| Write a server that runs examples        | [`@tsdocurator/runner-protocol`](packages/runner-protocol/getting-started.md) |
-| Run examples on your computer            | [`@tsdocurator/runner`](packages/runner/getting-started.md)                   |
+| You want to                               | Package                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| Get the whole model of a workspace        | [`@tsdocurator/cli`](packages/cli/README.md#library)                          |
+| Read doc comments, or add a tag           | [`@tsdocurator/core`](packages/core/getting-started.md)                       |
+| Read the symbols of a TypeScript project  | [`@tsdocurator/program`](packages/program/getting-started.md)                 |
+| Find the projects of a monorepo           | [`@tsdocurator/workspace`](packages/workspace/getting-started.md)             |
+| Render Markdown and find examples         | [`@tsdocurator/resources`](packages/resources/getting-started.md)             |
+| Make a site from a model                  | [`@tsdocurator/site`](packages/site/getting-started.md)                       |
+| Use or change the design system           | [`@tsdocurator/theme`](packages/theme/getting-started.md)                     |
+| Write a server that runs examples         | [`@tsdocurator/runner-protocol`](packages/runner-protocol/getting-started.md) |
+| Run examples on your computer             | [`@tsdocurator/runner`](packages/runner/getting-started.md)                   |
+| Give protected pages to signed-in readers | [`@tsdocurator/protected`](packages/protected/getting-started.md)             |
 
 ## Work on tsdocurator
 
@@ -266,5 +300,5 @@ A job starts with an empty folder, so it must get the published site first, buil
   ```
 
 - After a change of the model, the config or the messages of the runner, build the schemas again: `pnpm build:schemas`.
-- After a change of the site or the theme, check the pages in Chrome: `pnpm check:versions`, and `pnpm check:site --site <folder>`.
+- After a change of the site or the theme, check the pages in Chrome: `pnpm check:versions`, `pnpm check:sign-in`, and `pnpm check:site --site <folder>`.
 - [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose. [Milestones](docs/MILESTONES.md) has the plan.

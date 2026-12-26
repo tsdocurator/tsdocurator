@@ -21,6 +21,9 @@
  *   <out>/versions.js, versions.json                the list of the versions, written last
  * ```
  *
+ * With `signIn`, the model gives two sets of files: the public site, and the protected part for
+ * the content server (`protected.ts`).
+ *
  * Each version folder has everything that its pages need, so a new build changes nothing in
  * an old version.
  *
@@ -54,19 +57,22 @@ import {
   guidePage,
   modulePage,
   navFileOf,
-  overviewPage,
   symbolPage,
+  type ILandingOptions,
   type ISiteContext,
 } from './pages.ts';
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
 import { builtInMessages, createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
+import { overviewPage } from './landing.ts';
 import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { PLAYGROUND_SCRIPTS, planPlayground, type IPlaygroundOptions } from './playground.ts';
+import { protection, publicModel } from './protected.ts';
 import { findRelations } from './relations.ts';
 import { summaryText } from './render-doc.ts';
 import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
+import { HANDLERS_FILE, lockAddresses, lockedPage, type ISignInOptions } from './sign-in.ts';
 import { vendorFiles } from './vendor.ts';
 import type { IRelease } from './releases.ts';
 import { rootPages } from './version-pages.ts';
@@ -95,6 +101,8 @@ export interface IGenerateOptions {
   readonly date?: string;
   /** The versions that the output folder has already, from `readVersions`. A record of the folder of this build gives the pages that moved. Default: none. */
   readonly versions?: readonly IVersionRecord[];
+  /** The versions of the protected folder, from `readVersions`, for a site with sign-in. Default: none. */
+  readonly protectedVersions?: readonly IVersionRecord[];
   /** The past releases that the output folder knows, from `readReleases`. Default: none, and the site has no page of the releases. */
   readonly releases?: readonly IRelease[];
   /** The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`. */
@@ -117,6 +125,21 @@ export interface IGenerateOptions {
   readonly news?: INewsOptions;
   /** The runner server that runs the examples. Default: none, and the examples are source code only. */
   readonly playground?: IPlaygroundOptions;
+  /** The options of the landing page. Default: the README of the root and the table of the packages. */
+  readonly landing?: ILandingOptions;
+  /** The sign-in and the protected files. Default: none, and every page is public. */
+  readonly signIn?: ISignInOptions;
+}
+
+/**
+ * @summary The files that only a signed-in reader gets, for the content server (M10.3).
+ * @public
+ */
+export interface IProtectedPart {
+  /** The content of every file, by its path on the content server. */
+  readonly files: ReadonlyMap<string, string>;
+  /** The files to copy as they are: by path on the content server, the path in the workspace. */
+  readonly copies: ReadonlyMap<string, string>;
 }
 
 /**
@@ -177,6 +200,8 @@ export interface IGeneratedSite {
   readonly files: ReadonlyMap<string, string>;
   /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. */
   readonly copies: ReadonlyMap<string, string>;
+  /** The files of the protected folder, for a site with sign-in. They must never be on the public web server. */
+  readonly protectedPart?: IProtectedPart;
   /** The warnings for the user, for example the notice of the default icons (R-25). */
   readonly warnings: readonly string[];
 }
@@ -361,6 +386,14 @@ const PLAYGROUND_MESSAGES: readonly string[] = Object.keys(builtInMessages('en')
 );
 
 /**
+ * @summary The UI messages of the sign-in, only for a site with protected files.
+ * @type {readonly string[]}
+ */
+const SIGN_IN_MESSAGES: readonly string[] = Object.keys(builtInMessages('en') ?? {}).filter((key) =>
+  key.startsWith('signIn.'),
+);
+
+/**
  * @summary Makes the classic script with the compiled UI messages that the scripts of a page show.
  * @description
  * The messages are compiled ICU (plain JSON), so the base script formats them with a small
@@ -462,7 +495,8 @@ function buildHash(files: ReadonlyMap<string, string>): string {
 
 /**
  * @summary Makes the files of the root that every version shares.
- * @param {readonly IVersionRecord[]} records The versions of the site.
+ * @param {readonly IVersionRecord[]} records The versions of the site, with their public pages.
+ * @param {readonly IVersionRecord[]} whole The versions of the site, with every page: a redirect of `latest` leads to a protected page too.
  * @param {IVersionRecord} assets The version whose styles the root pages use.
  * @param {IGenerateOptions} options The title, the footer and the releases.
  * @param {string | undefined} fontsHref The font style sheet of the theme.
@@ -470,17 +504,20 @@ function buildHash(files: ReadonlyMap<string, string>): string {
  */
 function rootFiles(
   records: readonly IVersionRecord[],
+  whole: readonly IVersionRecord[],
   assets: IVersionRecord,
   options: IGenerateOptions,
   fontsHref: string | undefined,
 ): Map<string, string> {
   const list = versionList(records);
+  // The notes of the releases are content too, so a site that is all protected does not have them.
+  const isClosed = options.signIn !== undefined && protection(options.signIn.protect).everything;
   return new Map([
-    ...latestFiles(records),
+    ...latestFiles(whole),
     ...rootPages({
       list,
       assets,
-      ...(options.releases === undefined ? {} : { releases: options.releases }),
+      ...(options.releases === undefined || isClosed ? {} : { releases: options.releases }),
       ...(options.title === undefined ? {} : { title: options.title }),
       footer: options.footer,
       fontsHref: (locale) => localeFonts(fontsHref, locale),
@@ -521,7 +558,257 @@ export function refreshRoot(options: IGenerateOptions): Map<string, string> {
   const latest = latestOf(records);
   return latest === undefined
     ? new Map()
-    : rootFiles(records, latest, options, buildTheme(options.theme).fontsHref);
+    : rootFiles(
+        records,
+        wholeRecords(records, options),
+        latest,
+        options,
+        buildTheme(options.theme).fontsHref,
+      );
+}
+
+/**
+ * @summary Returns the versions with every page: the record of the protected folder wins over the public one.
+ * @param {readonly IVersionRecord[]} records The versions, with their public pages.
+ * @param {IGenerateOptions} options The versions of the protected folder.
+ * @returns {IVersionRecord[]} The versions.
+ */
+function wholeRecords(
+  records: readonly IVersionRecord[],
+  options: IGenerateOptions,
+): IVersionRecord[] {
+  const whole = new Map((options.protectedVersions ?? []).map((each) => [each.folder, each]));
+  return records.map((record) => whole.get(record.folder) ?? record);
+}
+
+/**
+ * @summary What every part of a version shares.
+ */
+interface IVersionBase {
+  /** The options of the site. */
+  readonly options: IGenerateOptions;
+  /** The version of the documented code. */
+  readonly version: string;
+  /** The version folder. */
+  readonly folder: string;
+  /** The locales, the source first. */
+  readonly locales: readonly string[];
+  /** The theme. */
+  readonly theme: ReturnType<typeof buildTheme>;
+  /** The playground, when the config has a runner server. */
+  readonly playground?: ReturnType<typeof planPlayground>;
+}
+
+/**
+ * @summary The pages of a model that are not made yet, and their data files.
+ */
+interface IVersionPart {
+  /** The context of each locale. It has no hash of the build yet. */
+  readonly contexts: readonly ISiteContext[];
+  /** The plans, by locale. */
+  readonly plans: ReadonlyMap<string, ISitePlan>;
+  /** The data files: the cards, the search indexes and the module trees. */
+  readonly data: ReadonlyMap<string, string>;
+}
+
+/**
+ * @summary Makes the scripts, the styles and the icons that every page of a version loads. They are always public.
+ * @param {IVersionBase} base The version.
+ * @returns {Map<string, string>} The files.
+ */
+function assetFiles({ options, folder, theme, playground }: IVersionBase): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const [path, content] of theme.files) {
+    files.set(`${folder}/${path}`, content);
+  }
+  if (playground !== undefined) {
+    for (const [name, content] of sandboxScripts()) {
+      files.set(`${folder}/assets/js/${name}`, content);
+    }
+  }
+  const { signIn } = options;
+  for (const [path, content] of vendorFiles({
+    playground: playground !== undefined,
+    signIn: signIn !== undefined,
+  })) {
+    files.set(`${folder}/${path}`, content);
+  }
+  // The type declarations of the shared scripts are for the build, not for the site.
+  for (const [path, content] of readTree(ASSETS, ASSETS).filter(
+    ([each]) =>
+      !each.endsWith('.d.ts') &&
+      (playground !== undefined || !PLAYGROUND_SCRIPTS.has(each)) &&
+      (signIn !== undefined || each !== 'js/sign-in.js'),
+  )) {
+    files.set(`${folder}/assets/${path}`, content);
+  }
+  if (signIn !== undefined) {
+    files.set(`${folder}/${HANDLERS_FILE}`, signIn.handlers);
+    files.set(
+      `${folder}/data/sign-in.js`,
+      dataScript('signIn', { content: signIn.content, form: signIn.form ?? 'none' }),
+    );
+  }
+  return files;
+}
+
+/**
+ * @summary Plans the pages of a model, and makes their data files.
+ * @param {IDocModel} model The model, or its public part.
+ * @param {IVersionBase} base The version.
+ * @param {ReadonlyMap<string, ISitePlan>} [whole] The plans of the whole model, for the plans of its public part.
+ * @returns {IVersionPart} The contexts and the data.
+ */
+function planPart(
+  model: IDocModel,
+  { options, version, folder, locales, theme, playground }: IVersionBase,
+  whole?: ReadonlyMap<string, ISitePlan>,
+): IVersionPart {
+  // One index of every resolved reference, by file and source offset of the tag.
+  const links = new Map<string, ILinkTarget>();
+  const addLinks = (references: readonly ILinkedReference[]): void => {
+    for (const reference of references) {
+      if (reference.target !== undefined) {
+        links.set(`${reference.file}\0${reference.at}`, reference.target);
+      }
+    }
+  };
+  for (const symbol of Object.values(model.symbols)) {
+    addLinks(symbol.links);
+  }
+  for (const project of model.projects) {
+    for (const references of Object.values(project.moduleLinks ?? {})) {
+      addLinks(references);
+    }
+  }
+
+  const source = locales[0] as string;
+  const data = new Map<string, string>();
+  const plans = new Map<string, ISitePlan>();
+  const contexts: ISiteContext[] = [];
+  for (const locale of locales) {
+    const like = whole?.get(locale);
+    const plan = planSite(model, {
+      version: folder,
+      locale,
+      ...(like === undefined ? {} : { whole: like }),
+    });
+    const catalog = options.catalogs?.[locale];
+    const i18n = createTranslator({
+      locale,
+      source,
+      ...(catalog === undefined ? {} : { catalog }),
+    });
+    plans.set(locale, plan);
+    const fontsHref = localeFonts(theme.fontsHref, locale);
+    const context: ISiteContext = {
+      model,
+      plan,
+      version,
+      // The hash of the data comes after the data.
+      build: '',
+      title: options.title ?? i18n.text('site.defaultTitle'),
+      locale,
+      i18n,
+      locales,
+      linkAt: (file, at) => links.get(`${file}\0${at}`),
+      ...(fontsHref === undefined ? {} : { fontsHref }),
+      iconNotice: theme.iconNotice,
+      footer: options.footer ?? i18n.text('site.footer'),
+      relations: findRelations(model, plan),
+      accents: theme.accents,
+      headerLinks: options.headerLinks ?? [],
+      social: options.social ?? {},
+      ...(options.news === undefined ? {} : { news: options.news }),
+      ...(playground === undefined ? {} : { playground }),
+      ...(options.landing === undefined ? {} : { landing: options.landing }),
+      ...(options.signIn === undefined ? {} : { signIn: { data: `${folder}/data/sign-in.js` } }),
+    };
+    const searchScript = searchIndexScript(context);
+    contexts.push({ ...context, searchWorker: searchScript.length > SEARCH_WORKER_SIZE });
+    data.set(`${folder}/data/cards/${locale}.js`, cardsScript(context));
+    data.set(`${folder}/data/search/${locale}.js`, searchScript);
+  }
+  const sourcePlan = plans.get(source) as ISitePlan;
+  for (const project of model.projects.filter((each) => each.status === 'documented')) {
+    data.set(
+      `${folder}/data/nav/${navFileOf(project)}`,
+      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
+    );
+  }
+  return { contexts, plans, data };
+}
+
+/**
+ * @summary Makes the pages of a part of the site.
+ * @param {readonly ISiteContext[]} contexts The context of each locale.
+ * @returns {Map<string, string>} The HTML documents, by output path.
+ */
+function pageFiles(contexts: readonly ISiteContext[]): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const site of contexts) {
+    const { plan } = site;
+    files.set(plan.overview, overviewPage(site));
+    files.set(plan.guide, guidePage(site));
+    for (const [id, page] of plan.modules) {
+      files.set(page.path, modulePage(site, id, page));
+    }
+    for (const page of plan.symbols.values()) {
+      files.set(page.path, symbolPage(site, page));
+    }
+    for (const page of plan.resources.values()) {
+      files.set(page.path, resourcePage(site, page));
+    }
+    if (plan.resourceIndex !== undefined) {
+      files.set(plan.resourceIndex, resourceIndexPage(site));
+    }
+    files.set(plan.tree, treePage(site));
+    files.set(plan.deprecated, deprecatedPage(site));
+    files.set(plan.index, indexPage(site));
+    for (const ref of site.relations.uses.keys()) {
+      const path = plan.usePathOf(ref);
+      const html = usePage(site, ref);
+      if (path !== undefined && html !== undefined) {
+        files.set(path, html);
+      }
+    }
+  }
+  return files;
+}
+
+/**
+ * @summary Makes the public pages of a site with sign-in, and finds the pages that only the content server has.
+ * @param {ReadonlyMap<string, string>} complete The pages of the whole model.
+ * @param {ReadonlyMap<string, string>} open The pages of the public model.
+ * @param {readonly ISiteContext[]} contexts The contexts of the public model.
+ * @param {readonly string[]} needToken The other files that only the content server has.
+ * @returns {[pages: Map<string, string>, locked: Map<string, string>]} The public pages, and the pages of the protected folder.
+ */
+function splitPages(
+  complete: ReadonlyMap<string, string>,
+  open: ReadonlyMap<string, string>,
+  contexts: readonly ISiteContext[],
+  needToken: readonly string[],
+): [pages: Map<string, string>, locked: Map<string, string>] {
+  const pages = new Map(open);
+  const locked = new Map<string, string>();
+  for (const [path, content] of complete) {
+    const html = lockAddresses(content, path, needToken);
+    const shown = open.get(path);
+    if (html === shown) {
+      continue;
+    }
+    locked.set(path, html);
+    const site = contexts.find((each) => path.startsWith(`${each.plan.prefix}/`)) as ISiteContext;
+    // A public page that has more for a signed-in reader, such as a protected package in its lists.
+    pages.set(
+      path,
+      shown === undefined
+        ? lockedPage(site, path)
+        : shown.replace('<html ', '<html data-has-more '),
+    );
+  }
+  return [pages, locked];
 }
 
 /**
@@ -561,144 +848,101 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const folder = versionFolder(options.channel ?? version);
   const source = options.locale ?? 'en';
   const locales = [source, ...(options.targets ?? []).filter((locale) => locale !== source)];
-  const documented = model.projects.filter((project) => project.status === 'documented');
-
-  // One index of every resolved reference, by file and source offset of the tag.
-  const links = new Map<string, ILinkTarget>();
-  const addLinks = (references: readonly ILinkedReference[]): void => {
-    for (const reference of references) {
-      if (reference.target !== undefined) {
-        links.set(`${reference.file}\0${reference.at}`, reference.target);
-      }
-    }
-  };
-  for (const symbol of Object.values(model.symbols)) {
-    addLinks(symbol.links);
-  }
-  for (const project of model.projects) {
-    for (const references of Object.values(project.moduleLinks ?? {})) {
-      addLinks(references);
-    }
-  }
-
   const theme = buildTheme(options.theme);
-  const files = new Map<string, string>();
-  for (const [path, content] of theme.files) {
-    files.set(`${folder}/${path}`, content);
-  }
   const playground =
     options.playground === undefined ? undefined : planPlayground(options.playground, folder);
-  if (playground !== undefined) {
-    for (const environment of playground.environments) {
-      files.set(environment.path, environment.text);
-    }
-    for (const [name, content] of sandboxScripts()) {
-      files.set(`${folder}/assets/js/${name}`, content);
-    }
-  }
-  for (const [path, content] of vendorFiles({ playground: playground !== undefined })) {
-    files.set(`${folder}/${path}`, content);
-  }
-  // The type declarations of the shared scripts are for the build, not for the site.
-  for (const [path, content] of readTree(ASSETS, ASSETS).filter(
-    ([each]) =>
-      !each.endsWith('.d.ts') && (playground !== undefined || !PLAYGROUND_SCRIPTS.has(each)),
-  )) {
-    files.set(`${folder}/assets/${path}`, content);
-  }
+  const base: IVersionBase = {
+    options,
+    version,
+    folder,
+    locales,
+    theme,
+    ...(playground === undefined ? {} : { playground }),
+  };
+  const whole = planPart(model, base);
+  const sourcePlan = whole.plans.get(source) as ISitePlan;
+  const guard = options.signIn === undefined ? undefined : protection(options.signIn.protect);
+  const openModel = guard === undefined ? model : publicModel(model, guard.covers);
+  const open = guard === undefined ? whole : planPart(openModel, base, whole.plans);
 
-  const plans = new Map<string, ISitePlan>();
-  const contexts: ISiteContext[] = [];
-  for (const locale of locales) {
-    const plan = planSite(model, { version: folder, locale });
-    const catalog = options.catalogs?.[locale];
-    const i18n = createTranslator({
-      locale,
-      source,
-      ...(catalog === undefined ? {} : { catalog }),
-    });
-    plans.set(locale, plan);
-    const fontsHref = localeFonts(theme.fontsHref, locale);
-    const context: ISiteContext = {
-      model,
-      plan,
-      version,
-      // The hash of the data comes after the data.
-      build: '',
-      title: options.title ?? i18n.text('site.defaultTitle'),
-      locale,
-      i18n,
-      locales,
-      linkAt: (file, at) => links.get(`${file}\0${at}`),
-      ...(fontsHref === undefined ? {} : { fontsHref }),
-      iconNotice: theme.iconNotice,
-      footer: options.footer ?? i18n.text('site.footer'),
-      relations: findRelations(model, plan),
-      accents: theme.accents,
-      headerLinks: options.headerLinks ?? [],
-      social: options.social ?? {},
-      ...(options.news === undefined ? {} : { news: options.news }),
-      ...(playground === undefined ? {} : { playground }),
-    };
-    const searchScript = searchIndexScript(context);
-    contexts.push({ ...context, searchWorker: searchScript.length > SEARCH_WORKER_SIZE });
-    files.set(`${folder}/data/cards/${locale}.js`, cardsScript(context));
-    files.set(`${folder}/data/search/${locale}.js`, searchScript);
+  // The manifests of the examples. They are public, unless the whole site is protected.
+  const manifests = new Map(
+    (playground?.environments ?? []).map((environment) => [environment.path, environment.text]),
+  );
+  const isClosed = guard?.everything === true;
+  const files = new Map<string, string>([
+    ...(isClosed ? [] : manifests),
+    ...assetFiles(base),
+    ...open.data,
+  ]);
+  for (const { locale, i18n } of whole.contexts) {
     files.set(
       `${folder}/data/i18n/${locale}.js`,
-      messagesScript(
-        i18n,
-        playground === undefined ? RUNTIME_MESSAGES : [...RUNTIME_MESSAGES, ...PLAYGROUND_MESSAGES],
-      ),
+      messagesScript(i18n, [
+        ...RUNTIME_MESSAGES,
+        ...(playground === undefined ? [] : PLAYGROUND_MESSAGES),
+        ...(options.signIn === undefined ? [] : SIGN_IN_MESSAGES),
+      ]),
     );
   }
-  const sourcePlan = plans.get(source) as ISitePlan;
-  for (const project of documented) {
-    files.set(
-      `${folder}/data/nav/${navFileOf(project)}`,
-      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
-    );
-  }
+
+  // The assets of the resources: one copy for every locale, in the version folder.
+  const copiesOf = (assets: readonly string[]): Map<string, string> =>
+    new Map(assets.map((asset) => [sourcePlan.assetPath(asset), asset]));
+  const copies = copiesOf(openModel.assets ?? []);
 
   // The pages name the hash in the addresses of these files, so a browser never uses a file
   // of an earlier build of the same folder (R-18).
-  const build = buildHash(files);
-  for (const site of contexts.map((context) => ({ ...context, build }))) {
-    const { plan } = site;
-    files.set(plan.overview, overviewPage(site));
-    files.set(plan.guide, guidePage(site));
-    for (const [id, page] of plan.modules) {
-      files.set(page.path, modulePage(site, id, page));
-    }
-    for (const page of plan.symbols.values()) {
-      files.set(page.path, symbolPage(site, page));
-    }
-    for (const page of plan.resources.values()) {
-      files.set(page.path, resourcePage(site, page));
-    }
-    if (plan.resourceIndex !== undefined) {
-      files.set(plan.resourceIndex, resourceIndexPage(site));
-    }
-    files.set(plan.tree, treePage(site));
-    files.set(plan.deprecated, deprecatedPage(site));
-    files.set(plan.index, indexPage(site));
-    for (const ref of site.relations.uses.keys()) {
-      const path = plan.usePathOf(ref);
-      const html = usePage(site, ref);
-      if (path !== undefined && html !== undefined) {
-        files.set(path, html);
+  const build = buildHash(
+    guard === undefined
+      ? files
+      : new Map([...files, ...[...whole.data].map(([path, text]) => [`~${path}`, text] as const)]),
+  );
+  const pagesOf = (part: IVersionPart): Map<string, string> =>
+    pageFiles(part.contexts.map((context) => ({ ...context, build })));
+  const complete = pagesOf(whole);
+  let pages = complete;
+  // The pages with their real content: the list of the pages does not name the protected ones.
+  let named: Iterable<string> = complete.keys();
+  const locked = new Map<string, string>();
+  const lockedCopies = new Map<string, string>();
+  if (guard !== undefined) {
+    const guides = new Set([...open.plans.values()].map((plan) => plan.guide));
+    const shown = new Map([...pagesOf(open)].filter(([path]) => !isClosed || guides.has(path)));
+    named = shown.keys();
+    for (const [path, content] of [...whole.data, ...(isClosed ? manifests : [])]) {
+      // The scripts always ask the content server for the cards and the search index.
+      if (files.get(path) !== content || !path.startsWith(`${folder}/data/nav/`)) {
+        locked.set(path, content);
       }
     }
+    for (const [path, asset] of copiesOf(model.assets ?? [])) {
+      if (!copies.has(path)) {
+        lockedCopies.set(path, asset);
+      }
+    }
+    const [publicPages, lockedPages] = splitPages(
+      complete,
+      shown,
+      open.contexts.map((context) => ({ ...context, build })),
+      [...locked.keys(), ...lockedCopies.keys()],
+    );
+    pages = publicPages;
+    lockedPages.forEach((html, path) => locked.set(path, html));
   }
+  pages.forEach((html, path) => files.set(path, html));
 
   const prefix = `${sourcePlan.prefix}/`;
-  const pages = packPages(
-    [...files.keys()]
-      .filter((path) => path.startsWith(prefix) && path.endsWith('.html'))
-      .map((path) => path.slice(prefix.length)),
-  );
+  const listOf = (paths: Iterable<string>): IVersionRecord['pages'] =>
+    packPages(
+      [...paths].filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length)),
+    );
   const others = options.versions ?? [];
-  const record: IVersionRecord = {
+  const every = listOf(complete.keys());
+  const recordOf = (
+    list: IVersionRecord['pages'],
+    before: readonly IVersionRecord[],
+  ): IVersionRecord => ({
     format: 1,
     folder,
     version,
@@ -706,27 +950,46 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     ...(options.date === undefined ? {} : { date: options.date }),
     locales,
     build,
-    pages,
+    pages: list,
+    // A page that is protected now is still there, so it did not move.
     moved: movedPages(
-      others.find((each) => each.folder === folder),
-      pages,
+      before.find((each) => each.folder === folder),
+      every,
     ),
-  };
-  files.set(`${folder}/data/version.json`, `${JSON.stringify(record)}\n`);
-  files.set(
-    `${folder}/data/pages.js`,
-    `${dataScript('pages', {}).replace('= {};', '= __TDC__.pages || {};')}__TDC__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages })};\n`,
-  );
+  });
+  const record = recordOf(listOf(named), others);
+  const wholeRecord = guard === undefined ? record : recordOf(every, wholeRecords(others, options));
+  const recordFiles = (each: IVersionRecord): Array<readonly [string, string]> => [
+    [`${folder}/data/version.json`, `${JSON.stringify(each)}\n`],
+    [
+      `${folder}/data/pages.js`,
+      `${dataScript('pages', {}).replace('= {};', '= __TDC__.pages || {};')}__TDC__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages: each.pages })};\n`,
+    ],
+  ];
   const records = [record, ...others.filter((each) => each.folder !== folder)];
   for (const [path, content] of [
-    ...movedFiles(record),
-    ...rootFiles(records, record, options, theme.fontsHref),
+    ...recordFiles(record),
+    ...movedFiles(wholeRecord),
+    ...rootFiles(
+      records,
+      [wholeRecord, ...wholeRecords(records.slice(1), options)],
+      record,
+      options,
+      theme.fontsHref,
+    ),
   ]) {
     files.set(path, content);
   }
-  // The assets of the resources: one copy for every locale, in the version folder.
-  const copies = new Map<string, string>(
-    (model.assets ?? []).map((asset) => [sourcePlan.assetPath(asset), asset]),
-  );
-  return { plan: sourcePlan, plans, folder, files, copies, warnings: theme.warnings };
+  if (guard !== undefined) {
+    recordFiles(wholeRecord).forEach(([path, content]) => locked.set(path, content));
+  }
+  return {
+    plan: sourcePlan,
+    plans: whole.plans,
+    folder,
+    files,
+    copies,
+    ...(guard === undefined ? {} : { protectedPart: { files: locked, copies: lockedCopies } }),
+    warnings: theme.warnings,
+  };
 }

@@ -73,6 +73,9 @@ jobs:
       # The exit check of M10.1: two versions of a fixture, built one after the other, in the picker.
       - name: Check the versions in Chrome
         run: pnpm check:versions --out "$RUNNER_TEMP/versions-check"
+      # The exit check of M10.3: a reader signs in, and the content server gives the protected pages.
+      - name: Check the sign-in in Chrome
+        run: pnpm check:sign-in --out "$RUNNER_TEMP/sign-in-check"
       - name: Upload the review page of the site check
         if: always()
         uses: actions/upload-artifact@v4

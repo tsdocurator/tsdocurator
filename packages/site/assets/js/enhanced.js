@@ -37,11 +37,14 @@ import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/branding/desig
 
 import { parseNews } from './news.js';
 
-/** The root element of the page. */
-const root = document.documentElement;
+/** The root element of the page. A sign-in puts another document in the place of this one. */
+let root = document.documentElement;
 
 /** The shared data of the base layer. */
 const shared = (window.__TDC__ = window.__TDC__ || {});
+
+/** Stops the parts that belong to the document: the kernel and the search worker. */
+let stops = [];
 
 /** The WebKrnl appearance keys, by the short names of the panel. */
 const WEBKRNL_KEYS = {
@@ -135,6 +138,7 @@ async function startAppearance() {
       members: [createDesignSystem({ tokens: { base: fontTokens }, root: themeRoot })],
     }),
   ]);
+  stops.push(() => void kernel.stop());
   await kernel.start();
   const settings = kernel.unit('state/settings').control;
   const designSystem = kernel.unit('branding/design-system').control;
@@ -250,9 +254,9 @@ async function refreshNews() {
  * The worker loads the same engine and index as the page. The base script asks
  * `window.__TDC__.searchProvider` first; when the worker fails, it removes the provider and
  * searches on the page.
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function startSearchWorker() {
+async function startSearchWorker() {
   const form = document.querySelector('.tdc-search');
   // Only a large index uses the worker: for a small one, the messages cost more than the query.
   if (!form || !form.hasAttribute('data-search-worker') || typeof Worker !== 'function') {
@@ -261,6 +265,7 @@ function startSearchWorker() {
   // The hash of the build is in the address of this module, and the same one is good for the others.
   const { search } = new URL(import.meta.url);
   const worker = new Worker(new URL(`search-worker.js${search}`, import.meta.url));
+  stops.push(() => worker.terminate());
   const pending = new Map();
   let next = 0;
   worker.onmessage = (event) => {
@@ -276,13 +281,14 @@ function startSearchWorker() {
     }
     pending.clear();
   };
+  // A signed-in reader gets the complete index and cards.
+  const source = shared.source ?? ((url) => url);
+  const cards = root.getAttribute('data-cards');
   worker.postMessage({
     type: 'load',
     core: new URL(`search-core.js${search}`, import.meta.url).href,
-    index: new URL(form.getAttribute('data-search-index'), location.href).href,
-    cards: root.getAttribute('data-cards')
-      ? new URL(root.getAttribute('data-cards'), location.href).href
-      : undefined,
+    index: new URL(await source(form.getAttribute('data-search-index')), location.href).href,
+    cards: cards ? new URL(await source(cards), location.href).href : undefined,
   });
   shared.searchProvider = {
     query(text) {
@@ -295,18 +301,47 @@ function startSearchWorker() {
   };
 }
 
-startSearchWorker();
-startAppearance().catch((error) => {
-  // The base layer keeps every option working without WebKrnl.
-  console.warn('tsdocurator: the enhanced layer did not start.', error);
-});
-refreshNews();
-// Only a page with examples that can run has the mark, and only a site with a runner server.
-if (document.querySelector('[data-runner] [data-play]')) {
-  import('./playground.js')
-    .then(({ startPlayground }) => startPlayground({ message: shared.message }))
-    .catch((error) => {
-      // The examples stay source code.
-      console.warn('tsdocurator: the playground did not start.', error);
-    });
+/**
+ * @summary Starts the enhanced layer on the document.
+ * @description
+ * After a sign-in, the complete page takes the place of the document. The base script of that
+ * page calls the function again through `window.__TDC__.startEnhanced`, because a browser runs
+ * a module only once.
+ * @returns {Promise<void>}
+ */
+async function start() {
+  stops.forEach((stop) => stop());
+  stops = [];
+  delete shared.searchProvider;
+  delete shared.appearance;
+  root = document.documentElement;
+  if (shared.signIn) {
+    try {
+      const { startSignIn } = await import('./sign-in.js');
+      if (await startSignIn()) {
+        return;
+      }
+    } catch (error) {
+      // The public pages keep working.
+      console.warn('tsdocurator: the sign-in did not start.', error);
+    }
+  }
+  void startSearchWorker();
+  startAppearance().catch((error) => {
+    // The base layer keeps every option working without WebKrnl.
+    console.warn('tsdocurator: the enhanced layer did not start.', error);
+  });
+  void refreshNews();
+  // Only a page with examples that can run has the mark, and only a site with a runner server.
+  if (document.querySelector('[data-runner] [data-play]')) {
+    import('./playground.js')
+      .then(({ startPlayground }) => startPlayground({ message: shared.message }))
+      .catch((error) => {
+        // The examples stay source code.
+        console.warn('tsdocurator: the playground did not start.', error);
+      });
+  }
 }
+
+shared.startEnhanced = start;
+void start();

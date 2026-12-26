@@ -6,7 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { markdownLinks, renderMarkdown, slugify, splitFrontMatter } from '../src/index.ts';
+import {
+  htmlLinks,
+  markdownLinks,
+  renderHtml,
+  renderMarkdown,
+  slugify,
+  splitFrontMatter,
+} from '../src/index.ts';
 
 describe('splitFrontMatter', () => {
   it('reads YAML front matter, dates as ISO days, and where the body starts', () => {
@@ -125,5 +132,39 @@ describe('markdownLinks', () => {
       { href: 'c.svg', kind: 'image', line: 7 },
     ]);
     expect(scan.references).toEqual([{ target: 'Queue', line: 9 }]);
+  });
+});
+
+describe('the HTML of a landing page', () => {
+  const html = `<p><img alt="Logo" src="images/logo.svg"></p>
+<a class="start" href='GUIDE.md#install'>Start</a> <a href="https://example.com/">Out</a>
+<p>{@link Queue the <b>queue</b>} and {@link Nothing}</p>`;
+
+  it('gives its addresses and its symbols, with their lines', () => {
+    expect(htmlLinks(html)).toEqual({
+      links: [
+        { href: 'images/logo.svg', kind: 'image', line: 1 },
+        { href: 'GUIDE.md#install', kind: 'link', line: 2 },
+        { href: 'https://example.com/', kind: 'link', line: 2 },
+      ],
+      references: [
+        { target: 'Queue', line: 3 },
+        { target: 'Nothing', line: 3 },
+      ],
+    });
+  });
+
+  it('changes only the addresses that the site knows, and the tags', () => {
+    const page = renderHtml(html, {
+      href: (href) => (href.startsWith('GUIDE') ? 'resources/docs/GUIDE.html#install' : undefined),
+      reference: (target) => (target === 'Queue' ? 'api/Queue.html' : undefined),
+    });
+    expect(page).toContain('<img alt="Logo" src="images/logo.svg">');
+    expect(page).toContain('class="start" href="resources/docs/GUIDE.html#install"');
+    expect(page).toContain('<a href="https://example.com/">Out</a>');
+    expect(page).toContain('<a href="api/Queue.html">');
+    expect(page).toContain('&lt;b&gt;queue&lt;/b&gt;');
+    expect(page).not.toContain('{@link');
+    expect(page).not.toMatch(/<a[^>]*>(?:<bdi>)?Nothing/);
   });
 });

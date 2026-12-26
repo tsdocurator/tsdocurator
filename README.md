@@ -1,6 +1,6 @@
 # tsdocurator
 
-> **Status: in development.** The milestones up to M10.2 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M10.3 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
@@ -29,7 +29,8 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 - Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
 - Internationalization and localization of all text, with ICU messages
 - Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: dark mode, high contrast, liquid glass, text size, accent and more
-- Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags. A landing page and sign-in come next
+- Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags.
+- A landing page of your own, and a sign-in for the pages that are not public. A server that you supply gives those pages, only to a reader with a valid token
 - Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
 
 It can also create a **separate framework project** (Vite with Vue, React, Svelte, Astro, or Angular) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.
@@ -54,6 +55,7 @@ Each package has a README and a guide:
 | [`@tsdocurator/theme`](packages/theme/README.md)                     | The design system: tokens, CSS, fonts and icons                       | [Start](packages/theme/getting-started.md)           |
 | [`@tsdocurator/runner-protocol`](packages/runner-protocol/README.md) | How a site asks a server to run an example                            | [Start](packages/runner-protocol/getting-started.md) |
 | [`@tsdocurator/runner`](packages/runner/README.md)                   | A server for the examples, for your own computer                      | [Start](packages/runner/getting-started.md)          |
+| [`@tsdocurator/protected`](packages/protected/README.md)             | A server that gives protected pages only to signed-in readers         | [Start](packages/protected/getting-started.md)       |
 
 ## Documents
 

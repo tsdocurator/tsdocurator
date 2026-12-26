@@ -1,6 +1,6 @@
 # @tsdocurator/cli
 
-> **Status: milestone M10.2.**
+> **Status: milestone M10.3.**
 
 The `tsdocurator` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
 

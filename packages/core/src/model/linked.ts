@@ -21,6 +21,7 @@
  *   +-- resources: IResource[]         Markdown documents (M8)
  *   +-- assets: string[]                local files that the resources link to
  *   +-- examples: IExampleFile[]        the examples of EXAMPLES.md and *.example.md (M8)
+ *   +-- landing: ILandingFile           the landing page of the config (M10.3)
  *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint | resource | example
  * ```
  *
@@ -36,7 +37,7 @@
  */
 
 import type { IExampleFile } from './examples.ts';
-import type { IResource } from './resources.ts';
+import type { ILandingFile, IResource } from './resources.ts';
 import type { IProjectExtraction, ITypeData } from './types.ts';
 import type { IModuleTree, IProjectInfo, ModuleId } from './workspace.ts';
 
@@ -206,6 +207,8 @@ export interface IDocModel {
   readonly assets?: readonly string[];
   /** The files of examples beside the code: `EXAMPLES.md` and `*.example.md`, in path order. */
   readonly examples?: readonly IExampleFile[];
+  /** The landing page, when the config names one. */
+  readonly landing?: ILandingFile;
   /** The problems of the build, in the order they were found. */
   readonly diagnostics: readonly IModelDiagnostic[];
 }

@@ -1,0 +1,138 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "The content server of a tsdocurator site",
+    "version": "1.0.0",
+    "summary": "Gives the protected files of a docs site to a reader with a valid token.",
+    "description": "A site with sign-in keeps its protected pages on a server of their own. The script of the site asks this server for a file, with the token of the reader. Any server that keeps these rules works. `checkContentServer` of `@tsdocurator/protected` checks them.\n\nThe server checks the token before it looks for the file, so a reader without a token does not learn which files exist.",
+    "license": { "name": "UNLICENSED", "identifier": "LicenseRef-UNLICENSED" }
+  },
+  "servers": [
+    {
+      "url": "https://docs-content.example.com",
+      "description": "The address that `signIn.content` of the config names."
+    }
+  ],
+  "security": [{ "token": [] }],
+  "paths": {
+    "/{path}": {
+      "parameters": [
+        {
+          "name": "path",
+          "in": "path",
+          "required": true,
+          "description": "The path of a file in the protected folder. It can have more than one part. A path with `..`, with `\\`, or with a part that starts with a dot gives no file.",
+          "schema": { "type": "string" },
+          "example": "1.0.0/en/index.html"
+        }
+      ],
+      "get": {
+        "operationId": "getProtectedFile",
+        "summary": "Get a protected file",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "The `ETag` of the file that the browser has. This header is optional for a server.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+              "X-Content-Type-Options": { "$ref": "#/components/headers/NoSniff" },
+              "Access-Control-Allow-Origin": { "$ref": "#/components/headers/AllowOrigin" }
+            },
+            "content": {
+              "text/html": { "schema": { "type": "string" } },
+              "text/javascript": { "schema": { "type": "string" } },
+              "application/octet-stream": {}
+            }
+          },
+          "304": { "description": "The browser has this version of the file." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "options": {
+        "operationId": "preflightProtectedFile",
+        "summary": "Tell a browser if the docs site can send the token",
+        "description": "Only a server on another origin than the site needs this. It names only the origins of the docs sites, never `*`.",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "The answer for the browser. For an unknown origin it has no CORS headers.",
+            "headers": {
+              "Access-Control-Allow-Origin": { "$ref": "#/components/headers/AllowOrigin" },
+              "Access-Control-Allow-Headers": {
+                "description": "`authorization`.",
+                "schema": { "type": "string", "const": "authorization" }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET`, and `HEAD` when the server has it.",
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The access token that the sign-in handlers of the site give. The server decides its format."
+      }
+    },
+    "headers": {
+      "CacheControl": {
+        "description": "`private` or `no-store`, so no shared cache keeps a protected file.",
+        "required": true,
+        "schema": { "type": "string", "pattern": "\\b(private|no-store)\\b" },
+        "example": "private, no-cache"
+      },
+      "NoSniff": {
+        "description": "The browser uses the type that the server names.",
+        "required": true,
+        "schema": { "type": "string", "const": "nosniff" }
+      },
+      "AllowOrigin": {
+        "description": "The origin of the docs site, when the server is on another origin. A refusal has it too, so the script can read the status.",
+        "schema": { "type": "string" },
+        "example": "https://docs.example.com"
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "There is no token, or it is not valid. The script renews the token one time, and then asks the reader to sign in. The server never redirects to a sign-in page.",
+        "headers": {
+          "WWW-Authenticate": {
+            "required": true,
+            "schema": { "type": "string", "pattern": "^Bearer\\b" }
+          },
+          "Access-Control-Allow-Origin": { "$ref": "#/components/headers/AllowOrigin" }
+        },
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      },
+      "Forbidden": {
+        "description": "The token is valid, and its reader cannot have this file.",
+        "headers": {
+          "Access-Control-Allow-Origin": { "$ref": "#/components/headers/AllowOrigin" }
+        },
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      },
+      "NotFound": {
+        "description": "The token is valid, and there is no such file.",
+        "headers": {
+          "Access-Control-Allow-Origin": { "$ref": "#/components/headers/AllowOrigin" }
+        },
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      }
+    }
+  }
+}

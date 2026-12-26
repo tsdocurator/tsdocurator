@@ -82,6 +82,8 @@ export interface ICreateModelResources {
   readonly exclude?: readonly string[];
   /** The target locales, to find whole-file translations. */
   readonly locales?: readonly string[];
+  /** The landing page, relative to the workspace root. */
+  readonly landing?: string;
 }
 
 /**
@@ -210,6 +212,7 @@ export async function createModel(
     ...model,
     ...(resourceOptions === undefined ? {} : { resources: found.resources }),
     assets: found.assets,
+    ...(found.landing === undefined ? {} : { landing: found.landing }),
     examples: exampleFiles,
     diagnostics: [
       ...model.diagnostics,
