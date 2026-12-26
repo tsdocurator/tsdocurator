@@ -18,14 +18,14 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
+import type { IDocModel } from '@tsdocurator/core/model';
 import {
   generateSite,
   LATEST,
   readVersions,
   writeSite,
   type IGenerateOptions,
-} from '@altjsdoc/site';
+} from '@tsdocurator/site';
 
 import { createModel } from '../src/index.ts';
 import { installedPnpmFixture, TYPESCRIPT_FROM, type IInstalledFixture } from './helpers.ts';

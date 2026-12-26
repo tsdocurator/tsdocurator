@@ -58,7 +58,7 @@ function readText(text: string): {
   /** The warnings. */
   readonly warnings: string[];
 } {
-  const folder = mkdtempSync(join(tmpdir(), 'altjsdoc-releases-'));
+  const folder = mkdtempSync(join(tmpdir(), 'tsdocurator-releases-'));
   try {
     writeFileSync(join(folder, RELEASES_FILE), text);
     const warnings: string[] = [];

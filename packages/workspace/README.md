@@ -1,6 +1,6 @@
-# @altjsdoc/workspace
+# @tsdocurator/workspace
 
-> **Status: milestone M3.** `altjsdoc` is a placeholder name.
+> **Status: milestone M3.**
 
 This package finds the projects of a workspace, gives each project a role, and builds the module tree of each project: its entry points, barrels, files and folders, in two views, and the page of each symbol.
 
@@ -9,7 +9,7 @@ To find your first projects, see [Get started](getting-started.md).
 ## Find the projects
 
 ```ts
-import { discoverWorkspace } from '@altjsdoc/workspace';
+import { discoverWorkspace } from '@tsdocurator/workspace';
 
 const workspace = discoverWorkspace('/repo');
 // workspace.manager: 'pnpm' | 'npm' | 'yarn-classic' | 'yarn-berry' | 'bun' | 'typescript' | 'none'
@@ -27,8 +27,8 @@ The role of a project comes from the config (`roles`), then a plugin, then the f
 ## Build a module tree
 
 ```ts
-import { extractProject } from '@altjsdoc/program';
-import { buildModuleTree } from '@altjsdoc/workspace';
+import { extractProject } from '@tsdocurator/program';
+import { buildModuleTree } from '@tsdocurator/workspace';
 
 const extraction = extractProject({ config: `/repo/${project.config}` });
 const tree = buildModuleTree(project, extraction);
@@ -45,4 +45,4 @@ tree.canonical['src/utils/clamp.ts:clamp']; // { module: '@fx/lib', name: 'limit
 
 ## Known limit
 
-With Yarn Plug'n'Play, altjsdoc does not resolve modules through `.pnp.cjs` yet, so imports between packages may not resolve. Discovery reports this. Use `nodeLinker: node-modules` until it is supported.
+With Yarn Plug'n'Play, tsdocurator does not resolve modules through `.pnp.cjs` yet, so imports between packages may not resolve. Discovery reports this. Use `nodeLinker: node-modules` until it is supported.

@@ -7,8 +7,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { lintModel } from '@altjsdoc/core/linker';
-import type { IDocModel, IDocSymbol } from '@altjsdoc/core/model';
+import { lintModel } from '@tsdocurator/core/linker';
+import type { IDocModel, IDocSymbol } from '@tsdocurator/core/model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';

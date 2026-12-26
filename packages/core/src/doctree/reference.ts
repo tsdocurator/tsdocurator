@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Reads and writes references: the targets of `{@link}`, `@see` and similar tags.
  * @description
- * altjsdoc writes references in a Javadoc form (P-030, section 7.1 of
+ * tsdocurator writes references in a Javadoc form (P-030, section 7.1 of
  * `docs/ARCHITECTURE.md`). This file fixes its grammar:
  *
  * ```text
@@ -208,7 +208,7 @@ function readMember(text: string): Pick<IReferenceParts, 'member' | 'parameters'
 }
 
 /**
- * @summary Reads a reference in the Javadoc form of altjsdoc.
+ * @summary Reads a reference in the Javadoc form of tsdocurator.
  * @param {string} text The reference.
  * @returns {IReferenceParts | string} The parts, or a problem message.
  */
@@ -429,7 +429,7 @@ export function parseReference(text: string, start = 0): IReferenceResult {
 }
 
 /**
- * @summary Writes a reference in the Javadoc form of altjsdoc.
+ * @summary Writes a reference in the Javadoc form of tsdocurator.
  *
  * @description
  * The function joins the parts of an {@linkcode IReference}: the module specifier and a
@@ -437,7 +437,7 @@ export function parseReference(text: string, start = 0): IReferenceResult {
  * not an identifier is quoted. A web address is written as it is. The Javadoc form has no
  * overload number, so `overloadIndex` is not written.
  *
- * `altjsdoc lint` uses this function to suggest the Javadoc form for a TSDoc or JSDoc
+ * `tsdocurator lint` uses this function to suggest the Javadoc form for a TSDoc or JSDoc
  * reference. For a reference in the Javadoc form, the result is the same reference.
  *
  * @example

@@ -21,7 +21,7 @@
  * The values are in `tokens.json` of the package, the file that section 10 of
  * `docs/ARCHITECTURE.md` names for a design system.
  *
- * Liquid glass is an altjsdoc extension. The dark mode makes the panels translucent and
+ * Liquid glass is a tsdocurator extension. The dark mode makes the panels translucent and
  * sets `glass.blur`. Each panel color also has a `-solid` token, and
  * `data-glass="off"` uses the solid colors (see `glassCss`).
  *
@@ -107,7 +107,7 @@ export function glassCss(): string {
   // The id in `:not()` raises the specificity over the mode rules of WebKrnl, such as
   // `:root[data-color-scheme="dark"]`. The values point at the solid tokens of the mode in
   // use, so winning over every mode is safe.
-  const root = ':root:not(#ajd-glass)';
+  const root = ':root:not(#tdc-glass)';
   return [
     `${root}[data-glass="off"]{${solid}}`,
     `@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${root}{${solid}}}`,

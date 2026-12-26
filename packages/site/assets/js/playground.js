@@ -6,8 +6,8 @@
  * and never loads this file, so its examples are source code only (P-009).
  *
  * ```text
- *   <section class="ajd-example-file" data-runner="wss://..." data-environment="...">
- *     <details class="ajd-example-item" data-play="node web">
+ *   <section class="tdc-example-file" data-runner="wss://..." data-environment="...">
+ *     <details class="tdc-example-item" data-play="node web">
  *       <figure data-file="main.ts">     Edit puts a text field in its place
  *       bar      runtimes, Run or Stop, Edit or Reset, and the status
  *       output   what the program writes
@@ -123,8 +123,8 @@ function element(tag, attributes = {}, ...children) {
 function button(name, label) {
   return element(
     'button',
-    { type: 'button', class: `ajd-play-button ajd-play-${name}` },
-    element('span', { class: `ajd-icon ajd-icon-small ajd-i-${name}`, 'aria-hidden': 'true' }),
+    { type: 'button', class: `tdc-play-button tdc-play-${name}` },
+    element('span', { class: `tdc-icon tdc-icon-small tdc-i-${name}`, 'aria-hidden': 'true' }),
     element('span', {}, label),
   );
 }
@@ -161,7 +161,7 @@ function runInFrame(place, code, title, sandbox, handlers) {
   let size = 0;
   let started = false;
   const show = (tries) => {
-    frame = element('iframe', { class: 'ajd-play-frame', sandbox: 'allow-scripts', title });
+    frame = element('iframe', { class: 'tdc-play-frame', sandbox: 'allow-scripts', title });
     if (sandbox) {
       frame.sandbox.add('allow-same-origin');
       frame.src = sandbox.address;
@@ -197,7 +197,7 @@ function runInFrame(place, code, title, sandbox, handlers) {
       return;
     }
     const { data } = event;
-    if (data.altjsdoc === 'ready') {
+    if (data.tsdocurator === 'ready') {
       if (started) {
         // The program loaded its page again. One click is one run.
         stop();
@@ -206,11 +206,11 @@ function runInFrame(place, code, title, sandbox, handlers) {
       }
       started = true;
       clearTimeout(timer);
-      frame.contentWindow.postMessage({ altjsdoc: 'start', code }, sandbox ? origin : '*');
-    } else if (data.altjsdoc === 'blocked') {
+      frame.contentWindow.postMessage({ tsdocurator: 'start', code }, sandbox ? origin : '*');
+    } else if (data.tsdocurator === 'blocked') {
       stop();
       handlers.onBlocked(Object.hasOwn(SANDBOX_ERRORS, data.reason) ? data.reason : 'origin');
-    } else if (data.altjsdoc === 'output') {
+    } else if (data.tsdocurator === 'output') {
       const text = String(data.text);
       size += text.length;
       if (size > OUTPUT_LIMIT) {
@@ -219,11 +219,11 @@ function runInFrame(place, code, title, sandbox, handlers) {
       } else {
         handlers.onOutput(data.stream === 'stderr' ? 'stderr' : 'stdout', text);
       }
-    } else if (data.altjsdoc === 'size') {
+    } else if (data.tsdocurator === 'size') {
       frame.style.blockSize = `${Math.min(FRAME_LIMIT, Math.max(0, Number(data.height) || 0))}px`;
-    } else if (data.altjsdoc === 'refused') {
+    } else if (data.tsdocurator === 'refused') {
       handlers.onRefused();
-    } else if (data.altjsdoc === 'end') {
+    } else if (data.tsdocurator === 'end') {
       handlers.onEnd({
         reason: 'exit',
         code: data.ok ? 0 : 1,
@@ -261,14 +261,14 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
     .getAttribute('data-play')
     .split(' ')
     .map((id, position) => {
-      const input = element('input', { type: 'radio', name: `ajd-play-${index}`, value: id });
+      const input = element('input', { type: 'radio', name: `tdc-play-${index}`, value: id });
       input.checked = position === 0;
       return input;
     });
   const runtimes = element(
     'div',
     {
-      class: 'ajd-choices ajd-play-runtimes',
+      class: 'tdc-choices tdc-play-runtimes',
       role: 'radiogroup',
       'aria-label': message('playground.runtime'),
     },
@@ -279,18 +279,18 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
   const stop = button('stop', message('playground.stop'));
   const edit = button('edit', message('playground.edit'));
   const reset = button('reset', message('playground.reset'));
-  const status = element('span', { class: 'ajd-play-status', role: 'status' });
+  const status = element('span', { class: 'tdc-play-status', role: 'status' });
   const code = element('code');
   const output = element(
     'figure',
-    { class: 'ajd-example-block ajd-play-output' },
+    { class: 'tdc-example-block tdc-play-output' },
     element('figcaption', {}, message('playground.output')),
-    element('pre', { class: 'ajd-code', tabindex: '0' }, code),
+    element('pre', { class: 'tdc-code', tabindex: '0' }, code),
   );
   const play = element(
     'div',
-    { class: 'ajd-play', lang: document.documentElement.lang, dir: document.documentElement.dir },
-    element('div', { class: 'ajd-play-bar' }, runtimes, run, stop, edit, reset, status),
+    { class: 'tdc-play', lang: document.documentElement.lang, dir: document.documentElement.dir },
+    element('div', { class: 'tdc-play-bar' }, runtimes, run, stop, edit, reset, status),
     output,
   );
   stop.hidden = true;
@@ -321,7 +321,7 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
   };
 
   const write = (stream, text) => {
-    code.append(stream === 'stderr' ? element('span', { class: 'ajd-play-stderr' }, text) : text);
+    code.append(stream === 'stderr' ? element('span', { class: 'tdc-play-stderr' }, text) : text);
   };
 
   /** Shows the end of a run. */
@@ -531,7 +531,7 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
     for (const source of sources) {
       const lines = source.text.split('\n').length;
       source.field = element('textarea', {
-        class: 'ajd-code ajd-play-editor',
+        class: 'tdc-code tdc-play-editor',
         'aria-label': message('playground.editor', { file: source.name }),
         // For a browser with no `field-sizing`.
         rows: String(Math.min(30, Math.max(3, lines))),

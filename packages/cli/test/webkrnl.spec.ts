@@ -3,7 +3,7 @@
  * @summary The exit tests of milestones M4, M5.1, M6 and M8.2 for WebKrnl: the model validates, every link resolves, the site has no broken link, the search is fast, and every example is on a page.
  * @description
  * Set `WEBKRNL_DIR` to a WebKrnl checkout at the commit of the CI job `webkrnl`, which is the
- * commit of the canary release that altjsdoc uses (A-36). The test makes the linked model of
+ * commit of the canary release that tsdocurator uses (A-36). The test makes the linked model of
  * WebKrnl with its own TypeScript and checks it against the model schema.
  * @author MathAid
  */
@@ -11,8 +11,8 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite } from '@altjsdoc/site';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { generateSite } from '@tsdocurator/site';
 import { describe, expect, it } from 'vitest';
 
 import { createModel } from '../src/index.ts';
@@ -97,7 +97,7 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     const shown = [...site.files]
       .filter(([path]) => path.endsWith('.html'))
       .flatMap(([, html]) =>
-        [...html.matchAll(/ajd-example-item" id="example-([^"]+)"/g)].map((match) => match[1]),
+        [...html.matchAll(/tdc-example-item" id="example-([^"]+)"/g)].map((match) => match[1]),
       );
     expect(shown.sort()).toEqual(ids.map((id) => id.replace(/[^\w]+/g, '-').toLowerCase()).sort());
     const examples = (model.examples ?? []).flatMap((file) => file.examples);

@@ -1,6 +1,6 @@
 {
   "site.defaultTitle": "Documentation",
-  "site.footer": "Made with altjsdoc.",
+  "site.footer": "Made with tsdocurator.",
   "site.pageTitle": "{page} · {site}",
   "site.skip": "Skip to the content",
   "site.redirect": "Open the documentation",

@@ -65,7 +65,7 @@ jobs:
       - name: Build the WebKrnl site and check it in Chrome
         run: |
           echo '{ "playground": { "server": "ws://127.0.0.1:4280", "sandbox": "http://sandbox.localhost:4280/" } }' > "$RUNNER_TEMP/WebKrnl/playground.config.json"
-          pnpm altjsdoc build "$RUNNER_TEMP/WebKrnl" --config "$RUNNER_TEMP/WebKrnl/playground.config.json" --out "$RUNNER_TEMP/site"
+          pnpm tsdocurator build "$RUNNER_TEMP/WebKrnl" --config "$RUNNER_TEMP/WebKrnl/playground.config.json" --out "$RUNNER_TEMP/site"
           pnpm check:site --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/site-check"
       # The exit check of M9: a reader runs and edits the examples with the reference runner.
       - name: Check the playground in Chrome

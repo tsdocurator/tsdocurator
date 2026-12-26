@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { ExitReason, OutputStream } from '@altjsdoc/runner-protocol';
+import type { ExitReason, OutputStream } from '@tsdocurator/runner-protocol';
 
 import { EXAMPLE_SCHEME } from './compile.ts';
 
@@ -196,7 +196,7 @@ function hideFolder(folder: string): (text: string, last: boolean) => string {
  */
 export async function startProgram(options: IProgramOptions): Promise<IProgram> {
   // The permission model compares real paths, and a temporary folder can be a link.
-  const folder = await mkdtemp(join(realpathSync.native(tmpdir()), 'altjsdoc-run-'));
+  const folder = await mkdtemp(join(realpathSync.native(tmpdir()), 'tsdocurator-run-'));
   const file = join(folder, 'main.mjs');
   await writeFile(file, options.code);
   const start = performance.now();

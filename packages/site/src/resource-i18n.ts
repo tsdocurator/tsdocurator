@@ -21,7 +21,7 @@
  * @author MathAid
  */
 
-import type { IExampleFile, IResource } from '@altjsdoc/core/model';
+import type { IExampleFile, IResource } from '@tsdocurator/core/model';
 import {
   documentHeading,
   documentParts,
@@ -29,7 +29,7 @@ import {
   inlineText,
   partText,
   type IMarkdownTranslation,
-} from '@altjsdoc/resources';
+} from '@tsdocurator/resources';
 
 import { escapeHtml } from './html.ts';
 import type { ITranslator } from './i18n.ts';

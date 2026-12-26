@@ -3,7 +3,7 @@
  * @summary The versions of the site: the picker of the header, the banner of an old version, and the match of a page in another version.
  * @description
  * The script is a classic script, so it runs from `file://` too. It adds
- * `globalThis.AJDVersions` with `nearestPage`, which the build uses for its redirects. On a
+ * `globalThis.TDCVersions` with `nearestPage`, which the build uses for its redirects. On a
  * page, it also does these steps:
  *
  * 1. Read the list of the versions: the copy of the last visit first, so nothing moves on
@@ -141,7 +141,7 @@
     );
   }
 
-  global.AJDVersions = { nearestPage: nearestPage, pageName: pageName };
+  global.TDCVersions = { nearestPage: nearestPage, pageName: pageName };
 
   if (typeof document === 'undefined') {
     return;
@@ -163,7 +163,7 @@
   var locale = (root.getAttribute('data-prefix') || '').split('/')[1] || root.lang;
 
   /** The data and the functions that the scripts of the page share. */
-  var shared = (global.__AJD__ = global.__AJD__ || {});
+  var shared = (global.__TDC__ = global.__TDC__ || {});
 
   /** The number of releases in the menu. The rest are on the page of the list. */
   var MENU_RELEASES = 12;
@@ -356,8 +356,8 @@
    * @returns {void}
    */
   function showPicker(list) {
-    var link = document.querySelector('a.ajd-version');
-    var before = document.querySelector('.ajd-version-picker');
+    var link = document.querySelector('a.tdc-version');
+    var before = document.querySelector('.tdc-version-picker');
     if (!link || !HTMLElement.prototype.togglePopover) {
       return;
     }
@@ -370,17 +370,17 @@
     }
     var message = shared.message;
     var picker = document.createElement('div');
-    picker.className = 'ajd-version-picker';
-    var button = add(picker, 'button', 'ajd-version');
+    picker.className = 'tdc-version-picker';
+    var button = add(picker, 'button', 'tdc-version');
     button.type = 'button';
     link.childNodes.forEach(function (node) {
       button.appendChild(node.cloneNode(true));
     });
     button.setAttribute('aria-expanded', 'false');
-    button.setAttribute('aria-controls', 'ajd-version-menu');
-    button.setAttribute('popovertarget', 'ajd-version-menu');
-    var menu = add(picker, 'div', 'ajd-version-menu');
-    menu.id = 'ajd-version-menu';
+    button.setAttribute('aria-controls', 'tdc-version-menu');
+    button.setAttribute('popovertarget', 'tdc-version-menu');
+    var menu = add(picker, 'div', 'tdc-version-menu');
+    menu.id = 'tdc-version-menu';
     menu.setAttribute('popover', 'auto');
 
     var newest = list.aliases.latest;
@@ -396,9 +396,9 @@
       if (entries.length === 0) {
         return;
       }
-      var heading = add(menu, 'p', 'ajd-version-group', message(title));
-      heading.id = 'ajd-version-' + kind;
-      var items = add(menu, 'ul', 'ajd-version-list');
+      var heading = add(menu, 'p', 'tdc-version-group', message(title));
+      heading.id = 'tdc-version-' + kind;
+      var items = add(menu, 'ul', 'tdc-version-list');
       items.setAttribute('aria-labelledby', heading.id);
       entries.forEach(function (entry) {
         var item = add(items, 'li', '');
@@ -406,16 +406,16 @@
         if (entry.folder === here) {
           target.setAttribute('aria-current', 'true');
         }
-        add(target, 'bdi', 'ajd-version-label', labelOf(entry));
+        add(target, 'bdi', 'tdc-version-label', labelOf(entry));
         if (entry.folder === newest) {
-          add(target, 'span', 'ajd-version-tag', message('version.newest'));
+          add(target, 'span', 'tdc-version-tag', message('version.newest'));
         }
         if (localeOf(entry) !== locale) {
-          var language = add(target, 'span', 'ajd-version-tag', languageName(entry.locales[0]));
+          var language = add(target, 'span', 'tdc-version-tag', languageName(entry.locales[0]));
           language.lang = entry.locales[0];
         }
         if (entry.date) {
-          add(target, 'span', 'ajd-version-date', dateText(entry.date));
+          add(target, 'span', 'tdc-version-date', dateText(entry.date));
         }
         item.appendChild(target);
       });
@@ -423,7 +423,7 @@
     group('release', 'version.releases');
     group('prerelease', 'version.prereleases');
     group('channel', 'version.channels');
-    var all = add(menu, 'a', 'ajd-version-all', message('version.all'));
+    var all = add(menu, 'a', 'tdc-version-all', message('version.all'));
     all.href = link.href;
 
     // The menu is in the top layer, so its place comes from the button.
@@ -470,14 +470,14 @@
   function showBanner(name, fill, closed) {
     var before = document.querySelector('.' + name);
     var banner = document.createElement('div');
-    banner.className = 'ajd-banner ' + name;
+    banner.className = 'tdc-banner ' + name;
     banner.setAttribute('role', 'note');
-    var icon = add(banner, 'span', 'ajd-icon ajd-i-info');
+    var icon = add(banner, 'span', 'tdc-icon tdc-i-info');
     icon.setAttribute('aria-hidden', 'true');
     fill(add(banner, 'p', ''));
-    var close = add(banner, 'button', 'ajd-banner-close');
+    var close = add(banner, 'button', 'tdc-banner-close');
     close.type = 'button';
-    var cross = add(close, 'span', 'ajd-icon ajd-icon-small ajd-i-close');
+    var cross = add(close, 'span', 'tdc-icon tdc-icon-small tdc-i-close');
     cross.setAttribute('aria-hidden', 'true');
     close.appendChild(document.createTextNode(shared.message('notice.close')));
     close.addEventListener('click', function () {
@@ -490,7 +490,7 @@
       before.replaceWith(banner);
       return;
     }
-    var skip = document.querySelector('.ajd-skip');
+    var skip = document.querySelector('.tdc-skip');
     document.body.insertBefore(banner, skip ? skip.nextSibling : document.body.firstChild);
   }
 
@@ -502,7 +502,7 @@
    */
   function stored(name, value) {
     try {
-      var key = 'ajd:' + name + ':' + new URL(base, location.href).pathname;
+      var key = 'tdc:' + name + ':' + new URL(base, location.href).pathname;
       if (value !== undefined) {
         window.localStorage.setItem(key, value);
       }
@@ -546,7 +546,7 @@
         return;
       }
       showBanner(
-        'ajd-version-notice',
+        'tdc-version-notice',
         function (text) {
           text.appendChild(
             document.createTextNode(
@@ -600,7 +600,7 @@
     if (!was || !/^[\w@.$~+/-]{1,300}\.html$/.test(was)) {
       return;
     }
-    showBanner('ajd-missing-notice', function (text) {
+    showBanner('tdc-missing-notice', function (text) {
       text.textContent = shared.message('version.missing', { page: pageName(was) });
     });
     try {

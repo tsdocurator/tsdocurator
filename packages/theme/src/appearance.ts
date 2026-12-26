@@ -4,7 +4,7 @@
  * @description
  * WebKrnl's design system has the color scheme, the contrast, the density, the text size
  * and the reduced motion. The Appearance panel of the deck has five more options. They live
- * in this altjsdoc layer over WebKrnl (section 10 of `docs/ARCHITECTURE.md`), so they can
+ * in this tsdocurator layer over WebKrnl (section 10 of `docs/ARCHITECTURE.md`), so they can
  * move into WebKrnl later. Each option is a root attribute:
  *
  * | Option       | Attribute          | Values                                    | Default      |
@@ -86,13 +86,13 @@ const LIGHT_GLASS =
   '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;--ds-glass-saturate:180%;';
 
 /**
- * @summary Writes the CSS of the reader options of the altjsdoc layer.
+ * @summary Writes the CSS of the reader options of the tsdocurator layer.
  *
  * @description
  * The CSS has one rule set for each accent of the runtime set (light, dark by attribute,
  * and dark by the system), the text styles, the surfaces, the layout widths and liquid
  * glass in the light theme. The accent rules leave high contrast alone. The rules go in
- * the `ajd.tokens` layer, after the WebKrnl rules, so their higher specificity wins.
+ * the `tdc.tokens` layer, after the WebKrnl rules, so their higher specificity wins.
  *
  * @example
  * Example 1: The default set
@@ -134,8 +134,8 @@ export function appearanceCss(accents: Readonly<Record<string, IAccent>>): strin
   rules.push(
     `:root[data-glass="on"][data-color-scheme="light"]${noContrast}{${LIGHT_GLASS}}`,
     `@media (prefers-color-scheme:light){:root[data-glass="on"]:not([data-color-scheme="dark"])${noContrast}{${LIGHT_GLASS}}}`,
-    ':root[data-width="compact"]{--ajd-content-width:46rem}',
-    ':root[data-width="comfort"]{--ajd-content-width:64rem}',
+    ':root[data-width="compact"]{--tdc-content-width:46rem}',
+    ':root[data-width="comfort"]{--tdc-content-width:64rem}',
   );
   return rules.join('\n');
 }

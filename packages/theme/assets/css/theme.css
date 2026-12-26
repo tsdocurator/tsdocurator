@@ -1,22 +1,22 @@
 /*
- * The component style sheet of the default theme of altjsdoc.
+ * The component style sheet of the default theme of tsdocurator.
  *
  * The rules use only the tokens (--ds-*), so a token set changes the look. The rules are in
  * cascade layers. A project style sheet with no layer wins over all of them.
  *
- *   ajd.reset       box sizing and margins
- *   ajd.base        page, text, links, code colors
- *   ajd.layout      header, package bar, sidebar, main column, rail, footer
- *   ajd.components  icons, badges, signatures, members, banners
- *   ajd.responsive  4K, tablet, phone and watch layouts
+ *   tdc.reset       box sizing and margins
+ *   tdc.base        page, text, links, code colors
+ *   tdc.layout      header, package bar, sidebar, main column, rail, footer
+ *   tdc.components  icons, badges, signatures, members, banners
+ *   tdc.responsive  4K, tablet, phone and watch layouts
  *
  * The sizes follow the design deck: the deck draws a 4K screen at 1920 by 1080 CSS pixels.
  * Logical properties (inline, block) keep the layout right for right-to-left locales.
  */
 
-@layer ajd.reset, ajd.tokens, ajd.base, ajd.layout, ajd.components, ajd.responsive;
+@layer tdc.reset, tdc.tokens, tdc.base, tdc.layout, tdc.components, tdc.responsive;
 
-@layer ajd.reset {
+@layer tdc.reset {
   *,
   *::before,
   *::after {
@@ -42,7 +42,7 @@
   }
 }
 
-@layer ajd.base {
+@layer tdc.base {
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -62,17 +62,17 @@
   }
 
   /* Wire One is a hairline face, so the deck sets prose heavy, spaced and a little faded. */
-  .ajd-prose,
-  .ajd-main p,
-  .ajd-main li,
-  .ajd-main td {
+  .tdc-prose,
+  .tdc-main p,
+  .tdc-main li,
+  .tdc-main td {
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-prose,
-  .ajd-main p,
-  .ajd-main td {
+  .tdc-prose,
+  .tdc-main p,
+  .tdc-main td {
     opacity: var(--ds-text-opacity-prose);
   }
 
@@ -80,16 +80,16 @@
    * Items of a list have the tone of the paragraphs beside them. The alpha is in the color,
    * not in `opacity`: nested items keep one tone, and code blocks in an item stay as they are.
    */
-  .ajd-main :is(.ajd-md, .ajd-document) li {
+  .tdc-main :is(.tdc-md, .tdc-document) li {
     color: rgb(from currentColor r g b / var(--ds-text-opacity-prose));
   }
 
-  .ajd-main :is(.ajd-md, .ajd-document) li > p {
+  .tdc-main :is(.tdc-md, .tdc-document) li > p {
     opacity: 1;
   }
 
   /* Muted text has its own color; the prose opacity on top would fail contrast (WCAG 1.4.3). */
-  .ajd-main :is(.ajd-kind, .ajd-source, .ajd-news-meta, .ajd-footer p, .ajd-muted) {
+  .tdc-main :is(.tdc-kind, .tdc-source, .tdc-news-meta, .tdc-footer p, .tdc-muted) {
     opacity: 1;
   }
 
@@ -126,9 +126,9 @@
     letter-spacing: normal;
   }
 
-  .ajd-main p code,
-  .ajd-main li code,
-  .ajd-main td code {
+  .tdc-main p code,
+  .tdc-main li code,
+  .tdc-main td code {
     opacity: 1;
   }
 
@@ -138,14 +138,14 @@
   }
 }
 
-@layer ajd.layout {
+@layer tdc.layout {
   /* Off the screen upward, so a right-to-left page does not get wider. */
-  .ajd-skip {
+  .tdc-skip {
     position: absolute;
     inset-block-start: -9999px;
   }
 
-  .ajd-skip:focus {
+  .tdc-skip:focus {
     inset-inline-start: var(--ds-space-4);
     inset-block-start: var(--ds-space-4);
     z-index: var(--ds-z-toast);
@@ -154,7 +154,7 @@
   }
 
   /* Header: logo, site name, then the actions of later milestones. */
-  .ajd-header {
+  .tdc-header {
     display: flex;
     align-items: center;
     gap: 0.875rem;
@@ -162,7 +162,7 @@
     padding-inline: var(--ds-space-6);
   }
 
-  .ajd-brand {
+  .tdc-brand {
     display: flex;
     align-items: center;
     gap: 0.875rem;
@@ -170,7 +170,7 @@
     text-decoration: none;
   }
 
-  .ajd-logo {
+  .tdc-logo {
     flex: none;
     inline-size: 2rem;
     block-size: 2rem;
@@ -183,7 +183,7 @@
     text-align: center;
   }
 
-  .ajd-brand-name {
+  .tdc-brand-name {
     overflow: hidden;
     font-family: var(--ds-font-family-heading);
     font-size: var(--ds-font-size-brand);
@@ -191,12 +191,12 @@
     text-overflow: ellipsis;
   }
 
-  .ajd-spacer {
+  .tdc-spacer {
     flex: 1;
   }
 
-  .ajd-menu,
-  .ajd-drawer-close {
+  .tdc-menu,
+  .tdc-drawer-close {
     display: none;
     color: inherit;
   }
@@ -213,14 +213,14 @@
     overflow: hidden;
   }
 
-  .ajd-banner,
-  .ajd-header,
-  .ajd-bar {
+  .tdc-banner,
+  .tdc-header,
+  .tdc-bar {
     flex: none;
   }
 
   /* Package and module bar: two sections, each at most half of the bar. */
-  .ajd-bar {
+  .tdc-bar {
     position: relative;
     z-index: var(--ds-z-dropdown);
     display: flex;
@@ -234,7 +234,7 @@
     font-size: var(--ds-font-size-code-small);
   }
 
-  .ajd-bar-section {
+  .tdc-bar-section {
     display: flex;
     flex: 1 1 0;
     align-items: center;
@@ -243,15 +243,15 @@
     max-inline-size: 50%;
   }
 
-  .ajd-bar-section:only-child {
+  .tdc-bar-section:only-child {
     max-inline-size: none;
   }
 
-  .ajd-bar-section.ajd-modules {
+  .tdc-bar-section.tdc-modules {
     justify-content: flex-end;
   }
 
-  .ajd-bar-label {
+  .tdc-bar-label {
     display: flex;
     flex: none;
     align-items: center;
@@ -267,22 +267,22 @@
   }
 
   /* The tabs never scroll. The base script hides the tabs that do not fit. */
-  .ajd-tabs {
+  .tdc-tabs {
     display: flex;
     min-inline-size: 0;
     overflow: hidden;
     list-style: none;
   }
 
-  .ajd-tabs li {
+  .tdc-tabs li {
     flex: none;
   }
 
-  .ajd-tabs li[hidden] {
+  .tdc-tabs li[hidden] {
     display: none;
   }
 
-  .ajd-tabs a {
+  .tdc-tabs a {
     display: block;
     padding: 0.375rem 0.625rem;
     border-block-end: 2px solid transparent;
@@ -290,19 +290,19 @@
     white-space: nowrap;
   }
 
-  .ajd-tabs a[aria-current] {
+  .tdc-tabs a[aria-current] {
     border-block-end-color: var(--ds-color-accent-line);
     color: var(--ds-color-text);
     font-weight: var(--ds-font-weight-medium);
   }
 
   /* The dropdown of a section: every item, and the module tree. */
-  .ajd-more {
+  .tdc-more {
     position: relative;
     flex: none;
   }
 
-  .ajd-more > summary {
+  .tdc-more > summary {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -314,15 +314,15 @@
     cursor: pointer;
   }
 
-  .ajd-more > summary::-webkit-details-marker {
+  .tdc-more > summary::-webkit-details-marker {
     display: none;
   }
 
-  .ajd-more[open] > summary {
+  .tdc-more[open] > summary {
     border-color: var(--ds-color-accent-line);
   }
 
-  .ajd-more-current {
+  .tdc-more-current {
     display: none;
     max-inline-size: 12rem;
     overflow: hidden;
@@ -330,11 +330,11 @@
     white-space: nowrap;
   }
 
-  .ajd-more-count {
+  .tdc-more-count {
     font-size: var(--ds-font-size-code-tiny);
   }
 
-  .ajd-more-menu {
+  .tdc-more-menu {
     position: absolute;
     inset-block-start: calc(100% + 0.375rem);
     inset-inline-start: 0;
@@ -352,17 +352,17 @@
   }
 
   /* A dropdown at the end of the bar opens toward the start, so it stays on the screen. */
-  .ajd-modules .ajd-more-menu,
-  .ajd-bar-section:only-child .ajd-more-menu {
+  .tdc-modules .tdc-more-menu,
+  .tdc-bar-section:only-child .tdc-more-menu {
     inset-inline: auto 0;
   }
 
-  .ajd-more-list {
+  .tdc-more-list {
     list-style: none;
   }
 
-  .ajd-more-list a,
-  .ajd-tree-label {
+  .tdc-more-list a,
+  .tdc-tree-label {
     display: flex;
     flex: 1;
     align-items: center;
@@ -375,12 +375,12 @@
     white-space: nowrap;
   }
 
-  .ajd-more-list a:hover {
+  .tdc-more-list a:hover {
     background: var(--ds-color-panel-solid);
     color: var(--ds-color-text);
   }
 
-  .ajd-more-list a[aria-current] {
+  .tdc-more-list a[aria-current] {
     color: var(--ds-color-primary);
     font-weight: var(--ds-font-weight-medium);
   }
@@ -390,32 +390,32 @@
    * and a toggle of 24 by 24 pixels at its start. The toggle is not inside the link, so the
    * two controls do not nest (WCAG 2.5.8 target size, ARIA nested controls).
    */
-  .ajd-tree-list,
-  .ajd-tree-list ul {
+  .tdc-tree-list,
+  .tdc-tree-list ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .ajd-tree-list ul {
+  .tdc-tree-list ul {
     margin-inline-start: 0.75rem;
     padding-inline-start: 0.25rem;
     border-inline-start: 1px solid var(--ds-color-border);
   }
 
-  .ajd-tree-list li {
+  .tdc-tree-list li {
     position: relative;
     padding-inline-start: 1.5rem;
   }
 
-  .ajd-tree-list li > a,
-  .ajd-tree-list li > span {
+  .tdc-tree-list li > a,
+  .tdc-tree-list li > span {
     display: flex;
     align-items: center;
     min-block-size: 1.5rem;
   }
 
-  .ajd-branch > details > summary {
+  .tdc-branch > details > summary {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
@@ -429,16 +429,16 @@
     cursor: pointer;
   }
 
-  .ajd-branch > details > summary::-webkit-details-marker {
+  .tdc-branch > details > summary::-webkit-details-marker {
     display: none;
   }
 
-  .ajd-branch > details > summary:hover {
+  .tdc-branch > details > summary:hover {
     background: var(--ds-color-panel-solid);
   }
 
   /* The arrow of a branch: right when closed, down when open. */
-  .ajd-branch > details > summary::before {
+  .tdc-branch > details > summary::before {
     content: '';
     inline-size: 0.4375rem;
     block-size: 0.4375rem;
@@ -448,36 +448,36 @@
     transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
   }
 
-  .ajd-branch > details[open] > summary::before {
+  .tdc-branch > details[open] > summary::before {
     transform: rotate(45deg);
   }
 
   /* The three columns. */
-  .ajd-layout {
+  .tdc-layout {
     display: grid;
     flex: 1 1 auto;
     grid-template-columns: var(--ds-layout-sidebar) minmax(0, 1fr) var(--ds-layout-rail);
     min-block-size: 0;
   }
 
-  .ajd-sidebar,
-  .ajd-rail,
-  .ajd-main {
+  .tdc-sidebar,
+  .tdc-rail,
+  .tdc-main {
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
 
-  .ajd-sidebar,
-  .ajd-rail {
+  .tdc-sidebar,
+  .tdc-rail {
     background: var(--ds-color-panel);
     -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
     overflow-wrap: anywhere;
   }
 
-  .ajd-sidebar {
+  .tdc-sidebar {
     display: flex;
     flex-direction: column;
     gap: var(--ds-space-1);
@@ -485,36 +485,36 @@
     border-inline-end: 1px solid var(--ds-color-border);
   }
 
-  .ajd-rail {
+  .tdc-rail {
     padding: var(--ds-space-6);
     border-inline-start: 1px solid var(--ds-color-border);
   }
 
-  .ajd-main {
+  .tdc-main {
     min-inline-size: 0;
     padding: 2.5rem var(--ds-space-8) 0;
     scroll-padding-block-start: var(--ds-space-4);
   }
 
-  .ajd-main:focus {
+  .tdc-main:focus {
     outline: none;
   }
 
   /* Long text stays readable on wide screens. Code and tables use the full width. */
-  .ajd-main p,
-  .ajd-main .ajd-summary {
+  .tdc-main p,
+  .tdc-main .tdc-summary {
     max-inline-size: var(--ds-layout-content);
   }
 
-  .ajd-main > * + * {
+  .tdc-main > * + * {
     margin-block-start: 1.25rem;
   }
 
-  .ajd-main > .ajd-footer {
+  .tdc-main > .tdc-footer {
     margin-block-start: var(--ds-space-7);
   }
 
-  .ajd-footer {
+  .tdc-footer {
     padding-block: var(--ds-space-4);
     border-block-start: 1px solid var(--ds-color-border);
     color: var(--ds-color-text-muted);
@@ -524,20 +524,20 @@
   }
 }
 
-@layer ajd.components {
+@layer tdc.components {
   /* Icons: each file is a mask in the text color, so icons follow the theme. */
-  .ajd-icon {
+  .tdc-icon {
     display: inline-block;
     flex: none;
     inline-size: var(--ds-icon-size);
     block-size: var(--ds-icon-size);
     background-color: currentColor;
-    -webkit-mask: var(--ajd-icon) center / contain no-repeat;
-    mask: var(--ajd-icon) center / contain no-repeat;
+    -webkit-mask: var(--tdc-icon) center / contain no-repeat;
+    mask: var(--tdc-icon) center / contain no-repeat;
     vertical-align: middle;
   }
 
-  .ajd-icon-small {
+  .tdc-icon-small {
     inline-size: var(--ds-icon-size-small);
     block-size: var(--ds-icon-size-small);
   }
@@ -546,36 +546,36 @@
    * From disk, browsers do not load masks (they need CORS), so icons are plain images.
    * The images are dark, so the dark themes invert them.
    */
-  :root[data-file] .ajd-icon {
-    background: var(--ajd-icon) center / contain no-repeat;
+  :root[data-file] .tdc-icon {
+    background: var(--tdc-icon) center / contain no-repeat;
     -webkit-mask: none;
     mask: none;
   }
 
-  :root[data-file][data-color-scheme='dark'] .ajd-icon {
+  :root[data-file][data-color-scheme='dark'] .tdc-icon {
     filter: invert(1);
   }
 
   @media (prefers-color-scheme: dark) {
-    :root[data-file]:not([data-color-scheme='light']) .ajd-icon {
+    :root[data-file]:not([data-color-scheme='light']) .tdc-icon {
       filter: invert(1);
     }
   }
 
   /* Icons that describe one symbol overlap like an avatar group. */
-  .ajd-stack {
+  .tdc-stack {
     display: inline-flex;
     align-items: center;
   }
 
-  .ajd-stack > .ajd-icon + .ajd-icon {
+  .tdc-stack > .tdc-icon + .tdc-icon {
     margin-inline-start: -0.5rem;
     outline: 2px solid var(--ds-color-page);
     border-radius: 50%;
   }
 
   /* Sidebar: the overview and the symbols of the module, by kind. */
-  .ajd-side-overview {
+  .tdc-side-overview {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -584,11 +584,11 @@
     text-decoration: none;
   }
 
-  .ajd-side-group {
+  .tdc-side-group {
     padding-block-start: var(--ds-space-5);
   }
 
-  .ajd-side-group > h2 {
+  .tdc-side-group > h2 {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -596,18 +596,18 @@
     font-size: var(--ds-font-size-subheading);
   }
 
-  .ajd-side-group > h2 > .ajd-icon {
+  .tdc-side-group > h2 > .tdc-icon {
     display: none;
   }
 
-  .ajd-side-list {
+  .tdc-side-list {
     list-style: none;
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-small);
     line-height: 2.2;
   }
 
-  .ajd-side-list a {
+  .tdc-side-list a {
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -615,26 +615,26 @@
     text-decoration: none;
   }
 
-  .ajd-side-list a[aria-current] {
+  .tdc-side-list a[aria-current] {
     color: var(--ds-color-primary);
   }
 
-  .ajd-side-tree {
+  .tdc-side-tree {
     padding-block-start: var(--ds-space-5);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-small);
   }
 
-  .ajd-side-tree a {
+  .tdc-side-tree a {
     color: var(--ds-color-text-muted);
     text-decoration: none;
   }
 
-  .ajd-side-tree a[aria-current] {
+  .tdc-side-tree a[aria-current] {
     color: var(--ds-color-primary);
   }
 
-  .ajd-panel-title {
+  .tdc-panel-title {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -642,7 +642,7 @@
   }
 
   /* Right rail: "On this page". */
-  .ajd-toc {
+  .tdc-toc {
     margin-block-start: var(--ds-space-3);
     padding-inline-start: 1.25rem;
     border-inline-start: 1px solid var(--ds-color-border);
@@ -653,17 +653,17 @@
     line-height: 1.875rem;
   }
 
-  .ajd-toc a {
+  .tdc-toc a {
     color: var(--ds-color-text-muted);
     text-decoration: none;
     opacity: var(--ds-text-opacity-label);
   }
 
-  .ajd-toc a:hover {
+  .tdc-toc a:hover {
     color: var(--ds-color-primary);
   }
 
-  .ajd-toc ul {
+  .tdc-toc ul {
     padding-inline-start: 0.875rem;
     list-style: none;
     font-family: var(--ds-font-family-code);
@@ -674,7 +674,7 @@
   }
 
   /* Main column. */
-  .ajd-breadcrumbs ol {
+  .tdc-breadcrumbs ol {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
@@ -685,23 +685,23 @@
     line-height: 1.25rem;
   }
 
-  .ajd-breadcrumbs li + li::before {
+  .tdc-breadcrumbs li + li::before {
     content: '/';
     margin-inline-end: 0.375rem;
   }
 
-  .ajd-breadcrumbs a {
+  .tdc-breadcrumbs a {
     text-decoration: none;
   }
 
-  .ajd-title {
+  .tdc-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-space-4);
   }
 
-  .ajd-title h1 {
+  .tdc-title h1 {
     min-inline-size: 0;
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-title);
@@ -710,12 +710,12 @@
     overflow-wrap: anywhere;
   }
 
-  .ajd-title h1.ajd-heading-text {
+  .tdc-title h1.tdc-heading-text {
     font-family: var(--ds-font-family-heading);
     font-weight: var(--ds-font-weight-regular);
   }
 
-  .ajd-kind {
+  .tdc-kind {
     color: var(--ds-color-text-muted);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-tiny);
@@ -727,15 +727,15 @@
    * Badges: one icon for each modifier and tag. The icons overlap like an avatar group. A
    * badge widens to show its text on hover or keyboard focus.
    */
-  .ajd-badges {
+  .tdc-badges {
     display: inline-flex;
     align-items: center;
     padding-inline-start: 0.5rem;
     list-style: none;
   }
 
-  .ajd-main .ajd-badge,
-  .ajd-badge {
+  .tdc-main .tdc-badge,
+  .tdc-badge {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -755,7 +755,7 @@
     cursor: default;
   }
 
-  .ajd-badge-text {
+  .tdc-badge-text {
     display: inline-block;
     max-inline-size: 0;
     overflow: hidden;
@@ -766,30 +766,30 @@
       margin var(--ds-motion-duration-normal) var(--ds-motion-easing-standard);
   }
 
-  .ajd-badge:hover,
-  .ajd-badge:focus-visible {
+  .tdc-badge:hover,
+  .tdc-badge:focus-visible {
     z-index: 1;
   }
 
-  .ajd-badge:hover .ajd-badge-text,
-  .ajd-badge:focus .ajd-badge-text {
+  .tdc-badge:hover .tdc-badge-text,
+  .tdc-badge:focus .tdc-badge-text {
     max-inline-size: 14rem;
     margin-inline-start: 0.375rem;
     opacity: 1;
   }
 
-  .ajd-badge[data-badge='deprecated'] {
+  .tdc-badge[data-badge='deprecated'] {
     border-color: var(--ds-color-danger);
     color: var(--ds-color-danger);
   }
 
-  .ajd-summary,
-  .ajd-main .ajd-summary p {
+  .tdc-summary,
+  .tdc-main .tdc-summary p {
     font-size: 1.5rem;
     line-height: 2.125rem;
   }
 
-  .ajd-section-title {
+  .tdc-section-title {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -797,20 +797,20 @@
     font-size: var(--ds-font-size-heading);
   }
 
-  .ajd-block-title {
+  .tdc-block-title {
     padding-block-start: var(--ds-space-3);
     font-size: var(--ds-font-size-subheading);
   }
 
-  .ajd-block-list,
-  .ajd-list,
-  .ajd-exports {
+  .tdc-block-list,
+  .tdc-list,
+  .tdc-exports {
     padding-inline-start: var(--ds-space-5);
   }
 
   /* Code: signatures and fenced blocks. */
-  .ajd-signature,
-  .ajd-code {
+  .tdc-signature,
+  .tdc-code {
     overflow-x: auto;
     padding: 0.875rem 1.25rem;
     border: 1px solid var(--ds-color-code-border);
@@ -821,47 +821,47 @@
     white-space: pre;
   }
 
-  .ajd-signature {
+  .tdc-signature {
     white-space: pre-wrap;
   }
 
-  .ajd-signature a,
-  .ajd-code a {
+  .tdc-signature a,
+  .tdc-code a {
     color: inherit;
     text-decoration-color: currentColor;
   }
 
-  .ajd-keyword {
+  .tdc-keyword {
     color: var(--ds-code-keyword);
   }
 
-  .ajd-name {
+  .tdc-name {
     color: var(--ds-code-function);
   }
 
-  .ajd-signature .ajd-type,
-  .ajd-signature a {
+  .tdc-signature .tdc-type,
+  .tdc-signature a {
     color: var(--ds-code-type);
   }
 
-  .ajd-param {
+  .tdc-param {
     color: var(--ds-code-variable);
   }
 
-  .ajd-string {
+  .tdc-string {
     color: var(--ds-code-string);
   }
 
-  .ajd-number {
+  .tdc-number {
     color: var(--ds-code-number);
   }
 
-  .ajd-comment {
+  .tdc-comment {
     color: var(--ds-code-comment);
   }
 
   /* Sections that fold: the title is the summary, with an arrow that turns when the section opens. */
-  .ajd-accordion > summary {
+  .tdc-accordion > summary {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -869,11 +869,11 @@
     cursor: pointer;
   }
 
-  .ajd-accordion > summary::-webkit-details-marker {
+  .tdc-accordion > summary::-webkit-details-marker {
     display: none;
   }
 
-  .ajd-accordion > summary::after {
+  .tdc-accordion > summary::after {
     content: '';
     flex: none;
     inline-size: 0.5rem;
@@ -886,32 +886,32 @@
     transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
   }
 
-  .ajd-accordion[open] > summary::after {
+  .tdc-accordion[open] > summary::after {
     transform: rotate(45deg);
   }
 
-  .ajd-accordion > summary:hover::after {
+  .tdc-accordion > summary:hover::after {
     opacity: 1;
   }
 
-  .ajd-accordion > summary:focus-visible {
+  .tdc-accordion > summary:focus-visible {
     outline: 2px solid var(--ds-color-focus);
     outline-offset: 2px;
     border-radius: var(--ds-radius-md);
   }
 
   /* Space between the signature of a symbol and the text above and below it. */
-  .ajd-symbol > * + .ajd-signature,
-  .ajd-symbol > .ajd-signature + * {
+  .tdc-symbol > * + .tdc-signature,
+  .tdc-symbol > .tdc-signature + * {
     margin-block-start: 0.875rem;
   }
 
   /* Members: the signature line, then the description. */
-  .ajd-member {
+  .tdc-member {
     padding-block-start: 1.125rem;
   }
 
-  .ajd-member-name {
+  .tdc-member-name {
     display: flex;
     align-items: center;
     gap: var(--ds-space-2);
@@ -920,31 +920,31 @@
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-member > * + * {
+  .tdc-member > * + * {
     margin-block-start: var(--ds-space-2);
   }
 
-  .ajd-member .ajd-member {
+  .tdc-member .tdc-member {
     padding-inline-start: var(--ds-space-5);
   }
 
-  .ajd-anchor {
+  .tdc-anchor {
     color: var(--ds-color-text-muted);
     opacity: 0;
     text-decoration: none;
   }
 
-  .ajd-member-name:hover .ajd-anchor,
-  .ajd-anchor:focus {
+  .tdc-member-name:hover .tdc-anchor,
+  .tdc-anchor:focus {
     opacity: 1;
   }
 
-  .ajd-exports {
+  .tdc-exports {
     list-style: none;
     padding-inline-start: 0;
   }
 
-  .ajd-exports > li {
+  .tdc-exports > li {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 0 var(--ds-space-3);
@@ -952,7 +952,7 @@
     padding-block: var(--ds-space-2);
   }
 
-  .ajd-exports > li > a {
+  .tdc-exports > li > a {
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-2);
@@ -961,59 +961,59 @@
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-exports > li > p {
+  .tdc-exports > li > p {
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-params,
-  .ajd-table {
+  .tdc-params,
+  .tdc-table {
     inline-size: 100%;
     border-collapse: collapse;
   }
 
-  .ajd-params th,
-  .ajd-params td,
-  .ajd-table th,
-  .ajd-table td {
+  .tdc-params th,
+  .tdc-params td,
+  .tdc-table th,
+  .tdc-table td {
     padding: var(--ds-space-2);
     border-block-end: 1px solid var(--ds-color-border);
     text-align: start;
     vertical-align: top;
   }
 
-  .ajd-params th,
-  .ajd-table th {
+  .tdc-params th,
+  .tdc-table th {
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-callout {
+  .tdc-callout {
     padding: var(--ds-space-3) var(--ds-space-4);
     border-inline-start: 4px solid var(--ds-color-primary);
     border-radius: var(--ds-radius-md);
     background: var(--ds-color-surface-raised);
   }
 
-  .ajd-callout[data-callout='deprecated'] {
+  .tdc-callout[data-callout='deprecated'] {
     border-inline-start-color: var(--ds-color-danger);
   }
 
-  .ajd-callout[data-callout='outdated'] {
+  .tdc-callout[data-callout='outdated'] {
     max-inline-size: var(--ds-layout-content);
     border-inline-start-style: dashed;
   }
 
-  .ajd-unlinked {
+  .tdc-unlinked {
     border-block-end: 1px dotted var(--ds-color-text-muted);
   }
 
-  .ajd-source {
+  .tdc-source {
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-small);
   }
 
   /* Banners: limited mode and the icon notice. */
-  .ajd-banner {
+  .tdc-banner {
     display: flex;
     align-items: center;
     gap: var(--ds-space-4);
@@ -1027,13 +1027,13 @@
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-banner p {
+  .tdc-banner p {
     flex: 1;
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 
-  .ajd-banner button {
+  .tdc-banner button {
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-1);
@@ -1046,20 +1046,20 @@
     cursor: pointer;
   }
 
-  :root[data-icons-notice='closed'] .ajd-icons-notice {
+  :root[data-icons-notice='closed'] .tdc-icons-notice {
     display: none;
   }
 }
 
-@layer ajd.components {
+@layer tdc.components {
   /* Header links to the site pages: Tree, Deprecated, Index. */
-  .ajd-header-links {
+  .tdc-header-links {
     display: flex;
     align-items: center;
     gap: var(--ds-space-5);
   }
 
-  .ajd-header-links a {
+  .tdc-header-links a {
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-2);
@@ -1071,100 +1071,100 @@
     white-space: nowrap;
   }
 
-  .ajd-header-links a[aria-current] {
+  .tdc-header-links a[aria-current] {
     text-decoration: underline;
     text-decoration-color: var(--ds-color-accent-line);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.35em;
   }
 
-  .ajd-muted {
+  .tdc-muted {
     color: var(--ds-color-text-muted);
   }
 
   /* Facts: the hierarchy of a symbol. */
-  .ajd-facts {
+  .tdc-facts {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--ds-space-2) var(--ds-space-5);
     margin-block-start: var(--ds-space-3);
   }
 
-  .ajd-facts dt {
+  .tdc-facts dt {
     font-family: var(--ds-font-family-heading);
     font-size: var(--ds-font-size-subheading);
   }
 
-  .ajd-facts dd {
+  .tdc-facts dd {
     margin: 0;
   }
 
-  .ajd-inline-list {
+  .tdc-inline-list {
     display: flex;
     flex-wrap: wrap;
     gap: var(--ds-space-1) var(--ds-space-4);
     list-style: none;
   }
 
-  .ajd-inline-list a,
-  .ajd-entries dt a,
-  .ajd-tree a {
+  .tdc-inline-list a,
+  .tdc-entries dt a,
+  .tdc-tree a {
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-2);
     text-decoration: none;
   }
 
-  .ajd-inline-list a:hover code,
-  .ajd-entries dt a:hover code,
-  .ajd-tree a:hover code {
+  .tdc-inline-list a:hover code,
+  .tdc-entries dt a:hover code,
+  .tdc-tree a:hover code {
     text-decoration: underline;
     text-decoration-color: var(--ds-color-accent-line);
   }
 
   /* Hierarchy trees. */
-  .ajd-tree,
-  .ajd-tree ul {
+  .tdc-tree,
+  .tdc-tree ul {
     list-style: none;
   }
 
-  .ajd-tree ul {
+  .tdc-tree ul {
     margin-inline-start: 0.5rem;
     padding-inline-start: var(--ds-space-5);
     border-inline-start: 1px solid var(--ds-color-border);
   }
 
-  .ajd-tree li {
+  .tdc-tree li {
     padding-block: 0.125rem;
   }
 
   /* Lists of entries: deprecated, index, uses. */
-  .ajd-entries {
+  .tdc-entries {
     margin-block-start: var(--ds-space-3);
   }
 
-  .ajd-entries dt {
+  .tdc-entries dt {
     padding-block-start: var(--ds-space-3);
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-entries dd {
+  .tdc-entries dd {
     margin-inline-start: 1.5rem;
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-entries dd p {
+  .tdc-entries dd p {
     margin-block-start: var(--ds-space-1);
   }
 
-  .ajd-letters ul {
+  .tdc-letters ul {
     display: flex;
     flex-wrap: wrap;
     gap: var(--ds-space-1);
     list-style: none;
   }
 
-  .ajd-letters a {
+  .tdc-letters a {
     display: inline-block;
     min-inline-size: 2.25rem;
     padding: var(--ds-space-1) var(--ds-space-2);
@@ -1177,7 +1177,7 @@
   }
 
   /* Hover card: kind, name, place and summary of a linked symbol (base script). */
-  .ajd-card {
+  .tdc-card {
     position: fixed;
     z-index: var(--ds-z-dropdown);
     display: flex;
@@ -1195,11 +1195,11 @@
     pointer-events: none;
   }
 
-  .ajd-card[hidden] {
+  .tdc-card[hidden] {
     display: none;
   }
 
-  .ajd-card-name {
+  .tdc-card-name {
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -1209,14 +1209,14 @@
     overflow-wrap: anywhere;
   }
 
-  .ajd-card-place {
+  .tdc-card-place {
     color: var(--ds-color-meta);
     font-family: var(--ds-font-family-code);
     font-size: 0.6875rem;
     line-height: 1.125rem;
   }
 
-  .ajd-card-summary {
+  .tdc-card-summary {
     font-size: var(--ds-font-size-label);
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
@@ -1225,57 +1225,57 @@
   }
 }
 
-@layer ajd.components {
-  /* Reader options of the altjsdoc layer (data-text-style, data-surfaces, data-width). */
-  :root[data-text-style='italic'] .ajd-main :is(p, li, td, dd),
-  :root[data-text-style='italic'] .ajd-summary {
+@layer tdc.components {
+  /* Reader options of the tsdocurator layer (data-text-style, data-surfaces, data-width). */
+  :root[data-text-style='italic'] .tdc-main :is(p, li, td, dd),
+  :root[data-text-style='italic'] .tdc-summary {
     font-style: italic;
   }
 
   /* Wire One has one weight, so bold thickens the strokes. */
-  :root[data-text-style='bold'] .ajd-main :is(p, li, td, dd),
-  :root[data-text-style='bold'] .ajd-summary {
+  :root[data-text-style='bold'] .tdc-main :is(p, li, td, dd),
+  :root[data-text-style='bold'] .tdc-summary {
     -webkit-text-stroke: 0.03em currentColor;
   }
 
-  :root[data-surfaces='flat'] :is(.ajd-sidebar, .ajd-rail) {
+  :root[data-surfaces='flat'] :is(.tdc-sidebar, .tdc-rail) {
     border-color: transparent;
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  :root[data-surfaces='flat'] :is(.ajd-signature, .ajd-code, .ajd-callout, .ajd-badge, .ajd-card) {
+  :root[data-surfaces='flat'] :is(.tdc-signature, .tdc-code, .tdc-callout, .tdc-badge, .tdc-card) {
     border-color: transparent;
     box-shadow: none;
   }
 
-  :root[data-surfaces='raised'] :is(.ajd-signature, .ajd-code, .ajd-callout) {
+  :root[data-surfaces='raised'] :is(.tdc-signature, .tdc-code, .tdc-callout) {
     box-shadow: var(--ds-shadow-md);
   }
 
-  :root[data-surfaces='raised'] :is(.ajd-sidebar, .ajd-rail) {
+  :root[data-surfaces='raised'] :is(.tdc-sidebar, .tdc-rail) {
     box-shadow: var(--ds-shadow-md);
   }
 
-  .ajd-main > * {
-    max-inline-size: var(--ajd-content-width, none);
+  .tdc-main > * {
+    max-inline-size: var(--tdc-content-width, none);
     margin-inline: auto;
   }
 
   /* The Appearance panel. The base script shows it, because its controls need a script. */
-  .ajd-appearance {
+  .tdc-appearance {
     display: flex;
     flex-direction: column;
     gap: var(--ds-space-3);
     margin-block-start: var(--ds-space-6);
   }
 
-  .ajd-appearance[hidden] {
+  .tdc-appearance[hidden] {
     display: none;
   }
 
-  .ajd-option {
+  .tdc-option {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
@@ -1287,7 +1287,7 @@
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-option-label {
+  .tdc-option-label {
     display: flex;
     flex: 1;
     align-items: center;
@@ -1296,66 +1296,66 @@
     opacity: var(--ds-text-opacity-label);
   }
 
-  .ajd-option-group {
+  .tdc-option-group {
     flex-wrap: wrap;
   }
 
-  .ajd-option-group > .ajd-option-label {
+  .tdc-option-group > .tdc-option-label {
     flex-basis: 100%;
   }
 
-  .ajd-option input[type='range'] {
+  .tdc-option input[type='range'] {
     inline-size: 100%;
     margin-inline-start: 2.25rem;
     accent-color: var(--ds-color-primary);
   }
 
-  .ajd-choices {
+  .tdc-choices {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.875rem;
     padding-inline-start: 2.25rem;
   }
 
-  .ajd-choices label {
+  .tdc-choices label {
     position: relative;
     color: var(--ds-color-text-muted);
     cursor: pointer;
   }
 
-  .ajd-choices input {
+  .tdc-choices input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
   }
 
-  .ajd-choices label:has(input:checked) {
+  .tdc-choices label:has(input:checked) {
     color: var(--ds-color-text);
     text-decoration: underline;
     text-decoration-color: var(--ds-color-accent-line);
     text-underline-offset: 0.25em;
   }
 
-  .ajd-choices label:has(input:focus-visible) {
+  .tdc-choices label:has(input:focus-visible) {
     outline: 2px solid var(--ds-color-focus);
     outline-offset: 2px;
   }
 
-  .ajd-swatches label {
+  .tdc-swatches label {
     inline-size: 1.5rem;
     block-size: 1.5rem;
     border: 2px solid transparent;
     border-radius: 50%;
-    background: var(--ajd-swatch) content-box;
+    background: var(--tdc-swatch) content-box;
     padding: 2px;
   }
 
-  .ajd-swatches label:has(input:checked) {
+  .tdc-swatches label:has(input:checked) {
     border-color: var(--ds-color-text);
   }
 
   /* A switch is a checkbox with the switch role. */
-  .ajd-switch {
+  .tdc-switch {
     flex: none;
     appearance: none;
     position: relative;
@@ -1369,7 +1369,7 @@
     transition: background var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
   }
 
-  .ajd-switch::after {
+  .tdc-switch::after {
     content: '';
     position: absolute;
     inset-block-start: 0.125rem;
@@ -1381,17 +1381,17 @@
     transition: transform var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
   }
 
-  .ajd-switch:checked {
+  .tdc-switch:checked {
     border-color: var(--ds-color-primary);
     background: var(--ds-color-primary);
   }
 
-  .ajd-switch:checked::after {
+  .tdc-switch:checked::after {
     background: var(--ds-color-on-primary);
     transform: translateX(1.125rem);
   }
 
-  .ajd-appearance button {
+  .tdc-appearance button {
     align-self: flex-start;
     padding: var(--ds-space-1) var(--ds-space-3);
     border: 1px solid var(--ds-color-border);
@@ -1402,12 +1402,12 @@
     cursor: pointer;
   }
 
-  .ajd-sheet-open {
+  .tdc-sheet-open {
     display: none;
     color: inherit;
   }
 
-  .ajd-visually-hidden {
+  .tdc-visually-hidden {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -1417,7 +1417,7 @@
   }
 
   /* Social links: a floating pill at the edge of the main column. */
-  .ajd-social {
+  .tdc-social {
     position: fixed;
     z-index: var(--ds-z-dropdown);
     inset-block-end: var(--ds-space-6);
@@ -1434,13 +1434,13 @@
     box-shadow: var(--ds-shadow-float);
   }
 
-  .ajd-social a {
+  .tdc-social a {
     display: inline-flex;
     color: var(--ds-color-text);
   }
 
   /* News. */
-  .ajd-news-list {
+  .tdc-news-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
     gap: var(--ds-space-5) 3.5rem;
@@ -1448,12 +1448,12 @@
     list-style: none;
   }
 
-  .ajd-news-meta {
+  .tdc-news-meta {
     color: var(--ds-color-meta);
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-main .ajd-news-list .ajd-news-title {
+  .tdc-main .tdc-news-list .tdc-news-title {
     font-family: var(--ds-font-family-heading);
     font-size: 1.3125rem;
     font-weight: var(--ds-font-weight-regular);
@@ -1462,14 +1462,14 @@
     opacity: 1;
   }
 
-  .ajd-news-title a {
+  .tdc-news-title a {
     text-decoration: none;
   }
 }
 
-@layer ajd.components {
+@layer tdc.components {
   /* Symbol search (M6): the field of the deck header, and the panel of results. */
-  .ajd-search {
+  .tdc-search {
     position: relative;
     display: flex;
     flex: 0 1 32.5rem;
@@ -1480,11 +1480,11 @@
     border-block-end: 1px solid var(--ds-color-border);
   }
 
-  .ajd-search:focus-within {
+  .tdc-search:focus-within {
     border-block-end-color: var(--ds-color-accent-line);
   }
 
-  .ajd-search-input {
+  .tdc-search-input {
     flex: 1;
     min-inline-size: 0;
     border: 0;
@@ -1496,20 +1496,20 @@
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-search-input::placeholder {
+  .tdc-search-input::placeholder {
     color: var(--ds-color-text-muted);
     opacity: 1;
   }
 
-  .ajd-search-input:focus {
+  .tdc-search-input:focus {
     outline: none;
   }
 
-  .ajd-search-input::-webkit-search-cancel-button {
+  .tdc-search-input::-webkit-search-cancel-button {
     cursor: pointer;
   }
 
-  .ajd-search-key {
+  .tdc-search-key {
     padding: 0 0.375rem;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-sm);
@@ -1517,7 +1517,7 @@
     font-size: var(--ds-font-size-code-tiny);
   }
 
-  .ajd-search-panel {
+  .tdc-search-panel {
     position: absolute;
     z-index: var(--ds-z-overlay);
     inset-block-start: calc(100% + 0.5rem);
@@ -1533,15 +1533,15 @@
     box-shadow: var(--ds-shadow-card);
   }
 
-  .ajd-search-panel[hidden] {
+  .tdc-search-panel[hidden] {
     display: none;
   }
 
-  .ajd-search-list {
+  .tdc-search-list {
     list-style: none;
   }
 
-  .ajd-search-hit {
+  .tdc-search-hit {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0 var(--ds-space-3);
@@ -1552,17 +1552,17 @@
     text-decoration: none;
   }
 
-  .ajd-search-hit:hover,
-  .ajd-search-hit:focus-visible {
+  .tdc-search-hit:hover,
+  .tdc-search-hit:focus-visible {
     background: var(--ds-color-panel-solid);
     color: var(--ds-color-text);
   }
 
-  .ajd-search-hit:focus-visible {
+  .tdc-search-hit:focus-visible {
     outline-offset: -2px;
   }
 
-  .ajd-search-name {
+  .tdc-search-name {
     overflow: hidden;
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code);
@@ -1571,12 +1571,12 @@
     white-space: nowrap;
   }
 
-  .ajd-search-owner {
+  .tdc-search-owner {
     color: var(--ds-color-text-muted);
     font-weight: var(--ds-font-weight-regular);
   }
 
-  .ajd-search-name mark {
+  .tdc-search-name mark {
     background: none;
     color: var(--ds-color-primary);
     text-decoration: underline;
@@ -1584,28 +1584,28 @@
     text-underline-offset: 0.2em;
   }
 
-  .ajd-search-place,
-  .ajd-search-summary {
+  .tdc-search-place,
+  .tdc-search-summary {
     grid-column: 2;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .ajd-search-place {
+  .tdc-search-place {
     color: var(--ds-color-meta);
     font-family: var(--ds-font-family-code);
     font-size: 0.6875rem;
   }
 
-  .ajd-search-summary {
+  .tdc-search-summary {
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-small);
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
   }
 
-  .ajd-search-open {
+  .tdc-search-open {
     display: none;
     color: inherit;
   }
@@ -1619,10 +1619,10 @@
  *   connected scripts no letter spacing: tracking breaks the joins of Arabic letters
  *   script fonts      the Noto font of the script comes first, the theme font gives the Latin letters
  *
- * The rules are in ajd.components, so a token set does not change them, but a project style
+ * The rules are in tdc.components, so a token set does not change them, but a project style
  * sheet with no layer does.
  */
-@layer ajd.components {
+@layer tdc.components {
   :root:is(:lang(ar), :lang(fa), :lang(ur)) {
     --ds-font-family-body: 'Noto Sans Arabic', 'Wire One', Tahoma, sans-serif;
     --ds-font-family-sans: 'Noto Sans Arabic', 'Wire One', Tahoma, sans-serif;
@@ -1672,7 +1672,7 @@
   }
 
   :is(:lang(ar), :lang(fa), :lang(ur), :lang(hi), :lang(th), :lang(ja), :lang(zh), :lang(ko))
-    .ajd-kind {
+    .tdc-kind {
     letter-spacing: 0;
   }
 
@@ -1685,8 +1685,8 @@
 
   /* Code blocks and signatures: left to right, at the left. */
   pre,
-  .ajd-signature,
-  .ajd-code {
+  .tdc-signature,
+  .tdc-code {
     direction: ltr;
     text-align: left;
   }
@@ -1695,24 +1695,24 @@
    * Names: the first letter sets the direction of the text, so `Queue<T>.peek()` keeps its
    * brackets in place. The icons around the names still follow the page.
    */
-  .ajd-title h1:not(.ajd-heading-text),
-  .ajd-member-name,
-  .ajd-card-name,
-  .ajd-card-place,
-  .ajd-search-name,
-  .ajd-search-place,
-  .ajd-exports > li > a,
-  .ajd-side-list a,
-  .ajd-side-tree a,
-  .ajd-letters a,
-  .ajd-bar a,
-  .ajd-more-current,
-  .ajd-more-list a,
-  .ajd-breadcrumbs li,
-  .ajd-toc a,
-  .ajd-heading-text,
-  .ajd-side-docs a > span,
-  .ajd-resources th a {
+  .tdc-title h1:not(.tdc-heading-text),
+  .tdc-member-name,
+  .tdc-card-name,
+  .tdc-card-place,
+  .tdc-search-name,
+  .tdc-search-place,
+  .tdc-exports > li > a,
+  .tdc-side-list a,
+  .tdc-side-tree a,
+  .tdc-letters a,
+  .tdc-bar a,
+  .tdc-more-current,
+  .tdc-more-list a,
+  .tdc-breadcrumbs li,
+  .tdc-toc a,
+  .tdc-heading-text,
+  .tdc-side-docs a > span,
+  .tdc-resources th a {
     unicode-bidi: plaintext;
   }
 
@@ -1720,17 +1720,17 @@
    * The links in the contents: one line high, so they are large enough to touch, and the
    * tall glyphs of a script such as Arabic do not make them overlap.
    */
-  .ajd-toc a {
+  .tdc-toc a {
     display: inline-block;
     min-block-size: 1.5rem;
   }
 
-  [dir='rtl'] .ajd-title h1:not(.ajd-heading-text) {
+  [dir='rtl'] .tdc-title h1:not(.tdc-heading-text) {
     text-align: right;
   }
 
   /* Arrows that point along the line turn the other way. */
-  [dir='rtl'] :is(.ajd-i-back, .ajd-i-sidebar-collapse, .ajd-i-sidebar-expand) {
+  [dir='rtl'] :is(.tdc-i-back, .tdc-i-sidebar-collapse, .tdc-i-sidebar-expand) {
     transform: scaleX(-1);
   }
 
@@ -1738,17 +1738,17 @@
    * The corner of these arrows follows the direction of the summary, not of the page: a text
    * with no translation goes from left to right on a page in Arabic.
    */
-  .ajd-branch > details > summary:dir(rtl)::before,
-  .ajd-accordion > summary:dir(rtl)::after {
+  .tdc-branch > details > summary:dir(rtl)::before,
+  .tdc-accordion > summary:dir(rtl)::after {
     transform: rotate(45deg);
   }
 
-  .ajd-branch > details[open] > summary:dir(rtl)::before,
-  .ajd-accordion[open] > summary:dir(rtl)::after {
+  .tdc-branch > details[open] > summary:dir(rtl)::before,
+  .tdc-accordion[open] > summary:dir(rtl)::after {
     transform: rotate(-45deg);
   }
 
-  [dir='rtl'] .ajd-switch:checked::after {
+  [dir='rtl'] .tdc-switch:checked::after {
     transform: translateX(-1.125rem);
   }
 
@@ -1756,7 +1756,7 @@
    * The version of the page, in the header. It is a link to the list of the versions, and
    * `versions.js` puts a button with a menu in its place.
    */
-  .ajd-version {
+  .tdc-version {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -1775,25 +1775,25 @@
     cursor: pointer;
   }
 
-  .ajd-version[hidden] {
+  .tdc-version[hidden] {
     display: none;
   }
 
-  .ajd-version > bdi {
+  .tdc-version > bdi {
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .ajd-version[aria-expanded='true'] {
+  .tdc-version[aria-expanded='true'] {
     border-color: var(--ds-color-accent-line);
   }
 
-  .ajd-version-picker {
+  .tdc-version-picker {
     display: flex;
     flex: none;
   }
 
-  .ajd-version-menu {
+  .tdc-version-menu {
     position: fixed;
     inset: auto;
     inline-size: max-content;
@@ -1814,18 +1814,18 @@
     letter-spacing: normal;
   }
 
-  .ajd-version-group {
+  .tdc-version-group {
     padding: 0.375rem 0.5rem 0.125rem;
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-code-tiny);
   }
 
-  .ajd-version-list {
+  .tdc-version-list {
     list-style: none;
   }
 
-  .ajd-version-list a,
-  .ajd-version-all {
+  .tdc-version-list a,
+  .tdc-version-all {
     display: flex;
     align-items: center;
     gap: var(--ds-space-2);
@@ -1837,21 +1837,21 @@
     white-space: nowrap;
   }
 
-  :is(.ajd-version-list a, .ajd-version-all):hover {
+  :is(.tdc-version-list a, .tdc-version-all):hover {
     background: var(--ds-color-panel-solid);
   }
 
-  .ajd-version-list a[aria-current] {
+  .tdc-version-list a[aria-current] {
     color: var(--ds-color-primary);
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-version-label {
+  .tdc-version-label {
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .ajd-version-tag {
+  .tdc-version-tag {
     padding-inline: 0.375rem;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-pill);
@@ -1862,7 +1862,7 @@
     letter-spacing: normal;
   }
 
-  .ajd-version-date {
+  .tdc-version-date {
     margin-inline-start: auto;
     padding-inline-start: var(--ds-space-4);
     color: var(--ds-color-text-muted);
@@ -1870,33 +1870,33 @@
     font-weight: 400;
   }
 
-  .ajd-version-all {
+  .tdc-version-all {
     margin-block-start: var(--ds-space-2);
     border-block-start: 1px solid var(--ds-color-border);
     border-radius: 0;
   }
 
   /* The list of every version is a page with no sidebar and no rail. */
-  .ajd-layout-single {
+  .tdc-layout-single {
     grid-template-columns: minmax(0, 1fr);
   }
 
   /* The page of the past releases: a section for each one, with its facts in one row. */
-  .ajd-release > * + * {
+  .tdc-release > * + * {
     margin-block-start: var(--ds-space-3);
   }
 
   /* The headings of the notes are smaller than the heading of the release. */
-  .ajd-release-notes :is(h3, h4, h5, h6) {
+  .tdc-release-notes :is(h3, h4, h5, h6) {
     font-size: var(--ds-font-size-subheading);
     font-weight: var(--ds-font-weight-medium);
   }
 
-  .ajd-release-notes :is(h4, h5, h6) {
+  .tdc-release-notes :is(h4, h5, h6) {
     font-size: 1.125rem;
   }
 
-  .ajd-release-facts {
+  .tdc-release-facts {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem var(--ds-space-4);
@@ -1907,7 +1907,7 @@
   }
 
   /* The filter of the A–Z index. */
-  .ajd-since select {
+  .tdc-since select {
     padding: 0.25rem 0.5rem;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-badge);
@@ -1918,23 +1918,23 @@
   }
 
   /* The language picker, at the end of the header. */
-  .ajd-language .ajd-more-menu {
+  .tdc-language .tdc-more-menu {
     inset-inline: auto 0;
     min-inline-size: 12rem;
   }
 
   /* On a phone, the picker shows only its icon. */
   @media (max-width: 767px) {
-    .ajd-language-name {
+    .tdc-language-name {
       display: none;
     }
   }
 
   /* A watch has no room for the pickers: the root pages have the languages and the versions. */
   @media (max-width: 320px) {
-    .ajd-version,
-    .ajd-version-picker,
-    .ajd-language {
+    .tdc-version,
+    .tdc-version-picker,
+    .tdc-language {
       display: none;
     }
   }
@@ -1961,58 +1961,58 @@
 /*
  * Resource pages (M8): Markdown documents, their layouts, and the list of resources.
  *
- *   .ajd-document     the rendered Markdown: headings, lists, quotes, tables, images
- *   .ajd-numbered     architecture, conventions and guides: 1., 1.1 before the headings
- *   .ajd-steps        tutorials: a numbered circle before each step
- *   .ajd-timeline     roadmaps: a dot and a line along the sections
- *   .ajd-status       the state of a section of a plan: done, active, planned, blocked
+ *   .tdc-document     the rendered Markdown: headings, lists, quotes, tables, images
+ *   .tdc-numbered     architecture, conventions and guides: 1., 1.1 before the headings
+ *   .tdc-steps        tutorials: a numbered circle before each step
+ *   .tdc-timeline     roadmaps: a dot and a line along the sections
+ *   .tdc-status       the state of a section of a plan: done, active, planned, blocked
  */
-@layer ajd.components {
-  .ajd-document {
+@layer tdc.components {
+  .tdc-document {
     max-inline-size: var(--ds-layout-content);
   }
 
-  .ajd-resource > .ajd-title ~ * {
+  .tdc-resource > .tdc-title ~ * {
     margin-block-start: 1.25rem;
   }
 
-  .ajd-document > * + * {
+  .tdc-document > * + * {
     margin-block-start: 1rem;
   }
 
-  .ajd-document :is(h2, h3, h4, h5, h6) {
+  .tdc-document :is(h2, h3, h4, h5, h6) {
     margin-block-start: 2rem;
     scroll-margin-block-start: var(--ds-space-5);
   }
 
-  .ajd-document h2 {
+  .tdc-document h2 {
     padding-block-start: var(--ds-space-4);
     border-block-start: 1px solid var(--ds-color-border);
     font-size: var(--ds-font-size-heading);
   }
 
-  .ajd-document h3 {
+  .tdc-document h3 {
     font-size: var(--ds-font-size-subheading);
   }
 
-  .ajd-document :is(h4, h5, h6) {
+  .tdc-document :is(h4, h5, h6) {
     font-size: 1.125rem;
   }
 
-  .ajd-document :is(ul, ol),
-  .ajd-md:is(ul, ol) {
+  .tdc-document :is(ul, ol),
+  .tdc-md:is(ul, ol) {
     padding-inline-start: var(--ds-space-5);
   }
 
-  .ajd-document li + li,
-  .ajd-document li > :is(ul, ol, p),
-  .ajd-md > li + li,
-  .ajd-md > li > :is(ul, ol, p, pre) {
+  .tdc-document li + li,
+  .tdc-document li > :is(ul, ol, p),
+  .tdc-md > li + li,
+  .tdc-md > li > :is(ul, ol, p, pre) {
     margin-block-start: 0.375rem;
   }
 
-  .ajd-document blockquote,
-  blockquote.ajd-md {
+  .tdc-document blockquote,
+  blockquote.tdc-md {
     margin-inline: 0;
     padding: var(--ds-space-3) var(--ds-space-4);
     border-inline-start: 4px solid var(--ds-color-accent-line);
@@ -2020,18 +2020,18 @@
     background: var(--ds-color-surface-raised);
   }
 
-  .ajd-document blockquote > * + *,
-  blockquote.ajd-md > * + * {
+  .tdc-document blockquote > * + *,
+  blockquote.tdc-md > * + * {
     margin-block-start: 0.75rem;
   }
 
-  .ajd-document img {
+  .tdc-document img {
     max-inline-size: 100%;
     block-size: auto;
   }
 
-  .ajd-document hr,
-  hr.ajd-md {
+  .tdc-document hr,
+  hr.tdc-md {
     border: 0;
     border-block-start: 1px solid var(--ds-color-border);
   }
@@ -2051,13 +2051,13 @@
   }
 
   /* One note for a run of parts: the parts after the first keep only the dashed line. */
-  .ajd-document
+  .tdc-document
     > :is([data-untranslated], [data-untranslated-heading])
     + [data-untranslated]::before {
     content: none;
   }
 
-  .ajd-document span[data-untranslated] {
+  .tdc-document span[data-untranslated] {
     display: block;
   }
 
@@ -2065,11 +2065,11 @@
    * The id of a translated heading, beside the id of its source. The heading is its box, or
    * the main column, which scrolls, cannot scroll to it.
    */
-  .ajd-document :has(> .ajd-anchor) {
+  .tdc-document :has(> .tdc-anchor) {
     position: relative;
   }
 
-  .ajd-anchor {
+  .tdc-anchor {
     position: absolute;
     inset-block-start: 0;
     scroll-margin-block-start: var(--ds-space-5);
@@ -2079,48 +2079,48 @@
    * The Markdown of doc comments (M8.2). A comment is in a summary, a table cell, a callout
    * and more, so its lists, quotes, headings and rules have a class of their own.
    */
-  .ajd-md {
+  .tdc-md {
     max-inline-size: var(--ds-layout-content);
     font-weight: var(--ds-font-weight-prose);
   }
 
-  :is(p, .ajd-md, .ajd-code, .ajd-table-wrap) + :is(p, .ajd-md, .ajd-code, .ajd-table-wrap) {
+  :is(p, .tdc-md, .tdc-code, .tdc-table-wrap) + :is(p, .tdc-md, .tdc-code, .tdc-table-wrap) {
     margin-block-start: 0.75rem;
   }
 
-  :is(h4, h5, h6).ajd-md {
+  :is(h4, h5, h6).tdc-md {
     font-size: 1.125rem;
   }
 
   /*
    * Example files (M8.2): the examples of a module page.
    *
-   *   .ajd-example-file      one EXAMPLES.md: its title, its intro and its examples
-   *   .ajd-example-item      one example, an accordion on a raised surface
-   *   .ajd-example-block     a source file or the output, with its name above the code
+   *   .tdc-example-file      one EXAMPLES.md: its title, its intro and its examples
+   *   .tdc-example-item      one example, an accordion on a raised surface
+   *   .tdc-example-block     a source file or the output, with its name above the code
    */
-  .ajd-example-file {
+  .tdc-example-file {
     padding-block-start: var(--ds-space-4);
     scroll-margin-block-start: var(--ds-space-5);
   }
 
-  .ajd-example-file > * + *,
-  .ajd-example-item > * + * {
+  .tdc-example-file > * + *,
+  .tdc-example-item > * + * {
     margin-block-start: 0.875rem;
   }
 
-  .ajd-example-file-title {
+  .tdc-example-file-title {
     font-size: var(--ds-font-size-subheading);
   }
 
-  .ajd-example-place {
+  .tdc-example-place {
     margin-inline-start: var(--ds-space-2);
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-code-tiny);
     font-weight: var(--ds-font-weight-regular, 400);
   }
 
-  .ajd-example-item {
+  .tdc-example-item {
     padding: var(--ds-space-3) var(--ds-space-4);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-lg);
@@ -2128,16 +2128,16 @@
     scroll-margin-block-start: var(--ds-space-5);
   }
 
-  .ajd-accordion.ajd-example-item > summary {
+  .tdc-accordion.tdc-example-item > summary {
     min-block-size: 1.75rem;
     flex-wrap: wrap;
   }
 
-  .ajd-accordion.ajd-example-item > summary::after {
+  .tdc-accordion.tdc-example-item > summary::after {
     margin-block-start: 0;
   }
 
-  .ajd-example-name {
+  .tdc-example-name {
     display: flex;
     flex: 1 1 12rem;
     align-items: center;
@@ -2146,7 +2146,7 @@
     font-size: 1.125rem;
   }
 
-  .ajd-example-runtime {
+  .tdc-example-runtime {
     flex: none;
     padding: 0.125rem 0.625rem;
     border: 1px solid var(--ds-color-border);
@@ -2157,58 +2157,58 @@
   }
 
   /* Not `margin: 0`: that would also remove the space between the blocks. */
-  .ajd-example-block {
+  .tdc-example-block {
     margin-inline: 0;
     margin-block-end: 0;
   }
 
-  .ajd-example-block > figcaption {
+  .tdc-example-block > figcaption {
     margin-block-end: 0.375rem;
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-example-output > .ajd-code {
+  .tdc-example-output > .tdc-code {
     border-style: dashed;
   }
 
   /*
    * The playground (M9.2): the controls that its script adds to an example.
    *
-   *   .ajd-play-bar       runtimes, Run or Stop, Edit or Reset, and the status
-   *   .ajd-play-editor    the source as a text field
-   *   .ajd-play-output    what the program wrote
-   *   .ajd-play-frame     the page of a web program, in a sandbox
+   *   .tdc-play-bar       runtimes, Run or Stop, Edit or Reset, and the status
+   *   .tdc-play-editor    the source as a text field
+   *   .tdc-play-output    what the program wrote
+   *   .tdc-play-frame     the page of a web program, in a sandbox
    */
-  .ajd-play > * + *:not([hidden]) {
+  .tdc-play > * + *:not([hidden]) {
     margin-block-start: 0.875rem;
   }
 
-  .ajd-play-bar {
+  .tdc-play-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-space-2) var(--ds-space-3);
   }
 
-  .ajd-play-runtimes {
+  .tdc-play-runtimes {
     padding-inline-start: 0;
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-tiny);
   }
 
-  .ajd-play-runtimes label {
+  .tdc-play-runtimes label {
     display: inline-flex;
     align-items: center;
     min-block-size: 2rem;
   }
 
-  .ajd-play-runtimes label:has(input:disabled) {
+  .tdc-play-runtimes label:has(input:disabled) {
     cursor: not-allowed;
     text-decoration: line-through;
   }
 
-  .ajd-play-button {
+  .tdc-play-button {
     display: inline-flex;
     align-items: center;
     gap: var(--ds-space-2);
@@ -2225,17 +2225,17 @@
     cursor: pointer;
   }
 
-  .ajd-play-run {
+  .tdc-play-run {
     border-color: transparent;
     background: var(--ds-color-primary);
     color: var(--ds-color-on-primary);
   }
 
-  .ajd-play-button[hidden] {
+  .tdc-play-button[hidden] {
     display: none;
   }
 
-  .ajd-play-status {
+  .tdc-play-status {
     flex: 1 1 8rem;
     min-inline-size: 0;
     color: var(--ds-color-text-muted);
@@ -2245,7 +2245,7 @@
     overflow-wrap: anywhere;
   }
 
-  .ajd-play-editor {
+  .tdc-play-editor {
     display: block;
     inline-size: 100%;
     min-block-size: 4lh;
@@ -2256,16 +2256,16 @@
     resize: vertical;
   }
 
-  .ajd-play-output > .ajd-code {
+  .tdc-play-output > .tdc-code {
     max-block-size: 24rem;
     overflow: auto;
   }
 
-  .ajd-play-stderr {
+  .tdc-play-stderr {
     color: var(--ds-color-danger);
   }
 
-  .ajd-play-frame {
+  .tdc-play-frame {
     display: block;
     inline-size: 100%;
     border: 0;
@@ -2275,7 +2275,7 @@
   }
 
   /* The titles of documents in the sidebar are text, not code. */
-  .ajd-side-list.ajd-side-docs {
+  .tdc-side-list.tdc-side-docs {
     font-family: var(--ds-font-family-body);
     font-size: var(--ds-font-size-label);
     font-weight: var(--ds-font-weight-prose);
@@ -2283,65 +2283,65 @@
     line-height: 1.5;
   }
 
-  .ajd-side-docs a {
+  .tdc-side-docs a {
     min-block-size: 1.875rem;
   }
 
   /* A wide table scrolls in its box, so the page does not scroll sideways. */
-  .ajd-table-wrap {
+  .tdc-table-wrap {
     max-inline-size: 100%;
     overflow-x: auto;
   }
 
-  .ajd-main .ajd-source-line {
+  .tdc-main .tdc-source-line {
     color: var(--ds-color-text-muted);
     font-size: var(--ds-font-size-small);
     opacity: 1;
   }
 
   /* The headings of a document in the contents: the text font, not the code font. */
-  .ajd-toc ul.ajd-toc-plain {
+  .tdc-toc ul.tdc-toc-plain {
     font-family: inherit;
     font-size: inherit;
     letter-spacing: inherit;
   }
 
-  .ajd-numbered {
-    counter-reset: ajd-h2;
+  .tdc-numbered {
+    counter-reset: tdc-h2;
   }
 
-  .ajd-numbered h2 {
-    counter-increment: ajd-h2;
-    counter-reset: ajd-h3;
+  .tdc-numbered h2 {
+    counter-increment: tdc-h2;
+    counter-reset: tdc-h3;
   }
 
-  .ajd-numbered h3 {
-    counter-increment: ajd-h3;
+  .tdc-numbered h3 {
+    counter-increment: tdc-h3;
   }
 
-  .ajd-numbered h2::before {
-    content: counter(ajd-h2) '. ';
+  .tdc-numbered h2::before {
+    content: counter(tdc-h2) '. ';
     color: var(--ds-color-text-muted);
   }
 
-  .ajd-numbered h3::before {
-    content: counter(ajd-h2) '.' counter(ajd-h3) ' ';
+  .tdc-numbered h3::before {
+    content: counter(tdc-h2) '.' counter(tdc-h3) ' ';
     color: var(--ds-color-text-muted);
   }
 
-  .ajd-steps {
-    counter-reset: ajd-step;
+  .tdc-steps {
+    counter-reset: tdc-step;
   }
 
-  .ajd-steps h2 {
+  .tdc-steps h2 {
     display: flex;
     align-items: center;
     gap: var(--ds-space-3);
-    counter-increment: ajd-step;
+    counter-increment: tdc-step;
   }
 
-  .ajd-steps h2::before {
-    content: counter(ajd-step);
+  .tdc-steps h2::before {
+    content: counter(tdc-step);
     display: inline-grid;
     flex: none;
     place-items: center;
@@ -2354,12 +2354,12 @@
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-timeline h2 {
+  .tdc-timeline h2 {
     position: relative;
     padding-inline-start: 1.5rem;
   }
 
-  .ajd-timeline h2::before {
+  .tdc-timeline h2::before {
     content: '';
     position: absolute;
     inset-inline-start: 0;
@@ -2370,9 +2370,9 @@
     background: var(--ds-color-primary);
   }
 
-  .ajd-steps-list,
-  .ajd-versions,
-  .ajd-status-table {
+  .tdc-steps-list,
+  .tdc-versions,
+  .tdc-status-table {
     max-inline-size: var(--ds-layout-content);
     padding: var(--ds-space-3) var(--ds-space-4);
     border: 1px solid var(--ds-color-border);
@@ -2380,12 +2380,12 @@
     background: var(--ds-color-surface);
   }
 
-  .ajd-steps-list ol {
+  .tdc-steps-list ol {
     margin-block-start: var(--ds-space-2);
     padding-inline-start: var(--ds-space-5);
   }
 
-  .ajd-versions ul {
+  .tdc-versions ul {
     display: flex;
     flex-wrap: wrap;
     gap: var(--ds-space-2);
@@ -2393,7 +2393,7 @@
     list-style: none;
   }
 
-  .ajd-versions a {
+  .tdc-versions a {
     display: inline-block;
     min-block-size: 1.5rem;
     padding: 0.125rem 0.5rem;
@@ -2404,7 +2404,7 @@
     text-decoration: none;
   }
 
-  .ajd-status {
+  .tdc-status {
     display: inline-block;
     padding: 0.125rem 0.5rem;
     border: 1px solid var(--ds-color-border-strong);
@@ -2412,24 +2412,24 @@
     font-size: var(--ds-font-size-small);
   }
 
-  .ajd-status[data-state='done'] {
+  .tdc-status[data-state='done'] {
     border-color: var(--ds-color-success);
   }
 
-  .ajd-status[data-state='blocked'] {
+  .tdc-status[data-state='blocked'] {
     border-color: var(--ds-color-danger);
   }
 
-  .ajd-status[data-state='active'] {
+  .tdc-status[data-state='active'] {
     border-color: var(--ds-color-primary);
   }
 
-  .ajd-status[data-state='planned'] {
+  .tdc-status[data-state='planned'] {
     border-style: dashed;
   }
 }
 
-@layer ajd.responsive {
+@layer tdc.responsive {
   /* Large screens: the deck draws 4K at 1920 CSS pixels, so scale up the rem. */
   @media (min-width: 2400px) {
     html {
@@ -2451,28 +2451,28 @@
 
   /* Tablet: the sidebar folds to an icon rail, and "On this page" hides. */
   @media (max-width: 1279px) {
-    .ajd-layout {
+    .tdc-layout {
       grid-template-columns: var(--ds-layout-icon-rail) minmax(0, 1fr);
     }
 
-    .ajd-rail:not(:target) {
+    .tdc-rail:not(:target) {
       display: none;
     }
 
-    .ajd-header .ajd-sheet-open {
+    .tdc-header .tdc-sheet-open {
       display: inline-flex;
     }
 
     /* The search field folds to a button, as in the deck; the button opens it under the header. */
-    .ajd-header .ajd-search-open {
+    .tdc-header .tdc-search-open {
       display: inline-flex;
     }
 
-    .ajd-search:not([data-open]) {
+    .tdc-search:not([data-open]) {
       display: none;
     }
 
-    .ajd-search[data-open] {
+    .tdc-search[data-open] {
       position: absolute;
       z-index: var(--ds-z-overlay);
       inset-block-start: 100%;
@@ -2484,16 +2484,16 @@
       box-shadow: var(--ds-shadow-card);
     }
 
-    .ajd-header {
+    .tdc-header {
       position: relative;
     }
 
-    .ajd-search-key {
+    .tdc-search-key {
       display: none;
     }
 
     /* "On this page" and the Appearance panel share one sheet, as in the deck. */
-    .ajd-rail:target {
+    .tdc-rail:target {
       position: fixed;
       inset-block: 0;
       inset-inline-end: 0;
@@ -2503,31 +2503,31 @@
       box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
     }
 
-    .ajd-rail:target .ajd-drawer-close {
+    .tdc-rail:target .tdc-drawer-close {
       display: inline-flex;
       float: inline-end;
     }
 
-    .ajd-social {
+    .tdc-social {
       inset-inline-end: var(--ds-space-4);
     }
 
-    .ajd-main {
+    .tdc-main {
       padding-inline: var(--ds-space-6);
     }
 
-    .ajd-sidebar:not(:target) {
+    .tdc-sidebar:not(:target) {
       align-items: center;
       gap: 1.375rem;
       padding: 1.25rem 0;
     }
 
-    .ajd-sidebar:not(:target) .ajd-menu {
+    .tdc-sidebar:not(:target) .tdc-menu {
       display: inline-flex;
     }
 
-    .ajd-sidebar:not(:target) .ajd-side-overview span:not(.ajd-icon),
-    .ajd-sidebar:not(:target) .ajd-side-group > h2 > span:not(.ajd-icon) {
+    .tdc-sidebar:not(:target) .tdc-side-overview span:not(.tdc-icon),
+    .tdc-sidebar:not(:target) .tdc-side-group > h2 > span:not(.tdc-icon) {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -2536,21 +2536,21 @@
       white-space: nowrap;
     }
 
-    .ajd-sidebar:not(:target) .ajd-side-list,
-    .ajd-sidebar:not(:target) .ajd-side-tree {
+    .tdc-sidebar:not(:target) .tdc-side-list,
+    .tdc-sidebar:not(:target) .tdc-side-tree {
       display: none;
     }
 
-    .ajd-sidebar:not(:target) .ajd-side-group {
+    .tdc-sidebar:not(:target) .tdc-side-group {
       padding: 0;
     }
 
-    .ajd-sidebar:not(:target) .ajd-side-group > h2 > .ajd-icon {
+    .tdc-sidebar:not(:target) .tdc-side-group > h2 > .tdc-icon {
       display: inline-block;
     }
 
     /* The menu link opens the full sidebar as a drawer over the page. */
-    .ajd-sidebar:target {
+    .tdc-sidebar:target {
       position: fixed;
       inset-block: 0;
       inset-inline-start: 0;
@@ -2561,7 +2561,7 @@
       box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
     }
 
-    .ajd-sidebar:target .ajd-drawer-close {
+    .tdc-sidebar:target .tdc-drawer-close {
       display: inline-flex;
       align-self: flex-end;
     }
@@ -2569,17 +2569,17 @@
 
   /* Phone: the header keeps the menu, and the sidebar is only a drawer. */
   @media (max-width: 767px) {
-    .ajd-header,
-    .ajd-bar {
+    .tdc-header,
+    .tdc-bar {
       padding-inline: var(--ds-space-4);
     }
 
-    .ajd-header {
+    .tdc-header {
       block-size: 3.5rem;
       gap: var(--ds-space-3);
     }
 
-    .ajd-header .ajd-menu {
+    .tdc-header .tdc-menu {
       display: inline-flex;
     }
 
@@ -2587,7 +2587,7 @@
      * The header of a phone has no room for the version, so it is at the end of the bar
      * below it, with no icon.
      */
-    .ajd-header > :is(.ajd-version, .ajd-version-picker) {
+    .tdc-header > :is(.tdc-version, .tdc-version-picker) {
       position: absolute;
       /* The bar is above the header. */
       z-index: calc(var(--ds-z-dropdown) + 1);
@@ -2595,24 +2595,24 @@
       inset-inline-end: var(--ds-space-4);
     }
 
-    .ajd-header:has(> .ajd-version) + .ajd-bar {
+    .tdc-header:has(> .tdc-version) + .tdc-bar {
       padding-inline-end: calc(var(--ds-space-4) + 6.25rem);
     }
 
-    .ajd-version {
+    .tdc-version {
       max-inline-size: 5.5rem;
     }
 
-    .ajd-version > .ajd-icon {
+    .tdc-version > .tdc-icon {
       display: none;
     }
 
     /* The header links keep only their icons. */
-    .ajd-header-links {
+    .tdc-header-links {
       gap: var(--ds-space-3);
     }
 
-    .ajd-header-links span:not(.ajd-icon) {
+    .tdc-header-links span:not(.tdc-icon) {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -2621,60 +2621,60 @@
       white-space: nowrap;
     }
 
-    .ajd-facts {
+    .tdc-facts {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .ajd-logo {
+    .tdc-logo {
       inline-size: 1.75rem;
       block-size: 1.75rem;
       font-size: 1.1875rem;
       line-height: 1.75rem;
     }
 
-    .ajd-bar {
+    .tdc-bar {
       min-block-size: 2.5rem;
       font-size: var(--ds-font-size-code-tiny);
     }
 
-    .ajd-bar-label {
+    .tdc-bar-label {
       display: none;
     }
 
     /* A phone shows only the dropdowns, with the current package and module as labels. */
-    .ajd-bar .ajd-tabs {
+    .tdc-bar .tdc-tabs {
       display: none;
     }
 
-    .ajd-bar-section {
+    .tdc-bar-section {
       flex: 0 1 auto;
       max-inline-size: none;
     }
 
-    .ajd-bar-section.ajd-modules {
+    .tdc-bar-section.tdc-modules {
       margin-inline-start: auto;
     }
 
-    .ajd-more-current {
+    .tdc-more-current {
       display: inline;
     }
 
-    .ajd-banner {
+    .tdc-banner {
       gap: var(--ds-space-2);
       padding: var(--ds-space-2) var(--ds-space-4);
       font-size: 1rem;
       line-height: 1.3;
     }
 
-    .ajd-layout {
+    .tdc-layout {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .ajd-sidebar:not(:target) {
+    .tdc-sidebar:not(:target) {
       display: none;
     }
 
-    .ajd-rail:target {
+    .tdc-rail:target {
       inset-block: auto 0;
       inset-inline: 0;
       inline-size: auto;
@@ -2682,42 +2682,42 @@
       border-radius: var(--ds-radius-card) var(--ds-radius-card) 0 0;
     }
 
-    .ajd-social {
+    .tdc-social {
       flex-direction: row;
       inset-inline: var(--ds-space-4) auto;
       inset-block-end: var(--ds-space-4);
       padding: 0.625rem var(--ds-space-4);
     }
 
-    .ajd-main {
+    .tdc-main {
       padding: 1.25rem 1.25rem 0;
     }
 
-    .ajd-main > * + * {
+    .tdc-main > * + * {
       margin-block-start: 0.875rem;
     }
 
-    .ajd-title h1 {
+    .tdc-title h1 {
       font-size: 1.375rem;
     }
 
-    .ajd-summary,
-    .ajd-main .ajd-summary p {
+    .tdc-summary,
+    .tdc-main .tdc-summary p {
       font-size: var(--ds-font-size-prose);
       line-height: 1.875rem;
     }
 
-    .ajd-signature,
-    .ajd-code {
+    .tdc-signature,
+    .tdc-code {
       font-size: var(--ds-font-size-code-tiny);
       line-height: 1.25rem;
     }
 
-    .ajd-signature {
+    .tdc-signature {
       overflow-wrap: anywhere;
     }
 
-    .ajd-exports > li {
+    .tdc-exports > li {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -2728,30 +2728,30 @@
       font-size: 1.125rem;
     }
 
-    .ajd-bar,
-    .ajd-breadcrumbs,
-    .ajd-header-links,
-    .ajd-social,
-    .ajd-news,
-    .ajd-kind,
-    .ajd-signature,
-    .ajd-code,
-    .ajd-play,
-    .ajd-params,
-    .ajd-block-title,
-    .ajd-block-list,
-    .ajd-source,
-    .ajd-footer,
-    .ajd-member > :not(.ajd-member-name) {
+    .tdc-bar,
+    .tdc-breadcrumbs,
+    .tdc-header-links,
+    .tdc-social,
+    .tdc-news,
+    .tdc-kind,
+    .tdc-signature,
+    .tdc-code,
+    .tdc-play,
+    .tdc-params,
+    .tdc-block-title,
+    .tdc-block-list,
+    .tdc-source,
+    .tdc-footer,
+    .tdc-member > :not(.tdc-member-name) {
       display: none;
     }
 
-    .ajd-main {
+    .tdc-main {
       padding: var(--ds-space-3) var(--ds-space-4);
     }
 
     /* The site name stays for screen readers: the logo alone has no text. */
-    .ajd-brand-name {
+    .tdc-brand-name {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -2760,22 +2760,22 @@
       white-space: nowrap;
     }
 
-    .ajd-title h1 {
+    .tdc-title h1 {
       font-size: 0.8125rem;
     }
 
-    .ajd-summary,
-    .ajd-main .ajd-summary p {
+    .tdc-summary,
+    .tdc-main .tdc-summary p {
       font-size: 1.125rem;
       line-height: 1.3125rem;
     }
 
-    .ajd-member {
+    .tdc-member {
       padding-block-start: 0;
       border-block-start: 1px solid var(--ds-color-border);
     }
 
-    .ajd-member-name {
+    .tdc-member-name {
       line-height: 1.5625rem;
     }
   }
@@ -2793,20 +2793,20 @@
       overflow: visible;
     }
 
-    .ajd-main {
+    .tdc-main {
       overflow: visible;
     }
 
-    .ajd-header,
-    .ajd-bar,
-    .ajd-sidebar,
-    .ajd-rail,
-    .ajd-play-bar,
-    .ajd-banner {
+    .tdc-header,
+    .tdc-bar,
+    .tdc-sidebar,
+    .tdc-rail,
+    .tdc-play-bar,
+    .tdc-banner {
       display: none;
     }
 
-    .ajd-layout {
+    .tdc-layout {
       display: block;
     }
   }

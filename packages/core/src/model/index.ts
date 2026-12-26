@@ -1,13 +1,13 @@
 /**
  * @fileoverview
- * @summary The `@altjsdoc/core/model` entry point: the types of the extracted model.
+ * @summary The `@tsdocurator/core/model` entry point: the types of the extracted model.
  * @description
- * This barrel is the `javax.lang.model.element` of altjsdoc. It exports only types: the
+ * This barrel is the `javax.lang.model.element` of tsdocurator. It exports only types: the
  * symbols, signatures, decorators, modules and projects that the extractor makes.
  * @example
  * Type a function that reads an extraction
  * ```ts
- * import type { IProjectExtraction, ITypeData } from '@altjsdoc/core/model';
+ * import type { IProjectExtraction, ITypeData } from '@tsdocurator/core/model';
  *
  * function classes(extraction: IProjectExtraction): ITypeData[] {
  *   return Object.values(extraction.symbols).filter((symbol) => symbol.kind === 'class');

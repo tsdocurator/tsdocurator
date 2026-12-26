@@ -1,19 +1,19 @@
-# altjsdoc
+# tsdocurator
 
-> **Status: in development.** The milestones up to M10.2 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M10.2 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
-**altjsdoc** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
+**tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
-It is a dev tool with a library at its core. Like `ffmpeg` is a CLI over the `libav*` libraries, and like the `javadoc` command sits on the `jdk.javadoc` module and its `jdk.javadoc.doclet` package, the `altjsdoc` CLI is a thin layer over libraries you can use on their own: read a project's doc comments, types, modules and framework surfaces as a typed, serializable model, and use it in a linter, an IDE plugin, a code generator or your own renderer.
+It is a dev tool with a library at its core. Like `ffmpeg` is a CLI over the `libav*` libraries, and like the `javadoc` command sits on the `jdk.javadoc` module and its `jdk.javadoc.doclet` package, the `tsdocurator` CLI is a thin layer over libraries you can use on their own: read a project's doc comments, types, modules and framework surfaces as a typed, serializable model, and use it in a linter, an IDE plugin, a code generator or your own renderer.
 
 ```ts
 // Illustration of library use only — not the final API.
-import { JSDocParser, type ITypeData } from '@altjsdoc/core';
+import { JSDocParser, type ITypeData } from '@tsdocurator/core';
 ```
 
 ## How it reads code
 
-altjsdoc is **program-first**, like TypeDoc: it creates one TypeScript program per project with the project's own TypeScript compiler API, and reads every symbol, type and link from the checker that type-checks the project. A project with compile errors is not documented. Its design follows **Javadoc**: the element and doc-tree models, doclets, taglets, doclint and the `Class#member(Type)` reference syntax.
+tsdocurator is **program-first**, like TypeDoc: it creates one TypeScript program per project with the project's own TypeScript compiler API, and reads every symbol, type and link from the checker that type-checks the project. A project with compile errors is not documented. Its design follows **Javadoc**: the element and doc-tree models, doclets, taglets, doclint and the `Class#member(Type)` reference syntax.
 
 ## What it documents
 
@@ -43,17 +43,17 @@ The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau
 
 Each package has a README and a guide:
 
-| Package                                                           | Does                                                                  | Guide                                                |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| [`@altjsdoc/cli`](packages/cli/README.md)                         | The `altjsdoc` command, and the model of a workspace in one call      | [Start](packages/cli/getting-started.md)             |
-| [`@altjsdoc/core`](packages/core/README.md)                       | The model, the comment parser, the extractor, the linker, the plugins | [Start](packages/core/getting-started.md)            |
-| [`@altjsdoc/program`](packages/program/README.md)                 | Reads projects with their own TypeScript                              | [Start](packages/program/getting-started.md)         |
-| [`@altjsdoc/workspace`](packages/workspace/README.md)             | Finds the projects, their roles and their module trees                | [Start](packages/workspace/getting-started.md)       |
-| [`@altjsdoc/resources`](packages/resources/README.md)             | Finds documents and examples, and renders Markdown                    | [Start](packages/resources/getting-started.md)       |
-| [`@altjsdoc/site`](packages/site/README.md)                       | Makes the static site                                                 | [Start](packages/site/getting-started.md)            |
-| [`@altjsdoc/theme`](packages/theme/README.md)                     | The design system: tokens, CSS, fonts and icons                       | [Start](packages/theme/getting-started.md)           |
-| [`@altjsdoc/runner-protocol`](packages/runner-protocol/README.md) | How a site asks a server to run an example                            | [Start](packages/runner-protocol/getting-started.md) |
-| [`@altjsdoc/runner`](packages/runner/README.md)                   | A server for the examples, for your own computer                      | [Start](packages/runner/getting-started.md)          |
+| Package                                                              | Does                                                                  | Guide                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
+| [`@tsdocurator/cli`](packages/cli/README.md)                         | The `tsdocurator` command, and the model of a workspace in one call   | [Start](packages/cli/getting-started.md)             |
+| [`@tsdocurator/core`](packages/core/README.md)                       | The model, the comment parser, the extractor, the linker, the plugins | [Start](packages/core/getting-started.md)            |
+| [`@tsdocurator/program`](packages/program/README.md)                 | Reads projects with their own TypeScript                              | [Start](packages/program/getting-started.md)         |
+| [`@tsdocurator/workspace`](packages/workspace/README.md)             | Finds the projects, their roles and their module trees                | [Start](packages/workspace/getting-started.md)       |
+| [`@tsdocurator/resources`](packages/resources/README.md)             | Finds documents and examples, and renders Markdown                    | [Start](packages/resources/getting-started.md)       |
+| [`@tsdocurator/site`](packages/site/README.md)                       | Makes the static site                                                 | [Start](packages/site/getting-started.md)            |
+| [`@tsdocurator/theme`](packages/theme/README.md)                     | The design system: tokens, CSS, fonts and icons                       | [Start](packages/theme/getting-started.md)           |
+| [`@tsdocurator/runner-protocol`](packages/runner-protocol/README.md) | How a site asks a server to run an example                            | [Start](packages/runner-protocol/getting-started.md) |
+| [`@tsdocurator/runner`](packages/runner/README.md)                   | A server for the examples, for your own computer                      | [Start](packages/runner/getting-started.md)          |
 
 ## Documents
 
@@ -68,7 +68,7 @@ Each package has a README and a guide:
 | [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                     |
 | [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                          |
 | [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                            |
-| [`docs/NAMES.md`](docs/NAMES.md)                   | Candidates for the name of the project                |
+| [`docs/NAMES.md`](docs/NAMES.md)                   | How the project got its name                          |
 | [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                            |
 | [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                           |
 | [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options |
@@ -89,9 +89,9 @@ Run every check: the type check, lint, formatting, the model schema, the tests a
 pnpm check
 ```
 
-Run altjsdoc on a workspace with `pnpm altjsdoc json <root>`, `pnpm altjsdoc lint <root>` or `pnpm altjsdoc doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
+Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocurator lint <root>` or `pnpm tsdocurator doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 
-`pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that altjsdoc uses. The fixture check skips the package managers that are not installed; see [`fixtures/README.md`](fixtures/README.md).
+`pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that tsdocurator uses. The fixture check skips the package managers that are not installed; see [`fixtures/README.md`](fixtures/README.md).
 
 ## License
 

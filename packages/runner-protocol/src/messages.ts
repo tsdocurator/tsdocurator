@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The messages of the altjsdoc Runner Protocol, version 1.
+ * @summary The messages of the tsdocurator Runner Protocol, version 1.
  * @description
  * A page of the site sends the source of an example to a server, and the server compiles and
  * runs it (P-017, P-032). Every message is JSON-RPC 2.0. The JSON Schema in
@@ -101,7 +101,7 @@ export type ExitReason = 'exit' | 'stopped' | 'timeout' | 'output-limit' | 'fail
  * @public
  */
 export interface IPeerInfo {
-  /** The name, for example `altjsdoc-site`. */
+  /** The name, for example `tsdocurator-site`. */
   readonly name: string;
   /** The version of the client or the server. */
   readonly version: string;

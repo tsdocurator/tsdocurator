@@ -7,7 +7,7 @@
  * one.
  *
  * ```text
- *   runner-client.js  -- WebKrnl Realtime -->  WebSocket or HTTP  -->  @altjsdoc/runner
+ *   runner-client.js  -- WebKrnl Realtime -->  WebSocket or HTTP  -->  @tsdocurator/runner
  * ```
  * @author MathAid
  */
@@ -15,8 +15,8 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { serveRunner, type IRunningRunner } from '@altjsdoc/runner';
-import { ERROR_CODE, type IRunExitParams } from '@altjsdoc/runner-protocol';
+import { serveRunner, type IRunningRunner } from '@tsdocurator/runner';
+import { ERROR_CODE, type IRunExitParams } from '@tsdocurator/runner-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {

@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary Runs the whole pipeline on a workspace and returns the linked model: the library form of `altjsdoc json`.
+ * @summary Runs the whole pipeline on a workspace and returns the linked model: the library form of `tsdocurator json`.
  * @description
- * {@linkcode createModel} is the altjsdoc equivalent of `javax.tools.DocumentationTool`: one
+ * {@linkcode createModel} is the tsdocurator equivalent of `javax.tools.DocumentationTool`: one
  * call that runs steps 1 to 6 of the pipeline (section 5 of `docs/ARCHITECTURE.md`):
  *
  * ```text
@@ -24,18 +24,18 @@
 
 import { join } from 'node:path';
 
-import { linkModel, resolveReference } from '@altjsdoc/core/linker';
+import { linkModel, resolveReference } from '@tsdocurator/core/linker';
 import type {
   IDocModel,
   IModelDiagnostic,
   ILinkProject,
   IProjectExtraction,
   ProjectRole,
-} from '@altjsdoc/core/model';
-import type { IPlugin } from '@altjsdoc/core/plugin';
-import { extractProjects, type IProjectRequest } from '@altjsdoc/program';
-import { discoverExamples, discoverResources } from '@altjsdoc/resources';
-import { buildModuleTree, discoverWorkspace } from '@altjsdoc/workspace';
+} from '@tsdocurator/core/model';
+import type { IPlugin } from '@tsdocurator/core/plugin';
+import { extractProjects, type IProjectRequest } from '@tsdocurator/program';
+import { discoverExamples, discoverResources } from '@tsdocurator/resources';
+import { buildModuleTree, discoverWorkspace } from '@tsdocurator/workspace';
 
 /**
  * @summary The options of {@linkcode createModel}.
@@ -92,7 +92,7 @@ export interface ICreateModelResources {
  * the projects that are not ignored, builds the module tree of each documented project,
  * and links everything into one {@linkcode IDocModel}. A project with compile errors is
  * `failed` in the model, with its errors in the diagnostics. The function throws only for
- * a bug in altjsdoc.
+ * a bug in tsdocurator.
  *
  * @example
  * Example 1: The default run

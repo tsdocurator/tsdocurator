@@ -1,15 +1,15 @@
 /**
  * @fileoverview
- * @summary The command `altjsdoc releases`: lists the past releases of a project, and builds the docs that the site does not have (P-033).
+ * @summary The command `tsdocurator releases`: lists the past releases of a project, and builds the docs that the site does not have (P-033).
  * @description
  * ```text
- *   altjsdoc releases                     the list. It writes nothing.
- *   altjsdoc releases build               builds the releases that the options choose
- *   altjsdoc releases build 1.0.0 1.1.0   builds these releases, whatever the options say
+ *   tsdocurator releases                     the list. It writes nothing.
+ *   tsdocurator releases build               builds the releases that the options choose
+ *   tsdocurator releases build 1.0.0 1.1.0   builds these releases, whatever the options say
  * ```
  *
  * `build` also writes `releases.json`, so the page of the releases shows the dates, the npm
- * tags, the deprecations and the notes (see `releases.ts` of `@altjsdoc/site`).
+ * tags, the deprecations and the notes (see `releases.ts` of `@tsdocurator/site`).
  *
  * @example
  * Build the docs of the past releases
@@ -30,8 +30,8 @@ import {
   releasesJson,
   writeSite,
   type IGenerateOptions,
-} from '@altjsdoc/site';
-import { discoverWorkspace, type IDiscoverOptions } from '@altjsdoc/workspace';
+} from '@tsdocurator/site';
+import { discoverWorkspace, type IDiscoverOptions } from '@tsdocurator/workspace';
 
 import type { ILoadedConfig } from './config.ts';
 import { buildRelease } from './release-build.ts';
@@ -64,7 +64,7 @@ export interface IReleasesCommand {
   readonly title?: string;
   /** `true` to write the list as JSON. */
   readonly isJson: boolean;
-  /** Arguments of `altjsdoc build` that the user gave, such as `--typescript`. */
+  /** Arguments of `tsdocurator build` that the user gave, such as `--typescript`. */
   readonly args: readonly string[];
   /** The streams. */
   readonly output: IOutput;
@@ -240,7 +240,7 @@ function releasesToBuild(
  * @param {IReleaseSearch} search The releases.
  * @param {ReadonlySet<string>} built The versions that the site has.
  * @returns {void}
- * @throws {Error} When the output folder has files that altjsdoc did not make.
+ * @throws {Error} When the output folder has files that tsdocurator did not make.
  */
 function writeFacts(
   { out }: IReleasesCommand,
@@ -255,7 +255,7 @@ function writeFacts(
 }
 
 /**
- * @summary Runs `altjsdoc releases`.
+ * @summary Runs `tsdocurator releases`.
  *
  * @description
  * With no name, the function writes the list, and returns 0. With `build`, it builds the
@@ -279,7 +279,7 @@ export async function releasesCommand(
   const warn = (message: string): unknown => say(`warning: ${message}`);
   if (action !== undefined && action !== 'build') {
     say(
-      `Unknown releases command "${action}". Use "altjsdoc releases" or "altjsdoc releases build". The option --root names the workspace.`,
+      `Unknown releases command "${action}". Use "tsdocurator releases" or "tsdocurator releases build". The option --root names the workspace.`,
     );
     return 2;
   }
@@ -324,11 +324,11 @@ export async function releasesCommand(
 
   const { todo, unknown } = releasesToBuild(statuses, names);
   if (unknown.length > 0) {
-    say(`No release has the version ${unknown.join(', ')}. "altjsdoc releases" lists them.`);
+    say(`No release has the version ${unknown.join(', ')}. "tsdocurator releases" lists them.`);
     return 2;
   }
   if (todo.length === 0 && built.size === 0) {
-    say('No release to build. "altjsdoc releases" lists the releases, and says why.');
+    say('No release to build. "tsdocurator releases" lists the releases, and says why.');
     return 0;
   }
   let options: IGenerateOptions;

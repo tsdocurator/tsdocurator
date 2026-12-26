@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { versionKind, type IVersionList } from '@altjsdoc/site';
+import { versionKind, type IVersionList } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { run, type IFoundRelease, type IReleasesConfig } from '../src/index.ts';
@@ -176,7 +176,7 @@ describe('the programs that work on an old release', () => {
   });
 
   it('install from the lockfile, with no scripts', () => {
-    const top = mkdtempSync(join(tmpdir(), 'altjsdoc-locks-'));
+    const top = mkdtempSync(join(tmpdir(), 'tsdocurator-locks-'));
     const root = join(top, 'app');
     mkdirSync(root);
     try {
@@ -199,7 +199,7 @@ describe('the programs that work on an old release', () => {
   });
 });
 
-describe('altjsdoc releases', () => {
+describe('tsdocurator releases', () => {
   let repository: IReleaseRepository;
   let out: string;
   const saved = { ...process.env };
@@ -336,7 +336,7 @@ describe('altjsdoc releases', () => {
     expect(repository.git('status', '--porcelain', '--ignored')).toBe(before);
     expect(repository.git('worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1);
     expect(
-      readdirSync(repository.temporary).filter((name) => name.startsWith('altjsdoc-release-')),
+      readdirSync(repository.temporary).filter((name) => name.startsWith('tsdocurator-release-')),
     ).toEqual([]);
   }, 180_000);
 

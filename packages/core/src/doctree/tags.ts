@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary The standard tag definitions and the tag registry.
  * @description
- * This file lists the tags that altjsdoc knows with no configuration: the Javadoc tags
+ * This file lists the tags that tsdocurator knows with no configuration: the Javadoc tags
  * first (P-030 in `docs/PROPOSALS.md`), then the JSDoc and TSDoc tags that existing code
- * uses, then the tags of altjsdoc. It also holds {@linkcode TagRegistry}, the lookup table
+ * uses, then the tags of tsdocurator. It also holds {@linkcode TagRegistry}, the lookup table
  * that the parser uses.
  *
  * ```text
@@ -74,10 +74,10 @@ const INLINE: readonly TagPlacement[] = ['inline'];
 const BOTH: readonly TagPlacement[] = ['block', 'inline'];
 
 /**
- * @summary The tags that altjsdoc knows with no configuration.
+ * @summary The tags that tsdocurator knows with no configuration.
  *
  * @description
- * The list has the Javadoc tags, the JSDoc and TSDoc tags, and the altjsdoc tags. A name
+ * The list has the Javadoc tags, the JSDoc and TSDoc tags, and the tsdocurator tags. A name
  * that two standards share has one definition with both standards. An alias, such as
  * `@return` for `@returns` or `@arg` for `@param`, names its main tag in `canonical`.
  *
@@ -238,9 +238,9 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = [
     ],
   ),
   ...group('text', BOTH, ['jsdoc'], ['tutorial']),
-  // altjsdoc tags.
-  ...group('reference', BLOCK, ['altjsdoc'], ['canonical']),
-  ...group('text', BLOCK, ['altjsdoc'], ['note']),
+  // tsdocurator tags.
+  ...group('reference', BLOCK, ['tsdocurator'], ['canonical']),
+  ...group('text', BLOCK, ['tsdocurator'], ['note']),
 ];
 
 /**
@@ -264,7 +264,7 @@ const SYNTAXES: readonly TagSyntax[] = [
  * @summary The values of {@linkcode TagStandard}, for checks at run time.
  * @type {readonly TagStandard[]}
  */
-const STANDARDS: readonly TagStandard[] = ['javadoc', 'jsdoc', 'tsdoc', 'altjsdoc', 'custom'];
+const STANDARDS: readonly TagStandard[] = ['javadoc', 'jsdoc', 'tsdoc', 'tsdocurator', 'custom'];
 
 /**
  * @summary Finds every problem in a value that should be a tag definition.

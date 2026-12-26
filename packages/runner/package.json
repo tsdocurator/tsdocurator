@@ -1,12 +1,12 @@
 {
-  "name": "@altjsdoc/runner",
+  "name": "@tsdocurator/runner",
   "version": "0.0.0",
-  "description": "The reference server of the altjsdoc Runner Protocol (placeholder name): compiles examples, and runs them on Node.js or for the page. Not hardened for a public network.",
+  "description": "The reference server of the tsdocurator Runner Protocol: compiles examples, and runs them on Node.js or for the page. Not hardened for a public network.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "bin": {
-    "altjsdoc-runner": "./src/bin.ts"
+    "tsdocurator-runner": "./src/bin.ts"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -20,7 +20,7 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
-      "altjsdoc-runner": "./dist/bin.js"
+      "tsdocurator-runner": "./dist/bin.js"
     },
     "exports": {
       ".": {
@@ -30,15 +30,15 @@
     }
   },
   "dependencies": {
-    "@altjsdoc/runner-protocol": "workspace:*",
-    "@altjsdoc/workspace": "workspace:*",
+    "@tsdocurator/runner-protocol": "workspace:*",
+    "@tsdocurator/workspace": "workspace:*",
     "rolldown": "1.2.13",
     "ws": "8.23.4"
   },
   "author": "MathAid",
   "license": "UNLICENSED",
   "devDependencies": {
-    "@altjsdoc/resources": "workspace:*",
+    "@tsdocurator/resources": "workspace:*",
     "@types/ws": "8.18.2"
   }
 }

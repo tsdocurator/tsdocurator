@@ -1,6 +1,6 @@
 # Conventions
 
-Rules for the source code of altjsdoc. A lint rule enforces each rule where one exists.
+Rules for the source code of tsdocurator. A lint rule enforces each rule where one exists.
 
 ## 1. Package manager
 
@@ -36,8 +36,8 @@ Edge cases:
 ### 2.2 Other names
 
 - Classes, enums and type parameters: `PascalCase`. Functions and variables: `camelCase`. Constants that are part of the public API: `UPPER_SNAKE_CASE`.
-- Plugin packages: `@altjsdoc/plugin-<name>` (for example `@altjsdoc/plugin-vue`, `@altjsdoc/plugin-nx`).
-- Custom element tags in the site: the `ajd-` prefix (placeholder, tied to the placeholder project name).
+- Plugin packages: `@tsdocurator/plugin-<name>` (for example `@tsdocurator/plugin-vue`, `@tsdocurator/plugin-nx`).
+- Custom element tags in the site: the `tdc-` prefix, from **t**s**d**o**c**urator.
 - Design tokens: dotted, lower case, the WebKrnl rule (`color.surface` → `--ds-color-surface`).
 
 ## 3. Writing
@@ -54,4 +54,4 @@ Edge cases:
 
 ## 5. The project name
 
-`altjsdoc` and the scope `@altjsdoc` are **placeholders**. Keep the name in few places (package names, the CLI binary, the `ajd-` prefix, the config file name) so it is easy to replace. [`NAMES.md`](NAMES.md) has the candidates (Q-21).
+The project is **tsdocurator**, always in lower case (Q-21, owner, 2026-12-26). The packages are in the scope `@tsdocurator`. The short form in CSS classes, elements and layers is `tdc`. Before this date the project had the placeholder name `altjsdoc` and the prefix `ajd-`, which older commits still show. [`NAMES.md`](NAMES.md) has the history.

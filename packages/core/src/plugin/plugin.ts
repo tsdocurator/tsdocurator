@@ -1,14 +1,14 @@
 /**
  * @fileoverview
- * @summary The plugin interface of altjsdoc: plugin objects, hook kinds and their checks.
+ * @summary The plugin interface of tsdocurator: plugin objects, hook kinds and their checks.
  * @description
  * A plugin is an object with a name, the model schema version that it supports, and one
  * hook object for each extension point that it uses (P-013 in `docs/PROPOSALS.md`). This
- * file defines that shape and the functions that check a plugin before altjsdoc uses it.
+ * file defines that shape and the functions that check a plugin before tsdocurator uses it.
  *
  * ```text
  *   IPlugin
- *   +-- name            '@altjsdoc/plugin-theme'
+ *   +-- name            '@tsdocurator/plugin-theme'
  *   +-- schemaVersion   '0.1.0'  (must be compatible with MODEL_SCHEMA_VERSION)
  *   +-- hooks
  *       +-- workspace   { ... }  (one entry for each hook kind that the plugin uses)
@@ -21,10 +21,10 @@
  * @example
  * Define a plugin that adds a workspace hook
  * ```ts
- * import { definePlugin } from '@altjsdoc/core/plugin';
+ * import { definePlugin } from '@tsdocurator/core/plugin';
  *
  * export default definePlugin({
- *   name: '@altjsdoc/plugin-theme',
+ *   name: '@tsdocurator/plugin-theme',
  *   schemaVersion: '0.1.0',
  *   hooks: { theme: {} },
  * });
@@ -42,10 +42,10 @@ import type { ITagDefinition } from '../doctree/types.ts';
 import type { ProjectRole } from '../model/workspace.ts';
 
 /**
- * @summary The version of the model schema that this release of altjsdoc makes.
+ * @summary The version of the model schema that this release of tsdocurator makes.
  * @description
  * A plugin declares the schema version that it supports. {@linkcode isSchemaCompatible}
- * compares that version with this one before altjsdoc loads the plugin.
+ * compares that version with this one before tsdocurator loads the plugin.
  * @type {string}
  * @constant {'0.1.0'} The first draft of the model schema.
  * @public
@@ -128,7 +128,7 @@ export interface IPluginHook {
  * @example
  * Example 2: A plugin that makes `@note` an inline tag too
  * ```ts
- * hooks: { tag: { definitions: [{ name: 'note', syntax: 'text', placements: ['block', 'inline'], standards: ['altjsdoc'] }] } }
+ * hooks: { tag: { definitions: [{ name: 'note', syntax: 'text', placements: ['block', 'inline'], standards: ['tsdocurator'] }] } }
  * ```
  *
  * @public
@@ -155,7 +155,7 @@ export interface IWorkspaceLayout {
  * @summary The `workspace` hook: finds the projects of a kind of workspace (P-023).
  *
  * @description
- * The hook has one member, `detect`. altjsdoc calls the `detect` function of each plugin
+ * The hook has one member, `detect`. tsdocurator calls the `detect` function of each plugin
  * with the workspace root, in the order of the config, and then the built-in package
  * managers. The first one that returns a layout wins. A hook returns `undefined` when the
  * root is not its kind of workspace. Milestone M3 defines this hook.
@@ -202,22 +202,22 @@ export type IPluginHooks = {
 } & { readonly [K in Exclude<PluginHookKind, 'tag' | 'workspace'>]?: IPluginHook };
 
 /**
- * @summary An altjsdoc plugin.
+ * @summary A tsdocurator plugin.
  *
  * @description
  * A plugin has three members. `name` identifies the plugin in messages, usually its
  * package name. `schemaVersion` is the version of the model schema that the plugin
  * supports. `hooks` holds one object for each extension point that the plugin uses.
  *
- * altjsdoc loads plugins from the `plugins` list of the config. Before it uses a
- * plugin, it calls {@linkcode assertPlugin}. The built-in behavior of altjsdoc is written
+ * tsdocurator loads plugins from the `plugins` list of the config. Before it uses a
+ * plugin, it calls {@linkcode assertPlugin}. The built-in behavior of tsdocurator is written
  * as plugins too, so a user can replace it.
  *
  * @example
  * Example 1: A plugin with one hook
  * ```ts
  * const plugin: IPlugin = {
- *   name: '@altjsdoc/plugin-theme',
+ *   name: '@tsdocurator/plugin-theme',
  *   schemaVersion: '0.1.0',
  *   hooks: { theme: {} },
  * };
@@ -254,7 +254,7 @@ export interface IPlugin {
 export type PluginErrorCode = 'invalid-plugin' | 'incompatible-schema';
 
 /**
- * @summary The error that altjsdoc throws when it cannot use a plugin.
+ * @summary The error that tsdocurator throws when it cannot use a plugin.
  *
  * @description
  * The error has a `code` that tells the cause and, when it is known, the `plugin` name.
@@ -345,7 +345,7 @@ function parseVersion(text: string): Version | undefined {
  * break the schema, so the major and the minor numbers must both be equal. A text that is
  * not a version is never compatible.
  *
- * altjsdoc calls this function before it loads a plugin, so a plugin made for another
+ * tsdocurator calls this function before it loads a plugin, so a plugin made for another
  * schema fails early with a clear message (R-08 in `docs/RISKS.md`).
  *
  * @example
@@ -409,7 +409,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
  * `schemaVersion` is a version string, that `hooks` is an object, that each key of
  * `hooks` is a kind in {@linkcode PLUGIN_HOOK_KINDS}, and that each hook is an object.
  *
- * Use this function to show all problems at once, for example in `altjsdoc doctor`. Use
+ * Use this function to show all problems at once, for example in `tsdocurator doctor`. Use
  * {@linkcode assertPlugin} to stop at the first invalid plugin.
  *
  * @example
@@ -547,7 +547,7 @@ export function assertPlugin(
  * Example 1: The default export of a plugin module
  * ```ts
  * export default definePlugin({
- *   name: '@altjsdoc/plugin-theme',
+ *   name: '@tsdocurator/plugin-theme',
  *   schemaVersion: MODEL_SCHEMA_VERSION,
  *   hooks: { theme: {} },
  * });

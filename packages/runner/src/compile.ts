@@ -20,7 +20,7 @@ import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
-import { ERROR_CODE, type IDiagnostic, type ISourceFile } from '@altjsdoc/runner-protocol';
+import { ERROR_CODE, type IDiagnostic, type ISourceFile } from '@tsdocurator/runner-protocol';
 import { rolldown, type Plugin } from 'rolldown';
 
 import { RunnerError } from './error.ts';
@@ -37,7 +37,7 @@ export const LANGUAGES: readonly string[] = ['ts', 'tsx', 'mts', 'js', 'jsx', 'm
  * @description The usual `\\0` of a virtual module would leave the files out of the source map.
  * @type {string}
  */
-const PREFIX = 'altjsdoc-run:/';
+const PREFIX = 'tsdocurator-run:/';
 
 /**
  * @summary The start of the names of the files of a run in a stack trace. The output has the names without it.
@@ -132,7 +132,7 @@ function runFiles(options: ICompileOptions): Plugin {
     ].find((name) => files.has(name));
   };
   return {
-    name: 'altjsdoc-runner',
+    name: 'tsdocurator-runner',
     async resolveId(source, importer) {
       const local = entries.get(source);
       if (local !== undefined) {

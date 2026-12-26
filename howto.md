@@ -1,6 +1,6 @@
 # How to
 
-Short answers for each task. `altjsdoc` is a placeholder name, and the packages are not published yet. So every command here runs in a clone of this repository, as `pnpm altjsdoc <command>`. After the first release, install `@altjsdoc/cli` in your project and use the same commands there.
+Short answers for each task. The packages are not published yet. So every command here runs in a clone of this repository, as `pnpm tsdocurator <command>`. After the first release, install `@tsdocurator/cli` in your project and use the same commands there.
 
 **Start**
 
@@ -28,10 +28,10 @@ Short answers for each task. `altjsdoc` is a placeholder name, and the packages 
 - [Add the docs of past releases](#add-the-docs-of-past-releases)
 - [Publish from a CI job](#publish-from-a-ci-job)
 
-**Build on altjsdoc**
+**Build on tsdocurator**
 
 - [Use a package in your own tool](#use-a-package-in-your-own-tool)
-- [Work on altjsdoc](#work-on-altjsdoc)
+- [Work on tsdocurator](#work-on-tsdocurator)
 
 ## Set up the repository
 
@@ -44,43 +44,43 @@ You need Node.js 22.18 or later, and pnpm 11.
    pnpm install
    ```
 
-3. Check that the command works. This one reads altjsdoc itself:
+3. Check that the command works. This one reads tsdocurator itself:
 
    ```bash
-   pnpm altjsdoc doctor .
+   pnpm tsdocurator doctor .
    ```
 
-To learn the tool with a small library, follow [Get started with `@altjsdoc/cli`](packages/cli/getting-started.md).
+To learn the tool with a small library, follow [Get started with `@tsdocurator/cli`](packages/cli/getting-started.md).
 
 ## Make the docs of your project
 
-1. Install the packages of your project, and make sure that it compiles. altjsdoc does not document a project with compile errors.
+1. Install the packages of your project, and make sure that it compiles. tsdocurator does not document a project with compile errors.
 2. Build the site. Give the path of your project:
 
    ```bash
-   pnpm altjsdoc build ../my-project --out ../my-project/docs-out
+   pnpm tsdocurator build ../my-project --out ../my-project/docs-out
    ```
 
 3. Read it:
 
    ```bash
-   pnpm altjsdoc serve ../my-project/docs-out
+   pnpm tsdocurator serve ../my-project/docs-out
    ```
 
-altjsdoc finds the projects of a pnpm, npm, Yarn or Bun workspace, and it also reads a repository with one package. It uses the TypeScript of each project. When a project has none, or only TypeScript 7, name one that the current folder has: `--typescript typescript`.
+tsdocurator finds the projects of a pnpm, npm, Yarn or Bun workspace, and it also reads a repository with one package. It uses the TypeScript of each project. When a project has none, or only TypeScript 7, name one that the current folder has: `--typescript typescript`.
 
 ## Find and correct problems
 
-| Command                       | Tells you                                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| `pnpm altjsdoc doctor <root>` | Why a project cannot be read: no TypeScript, no config, or compile errors          |
-| `pnpm altjsdoc lint <root>`   | Problems of comments and documents: missing comments, links to nothing, wrong tags |
+| Command                          | Tells you                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm tsdocurator doctor <root>` | Why a project cannot be read: no TypeScript, no config, or compile errors          |
+| `pnpm tsdocurator lint <root>`   | Problems of comments and documents: missing comments, links to nothing, wrong tags |
 
 `lint` ends with exit code 1 when it finds an error. With `--strict`, a warning is enough. So you can use it in CI.
 
 ## Write a doc comment
 
-altjsdoc reads TSDoc and JSDoc. Write the comment above the code:
+tsdocurator reads TSDoc and JSDoc. Write the comment above the code:
 
 ````ts
 /**
@@ -99,11 +99,11 @@ altjsdoc reads TSDoc and JSDoc. Write the comment above the code:
 
 - The text before the first tag is the summary. Lists show its first paragraph.
 - `{@link Queue}` goes to a class, `{@link Queue#size}` to a member, and `{@link @strata/core!Queue}` to a class of another package.
-- `lint` gives a warning for a tag that altjsdoc does not know.
+- `lint` gives a warning for a tag that tsdocurator does not know.
 
 ## Add guides and other documents
 
-Put Markdown files in the folder `docs/` of your project. altjsdoc adds them, the README of each package, and every Markdown file that they link to. The front matter can set the title and the layout:
+Put Markdown files in the folder `docs/` of your project. tsdocurator adds them, the README of each package, and every Markdown file that they link to. The front matter can set the title and the layout:
 
 ```yaml
 ---
@@ -132,7 +132,7 @@ console.log([3, 1, 2].sort().join());
 ```
 ````
 
-altjsdoc does not run the code, so run it one time before you publish it.
+tsdocurator does not run the code, so run it one time before you publish it.
 
 ## Translate the site
 
@@ -146,7 +146,7 @@ altjsdoc does not run the code, so run it one time before you publish it.
 2. Write the catalogs:
 
    ```bash
-   pnpm altjsdoc i18n extract ../my-project
+   pnpm tsdocurator i18n extract ../my-project
    ```
 
 3. Fill in each `text` in `i18n/fr.json` and `i18n/ar.json`. Then build.
@@ -155,7 +155,7 @@ A part with no translation shows the source text with a note. [Languages](docs/C
 
 ## Write a config file
 
-Put `altjsdoc.config.yaml`, `.json` or `.ts` in the root of your project:
+Put `tsdocurator.config.yaml`, `.json` or `.ts` in the root of your project:
 
 ```yaml
 title: Strata
@@ -181,7 +181,7 @@ Check the contrast of a new color in light, dark and the two high-contrast theme
 
 ## Let a reader run the examples
 
-altjsdoc never runs your code. A server that you supply does. To try it on your computer:
+tsdocurator never runs your code. A server that you supply does. To try it on your computer:
 
 1. Start the reference server. Give it your project:
 
@@ -204,7 +204,7 @@ altjsdoc never runs your code. A server that you supply does. To try it on your 
 Each build adds one version to the output folder, and the picker of every page lists it. The version is the one that your published packages share.
 
 ```bash
-pnpm altjsdoc build ../my-project --out ../my-project/docs-out
+pnpm tsdocurator build ../my-project --out ../my-project/docs-out
 ```
 
 - To name the version, add `--version-name 2.0.0`.
@@ -216,21 +216,21 @@ pnpm altjsdoc build ../my-project --out ../my-project/docs-out
 A channel is one folder that each build replaces:
 
 ```bash
-pnpm altjsdoc build ../my-project --channel canary --out ../my-project/docs-out
+pnpm tsdocurator build ../my-project --channel canary --out ../my-project/docs-out
 ```
 
 ## Add the docs of past releases
 
-1. Look at the releases that altjsdoc finds in your tags, on npm and on GitHub:
+1. Look at the releases that tsdocurator finds in your tags, on npm and on GitHub:
 
    ```bash
-   pnpm altjsdoc releases --root ../my-project
+   pnpm tsdocurator releases --root ../my-project
    ```
 
 2. Build their docs. This installs the packages of each release, with no install scripts:
 
    ```bash
-   pnpm altjsdoc releases build --root ../my-project --out ../my-project/docs-out
+   pnpm tsdocurator releases build --root ../my-project --out ../my-project/docs-out
    ```
 
 A second run builds only new releases. [Past releases](docs/CONFIG.md#past-releases) has the options, for example how to name the commit of a release with no tag.
@@ -241,19 +241,19 @@ A job starts with an empty folder, so it must get the published site first, buil
 
 ## Use a package in your own tool
 
-| You want to                              | Package                                                                    |
-| ---------------------------------------- | -------------------------------------------------------------------------- |
-| Get the whole model of a workspace       | [`@altjsdoc/cli`](packages/cli/README.md#library)                          |
-| Read doc comments, or add a tag          | [`@altjsdoc/core`](packages/core/getting-started.md)                       |
-| Read the symbols of a TypeScript project | [`@altjsdoc/program`](packages/program/getting-started.md)                 |
-| Find the projects of a monorepo          | [`@altjsdoc/workspace`](packages/workspace/getting-started.md)             |
-| Render Markdown and find examples        | [`@altjsdoc/resources`](packages/resources/getting-started.md)             |
-| Make a site from a model                 | [`@altjsdoc/site`](packages/site/getting-started.md)                       |
-| Use or change the design system          | [`@altjsdoc/theme`](packages/theme/getting-started.md)                     |
-| Write a server that runs examples        | [`@altjsdoc/runner-protocol`](packages/runner-protocol/getting-started.md) |
-| Run examples on your computer            | [`@altjsdoc/runner`](packages/runner/getting-started.md)                   |
+| You want to                              | Package                                                                       |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| Get the whole model of a workspace       | [`@tsdocurator/cli`](packages/cli/README.md#library)                          |
+| Read doc comments, or add a tag          | [`@tsdocurator/core`](packages/core/getting-started.md)                       |
+| Read the symbols of a TypeScript project | [`@tsdocurator/program`](packages/program/getting-started.md)                 |
+| Find the projects of a monorepo          | [`@tsdocurator/workspace`](packages/workspace/getting-started.md)             |
+| Render Markdown and find examples        | [`@tsdocurator/resources`](packages/resources/getting-started.md)             |
+| Make a site from a model                 | [`@tsdocurator/site`](packages/site/getting-started.md)                       |
+| Use or change the design system          | [`@tsdocurator/theme`](packages/theme/getting-started.md)                     |
+| Write a server that runs examples        | [`@tsdocurator/runner-protocol`](packages/runner-protocol/getting-started.md) |
+| Run examples on your computer            | [`@tsdocurator/runner`](packages/runner/getting-started.md)                   |
 
-## Work on altjsdoc
+## Work on tsdocurator
 
 - Run every check before a commit:
 

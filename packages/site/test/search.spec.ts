@@ -46,7 +46,7 @@ interface IEngine {
  */
 interface ISandbox {
   /** The engine, which the script adds. */
-  AJDSearch?: IEngine;
+  TDCSearch?: IEngine;
 }
 
 /**
@@ -58,7 +58,7 @@ const engine = ((): IEngine => {
   runInNewContext(readFileSync(new URL('../assets/js/search-core.js', import.meta.url), 'utf8'), {
     globalThis: sandbox,
   });
-  return sandbox.AJDSearch as IEngine;
+  return sandbox.TDCSearch as IEngine;
 })();
 
 /**

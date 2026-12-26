@@ -1,6 +1,6 @@
 {
-  "$id": "https://altjsdoc.invalid/schema/model.schema.json",
-  "title": "altjsdoc documentation model (placeholder name)",
+  "$id": "https://tsdocurator.invalid/schema/model.schema.json",
+  "title": "tsdocurator documentation model",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$ref": "#/definitions/IDocModel",
   "definitions": {
@@ -582,7 +582,7 @@
         "jsdoc",
         "url"
       ],
-      "description": "`javadoc` is the altjsdoc form (`@scope/pkg/path:Class#member(Type)`). `tsdoc` and\n`jsdoc` are the other forms that the parser converts. `url` is a web address."
+      "description": "`javadoc` is the tsdocurator form (`@scope/pkg/path:Class#member(Type)`). `tsdoc` and\n`jsdoc` are the other forms that the parser converts. `url` is a web address."
     },
     "IBlockTagNode": {
       "type": "object",

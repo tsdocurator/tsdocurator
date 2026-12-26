@@ -3,13 +3,13 @@
  * @summary The base script of every page: the banners and the sidebar tree.
  * @description
  * The script is a classic script, not a module, so it runs from `file://` too. The theme
- * script (`theme.js`, from `@altjsdoc/theme`) runs before it and sets the theme before the
+ * script (`theme.js`, from `@tsdocurator/theme`) runs before it and sets the theme before the
  * first paint. This script does these steps when the page is ready:
  *
  * 1. When the page comes from `file://`, show the limited-mode banner with a link to the local-server guide.
  * 2. Make the close button of the icon notice work. Over HTTP, read `assets/icons/map.json`
  *    and hide the notice when no icon comes from `@jetbrains/icons` any more (P-029).
- * 3. Make the module tree of the sidebar from the data in `window.__AJD__.nav`.
+ * 3. Make the module tree of the sidebar from the data in `window.__TDC__.nav`.
  * 4. Show a hover card for a link to a symbol: its kind, name, module and summary. The card
  *    data (`<version>/data/cards.js`) loads the first time the reader points at a link.
  *
@@ -116,7 +116,7 @@
    * @returns {string} The text, or the key when the message is missing.
    */
   function message(key, params) {
-    var data = window.__AJD__ && window.__AJD__.i18n;
+    var data = window.__TDC__ && window.__TDC__.i18n;
     var compiled = data && data.messages && data.messages[key];
     return compiled ? formatNodes(compiled, params || {}, null) : key;
   }
@@ -153,11 +153,11 @@
    * @returns {void}
    */
   function showFileBanner() {
-    if (location.protocol !== 'file:' || load('ajd:notice:file') === 'closed') {
+    if (location.protocol !== 'file:' || load('tdc:notice:file') === 'closed') {
       return;
     }
     var banner = document.createElement('div');
-    banner.className = 'ajd-banner ajd-file-notice';
+    banner.className = 'tdc-banner tdc-file-notice';
     banner.setAttribute('role', 'note');
     var text = document.createElement('p');
     text.appendChild(document.createTextNode(message('notice.file') + ' '));
@@ -169,12 +169,12 @@
     close.type = 'button';
     close.textContent = message('notice.close');
     close.addEventListener('click', function () {
-      save('ajd:notice:file', 'closed');
+      save('tdc:notice:file', 'closed');
       banner.remove();
     });
     banner.appendChild(text);
     banner.appendChild(close);
-    var skip = document.querySelector('.ajd-skip');
+    var skip = document.querySelector('.tdc-skip');
     document.body.insertBefore(banner, skip ? skip.nextSibling : document.body.firstChild);
   }
 
@@ -183,7 +183,7 @@
    * @returns {void}
    */
   function setUpIconNotice() {
-    var notice = document.querySelector('.ajd-icons-notice');
+    var notice = document.querySelector('.tdc-icons-notice');
     if (!notice) {
       return;
     }
@@ -191,7 +191,7 @@
     if (close) {
       close.hidden = false;
       close.addEventListener('click', function () {
-        save('ajd:notice:icons', 'closed');
+        save('tdc:notice:icons', 'closed');
         root.setAttribute('data-icons-notice', 'closed');
       });
     }
@@ -228,7 +228,7 @@
    */
   function treeList(nodes, here) {
     var list = document.createElement('ul');
-    list.className = 'ajd-tree-list';
+    list.className = 'tdc-tree-list';
     nodes.forEach(function (node) {
       var item = document.createElement('li');
       var label;
@@ -246,11 +246,11 @@
       item.appendChild(label);
       if (node.children && node.children.length > 0) {
         // The toggle is its own control beside the link: a link in a summary is a nested control.
-        item.className = 'ajd-branch';
+        item.className = 'tdc-branch';
         var details = document.createElement('details');
         var summary = document.createElement('summary');
         var hidden = document.createElement('span');
-        hidden.className = 'ajd-visually-hidden';
+        hidden.className = 'tdc-visually-hidden';
         hidden.textContent = message('nav.showUnder', { name: node.label });
         summary.appendChild(hidden);
         details.appendChild(summary);
@@ -271,8 +271,8 @@
    * @returns {void}
    */
   function showTree() {
-    var tree = document.getElementById('ajd-tree');
-    var data = window.__AJD__ && window.__AJD__.nav;
+    var tree = document.getElementById('tdc-tree');
+    var data = window.__TDC__ && window.__TDC__.nav;
     if (!tree || !data) {
       return;
     }
@@ -304,7 +304,7 @@
    * @returns {Record<string, [string, string, string, string]> | undefined} The cards by output path.
    */
   function cardData() {
-    return window.__AJD__ && window.__AJD__.cards;
+    return window.__TDC__ && window.__TDC__.cards;
   }
 
   /**
@@ -373,29 +373,29 @@
     }
     if (!card) {
       card = document.createElement('div');
-      card.id = 'ajd-card';
-      card.className = 'ajd-card';
+      card.id = 'tdc-card';
+      card.className = 'tdc-card';
       card.setAttribute('role', 'tooltip');
       document.body.appendChild(card);
     }
     card.textContent = '';
     var name = document.createElement('p');
-    name.className = 'ajd-card-name';
+    name.className = 'tdc-card-name';
     var icon = document.createElement('span');
     // The kind is a known icon name. The check keeps other text out of the class list.
     icon.className =
-      'ajd-icon ajd-icon-small ajd-i-' + (/^[a-z-]+$/.test(data[0]) ? data[0] : 'info');
+      'tdc-icon tdc-icon-small tdc-i-' + (/^[a-z-]+$/.test(data[0]) ? data[0] : 'info');
     icon.setAttribute('aria-hidden', 'true');
     name.appendChild(icon);
     name.appendChild(document.createTextNode(data[1]));
     var place = document.createElement('p');
-    place.className = 'ajd-card-place';
+    place.className = 'tdc-card-place';
     place.textContent = message('card.place', { kind: message('kind.' + data[0]), place: data[2] });
     card.appendChild(name);
     card.appendChild(place);
     if (data[3]) {
       var summary = document.createElement('p');
-      summary.className = 'ajd-card-summary';
+      summary.className = 'tdc-card-summary';
       summary.textContent = data[3];
       card.appendChild(summary);
     }
@@ -409,7 +409,7 @@
     card.style.top = top + 'px';
     card.style.left = Math.max(8, left) + 'px';
     cardLink = link;
-    link.setAttribute('aria-describedby', 'ajd-card');
+    link.setAttribute('aria-describedby', 'tdc-card');
   }
 
   /**
@@ -419,10 +419,10 @@
    */
   function cardTarget(target) {
     var link = target && target.closest ? target.closest('a[href]') : null;
-    if (!link || !link.closest('.ajd-main') || link.closest('.ajd-breadcrumbs')) {
+    if (!link || !link.closest('.tdc-main') || link.closest('.tdc-breadcrumbs')) {
       return null;
     }
-    return link.classList.contains('ajd-anchor') ? null : link;
+    return link.classList.contains('tdc-anchor') ? null : link;
   }
 
   /**
@@ -475,10 +475,10 @@
    * @returns {void}
    */
   function fitTabs() {
-    var sections = document.querySelectorAll('.ajd-bar-section');
+    var sections = document.querySelectorAll('.tdc-bar-section');
     Array.prototype.forEach.call(sections, function (section) {
-      var list = section.querySelector('.ajd-tabs');
-      var count = section.querySelector('.ajd-more-count');
+      var list = section.querySelector('.tdc-tabs');
+      var count = section.querySelector('.tdc-more-count');
       if (!list || !count || list.offsetParent === null) {
         return;
       }
@@ -505,8 +505,8 @@
       });
       count.textContent = hidden > 0 ? '+' + hidden : '';
       count.hidden = hidden === 0;
-      if (section.classList.contains('ajd-packages')) {
-        section.querySelector('.ajd-more').hidden = hidden === 0;
+      if (section.classList.contains('tdc-packages')) {
+        section.querySelector('.tdc-more').hidden = hidden === 0;
       }
     });
   }
@@ -517,14 +517,14 @@
    */
   function setUpBar() {
     var closeAll = function (except) {
-      Array.prototype.forEach.call(document.querySelectorAll('.ajd-more[open]'), function (more) {
+      Array.prototype.forEach.call(document.querySelectorAll('.tdc-more[open]'), function (more) {
         if (more !== except) {
           more.open = false;
         }
       });
     };
     document.addEventListener('click', function (event) {
-      var more = event.target && event.target.closest ? event.target.closest('.ajd-more') : null;
+      var more = event.target && event.target.closest ? event.target.closest('.tdc-more') : null;
       closeAll(more);
     });
     document.addEventListener('keydown', function (event) {
@@ -538,10 +538,10 @@
       'toggle',
       function (event) {
         var more = event.target;
-        if (!more.classList || !more.classList.contains('ajd-more') || !more.open) {
+        if (!more.classList || !more.classList.contains('tdc-more') || !more.open) {
           return;
         }
-        var menu = more.querySelector('.ajd-more-menu');
+        var menu = more.querySelector('.tdc-more-menu');
         menu.style.transform = '';
         var rect = menu.getBoundingClientRect();
         var shift = 0;
@@ -576,10 +576,10 @@
   /** The storage key of the WebKrnl appearance, which the theme script and WebKrnl read. */
   var THEME_KEY = 'platform:theme';
 
-  /** The storage key of the options of the altjsdoc layer. */
-  var OPTIONS_KEY = 'ajd:appearance';
+  /** The storage key of the options of the tsdocurator layer. */
+  var OPTIONS_KEY = 'tdc:appearance';
 
-  /** The options of the altjsdoc layer: the root attribute and the pattern of a value. */
+  /** The options of the tsdocurator layer: the root attribute and the pattern of a value. */
   var OPTIONS = {
     glass: ['data-glass', /^(on|off)$/],
     textStyle: ['data-text-style', /^(regular|italic|bold)$/],
@@ -657,7 +657,7 @@
     } else {
       root.removeAttribute('data-contrast');
     }
-    var tokens = (window.__AJD__ && window.__AJD__.fontTokens) || {};
+    var tokens = (window.__TDC__ && window.__TDC__.fontTokens) || {};
     var scale = typeof theme.fontScale === 'number' ? theme.fontScale : 1;
     Object.keys(tokens).forEach(function (name) {
       var property = '--ds-' + name.replace(/\./g, '-');
@@ -671,7 +671,7 @@
   }
 
   /**
-   * @summary Applies the options of the altjsdoc layer as root attributes.
+   * @summary Applies the options of the tsdocurator layer as root attributes.
    * @param {Record<string, unknown>} options The saved options.
    * @returns {void}
    */
@@ -689,7 +689,7 @@
   /**
    * @summary Saves changes of the appearance, applies them, and passes them to the enhanced layer when it runs.
    * @param {Record<string, unknown>} themeChanges Changes of the WebKrnl appearance.
-   * @param {Record<string, unknown>} optionChanges Changes of the altjsdoc options. `undefined` removes an option.
+   * @param {Record<string, unknown>} optionChanges Changes of the tsdocurator options. `undefined` removes an option.
    * @returns {void}
    */
   function change(themeChanges, optionChanges) {
@@ -704,7 +704,7 @@
     save(OPTIONS_KEY, JSON.stringify(options));
     applyTheme(theme);
     applyOptions(options);
-    var enhanced = window.__AJD__ && window.__AJD__.appearance;
+    var enhanced = window.__TDC__ && window.__TDC__.appearance;
     if (enhanced) {
       var forward = Object.assign({}, themeChanges);
       Object.keys(optionChanges).forEach(function (name) {
@@ -756,7 +756,7 @@
    * @returns {void}
    */
   function setUpAppearance() {
-    var panel = document.querySelector('.ajd-appearance');
+    var panel = document.querySelector('.tdc-appearance');
     if (!panel) {
       return;
     }
@@ -892,7 +892,7 @@
       section;
       section = section.parentElement && section.parentElement.closest('details')
     ) {
-      if (!section.open && !section.classList.contains('ajd-more')) {
+      if (!section.open && !section.classList.contains('tdc-more')) {
         section.open = true;
         opened = true;
       }
@@ -940,21 +940,21 @@
    * @summary Shows the symbol search: loads the index on first use, finds names as the reader types, and lists the results as links.
    * @description
    * The engine is `search-core.js`. Over HTTP the enhanced layer runs it in a worker and
-   * puts it in `window.__AJD__.searchProvider`; from disk it runs on the page. Arrow keys
+   * puts it in `window.__TDC__.searchProvider`; from disk it runs on the page. Arrow keys
    * move between the results, Escape closes them, and `/` or Ctrl+K moves to the field.
    * @returns {void}
    */
   function setUpSearch() {
-    var form = document.querySelector('.ajd-search');
+    var form = document.querySelector('.tdc-search');
     if (!form) {
       return;
     }
-    var input = form.querySelector('.ajd-search-input');
-    var panel = form.querySelector('.ajd-search-panel');
-    var list = form.querySelector('.ajd-search-list');
-    var status = document.getElementById('ajd-search-status');
-    var opener = document.querySelector('.ajd-search-open');
-    var shared = (window.__AJD__ = window.__AJD__ || {});
+    var input = form.querySelector('.tdc-search-input');
+    var panel = form.querySelector('.tdc-search-panel');
+    var list = form.querySelector('.tdc-search-list');
+    var status = document.getElementById('tdc-search-status');
+    var opener = document.querySelector('.tdc-search-open');
+    var shared = (window.__TDC__ = window.__TDC__ || {});
     var sequence = 0;
     var shown = [];
 
@@ -964,7 +964,7 @@
         return new Promise(function (resolve) {
           loadScript(folder + 'assets/js/search-core.js' + stamp, function () {
             loadScript(form.getAttribute('data-search-index'), function () {
-              resolve(window.AJDSearch.query(shared.search, text, 20));
+              resolve(window.TDCSearch.query(shared.search, text, 20));
             });
           });
         });
@@ -982,18 +982,18 @@
       results.forEach(function (result) {
         var item = document.createElement('li');
         var link = document.createElement('a');
-        link.className = 'ajd-search-hit';
+        link.className = 'tdc-search-hit';
         link.href = base + result.path;
         var icon = document.createElement('span');
         icon.className =
-          'ajd-icon ajd-icon-small ajd-i-' + (/^[a-z-]+$/.test(result.kind) ? result.kind : 'info');
+          'tdc-icon tdc-icon-small tdc-i-' + (/^[a-z-]+$/.test(result.kind) ? result.kind : 'info');
         icon.setAttribute('aria-hidden', 'true');
         link.appendChild(icon);
         var name = document.createElement('span');
-        name.className = 'ajd-search-name';
+        name.className = 'tdc-search-name';
         if (result.owner) {
           var owner = document.createElement('span');
-          owner.className = 'ajd-search-owner';
+          owner.className = 'tdc-search-owner';
           owner.textContent = result.owner + '.';
           name.appendChild(owner);
         }
@@ -1015,7 +1015,7 @@
         name.appendChild(document.createTextNode(result.name.slice(at)));
         link.appendChild(name);
         var place = document.createElement('span');
-        place.className = 'ajd-search-place';
+        place.className = 'tdc-search-place';
         place.textContent = message('card.place', {
           kind: message('kind.' + result.kind),
           place: result.place,
@@ -1026,7 +1026,7 @@
         var text = result.summary || (card && card[3]);
         if (text) {
           var summary = document.createElement('span');
-          summary.className = 'ajd-search-summary';
+          summary.className = 'tdc-search-summary';
           summary.textContent = text;
           link.appendChild(summary);
         }
@@ -1161,7 +1161,7 @@
     var hash = location.hash;
     try {
       var target = document.getElementById(decodeURIComponent(hash.slice(1)));
-      if (target && target.classList.contains('ajd-anchor') && target.parentElement) {
+      if (target && target.classList.contains('tdc-anchor') && target.parentElement) {
         hash = '#' + encodeURIComponent(target.parentElement.id);
       }
     } catch {
@@ -1176,7 +1176,7 @@
    * @returns {void}
    */
   function keepSection() {
-    document.querySelectorAll('.ajd-language a[hreflang]').forEach(function (link) {
+    document.querySelectorAll('.tdc-language a[hreflang]').forEach(function (link) {
       link.addEventListener('click', function () {
         link.hash = sectionHash();
       });
@@ -1191,13 +1191,13 @@
    * @returns {void}
    */
   function setUpSince() {
-    var filter = document.querySelector('.ajd-since');
+    var filter = document.querySelector('.tdc-since');
     if (!filter) {
       return;
     }
     var select = filter.querySelector('select');
     var status = filter.querySelector('[role="status"]');
-    var terms = Array.prototype.slice.call(document.querySelectorAll('.ajd-entries > dt'));
+    var terms = Array.prototype.slice.call(document.querySelectorAll('.tdc-entries > dt'));
     var apply = function () {
       var from = Number(select.value);
       var shown = 0;
@@ -1207,7 +1207,7 @@
         term.nextElementSibling.hidden = hide;
         shown += hide ? 0 : 1;
       });
-      document.querySelectorAll('.ajd-index-page > section').forEach(function (section) {
+      document.querySelectorAll('.tdc-index-page > section').forEach(function (section) {
         section.hidden = section.querySelector('dt:not([hidden])') === null;
       });
       status.textContent =
@@ -1220,9 +1220,9 @@
   }
 
   // The other scripts of the page show UI messages too.
-  window.__AJD__ = window.__AJD__ || {};
-  window.__AJD__.message = message;
-  window.__AJD__.sectionHash = sectionHash;
+  window.__TDC__ = window.__TDC__ || {};
+  window.__TDC__.message = message;
+  window.__TDC__.sectionHash = sectionHash;
 
   document.addEventListener('DOMContentLoaded', function () {
     revealTarget();

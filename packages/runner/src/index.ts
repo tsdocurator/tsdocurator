@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The reference server of the altjsdoc Runner Protocol.
+ * @summary The reference server of the tsdocurator Runner Protocol.
  * @description
  * ```text
  *   server.ts        WebSocket and HTTP, with the checks of Host and Origin
@@ -14,7 +14,7 @@
  * @example
  * Start the server for the examples of a repository
  * ```ts
- * import { serveRunner } from '@altjsdoc/runner';
+ * import { serveRunner } from '@tsdocurator/runner';
  *
  * const runner = await serveRunner({ workspace: '.' });
  * console.log(runner.url);

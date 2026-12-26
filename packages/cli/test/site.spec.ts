@@ -8,8 +8,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite, type IGeneratedSite, type ISearchIndex } from '@altjsdoc/site';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { generateSite, type IGeneratedSite, type ISearchIndex } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -136,7 +136,7 @@ describe('the static site of the pnpm fixture', () => {
 
   it('registers the sidebar data of each documented project', () => {
     const nav = file('1.0.0/data/nav/~40fx~2flib-barrels.js');
-    expect(nav).toContain('window.__AJD__.nav["@fx/lib-barrels"] = [');
+    expect(nav).toContain('window.__TDC__.nav["@fx/lib-barrels"] = [');
     // Relative to the locale folder, so every locale of the version shares the file.
     expect(nav).toContain('"path":"api/@fx/lib-barrels/PriorityQueue.html"');
     expect(site.files.has('1.0.0/data/nav/~40fx~2flib-broken.js')).toBe(false);
@@ -151,7 +151,7 @@ describe('the static site of the pnpm fixture', () => {
     const used = new Set<string>();
     for (const [path, html] of site.files) {
       if (path.endsWith('.html')) {
-        for (const match of html.matchAll(/ajd-i-([a-z-]+)/g)) {
+        for (const match of html.matchAll(/tdc-i-([a-z-]+)/g)) {
           used.add(match[1] as string);
         }
       }
@@ -166,7 +166,7 @@ describe('the static site of the pnpm fixture', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html.indexOf('assets/js/theme.js')).toBeLessThan(html.indexOf('assets/css/site.css'));
     expect(html).toContain('href="https://fonts.googleapis.com/css2?family=Instrument+Serif');
-    expect(html).toContain('class="ajd-banner ajd-icons-notice"');
+    expect(html).toContain('class="tdc-banner tdc-icons-notice"');
     expect(html).toContain('href="../../../../assets/icons/LICENSE-jetbrains-icons.txt"');
     expect(site.warnings).toHaveLength(1);
   });
@@ -181,13 +181,13 @@ describe('the static site of the pnpm fixture', () => {
       /<a href="PriorityQueue.html" aria-current="page">[^]*?PriorityQueue<\/span><\/a>/,
     );
     expect(html).toContain(
-      '<span class="ajd-stack"><span class="ajd-icon ajd-i-class" aria-hidden="true"></span><span class="ajd-icon ajd-i-type-parameter" aria-hidden="true"></span></span><h1>PriorityQueue&lt;T&gt;</h1>',
+      '<span class="tdc-stack"><span class="tdc-icon tdc-i-class" aria-hidden="true"></span><span class="tdc-icon tdc-i-type-parameter" aria-hidden="true"></span></span><h1>PriorityQueue&lt;T&gt;</h1>',
     );
     expect(html).toContain(
-      '<li class="ajd-badge" data-badge="exported" tabindex="0" title="exported"><span class="ajd-icon ajd-icon-small ajd-i-exported" aria-hidden="true"></span><span class="ajd-badge-text">exported</span></li>',
+      '<li class="tdc-badge" data-badge="exported" tabindex="0" title="exported"><span class="tdc-icon tdc-icon-small tdc-i-exported" aria-hidden="true"></span><span class="tdc-badge-text">exported</span></li>',
     );
     expect(html).toContain(
-      '<li class="ajd-badge" data-badge="since" tabindex="0" title="since 1.0.0"><span class="ajd-icon ajd-icon-small ajd-i-since"',
+      '<li class="tdc-badge" data-badge="since" tabindex="0" title="since 1.0.0"><span class="tdc-icon tdc-icon-small tdc-i-since"',
     );
   });
 
@@ -201,44 +201,44 @@ describe('the static site of the pnpm fixture', () => {
   it('puts every package and the module tree in the dropdowns of the bar', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/utils/range/range.html');
     const packages = html.slice(
-      html.indexOf('<div class="ajd-bar-section ajd-packages">'),
-      html.indexOf('<div class="ajd-bar-section ajd-modules">'),
+      html.indexOf('<div class="tdc-bar-section tdc-packages">'),
+      html.indexOf('<div class="tdc-bar-section tdc-modules">'),
     );
     expect(packages.match(/<li><a href=/g)?.length).toBe(2 * 5);
     expect(packages).toContain(
       // The visible label is part of the name of the control (WCAG 2.5.3).
-      '<summary><span class="ajd-more-current">@fx/lib-barrels</span><span class="ajd-visually-hidden">All packages</span>',
+      '<summary><span class="tdc-more-current">@fx/lib-barrels</span><span class="tdc-visually-hidden">All packages</span>',
     );
     const modules = html.slice(
-      html.indexOf('<div class="ajd-bar-section ajd-modules">'),
-      html.indexOf('</nav>', html.indexOf('ajd-modules')),
+      html.indexOf('<div class="tdc-bar-section tdc-modules">'),
+      html.indexOf('</nav>', html.indexOf('tdc-modules')),
     );
     // The current module is open in the tree, and its entry point is the current tab.
-    expect(modules).toContain('<span class="ajd-more-current">utils/range</span>');
+    expect(modules).toContain('<span class="tdc-more-current">utils/range</span>');
     expect(modules).toMatch(
       /<a href="index.html" aria-current="page" title="@fx\/lib-barrels\/utils\/range">/,
     );
     const root = file('1.0.0/en/api/@fx/lib-barrels/index.html');
     expect(root).toContain(
       // The toggle of a branch is beside its link, not around it (no nested controls).
-      '<li class="ajd-branch"><a href="index.html" aria-current="page" title="@fx/lib-barrels">',
+      '<li class="tdc-branch"><a href="index.html" aria-current="page" title="@fx/lib-barrels">',
     );
   });
 
   it('lets a keyboard scroll the code blocks and open the branches of the module tree', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
-    expect(html).toContain('<pre class="ajd-signature" tabindex="0">');
-    expect(html).toContain('<pre class="ajd-code" tabindex="0" data-language="ts">');
+    expect(html).toContain('<pre class="tdc-signature" tabindex="0">');
+    expect(html).toContain('<pre class="tdc-code" tabindex="0" data-language="ts">');
     // The module tree names the branch that its toggle opens.
     expect(html).toContain(
-      '<details open><summary><span class="ajd-visually-hidden">Show what is under .</span></summary>',
+      '<details open><summary><span class="tdc-visually-hidden">Show what is under .</span></summary>',
     );
   });
 
   it('opens the sidebar as a drawer with no script', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
-    expect(html).toContain('<a class="ajd-menu" href="#ajd-nav" aria-label="Open the navigation">');
-    expect(html).toContain('<nav class="ajd-sidebar" id="ajd-nav" aria-label="Symbols">');
+    expect(html).toContain('<a class="tdc-menu" href="#tdc-nav" aria-label="Open the navigation">');
+    expect(html).toContain('<nav class="tdc-sidebar" id="tdc-nav" aria-label="Symbols">');
   });
 });
 
@@ -259,15 +259,15 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
     );
     const shape = file('1.0.0/en/api/@fx/lib-links/IShape.html');
     expect(shape).toMatch(
-      /<dt>Implementing classes<\/dt><dd><ul class="ajd-inline-list">.*Circle.*Square/,
+      /<dt>Implementing classes<\/dt><dd><ul class="tdc-inline-list">.*Circle.*Square/,
     );
   });
 
   it('writes the trees of each package', () => {
     const tree = file('1.0.0/en/tree.html');
     expect(tree).toContain('id="p-~40fx~2flib-barrels"');
-    expect(tree).toContain('<h3 class="ajd-block-title">Interface hierarchy</h3>');
-    expect(tree).toMatch(/Class hierarchy<\/h3><ul class="ajd-tree">.*PriorityQueue.*RingBuffer/);
+    expect(tree).toContain('<h3 class="tdc-block-title">Interface hierarchy</h3>');
+    expect(tree).toMatch(/Class hierarchy<\/h3><ul class="tdc-tree">.*PriorityQueue.*RingBuffer/);
   });
 
   it('lists the deprecated members with what to use instead', () => {
@@ -296,18 +296,18 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
 
   it('writes a "Use" page for a used type, linked from its page', () => {
     const use = file('1.0.0/en/api/@fx/lib-links/~use/IShape.html');
-    expect(use).toContain('<h2 class="ajd-section-title">Types that extend or implement it</h2>');
+    expect(use).toContain('<h2 class="tdc-section-title">Types that extend or implement it</h2>');
     expect(use).toContain('<a href="../Square.html">');
     expect(use).toContain('<a href="../Circle.html">');
     expect(file('1.0.0/en/api/@fx/lib-links/IShape.html')).toContain('<a href="~use/IShape.html">');
     const comparator = file('1.0.0/en/api/@fx/lib-barrels/~use/Comparator.html');
-    expect(comparator).toContain('<h2 class="ajd-section-title">Parameters of this type</h2>');
+    expect(comparator).toContain('<h2 class="tdc-section-title">Parameters of this type</h2>');
   });
 
   it('writes the hover-card data of symbols and members, and points pages at it', () => {
     const script = file('1.0.0/data/cards/en.js');
     // The search worker loads the cards too, and a worker has no `window`.
-    expect(script).toMatch(/^\(globalThis\.__AJD__ = /);
+    expect(script).toMatch(/^\(globalThis\.__TDC__ = /);
     const cards = JSON.parse(
       script
         .slice(script.indexOf('.cards = ') + '.cards = '.length)
@@ -374,7 +374,7 @@ describe('the Appearance panel, header links, social links, news and the enhance
   it('has the Appearance panel, hidden until the base script shows it', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html).toContain(
-      '<section class="ajd-appearance" aria-labelledby="ajd-appearance-title" hidden>',
+      '<section class="tdc-appearance" aria-labelledby="tdc-appearance-title" hidden>',
     );
     expect(html.match(/data-option="accent"/g)?.length).toBe(6);
     for (const option of [
@@ -388,17 +388,17 @@ describe('the Appearance panel, header links, social links, news and the enhance
     ]) {
       expect(html).toContain(`data-option="${option}"`);
     }
-    expect(html).toContain('<label style="--ajd-swatch:#4a55ad" title="Periwinkle">');
+    expect(html).toContain('<label style="--tdc-swatch:#4a55ad" title="Periwinkle">');
     expect(html).toContain(
-      '<a class="ajd-sheet-open" href="#ajd-rail" aria-label="Contents and appearance">',
+      '<a class="tdc-sheet-open" href="#tdc-rail" aria-label="Contents and appearance">',
     );
-    expect(html).toContain('<aside class="ajd-rail" id="ajd-rail"');
+    expect(html).toContain('<aside class="tdc-rail" id="tdc-rail"');
   });
 
   it('writes the header links of the config, and refuses script links', () => {
     const html = extraFile('1.0.0/en/index.html');
     expect(html).toContain(
-      '<a href="https://example.com/store" title="Buy a license" rel="noopener"><span class="ajd-icon ajd-i-external-link" aria-hidden="true"></span><span>Store</span></a>',
+      '<a href="https://example.com/store" title="Buy a license" rel="noopener"><span class="tdc-icon tdc-i-external-link" aria-hidden="true"></span><span>Store</span></a>',
     );
     expect(html).toContain('<a href="#" rel="noopener">');
     expect(html).not.toContain('javascript:');
@@ -406,7 +406,7 @@ describe('the Appearance panel, header links, social links, news and the enhance
 
   it('writes the social pill', () => {
     const html = extraFile('1.0.0/en/index.html');
-    expect(html).toContain('<nav class="ajd-social" aria-label="Community">');
+    expect(html).toContain('<nav class="tdc-social" aria-label="Community">');
     expect(html).toContain('aria-label="Source repository"');
     expect(html).not.toContain('aria-label="Community chat"');
   });
@@ -414,9 +414,9 @@ describe('the Appearance panel, header links, social links, news and the enhance
   it('shows the news on the overview, package and symbol pages, escaped, with the feed for the enhanced layer', () => {
     const symbol = extraFile('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(symbol).toContain(
-      '<section class="ajd-news" id="news" data-news-url="https://example.com/news.json" data-news-count="3">',
+      '<section class="tdc-news" id="news" data-news-url="https://example.com/news.json" data-news-count="3">',
     );
-    expect(symbol).toContain('<p class="ajd-news-meta">Release · Sep 28, 2026</p>');
+    expect(symbol).toContain('<p class="tdc-news-meta">Release · Sep 28, 2026</p>');
     expect(symbol).toContain('<a href="https://example.com/4-2">Core 4.2 &lt;ships&gt;</a>');
     expect(symbol).toContain('<li><a href="#news">News</a></li>');
     expect(extraFile('1.0.0/en/index.html')).toContain('id="news"');
@@ -449,10 +449,10 @@ describe('the review fixes after M5.4', () => {
   it('sorts the symbols of each sidebar group from A to Z', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     const sidebar = html.slice(
-      html.indexOf('<nav class="ajd-sidebar"'),
-      html.indexOf('</nav>', html.indexOf('<nav class="ajd-sidebar"')),
+      html.indexOf('<nav class="tdc-sidebar"'),
+      html.indexOf('</nav>', html.indexOf('<nav class="tdc-sidebar"')),
     );
-    for (const group of sidebar.matchAll(/<ul class="ajd-side-list">(.*?)<\/ul>/g)) {
+    for (const group of sidebar.matchAll(/<ul class="tdc-side-list">(.*?)<\/ul>/g)) {
       const names = [...(group[1] as string).matchAll(/<span>([^<]+)<\/span><\/a>/g)].map(
         (match) => match[1] as string,
       );
@@ -468,21 +468,21 @@ describe('the review fixes after M5.4', () => {
   it('puts member groups and module sections in open accordions', () => {
     const queue = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(queue).toContain(
-      '<details class="ajd-members ajd-accordion" id="methods" open><summary><h2 class="ajd-section-title">',
+      '<details class="tdc-members tdc-accordion" id="methods" open><summary><h2 class="tdc-section-title">',
     );
     const module = file('1.0.0/en/api/@fx/lib-barrels/index.html');
     expect(module).toContain(
-      '<details class="ajd-accordion" id="classes" open><summary><h2 class="ajd-section-title">',
+      '<details class="tdc-accordion" id="classes" open><summary><h2 class="tdc-section-title">',
     );
-    expect(module).toContain('<details class="ajd-accordion" id="entry-points" open>');
+    expect(module).toContain('<details class="tdc-accordion" id="entry-points" open>');
   });
 
   it('gives the pop-ups the glass surface, and opens the menu of a full-width bar toward the start', () => {
     const css = file('1.0.0/assets/css/site.css');
     expect(css).toContain(
-      '.ajd-bar-section:only-child .ajd-more-menu {\n    inset-inline: auto 0;',
+      '.tdc-bar-section:only-child .tdc-more-menu {\n    inset-inline: auto 0;',
     );
-    for (const menu of ['ajd-more-menu', 'ajd-version-menu']) {
+    for (const menu of ['tdc-more-menu', 'tdc-version-menu']) {
       expect(css, menu).toMatch(
         new RegExp(
           `\\.${menu} \\{[^}]*background: var\\(--ds-color-surface\\);[^}]*saturate\\(var\\(--ds-glass-saturate\\)\\)`,
@@ -522,16 +522,16 @@ describe('the symbol search (M6)', () => {
   it('has a search form in the header that works with no script, and a button for small screens', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html).toMatch(
-      /<form class="ajd-search" role="search" action="\.\.\/\.\.\/\.\.\/index-all\.html" method="get" data-search-index="\.\.\/\.\.\/\.\.\/\.\.\/data\/search\/en\.js\?v=[0-9a-f]{8}">/,
+      /<form class="tdc-search" role="search" action="\.\.\/\.\.\/\.\.\/index-all\.html" method="get" data-search-index="\.\.\/\.\.\/\.\.\/\.\.\/data\/search\/en\.js\?v=[0-9a-f]{8}">/,
     );
     expect(html).toContain(
-      '<label class="ajd-visually-hidden" for="ajd-search-input">Search symbols, packages and guides</label>',
+      '<label class="tdc-visually-hidden" for="tdc-search-input">Search symbols, packages and guides</label>',
     );
     expect(html).toContain(
-      '<p class="ajd-visually-hidden" id="ajd-search-status" role="status"></p>',
+      '<p class="tdc-visually-hidden" id="tdc-search-status" role="status"></p>',
     );
     expect(html).toContain(
-      '<a class="ajd-search-open" href="../../../index-all.html" aria-label="Search">',
+      '<a class="tdc-search-open" href="../../../index-all.html" aria-label="Search">',
     );
     for (const path of ['1.0.0/assets/js/search-core.js', '1.0.0/assets/js/search-worker.js']) {
       expect(site.files.has(path), path).toBe(true);
@@ -539,9 +539,9 @@ describe('the symbol search (M6)', () => {
   });
 });
 
-describe('altjsdoc build', () => {
+describe('tsdocurator build', () => {
   it('writes the site, and refuses a folder that it did not make', async () => {
-    const parent = mkdtempSync(join(tmpdir(), 'altjsdoc-build-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tsdocurator-build-'));
     try {
       const out = join(parent, 'site');
       const output = capture();
@@ -563,7 +563,7 @@ describe('altjsdoc build', () => {
         const lines = output.err().split('\n');
         expect(lines.filter((line) => line.startsWith('error: '))).toEqual([
           "error: packages/lib-broken/src/index.ts: Type 'string' is not assignable to type 'number'.",
-          'error: docs/notes/LINKS.md: The link "../secrets/server.key" goes to a file that can hold secrets. altjsdoc does not copy it.',
+          'error: docs/notes/LINKS.md: The link "../secrets/server.key" goes to a file that can hold secrets. tsdocurator does not copy it.',
         ]);
         expect(lines[2]).toMatch(/^Wrote \d+ files to /);
         // The packages of the fixture have their own versions, and the root is private. So no

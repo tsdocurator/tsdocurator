@@ -3,7 +3,7 @@
  * @summary The types of the resources of the model: the Markdown documents of a workspace and the local files they link to (milestone M8).
  * @description
  * A resource is a document that is not a doc comment: a README, or a Markdown file of a
- * resource folder such as `docs/`. `@altjsdoc/resources` finds them and the site gives each
+ * resource folder such as `docs/`. `@tsdocurator/resources` finds them and the site gives each
  * one a page. The model keeps the source text, not HTML, so a generator can render it in
  * its own way.
  *

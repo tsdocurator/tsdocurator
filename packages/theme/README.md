@@ -1,8 +1,8 @@
-# @altjsdoc/theme
+# @tsdocurator/theme
 
-> **Status: milestone M10.2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M10.2.**
 
-This package is the default design system of altjsdoc: the design tokens of four themes, the CSS, the fonts and the icons. It makes files, and `@altjsdoc/site` puts them in each version of a site.
+This package is the default design system of tsdocurator: the design tokens of four themes, the CSS, the fonts and the icons. It makes files, and `@tsdocurator/site` puts them in each version of a site.
 
 To change your first color, see [Get started](getting-started.md).
 
@@ -22,10 +22,10 @@ A mode has only the tokens that change. A token has a dotted name, such as `colo
 ## Build the files
 
 ```ts
-import { buildTheme } from '@altjsdoc/theme';
+import { buildTheme } from '@tsdocurator/theme';
 
 const { files, fontsHref, iconNotice, warnings } = buildTheme({
-  css: '.ajd-footer { text-align: center; }',
+  css: '.tdc-footer { text-align: center; }',
 });
 ```
 
@@ -42,7 +42,7 @@ The [config file](../../docs/CONFIG.md#options) has the same options under `them
 
 ## The CSS
 
-`assets/css/theme.css` has cascade layers, in this order: `ajd.reset`, `ajd.tokens`, `ajd.base`, `ajd.layout`, `ajd.components` and `ajd.responsive`. Liquid glass is an option of the reader. It is off in high contrast.
+`assets/css/theme.css` has cascade layers, in this order: `tdc.reset`, `tdc.tokens`, `tdc.base`, `tdc.layout`, `tdc.components` and `tdc.responsive`. Liquid glass is an option of the reader. It is off in high contrast.
 
 ## The icons
 

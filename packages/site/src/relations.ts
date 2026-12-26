@@ -24,7 +24,7 @@
  * @author MathAid
  */
 
-import type { IDocModel, IDocSymbol, ITypeText, SymbolRef } from '@altjsdoc/core/model';
+import type { IDocModel, IDocSymbol, ITypeText, SymbolRef } from '@tsdocurator/core/model';
 
 import { isPrivate, type ISitePlan } from './plan.ts';
 

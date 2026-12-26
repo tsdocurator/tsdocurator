@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { parseDocComment } from '@altjsdoc/core/doctree';
+import { parseDocComment } from '@tsdocurator/core/doctree';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -46,7 +46,7 @@ describe('the Markdown of a doc comment', () => {
  * 2. Add a **value** of \`T\`.
  */`);
     const html = summaryHtml(comment, CONTEXT);
-    expect(html).toMatch(/^<p>The steps:<\/p><ol class="ajd-md"><li>Make a /);
+    expect(html).toMatch(/^<p>The steps:<\/p><ol class="tdc-md"><li>Make a /);
     expect(html).toContain('<a href="Queue.html"><code>Queue</code></a>');
     expect(html).toMatch(/<pre[^>]*><code[^>]*>new Queue\(\);\s*<\/code><\/pre>/);
     // The code block is in the first item, so the second item is in the same list.

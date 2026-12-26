@@ -1,8 +1,8 @@
-# @altjsdoc/runner-protocol
+# @tsdocurator/runner-protocol
 
-> **Status: milestone M9.** `altjsdoc` is a placeholder name.
+> **Status: milestone M9.**
 
-This package is the **altjsdoc Runner Protocol**: how a docs site asks a server to run an example. altjsdoc does not compile or run code. You supply the server, in any language. [`@altjsdoc/runner`](../runner/README.md) is a server to start from.
+This package is the **tsdocurator Runner Protocol**: how a docs site asks a server to run an example. tsdocurator does not compile or run code. You supply the server, in any language. [`@tsdocurator/runner`](../runner/README.md) is a server to start from.
 
 To check your first message, see [Get started](getting-started.md).
 
@@ -43,10 +43,10 @@ A session ends with its connection, and its runs end with it.
 
 ## The sandbox page
 
-A `web` example needs a real origin for storage, files, locks and `history.pushState`. The docs can show it on a page of another origin, with the config option `playground.sandbox`. `altjsdoc build` writes this page, and your server can give it too:
+A `web` example needs a real origin for storage, files, locks and `history.pushState`. The docs can show it on a page of another origin, with the config option `playground.sandbox`. `tsdocurator build` writes this page, and your server can give it too:
 
 ```ts
-import { sandboxPage } from '@altjsdoc/runner-protocol';
+import { sandboxPage } from '@tsdocurator/runner-protocol';
 
 response.setHeader('content-type', 'text/html; charset=utf-8');
 response.setHeader('content-security-policy', 'frame-ancestors https://docs.example.com');
@@ -70,7 +70,7 @@ The protocol cannot check the isolation itself. That is the job of your server.
 ## Check a server
 
 ```ts
-import { runConformance } from '@altjsdoc/runner-protocol';
+import { runConformance } from '@tsdocurator/runner-protocol';
 
 const results = await runConformance({ url: 'ws://127.0.0.1:4280' });
 for (const { rule, transport, detail } of results.filter((each) => each.status === 'fail')) {

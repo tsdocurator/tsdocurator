@@ -16,7 +16,7 @@ import {
   manifestText,
   openChannel,
   sandboxPage,
-} from '@altjsdoc/runner-protocol';
+} from '@tsdocurator/runner-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket as WebSocketClient } from 'ws';
 
@@ -27,7 +27,7 @@ import { connect, type ITestClient } from './helpers.ts';
 const FIXTURE = fileURLToPath(new URL('../../../fixtures/pnpm-workspace', import.meta.url));
 
 /** A folder for the files of the tests. */
-const work = mkdtempSync(join(tmpdir(), 'altjsdoc-runner-test-'));
+const work = mkdtempSync(join(tmpdir(), 'tsdocurator-runner-test-'));
 
 /** The folder of the runs. Other test files run programs at the same time, so the shared folder has their runs too. */
 const temporary = join(work, 'tmp');
@@ -259,7 +259,7 @@ console.log(Object.keys(process.env).filter((key) => /^(npm_|VITEST|NODE_|PNPM|A
     `file:///${join(work, 'secret.json').replaceAll('\\', '/').replace(/^\//, '')}`,
     '../secret.json',
     '@fx/lib-barrels/../../package.json',
-    'altjsdoc-run:/main.ts',
+    'tsdocurator-run:/main.ts',
     'https://example.com/a.js',
     'data:text/javascript,export default 1',
     '#internal',
@@ -284,7 +284,7 @@ throw new TypeError(box.value);
 `,
     });
     const all = stdout + stderr;
-    expect(all).not.toContain('altjsdoc-run-');
+    expect(all).not.toContain('tsdocurator-run-');
     expect(all).not.toContain(userInfo().username);
     expect(all).not.toContain(encodeURIComponent(userInfo().username));
     // The stack trace has the line of the source, not of the bundle.
@@ -293,7 +293,7 @@ throw new TypeError(box.value);
 
   it('leaves no folder of a run behind, and ends the runs of a client that goes away', async () => {
     const folders = (): string[] =>
-      readdirSync(temporary).filter((name) => name.startsWith('altjsdoc-run-'));
+      readdirSync(temporary).filter((name) => name.startsWith('tsdocurator-run-'));
     const other = await connect(runner.url);
     const runs = Array.from({ length: 8 }, () =>
       other.run({ 'main.ts': 'setInterval(() => {}, 1000);' }),

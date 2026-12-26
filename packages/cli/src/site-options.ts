@@ -25,8 +25,8 @@
 
 import { readFileSync } from 'node:fs';
 
-import { loadNews, type IGenerateOptions, type IPlaygroundOptions } from '@altjsdoc/site';
-import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@altjsdoc/theme';
+import { loadNews, type IGenerateOptions, type IPlaygroundOptions } from '@tsdocurator/site';
+import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@tsdocurator/theme';
 
 import { readCatalogs } from './catalogs.ts';
 import { ConfigError, configPath, type ILoadedConfig, type IPlaygroundConfig } from './config.ts';

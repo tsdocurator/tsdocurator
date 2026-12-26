@@ -103,7 +103,7 @@ describe('loadNews', () => {
   let dir: string;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'altjsdoc-news-'));
+    dir = mkdtempSync(join(tmpdir(), 'tsdocurator-news-'));
     writeFileSync(join(dir, 'news.md'), MARKDOWN);
   });
 

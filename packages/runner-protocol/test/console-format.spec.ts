@@ -17,8 +17,8 @@ import { describe, expect, it } from 'vitest';
  * @summary What the script adds to the global object.
  */
 interface IFormatterData {
-  /** The data of altjsdoc. */
-  readonly __AJD__: {
+  /** The data of tsdocurator. */
+  readonly __TDC__: {
     /** Writes the arguments of a `console` method. */
     readonly formatLog: (args: readonly unknown[]) => string;
   };
@@ -28,7 +28,7 @@ interface IFormatterData {
 runInThisContext(readFileSync(new URL('../assets/console-format.js', import.meta.url), 'utf8'));
 
 /** The formatter of the script. */
-const formatLog = (globalThis as unknown as IFormatterData).__AJD__.formatLog;
+const formatLog = (globalThis as unknown as IFormatterData).__TDC__.formatLog;
 
 /** A class with a field. */
 class Point {

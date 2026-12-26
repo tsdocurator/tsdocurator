@@ -18,12 +18,12 @@
  * @example
  * Write the signatures of a method
  * ```ts
- * signaturesHtml(symbol, href); // ['<span class="ajd-name">enqueue</span>(item: T): void']
+ * signaturesHtml(symbol, href); // ['<span class="tdc-name">enqueue</span>(item: T): void']
  * ```
  * @author MathAid
  */
 
-import type { IDocSymbol, ILinkTarget, ISignature, ITypeParameter } from '@altjsdoc/core/model';
+import type { IDocSymbol, ILinkTarget, ISignature, ITypeParameter } from '@tsdocurator/core/model';
 
 import { escapeHtml } from './html.ts';
 import { typeHtml } from './render-doc.ts';
@@ -64,7 +64,7 @@ function typeParametersHtml(parameters: readonly ITypeParameter[] | undefined): 
  */
 function modifiersHtml(symbol: IDocSymbol): string {
   const shown = SHOWN_MODIFIERS.filter((modifier) => symbol.modifiers.includes(modifier as never));
-  return shown.map((modifier) => `<span class="ajd-keyword">${modifier}</span> `).join('');
+  return shown.map((modifier) => `<span class="tdc-keyword">${modifier}</span> `).join('');
 }
 
 /**
@@ -82,19 +82,19 @@ function callHtml(
   const parameters = signature.parameters
     .map(
       (parameter) =>
-        `${parameter.rest ? '...' : ''}<span class="ajd-param">${escapeHtml(parameter.name)}</span>${parameter.optional && parameter.defaultValue === undefined ? '?' : ''}: ${typeHtml(parameter.type, href)}${parameter.defaultValue === undefined ? '' : ` = ${escapeHtml(parameter.defaultValue)}`}`,
+        `${parameter.rest ? '...' : ''}<span class="tdc-param">${escapeHtml(parameter.name)}</span>${parameter.optional && parameter.defaultValue === undefined ? '?' : ''}: ${typeHtml(parameter.type, href)}${parameter.defaultValue === undefined ? '' : ` = ${escapeHtml(parameter.defaultValue)}`}`,
     )
     .join(', ');
   const returns =
     signature.returnType === undefined ? '' : `: ${typeHtml(signature.returnType, href)}`;
   const keyword =
     symbol.parent === undefined && symbol.kind !== 'constructor'
-      ? `<span class="ajd-keyword">function${symbol.kind === 'generator' ? '*' : ''}</span> `
+      ? `<span class="tdc-keyword">function${symbol.kind === 'generator' ? '*' : ''}</span> `
       : symbol.kind === 'generator'
         ? '*'
         : '';
   const name = symbol.kind === 'constructor' ? 'constructor' : symbol.name;
-  return `${modifiersHtml(symbol)}${keyword}<span class="ajd-name">${escapeHtml(name)}</span>${typeParametersHtml(signature.typeParameters)}(${parameters})${returns}`;
+  return `${modifiersHtml(symbol)}${keyword}<span class="tdc-name">${escapeHtml(name)}</span>${typeParametersHtml(signature.typeParameters)}(${parameters})${returns}`;
 }
 
 /**
@@ -127,7 +127,7 @@ export function signaturesHtml(
   symbol: IDocSymbol,
   href: (target: ILinkTarget) => string | undefined,
 ): string[] {
-  const name = `<span class="ajd-name">${escapeHtml(symbol.name)}</span>`;
+  const name = `<span class="tdc-name">${escapeHtml(symbol.name)}</span>`;
   switch (symbol.kind) {
     case 'function':
     case 'method':
@@ -145,12 +145,12 @@ export function signaturesHtml(
         .map((type) => typeHtml(type, href))
         .join(', ');
       return [
-        `${modifiersHtml(symbol)}<span class="ajd-keyword">${keyword}</span> ${name}${typeParametersHtml(symbol.typeParameters)}${extendsHtml === '' ? '' : ` <span class="ajd-keyword">extends</span> ${extendsHtml}`}${implementsHtml === '' ? '' : ` <span class="ajd-keyword">implements</span> ${implementsHtml}`}`,
+        `${modifiersHtml(symbol)}<span class="tdc-keyword">${keyword}</span> ${name}${typeParametersHtml(symbol.typeParameters)}${extendsHtml === '' ? '' : ` <span class="tdc-keyword">extends</span> ${extendsHtml}`}${implementsHtml === '' ? '' : ` <span class="tdc-keyword">implements</span> ${implementsHtml}`}`,
       ];
     }
     case 'enum':
     case 'namespace':
-      return [`<span class="ajd-keyword">${symbol.kind}</span> ${name}`];
+      return [`<span class="tdc-keyword">${symbol.kind}</span> ${name}`];
     case 'enum-member':
       return [`${name}${symbol.value === undefined ? '' : ` = ${escapeHtml(symbol.value)}`}`];
     default: {
@@ -161,13 +161,13 @@ export function signaturesHtml(
         symbol.kind === 'type-alias' || symbol.kind === 'union' || symbol.text.startsWith('type ');
       if (alias) {
         return [
-          `<span class="ajd-keyword">type</span> ${name}${typeParametersHtml(symbol.typeParameters)} = ${typeHtml(symbol.type, href)}`,
+          `<span class="tdc-keyword">type</span> ${name}${typeParametersHtml(symbol.typeParameters)} = ${typeHtml(symbol.type, href)}`,
         ];
       }
       const keyword = /^(const|let|var)\b/.exec(symbol.text)?.[1];
       const value = symbol.value === undefined ? '' : ` = ${escapeHtml(symbol.value)}`;
       return [
-        `${keyword === undefined ? modifiersHtml(symbol) : `<span class="ajd-keyword">${keyword}</span> `}${name}: ${typeHtml(symbol.type, href)}${value}`,
+        `${keyword === undefined ? modifiersHtml(symbol) : `<span class="tdc-keyword">${keyword}</span> `}${name}: ${typeHtml(symbol.type, href)}${value}`,
       ];
     }
   }

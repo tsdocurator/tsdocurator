@@ -127,7 +127,7 @@ function hasText(tokens: readonly Token[]): boolean {
     if (token.type === 'image') {
       return hasText(token.children ?? []);
     }
-    const label = token.type === 'ajd_reference' ? (token.meta as ILabelMeta).label : undefined;
+    const label = token.type === 'tdc_reference' ? (token.meta as ILabelMeta).label : undefined;
     return label !== undefined && /\p{L}/u.test(label);
   });
 }
@@ -161,7 +161,7 @@ function emptyEnv(): IRenderEnv {
  * @summary Lists the text parts of a Markdown document, each one time, in order.
  *
  * @description
- * `altjsdoc i18n extract` writes one catalog entry for each part. A block with no word
+ * `tsdocurator i18n extract` writes one catalog entry for each part. A block with no word
  * outside code is not a part, for example a package name or a version. A code block and a
  * block of HTML are not parts either.
  *

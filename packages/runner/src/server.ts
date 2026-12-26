@@ -39,7 +39,7 @@ import type { AddressInfo } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { PROTOCOL_VERSION, sandboxPage, type ILimits } from '@altjsdoc/runner-protocol';
+import { PROTOCOL_VERSION, sandboxPage, type ILimits } from '@tsdocurator/runner-protocol';
 import { WebSocketServer } from 'ws';
 
 import { LANGUAGES } from './compile.ts';
@@ -106,7 +106,7 @@ export interface IRunnerOptions {
   readonly workspace?: string;
   /** The `package.json` files of the environments. */
   readonly environments?: readonly string[];
-  /** The folder for installed environments. Default: `~/.cache/altjsdoc-runner`. */
+  /** The folder for installed environments. Default: `~/.cache/tsdocurator-runner`. */
   readonly cache?: string;
   /** The origins of the sites that can use the server, for example `https://docs.example.com`. The sites of this computer can use a server that listens on this computer only. */
   readonly origins?: readonly string[];
@@ -202,7 +202,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
   const packages = readWorkspacePackages(options.workspace);
   const environments = await createEnvironments(
     options.environments ?? [],
-    options.cache ?? join(homedir(), '.cache', 'altjsdoc-runner'),
+    options.cache ?? join(homedir(), '.cache', 'tsdocurator-runner'),
     packages.names,
   );
   const maxRuns = options.maxRuns ?? 8;
@@ -392,7 +392,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
             response,
             200,
             headers,
-            `altjsdoc runner, version ${PROTOCOL_VERSION} of the protocol.\n`,
+            `tsdocurator runner, version ${PROTOCOL_VERSION} of the protocol.\n`,
           );
         } else if (clients >= maxClients) {
           answer(response, 503, headers, 'The server has too many clients.');
@@ -417,7 +417,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
       }
     })().catch((error: unknown) => {
       // The client went away, or the request was broken.
-      console.error('altjsdoc-runner:', error instanceof Error ? error.message : error);
+      console.error('tsdocurator-runner:', error instanceof Error ? error.message : error);
       response.destroy();
     });
   });

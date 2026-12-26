@@ -7,8 +7,8 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite, type ICatalog } from '@altjsdoc/site';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { generateSite, type ICatalog } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -104,7 +104,7 @@ function readTree(dir: string): Map<string, string> {
 beforeAll(async () => {
   fixture = installedPnpmFixture();
   writeFileSync(
-    join(fixture.dir, 'altjsdoc.config.json'),
+    join(fixture.dir, 'tsdocurator.config.json'),
     JSON.stringify({ locales: { source: 'en', targets: ['fr', 'ar'] } }),
   );
   common = [fixture.dir, '--workers', '0', '--typescript', 'typescript'];
@@ -117,7 +117,7 @@ beforeAll(async () => {
 
 afterAll(() => fixture?.remove());
 
-describe('altjsdoc i18n extract and a build in three locales', () => {
+describe('tsdocurator i18n extract and a build in three locales', () => {
   /**
    * @summary The key of the summary of the function `sum`.
    * @type {string}
@@ -203,7 +203,7 @@ describe('altjsdoc i18n extract and a build in three locales', () => {
       for (const locale of ['en', 'fr', 'ar']) {
         expect(html).toContain(`hreflang="${locale}"`);
       }
-      expect(html).toContain('class="ajd-more ajd-language"');
+      expect(html).toContain('class="tdc-more tdc-language"');
     }
     expect(ar).toMatch(/data\/cards\/ar\.js/);
     expect(ar).toMatch(/data\/i18n\/ar\.js/);

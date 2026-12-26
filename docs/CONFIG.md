@@ -1,16 +1,16 @@
 # The config file
 
-altjsdoc reads its options from one file at the root of the workspace. The options on the command line win over the file. This page lists the formats, the editor setup and every option that the build uses now.
+tsdocurator reads its options from one file at the root of the workspace. The options on the command line win over the file. This page lists the formats, the editor setup and every option that the build uses now.
 
 ## Formats
 
-altjsdoc looks for these files in the root, in this order, and reads the first one it finds:
+tsdocurator looks for these files in the root, in this order, and reads the first one it finds:
 
-1. `altjsdoc.config.ts`, `altjsdoc.config.mts`, `altjsdoc.config.mjs` or `altjsdoc.config.js`
-2. `altjsdoc.config.json`
-3. `altjsdoc.config.yaml` or `altjsdoc.config.yml`
+1. `tsdocurator.config.ts`, `tsdocurator.config.mts`, `tsdocurator.config.mjs` or `tsdocurator.config.js`
+2. `tsdocurator.config.json`
+3. `tsdocurator.config.yaml` or `tsdocurator.config.yml`
 
-To use another file, give its path: `altjsdoc build --config configs/docs.yaml`.
+To use another file, give its path: `tsdocurator build --config configs/docs.yaml`.
 
 A TypeScript config runs through the type stripping of Node.js. Use only syntax that Node.js can strip: no `enum` and no `namespace`.
 
@@ -18,13 +18,13 @@ Paths in the config are relative to the folder of the config file.
 
 ## Completion in VS Code
 
-The JSON Schema of the config is in the CLI package: `@altjsdoc/cli/schema/config.schema.json`. It is made from the TypeScript types of the config, so it always matches the version that you installed.
+The JSON Schema of the config is in the CLI package: `@tsdocurator/cli/schema/config.schema.json`. It is made from the TypeScript types of the config, so it always matches the version that you installed.
 
 - **JSON.** Add a `$schema` line. VS Code completes and checks every option with no extension:
 
   ```json
   {
-    "$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json",
+    "$schema": "./node_modules/@tsdocurator/cli/schema/config.schema.json",
     "title": "Strata"
   }
   ```
@@ -32,33 +32,33 @@ The JSON Schema of the config is in the CLI package: `@altjsdoc/cli/schema/confi
 - **YAML.** Install the Red Hat YAML extension, and add this comment at the top of the file:
 
   ```yaml
-  # yaml-language-server: $schema=./node_modules/@altjsdoc/cli/schema/config.schema.json
+  # yaml-language-server: $schema=./node_modules/@tsdocurator/cli/schema/config.schema.json
   title: Strata
   ```
 
 - **TypeScript and JavaScript.** Use `defineConfig`. Its types give completion and hover docs:
 
   ```ts
-  import { defineConfig } from '@altjsdoc/cli';
+  import { defineConfig } from '@tsdocurator/cli';
 
   export default defineConfig({ title: 'Strata' });
   ```
 
-altjsdoc checks every config against the schema. A key with a typo stops the build with its path, for example `/: must NOT have additional properties "titel"`.
+tsdocurator checks every config against the schema. A key with a typo stops the build with its path, for example `/: must NOT have additional properties "titel"`.
 
 ## Options
 
 | Option                  | Type                          | Default                                        | Does                                                                     |
 | ----------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | `title`                 | string                        | the name in the root `package.json`            | The title of the site.                                                   |
-| `out`                   | path                          | `docs-out`                                     | The output folder of `altjsdoc build`.                                   |
+| `out`                   | path                          | `docs-out`                                     | The output folder of `tsdocurator build`.                                   |
 | `version`               | string                        | the version of the packages                    | The version of the code, and its folder in the site (see [Versions](#versions)). |
 | `versionPackage`        | package name                  | none                                           | The package whose version is the version of the site, for packages with their own versions. |
 | `channel`               | name                          | none                                           | One folder, such as `canary`, that each build replaces.                  |
 | `locales.source`        | locale                        | `en`                                           | The language of the code and the comments, and the first locale of the site. |
 | `locales.targets`       | list of locales               | none                                           | The other languages of the site, such as `["fr", "ar"]`. Each gets its own pages. |
 | `locales.catalogs`      | folder                        | `i18n`                                         | The folder of the translation catalogs, one `<locale>.json` for each target. |
-| `footer`                | string                        | `Made with altjsdoc.`                          | The text of the footer.                                                  |
+| `footer`                | string                        | `Made with tsdocurator.`                          | The text of the footer.                                                  |
 | `typescript`            | package name or path          | the TypeScript of each project                 | The TypeScript that reads the projects.                                  |
 | `workers`               | number, 0 or more             | from the number of CPUs                        | The worker threads that read projects. 0 reads them in one thread.       |
 | `workspace.roles`       | glob → role                   | none                                           | The role of the matching project folders: `library`, `application`, `tool` or `ignored`. |
@@ -81,12 +81,12 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `site.header.links`     | list of `{ label, href, description?, icon? }` | none                          | The links of the header, such as a store or a blog.                      |
 | `site.social`           | `{ repository?, chat?, video?, feed? }` | none                                 | The floating pill of social links.                                       |
 | `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. A web address is read again in the browser. |
-| `releases`              | object                        | see [Past releases](#past-releases)            | Where `altjsdoc releases` finds the past releases, and the ones whose docs it builds. |
+| `releases`              | object                        | see [Past releases](#past-releases)            | Where `tsdocurator releases` finds the past releases, and the ones whose docs it builds. |
 
 ## Example
 
 ```yaml
-# yaml-language-server: $schema=./node_modules/@altjsdoc/cli/schema/config.schema.json
+# yaml-language-server: $schema=./node_modules/@tsdocurator/cli/schema/config.schema.json
 title: Strata
 footer: © 2026 Strata · MIT licence
 workspace:
@@ -116,7 +116,7 @@ The site has a page for each README and for each Markdown file of the resource f
 - Front matter can set the `title` and the `type`, the layout of the page: `document`, `architecture`, `plan`, `roadmap`, `milestones`, `conventions`, `tutorial`, `changelog` or `guide`. With no `type`, the file name decides: `CHANGELOG.md` is a changelog, `MILESTONES.md` shows the status of each milestone.
 - Links between documents, with their anchors, work as on GitHub. Images and other linked files are copied to the site. A link to a source file goes to the page of its module.
 - `{@link Queue}`, `{@linkcode Queue#peek}` and `{@link @strata/core!Queue | the queue}` link to the pages of symbols.
-- `altjsdoc lint` reports links to missing files, to files out of the workspace, and to files that can hold secrets, such as `.env` or a key. The site never copies such a file. This rule includes `.env.example` (owner decision, 2026-12-26).
+- `tsdocurator lint` reports links to missing files, to files out of the workspace, and to files that can hold secrets, such as `.env` or a key. The site never copies such a file. This rule includes `.env.example` (owner decision, 2026-12-26).
 
 ## Languages
 
@@ -131,7 +131,7 @@ A site has one source locale and any number of target locales. Each locale gets 
 2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`, with one entry for each part of each doc comment, each document and each example that the site shows:
 
    ```bash
-   altjsdoc i18n extract
+   tsdocurator i18n extract
    ```
 
 3. Fill in the `text` of the entries, and build.
@@ -144,9 +144,9 @@ An entry looks like this:
 
 - The keys are stable: `sym:<symbol>#summary`, `#description`, `#param:<name>`, `#returns`, `#throws.<n>`, `#remarks`, `#deprecated`, `#note.<n>` and `#template:<name>`. An overload adds `(<n>)` after the symbol. A module uses `mod:<module>`.
 - The `text` is doc-comment text, not ICU. Keep the `{@link}` tags: a link in the translation goes to the same place as the source link with the same target.
-- Run `altjsdoc i18n extract` again after a change to the code. A new part gets an empty entry. A part whose source changed gets the new source and `"stale": true`: check the translation, then remove the mark. A part that the site no longer has stays in the file, and the command lists it as obsolete.
+- Run `tsdocurator i18n extract` again after a change to the code. A new part gets an empty entry. A part whose source changed gets the new source and `"stale": true`: check the translation, then remove the mark. A part that the site no longer has stays in the file, and the command lists it as obsolete.
 - A part with no translation, or a stale one, shows the source text with a "Not translated" note.
-- The UI text of altjsdoc comes in English, French and Arabic. To change a UI message, or to add a language that altjsdoc does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@altjsdoc/site/i18n/en.json`.
+- The UI text of tsdocurator comes in English, French and Arabic. To change a UI message, or to add a language that tsdocurator does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@tsdocurator/site/i18n/en.json`.
 - Right-to-left locales (Arabic, Hebrew, Persian, Urdu) get `dir="rtl"`. Code and names stay left to right. The site loads a Noto font for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic text.
 
 ### Documents and examples
@@ -155,7 +155,7 @@ A document has two ways to be translated:
 
 - **The whole file.** Write `docs/GUIDE.fr.md` or `docs/fr/GUIDE.md` beside `docs/GUIDE.md`. The same works for a README: `README.fr.md`. Keep the same headings, so that links to the sections work.
 
-  To know when the source changes, put its hash in the front matter of the translation, in quotes. `altjsdoc i18n extract` prints the value:
+  To know when the source changes, put its hash in the front matter of the translation, in quotes. `tsdocurator i18n extract` prints the value:
 
   ```yaml
   ---
@@ -164,7 +164,7 @@ A document has two ways to be translated:
   ---
   ```
 
-  When the source changes, `altjsdoc lint` warns, and the page shows a notice with a link to the source. Check the translation, then set the new hash.
+  When the source changes, `tsdocurator lint` warns, and the page shows a notice with a link to the source. Check the translation, then set the new hash.
 
 - **Part by part, in the catalog.** Each heading, paragraph, list item and table cell of a document with no translated file is an entry. The titles and the texts of the examples are entries too:
 
@@ -198,7 +198,7 @@ The page connects only when the reader selects Run.
 To try it, start the [reference server](../packages/runner/README.md) in your workspace and build the docs with `server: ws://127.0.0.1:4280`:
 
 ```bash
-altjsdoc-runner --workspace .
+tsdocurator-runner --workspace .
 ```
 
 ### Storage for web examples
@@ -214,7 +214,7 @@ playground:
 ```
 
 - **For the reference server** on the computer of the reader, use `http://sandbox.localhost:4280/`. The server gives the page, and you have nothing more to do. Chrome, Edge and Firefox know this name. Safari on a macOS before version 26 needs the line `127.0.0.1 sandbox.localhost` in `/etc/hosts`.
-- **For every other address,** `altjsdoc build` writes the page to `<out>-sandbox/index.html`, for example `docs-out-sandbox/index.html`. Put this file at the address. The page works only on the origin in the config, so build again when the address changes.
+- **For every other address,** `tsdocurator build` writes the page to `<out>-sandbox/index.html`, for example `docs-out-sandbox/index.html`. Put this file at the address. The page works only on the origin in the config, so build again when the address changes.
 
 Obey these rules for the origin:
 
@@ -230,9 +230,9 @@ The storage is empty at the start of each run. One example at a time can use it.
 Each build writes one version to a folder of its own, and keeps the versions that are already in the output folder. The version picker of every page then lists them all, also on the pages of the old versions.
 
 ```bash
-altjsdoc build                    # the version of the packages, for example docs-out/1.4.0/
-altjsdoc build --version-name 2.0.0
-altjsdoc build --channel canary   # docs-out/canary/, replaced by each build
+tsdocurator build                    # the version of the packages, for example docs-out/1.4.0/
+tsdocurator build --version-name 2.0.0
+tsdocurator build --channel canary   # docs-out/canary/, replaced by each build
 ```
 
 - The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the site is `current`, and the build asks you to name one. Use `versionPackage`, `version` or `--version-name`.
@@ -253,11 +253,11 @@ steps:
   - uses: actions/checkout@v4
     with: { ref: gh-pages, path: docs-out }
   # Install your packages here.
-  - run: pnpm altjsdoc build --out docs-out
+  - run: pnpm tsdocurator build --out docs-out
   # Commit docs-out and push it to gh-pages here.
 ```
 
-The first time, make the branch with two empty files: `.altjsdoc-output`, which lets altjsdoc write to a folder that is not empty, and `.nojekyll`, which stops GitHub Pages from leaving out names that start with `_`.
+The first time, make the branch with two empty files: `.tsdocurator-output`, which lets tsdocurator write to a folder that is not empty, and `.nojekyll`, which stops GitHub Pages from leaving out names that start with `_`.
 
 - **One build at a time.** Two builds that publish at the same time can lose a version from the list. The next build puts it back, because each folder describes itself.
 - **Publish all files together.** When your host copies file by file, copy `versions.json` last.
@@ -266,12 +266,12 @@ The first time, make the branch with two empty files: `.altjsdoc-output`, which 
 
 ## Past releases
 
-A project that starts to use altjsdoc has releases already. `altjsdoc releases` finds them, and builds their docs one time each.
+A project that starts to use tsdocurator has releases already. `tsdocurator releases` finds them, and builds their docs one time each.
 
 ```bash
-altjsdoc releases                     # the list. It writes nothing.
-altjsdoc releases build               # builds the docs that the site does not have
-altjsdoc releases build 1.0.0 1.1.0   # builds these releases, whatever the options say
+tsdocurator releases                     # the list. It writes nothing.
+tsdocurator releases build               # builds the docs that the site does not have
+tsdocurator releases build 1.0.0 1.1.0   # builds these releases, whatever the options say
 ```
 
 Run it in the root of the workspace, or name the root with `--root`. The list looks like this:
@@ -311,16 +311,16 @@ releases:
 
 **How a release is built:**
 
-1. altjsdoc makes a git worktree of the commit in a temporary folder. Your working tree does not change.
+1. tsdocurator makes a git worktree of the commit in a temporary folder. Your working tree does not change.
 2. It installs the packages from the lockfile of the commit with pnpm, npm, Yarn or Bun. **No install script runs.** A commit with no lockfile has no install.
-3. It runs `altjsdoc build` on that folder, with your config of today, and adds the version to the site.
+3. It runs `tsdocurator build` on that folder, with your config of today, and adds the version to the site.
 
 A release that cannot be built is reported, and the next one still builds. The exit code is then 1. A release that needs a build step for its types cannot be documented.
 
 - **Secrets.** The install and the build get only plain variables, such as `PATH` and `HOME`. A token in the environment does not go to them. When an old release needs one for a private registry, name the variable in `releases.env`. Then the install gets it, and the build does not.
 - **The page of the releases.** `releases build` writes `releases.json` and the page `releases.html`: the date, the npm tags, the deprecation and the GitHub notes of each release. The page has a link from the list of all versions. HTML in the notes shows as text, and the page loads no image.
-- **GitHub without a token** answers 60 requests in an hour for one address. Set `GITHUB_TOKEN` to get more. altjsdoc sends it only to GitHub.
-- **A registry that needs a token**, such as GitHub Packages, does not answer altjsdoc. When the packages are on npm too, set `registry: https://registry.npmjs.org`. WebKrnl needs this line.
+- **GitHub without a token** answers 60 requests in an hour for one address. Set `GITHUB_TOKEN` to get more. tsdocurator sends it only to GitHub.
+- **A registry that needs a token**, such as GitHub Packages, does not answer tsdocurator. When the packages are on npm too, set `registry: https://registry.npmjs.org`. WebKrnl needs this line.
 - **Canaries.** A GitHub release whose tag is not a version is in the list, and it has no docs by default. Use a [channel](#versions) for canaries.
 
 In CI, get the full history, because the default checkout has one commit and no tags:
@@ -328,9 +328,9 @@ In CI, get the full history, because the default checkout has one commit and no 
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }
-- run: pnpm altjsdoc releases build --out docs-out
+- run: pnpm tsdocurator releases build --out docs-out
   env: { GITHUB_TOKEN: '${{ github.token }}' }
-- run: pnpm altjsdoc build --out docs-out
+- run: pnpm tsdocurator build --out docs-out
 ```
 
 A second run builds only the releases that are new, so the command can stay in the job.

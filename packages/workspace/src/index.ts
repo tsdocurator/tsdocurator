@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The `@altjsdoc/workspace` entry point: workspace discovery, project roles and module trees.
+ * @summary The `@tsdocurator/workspace` entry point: workspace discovery, project roles and module trees.
  * @description
  * This package runs step 1 of the pipeline and builds the module tree of each project
  * (sections 5 and 6 of `docs/ARCHITECTURE.md`).
@@ -16,8 +16,8 @@
  * @example
  * Discover a workspace and build the tree of each documented project
  * ```ts
- * import { buildModuleTree, discoverWorkspace } from '@altjsdoc/workspace';
- * import { extractProjects } from '@altjsdoc/program';
+ * import { buildModuleTree, discoverWorkspace } from '@tsdocurator/workspace';
+ * import { extractProjects } from '@tsdocurator/program';
  *
  * const workspace = discoverWorkspace(root);
  * const projects = workspace.projects.filter((project) => project.role !== 'ignored' && project.config !== undefined);

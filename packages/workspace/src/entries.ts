@@ -33,7 +33,7 @@ import type {
   IPackageManifest,
   IWorkspaceDiagnostic,
   JsonValue,
-} from '@altjsdoc/core/model';
+} from '@tsdocurator/core/model';
 
 /**
  * @summary One entry point: a subpath of the package and the source file it maps to.

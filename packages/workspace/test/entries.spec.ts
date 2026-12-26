@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IPackageManifest } from '@altjsdoc/core/model';
+import type { IPackageManifest } from '@tsdocurator/core/model';
 import { describe, expect, it } from 'vitest';
 
 import { resolveEntryPoints } from '../src/index.ts';

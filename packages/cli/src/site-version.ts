@@ -23,7 +23,7 @@
  * @author MathAid
  */
 
-import type { IPackageManifest, IProjectModel } from '@altjsdoc/core/model';
+import type { IPackageManifest, IProjectModel } from '@tsdocurator/core/model';
 
 /**
  * @summary The name of a version when nothing gives one.

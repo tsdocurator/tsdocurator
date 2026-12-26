@@ -16,7 +16,7 @@
  * The extractor reads types as the source writes them. For a type that the source does
  * not write, it asks the checker. A JSDoc type in a JavaScript file counts as written.
  *
- * The module gets the `ts` module as an argument, so `@altjsdoc/core` does not depend on
+ * The module gets the `ts` module as an argument, so `@tsdocurator/core` does not depend on
  * one TypeScript version: the program package loads the project's own TypeScript.
  *
  * @example

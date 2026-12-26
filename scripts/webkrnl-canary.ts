@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary Moves altjsdoc to the newest canary build of WebKrnl, or checks that the pinned build is the newest.
+ * @summary Moves tsdocurator to the newest canary build of WebKrnl, or checks that the pinned build is the newest.
  * @description
- * altjsdoc always uses the canary build of WebKrnl (A-36). The pin has two parts that must
+ * tsdocurator always uses the canary build of WebKrnl (A-36). The pin has two parts that must
  * change together: the tag in the tarball URLs of the `webkrnl` catalog, and the commit that
  * the CI job `webkrnl` checks out. This script reads both from the manifest of the moving
  * release `canary` and writes them.
@@ -134,7 +134,7 @@ for (const { file, pattern, value } of pins) {
   }
 }
 if (!stale) {
-  console.log(`altjsdoc uses the newest canary: ${canary.tag}.`);
+  console.log(`tsdocurator uses the newest canary: ${canary.tag}.`);
 } else if (check) {
   console.log('Run "pnpm webkrnl:canary", then "pnpm install".');
   process.exitCode = 1;

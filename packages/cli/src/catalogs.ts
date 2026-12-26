@@ -3,7 +3,7 @@
  * @summary Reads and writes the translation catalogs of a workspace: one `<locale>.json` for each target locale.
  * @description
  * The catalogs are in the folder of `locales.catalogs` (default `i18n`), next to the config
- * file. `altjsdoc i18n extract` writes them, translators fill them, and `altjsdoc build`
+ * file. `tsdocurator i18n extract` writes them, translators fill them, and `tsdocurator build`
  * reads them (P-019).
  *
  * ```json
@@ -27,7 +27,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { ICatalog } from '@altjsdoc/site';
+import type { ICatalog } from '@tsdocurator/site';
 
 import { ConfigError, configPath, type ILoadedConfig } from './config.ts';
 
@@ -94,7 +94,7 @@ export function readCatalog(loaded: ILoadedConfig, locale: string): ICatalog | u
  *
  * @description
  * A target with no catalog file still gets its pages: the UI is in its language when
- * altjsdoc has a catalog for it, and the content shows the source text with a "not
+ * tsdocurator has a catalog for it, and the content shows the source text with a "not
  * translated" note. The function warns about such a target.
  *
  * @example
@@ -123,7 +123,7 @@ export function readCatalogs(loaded: ILoadedConfig): IReadCatalogs {
     const catalog = readCatalog(loaded, locale);
     if (catalog === undefined) {
       warnings.push(
-        `The locale ${locale} has no catalog (${catalogFile(loaded, locale)}). Run "altjsdoc i18n extract"; until then its pages show the source text.`,
+        `The locale ${locale} has no catalog (${catalogFile(loaded, locale)}). Run "tsdocurator i18n extract"; until then its pages show the source text.`,
       );
     } else {
       catalogs[locale] = catalog;

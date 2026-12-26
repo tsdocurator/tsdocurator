@@ -36,7 +36,7 @@ import type {
   IResource,
   ModuleId,
   SymbolRef,
-} from '@altjsdoc/core/model';
+} from '@tsdocurator/core/model';
 
 import { anchorFor, fileNameFor, moduleFolder } from './urls.ts';
 

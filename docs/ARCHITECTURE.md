@@ -1,16 +1,16 @@
 # Architecture
 
-> **Status: draft, revision 5 (2026-10-11).** Nothing is built. Revision 5 makes altjsdoc **program-first**: it builds one TypeScript program per project through the compiler API and reads the model from the checker that already ran, as TypeDoc does. It replaces the declaration-first design of revision 4 (no declaration emit, no native parser, no own binder). The owner's resolutions are in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md#decided); the newest round (R5) is the single source of truth where documents conflict. Assumptions are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md), risks in [`RISKS.md`](RISKS.md), proposals **(P-nnn)** in [`PROPOSALS.md`](PROPOSALS.md). Names follow [`CONVENTIONS.md`](CONVENTIONS.md). The project name `altjsdoc` is a placeholder.
+> **Status: revision 5 (2026-10-11).** [`MILESTONES.md`](MILESTONES.md) says which parts are built. Revision 5 makes tsdocurator **program-first**: it builds one TypeScript program per project through the compiler API and reads the model from the checker that already ran, as TypeDoc does. It replaces the declaration-first design of revision 4 (no declaration emit, no native parser, no own binder). The owner's resolutions are in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md#decided); the newest round (R5) is the single source of truth where documents conflict. Assumptions are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md), risks in [`RISKS.md`](RISKS.md), proposals **(P-nnn)** in [`PROPOSALS.md`](PROPOSALS.md). Names follow [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## 1. Goals
 
-1. **A dev tool with a library at its core.** Like `ffmpeg` (a CLI over the `libav*` libraries) and like Javadoc (the `javadoc` command over the `jdk.javadoc` module and its `jdk.javadoc.doclet` package), altjsdoc is a set of libraries first. The CLI is a thin layer over them. A developer can use the libraries alone to read the docs and types of a project, for a linter, an IDE plugin, a code generator or their own renderer.
-2. **Javadoc is the model.** Javadoc is a mature tool with decades of use, and most code doc tools draw from it. altjsdoc follows Javadoc's design (its element and doc-tree APIs, doclets, taglets, doclint, reference syntax), not TSDoc's or API Extractor's. JSDoc and TSDoc tags are still read, because existing code uses them. **(P-030)**
+1. **A dev tool with a library at its core.** Like `ffmpeg` (a CLI over the `libav*` libraries) and like Javadoc (the `javadoc` command over the `jdk.javadoc` module and its `jdk.javadoc.doclet` package), tsdocurator is a set of libraries first. The CLI is a thin layer over them. A developer can use the libraries alone to read the docs and types of a project, for a linter, an IDE plugin, a code generator or their own renderer.
+2. **Javadoc is the model.** Javadoc is a mature tool with decades of use, and most code doc tools draw from it. tsdocurator follows Javadoc's design (its element and doc-tree APIs, doclets, taglets, doclint, reference syntax), not TSDoc's or API Extractor's. JSDoc and TSDoc tags are still read, because existing code uses them. **(P-030)**
 3. **Program-first.** One TypeScript program per project, created through the project's TypeScript compiler API. The checker that type-checks the project is the same one that answers every question about symbols, types and links. One compiler pass, no homemade binder. **(P-031)**
 4. **Clean projects only.** A project with compile errors is not documented; its errors are shown instead.
 5. **Monorepos are the normal case**, including the split between libraries (`packages/`, `modules/`) and applications (`apps/`, `app/`).
 6. **The default output is a static multi-page site** (like Javadoc): one vanilla HTML file per page, so the pages load fast from a local or static host.
-7. **Framework projects as an option.** altjsdoc can also write a separate, editable bundler project (Vite or other) for Vue, React, Svelte, Astro or Angular, which the user builds into a **single-page app**. SSR and prerender plugins can change either output.
+7. **Framework projects as an option.** tsdocurator can also write a separate, editable bundler project (Vite or other) for Vue, React, Svelte, Astro or Angular, which the user builds into a **single-page app**. SSR and prerender plugins can change either output.
 8. **Easy to restyle.** Fonts, colors, icons and animations come from one replaceable design system.
 9. **A complete docs site:** examples that run on a server the user supplies, i18n and l10n of all text, theming, search, navigation by package, entry point and barrel, resources, versioned docs, optional landing page and sign-in.
 
@@ -25,15 +25,15 @@
 
 ### 2.1 Mapping
 
-| Javadoc (JDK)                                 | altjsdoc                                     |
+| Javadoc (JDK)                                 | tsdocurator                                     |
 | --------------------------------------------- | -------------------------------------------- |
-| module `jdk.javadoc`                          | the `@altjsdoc/*` libraries                  |
-| `javax.lang.model.element` (`Element`, `TypeElement`) | `@altjsdoc/core/model` (`ITypeData`, `IJSModule`, `IPackage`) |
-| `com.sun.source.doctree` (`DocCommentTree`, `BlockTagTree`, `InlineTagTree`) | `@altjsdoc/core/doctree` (the comment tree: block and inline nodes) |
-| `jdk.javadoc.doclet` (`Doclet`, `DocletEnvironment`, `Taglet`) | `@altjsdoc/core/doclet` (`IGenerator`, `IDocModel`, `ITagDefinition`) |
-| `javax.tools.DocumentationTool`               | `build(config)`, `run(argv)` in `@altjsdoc/cli` |
-| `-Xdoclint`                                   | `altjsdoc lint`                              |
-| the standard doclet (HTML output)             | `@altjsdoc/site`                             |
+| module `jdk.javadoc`                          | the `@tsdocurator/*` libraries                  |
+| `javax.lang.model.element` (`Element`, `TypeElement`) | `@tsdocurator/core/model` (`ITypeData`, `IJSModule`, `IPackage`) |
+| `com.sun.source.doctree` (`DocCommentTree`, `BlockTagTree`, `InlineTagTree`) | `@tsdocurator/core/doctree` (the comment tree: block and inline nodes) |
+| `jdk.javadoc.doclet` (`Doclet`, `DocletEnvironment`, `Taglet`) | `@tsdocurator/core/doclet` (`IGenerator`, `IDocModel`, `ITagDefinition`) |
+| `javax.tools.DocumentationTool`               | `build(config)`, `run(argv)` in `@tsdocurator/cli` |
+| `-Xdoclint`                                   | `tsdocurator lint`                              |
+| the standard doclet (HTML output)             | `@tsdocurator/site`                             |
 | `javac`'s front end and `Elements` / `Types` utilities | the project's TypeScript program and its checker |
 | `{@link package.Class#member(Type)}`          | `{@link @scope/pkg/path:Class#member(Type)}` (§7.1) |
 
@@ -43,11 +43,11 @@ The names in the planning discussion (`IJSDoc`, `BlockJSDoc`, `InlineJSDoc`, `JS
 
 Recommendation (**P-022**):
 
-| Javadoc feature                       | altjsdoc                                                                  |
+| Javadoc feature                       | tsdocurator                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------- |
 | Doclets                               | Generator plugins                                                         |
 | Taglets                               | Tag plugins                                                               |
-| `-Xdoclint`                           | `altjsdoc lint`: missing docs, broken links, unknown tags                 |
+| `-Xdoclint`                           | `tsdocurator lint`: missing docs, broken links, unknown tags                 |
 | `overview.html`                       | The root README, or the configured landing page                           |
 | `package.html` / `package-info.java`  | The package README and `@packageDocumentation`                            |
 | Module docs                           | `@module` / `@fileoverview` in a barrel or entry point                    |
@@ -63,21 +63,21 @@ Recommendation (**P-022**):
 
 ## 3. Packages
 
-All packages are in the placeholder scope `@altjsdoc`. The repository is a pnpm workspace.
+All packages are in the scope `@tsdocurator`. The repository is a pnpm workspace.
 
 | Package                          | Purpose                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `@altjsdoc/core`                 | Model, comment tree and parser, extractor (on the checker), linker, plugin SPI. Subpaths: `/model`, `/doctree`, `/doclet`, `/plugin` |
-| `@altjsdoc/program`              | Loads the project's TypeScript, creates one program per project, runs projects one at a time or in worker processes, releases each program after use |
-| `@altjsdoc/workspace`            | Workspace discovery, project roles, module tree                                             |
-| `@altjsdoc/resources`            | Resources, assets, examples (`*.example.md`, `EXAMPLES.md`, `@example`)                      |
-| `@altjsdoc/i18n`                 | Extraction and loading of content translation catalogs                                      |
-| `@altjsdoc/runner-protocol`      | The runner protocol: message schema, fixtures, conformance runner, client                   |
-| `@altjsdoc/site`                 | The default generator: the static multi-page site                                          |
-| `@altjsdoc/theme`                | The default design system: tokens, CSS, icons, fonts, components                            |
-| `@altjsdoc/cli`                  | `altjsdoc build | json | lint | serve | i18n | create-app | doctor`, the config loader and its JSON Schema |
-| `@altjsdoc/plugin-*`             | Optional plugins (§4)                                                                       |
-| `@altjsdoc/app-*`                | Templates for framework projects (§18)                                                      |
+| `@tsdocurator/core`                 | Model, comment tree and parser, extractor (on the checker), linker, plugin SPI. Subpaths: `/model`, `/doctree`, `/doclet`, `/plugin` |
+| `@tsdocurator/program`              | Loads the project's TypeScript, creates one program per project, runs projects one at a time or in worker processes, releases each program after use |
+| `@tsdocurator/workspace`            | Workspace discovery, project roles, module tree                                             |
+| `@tsdocurator/resources`            | Resources, assets, examples (`*.example.md`, `EXAMPLES.md`, `@example`)                      |
+| `@tsdocurator/i18n`                 | Extraction and loading of content translation catalogs                                      |
+| `@tsdocurator/runner-protocol`      | The runner protocol: message schema, fixtures, conformance runner, client                   |
+| `@tsdocurator/site`                 | The default generator: the static multi-page site                                          |
+| `@tsdocurator/theme`                | The default design system: tokens, CSS, icons, fonts, components                            |
+| `@tsdocurator/cli`                  | `tsdocurator build | json | lint | serve | i18n | create-app | doctor`, the config loader and its JSON Schema |
+| `@tsdocurator/plugin-*`             | Optional plugins (§4)                                                                       |
+| `@tsdocurator/app-*`                | Templates for framework projects (§18)                                                      |
 
 ## 4. Plugins
 
@@ -92,9 +92,9 @@ A plugin is an object with a name and one or more *hooks* **(P-013)**. The confi
 | Resource format  | turn a file into resource content                | Markdown                                                   | MDX, HTML, Jupyter notebooks, AsciiDoc                  |
 | Spec             | read an external spec into the model             | none                                                       | OpenAPI, AsyncAPI, GraphQL SDL                          |
 | Model format     | import or export another model format            | none                                                       | API Extractor `.api.json`, TypeDoc JSON                 |
-| Generator        | turn the model into output (a doclet)            | `@altjsdoc/site`                                           | Markdown, JSON, framework projects                      |
+| Generator        | turn the model into output (a doclet)            | `@tsdocurator/site`                                           | Markdown, JSON, framework projects                      |
 | Runner transport | carry runner protocol messages                   | WebSocket, HTTP + SSE                                      | WebTransport                                            |
-| Theme            | provide or extend the design system              | `@altjsdoc/theme`                                          | user design systems, icon sets                          |
+| Theme            | provide or extend the design system              | `@tsdocurator/theme`                                          | user design systems, icon sets                          |
 
 ## 5. Pipeline
 
@@ -106,13 +106,13 @@ config ─► 1 Discover ─► 2 Program ─► 3 Diagnose ─► 4 Extract ─
 ```
 
 1. **Discover** projects with workspace plugins; give each a *role* (§6.2).
-2. **Program** (`@altjsdoc/program`, **P-031**). For each project, create one TypeScript program from its `tsconfig.json` (or `jsconfig.json`) with the project's TypeScript (§20). Nothing is emitted; `noEmit` does not matter. Framework projects use a program-provider plugin.
+2. **Program** (`@tsdocurator/program`, **P-031**). For each project, create one TypeScript program from its `tsconfig.json` (or `jsconfig.json`) with the project's TypeScript (§20). Nothing is emitted; `noEmit` does not matter. Framework projects use a program-provider plugin.
 3. **Diagnose.** Collect the program's errors. A project with errors is **not documented**; the build lists its errors and continues with the other projects. Links into it become unresolved.
 4. **Extract** with the checker that ran in step 3: walk the exports of each entry point and barrel, and read every symbol's kind, modifiers, signature, type parameters, heritage, members, overloads, decorators, parameter defaults and source position. Types are printed **as written** in the source where they are annotated; inferred types come from the checker, keeping alias names where TypeScript can name them.
 5. **Parse comments** into the comment tree: Javadoc tags, the JSDoc and TSDoc tags in use, and tag plugins.
 6. **Link** `{@link}`, `{@linkplain}`, `@see`, `{@inheritDoc}` and every type reference, **through the checker** (no separate resolver). Choose canonical pages; make translation keys. A reference the checker cannot resolve is a diagnostic.
 7. **Generate** with a generator plugin (default: the site).
-8. **Write files.** `altjsdoc json` stops after step 6 and writes the model.
+8. **Write files.** `tsdocurator json` stops after step 6 and writes the model.
 
 After step 6 the program is released, so only one program is in memory per worker (§20).
 
@@ -185,7 +185,7 @@ PriorityQueue#peek             (resolved from the current module's scope, as in 
 ```
 
 - The parameter list picks one overload, as in Javadoc. Without it, the link goes to the first overload.
-- For compatibility, `{@link}` also accepts JSDoc namepaths (`module:foo~Bar#baz`) and TSDoc declaration references (`@scope/pkg!Bar#baz`). They are converted to the Javadoc form, and `altjsdoc lint` can suggest the change.
+- For compatibility, `{@link}` also accepts JSDoc namepaths (`module:foo~Bar#baz`) and TSDoc declaration references (`@scope/pkg!Bar#baz`). They are converted to the Javadoc form, and `tsdocurator lint` can suggest the change.
 - **Grammar (fixed in M1, 2026-10-11).** The full grammar is in the file overview of `packages/core/src/doctree/reference.ts`. In short:
   - The import path ends at the `:` outside quotes and nested parts. Only one such `:` is allowed, after an optional scheme such as `node:`, which stays in the path: `node:fs:readFile`.
   - `@scope/pkg:` with nothing after the colon refers to the module itself.
@@ -216,7 +216,7 @@ Because the model comes from source, decorators, parameter defaults, `async`, ge
 
 | Output                         | Shape                                   | Built by                          |
 | ------------------------------ | --------------------------------------- | --------------------------------- |
-| **Static site** (default)      | Multi-page: one HTML file per page      | `altjsdoc build`                  |
+| **Static site** (default)      | Multi-page: one HTML file per page      | `tsdocurator build`                  |
 | **Framework project** (§18)    | Single-page app                         | The user's bundler                |
 | Either, with a plugin          | SSR, prerendering, other hosting shapes | SSR / prerender plugins           |
 
@@ -253,26 +253,26 @@ dist/docs/
 - Every page is complete HTML, readable without JavaScript. JavaScript adds search, the sidebar tree, the playground, hover cards and the Appearance panel.
 - **Two viewing modes (Q-34, decided).** The same output works both ways (§9.5):
   - *From disk* (`file://`, like Javadoc): pages, navigation, search and theming work, with fewer features. A banner says that some features are missing and the experience is not the best. The banner links to a guide page.
-  - *Over HTTP* (any static host, `altjsdoc serve`, or another local server): all features.
+  - *Over HTTP* (any static host, `tsdocurator serve`, or another local server): all features.
 - **Landing page (optional).** By default the root README. The config can name a resource or an HTML file instead.
 - **Sign-in (optional).** Turned on in the config. It uses `@webkrnl/security` with handlers the user supplies (for example OIDC), and can guard the whole site or some routes. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
 - **Header links** (Store, Blog …) and their hover descriptions come from the config. Labels are translation keys.
-- **News feed.** A URL that returns JSON (altjsdoc's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
+- **News feed.** A URL that returns JSON (tsdocurator's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
 - **Responsive** from watch size to 4K, in the four themes of the design deck ([`DESIGN.md`](DESIGN.md)).
 - **Checked in a browser.** `pnpm check:site` opens a built site in Chrome at the four sizes in the four themes, runs axe-core (WCAG 2.2 A and AA) and a sideways-scroll check, and writes a review page with the deck slides (M5.5).
 
 ### 9.3 Components
 
-Interactive parts are light-DOM custom elements (`ajd-*`) **(P-004)**: sidebar tree, search, symbol page parts, hover card, playground, appearance panel, locale and version pickers, IP-notice banner. Framework projects (§18) reuse them and add a router.
+Interactive parts are light-DOM custom elements (`tdc-*`) **(P-004)**: sidebar tree, search, symbol page parts, hover card, playground, appearance panel, locale and version pickers, IP-notice banner. Framework projects (§18) reuse them and add a router.
 
 ### 9.4 Protected content
 
-Recommendation **(P-025)**: altjsdoc defines a small contract, and the user runs the server.
+Recommendation **(P-025)**: tsdocurator defines a small contract, and the user runs the server.
 
 - The build writes protected pages and data to a **separate folder** (`dist/docs-protected/`), never into the public output. The public output holds only a stub page for each protected route.
 - The stub signs the reader in through `@webkrnl/security`, then requests `GET <protectedUrl>/<version>/<locale>/<path>` with `Authorization: Bearer <token>`. The server returns the file from `docs-protected/` or `401` / `403`.
 - The stub swaps the returned content into the page.
-- altjsdoc ships the contract (an OpenAPI document), a conformance test and a small reference middleware for Node. Checking the token (for example an OIDC JWT) is the server's job.
+- tsdocurator ships the contract (an OpenAPI document), a conformance test and a small reference middleware for Node. Checking the token (for example an OIDC JWT) is the server's job.
 
 ### 9.5 Viewing from disk
 
@@ -280,18 +280,18 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 
 | Layer        | Loaded as                                         | Works on `file://` | Gives                                                                  |
 | ------------ | ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
-| Base         | Classic `<script>` files and data as `.js` files that register with a global (`window.__AJD__`), like Javadoc's search index | Yes | Sidebar tree, search on the main thread, theme before first paint, Appearance panel with best-effort saving, hover cards |
+| Base         | Classic `<script>` files and data as `.js` files that register with a global (`window.__TDC__`), like Javadoc's search index | Yes | Sidebar tree, search on the main thread, theme before first paint, Appearance panel with best-effort saving, hover cards |
 | Enhanced     | ES modules, WebKrnl, workers                      | No (HTTP only)     | Search in a worker, settings through `@webkrnl/state`, translation at run time, caching, the playground, sign-in |
 
 - The base layer checks `location.protocol`. On `file:` it shows the **limited-mode banner** and does not load the enhanced layer.
-- The banner is dismissable. It links to a **guide page** (a built-in resource that also works from disk) that shows how to start a local server: `npx altjsdoc serve`, `npx vite <folder>` (Vite's dev server; no Vite project needed), `npx http-server <folder>`, `python -m http.server`, and the VS Code Live Server extension.
+- The banner is dismissable. It links to a **guide page** (a built-in resource that also works from disk) that shows how to start a local server: `npx tsdocurator serve`, `npx vite <folder>` (Vite's dev server; no Vite project needed), `npx http-server <folder>`, `python -m http.server`, and the VS Code Live Server extension.
 - Data files are shipped once, as `.js`. The enhanced layer reads the same files, so the output is not duplicated.
 
 ## 10. Design system and theming
 
 **Two levels** **(P-005)**:
 
-1. **Author level.** The site owner keeps the default design system (`@altjsdoc/theme`), extends it, or replaces it in the config. A design system is a folder: `tokens.json` (WebKrnl `TokenSet` shape, `--ds-*` properties), `faces` (fonts), `icons/map.json` and a sprite, `motion.css`, and component CSS that uses only tokens. The owner also fixes the **runtime set**: which accents, surfaces and other options a reader can pick.
+1. **Author level.** The site owner keeps the default design system (`@tsdocurator/theme`), extends it, or replaces it in the config. A design system is a folder: `tokens.json` (WebKrnl `TokenSet` shape, `--ds-*` properties), `faces` (fonts), `icons/map.json` and a sprite, `motion.css`, and component CSS that uses only tokens. The owner also fixes the **runtime set**: which accents, surfaces and other options a reader can pick.
 2. **Reader level.** The Appearance panel changes the theme within that runtime set. Choices are saved with `@webkrnl/state` and applied before first paint with `renderThemeScript`.
 
 | Reader option  | Source                                   | Note                                                        |
@@ -301,30 +301,30 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 | High contrast  | WebKrnl `contrast`                       |                                                             |
 | Reduced motion | WebKrnl `reducedMotion`                  |                                                             |
 | Density        | WebKrnl `density`                        |                                                             |
-| Layout width   | altjsdoc extension                       | Separate from density                                       |
-| Text style     | altjsdoc extension                       |                                                             |
-| Accent         | altjsdoc extension                       | From the runtime set                                        |
-| Surfaces       | altjsdoc extension                       | flat, outlined, raised                                      |
-| Liquid glass   | altjsdoc extension                       | Independent toggle. It cannot be on with high contrast: turning one on turns the other off. |
+| Layout width   | tsdocurator extension                       | Separate from density                                       |
+| Text style     | tsdocurator extension                       |                                                             |
+| Accent         | tsdocurator extension                       | From the runtime set                                        |
+| Surfaces       | tsdocurator extension                       | flat, outlined, raised                                      |
+| Liquid glass   | tsdocurator extension                       | Independent toggle. It cannot be on with high contrast: turning one on turns the other off. |
 
-The extensions live in an altjsdoc layer over `@webkrnl/branding` (extra preference keys and token modes), so they can be moved into WebKrnl later.
+The extensions live in a tsdocurator layer over `@webkrnl/branding` (extra preference keys and token modes), so they can be moved into WebKrnl later.
 
-**Tokens and CSS (built in M5.2).** `@altjsdoc/theme` keeps the four deck themes in `tokens.json` (WebKrnl `TokenSet`: `base` is light, then the `dark`, `contrast` and `darkContrast` modes). The build writes one style sheet, `assets/css/site.css`: the token CSS from WebKrnl's `renderThemeCss`, the liquid-glass extension, the icon classes and the component CSS, in the cascade layers `ajd.reset`, `ajd.tokens`, `ajd.base`, `ajd.layout`, `ajd.components` and `ajd.responsive`. A project style sheet with no layer wins over all of them. `assets/js/theme.js` is WebKrnl's `renderThemeScript` plus an altjsdoc part (the `data-file` mark for pages from disk, the glass choice, the closed icon notice). The theme reaches WebKrnl through an adapter (`src/webkrnl.ts`) because of B-001.
+**Tokens and CSS (built in M5.2).** `@tsdocurator/theme` keeps the four deck themes in `tokens.json` (WebKrnl `TokenSet`: `base` is light, then the `dark`, `contrast` and `darkContrast` modes). The build writes one style sheet, `assets/css/site.css`: the token CSS from WebKrnl's `renderThemeCss`, the liquid-glass extension, the icon classes and the component CSS, in the cascade layers `tdc.reset`, `tdc.tokens`, `tdc.base`, `tdc.layout`, `tdc.components` and `tdc.responsive`. A project style sheet with no layer wins over all of them. `assets/js/theme.js` is WebKrnl's `renderThemeScript` plus a tsdocurator part (the `data-file` mark for pages from disk, the glass choice, the closed icon notice). The theme reaches WebKrnl through an adapter (`src/webkrnl.ts`) because of B-001.
 
-**Reader options (built in M5.4).** The Appearance panel saves the WebKrnl options to `platform:theme`, the key of WebKrnl's Design System, and the altjsdoc options (accent, text style, surfaces, layout width, glass) to `ajd:appearance`. Each altjsdoc option is a root attribute (`data-accent`, `data-text-style`, `data-surfaces`, `data-width`, `data-glass`). Over HTTP, the enhanced layer starts WebKrnl's Settings and Design System with the saved choices as defaults, and the panel saves through them. The Design System writes through an adapter root that passes only the theme attributes and the font sizes.
+**Reader options (built in M5.4).** The Appearance panel saves the WebKrnl options to `platform:theme`, the key of WebKrnl's Design System, and the tsdocurator options (accent, text style, surfaces, layout width, glass) to `tdc:appearance`. Each tsdocurator option is a root attribute (`data-accent`, `data-text-style`, `data-surfaces`, `data-width`, `data-glass`). Over HTTP, the enhanced layer starts WebKrnl's Settings and Design System with the saved choices as defaults, and the panel saves through them. The Design System writes through an adapter root that passes only the theme attributes and the font sizes.
 
 **Liquid glass.** The dark mode makes the panels translucent and sets `glass.blur`. Every panel color has a `-solid` token. `data-glass="off"`, and browsers with no `backdrop-filter`, use the solid colors (R-26).
 
 **Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files). The theme option `fonts` takes a URL, or `false` for no link.
 
-**Icons.** Default: `@jetbrains/icons`, the only built-in set (there is no fallback set). Users are made aware that these icons belong to their owners and must not be used in licensed designs or claimed as IP: a dismissable banner on the site, a warning from `altjsdoc build`, and notices in the README and the theme docs. Users can change icons in two ways **(P-029)**:
+**Icons.** Default: `@jetbrains/icons`, the only built-in set (there is no fallback set). Users are made aware that these icons belong to their owners and must not be used in licensed designs or claimed as IP: a dismissable banner on the site, a warning from `tsdocurator build`, and notices in the README and the theme docs. Users can change icons in two ways **(P-029)**:
 
 - **In the config:** `theme.icons` replaces the whole set; `theme.iconOverrides` replaces single icons by name.
 - **In the generated site, one by one, with no rebuild:** each icon is its own file (`<version>/assets/icons/<name>.svg`), and `<version>/assets/icons/map.json` maps every symbol kind, modifier and UI action to a file and records its `source`. Replacing a file and setting its `source` in the map is enough.
 
 The banner and the build warning show while any entry in the map still has `"source": "@jetbrains/icons"`.
 
-Pages show an icon as `<span class="ajd-icon ajd-i-<name>">`. The CSS paints `assets/icons/<name>.svg` as a mask in the text color, so icons follow the theme. Browsers do not load masks from `file://` (they need CORS), so in limited mode the icons are plain images, inverted in the dark themes. The banner is in the HTML, so readers see it with no script. Over HTTP, the base script reads `map.json` again and removes the banner when no default icon is left, so a swap in the generated site needs no rebuild. From disk the base script cannot read the map, so the banner stays until the next build.
+Pages show an icon as `<span class="tdc-icon tdc-i-<name>">`. The CSS paints `assets/icons/<name>.svg` as a mask in the text color, so icons follow the theme. Browsers do not load masks from `file://` (they need CORS), so in limited mode the icons are plain images, inverted in the dark themes. The banner is in the HTML, so readers see it with no script. Over HTTP, the base script reads `map.json` again and removes the banner when no default icon is left, so a swap in the generated site needs no rebuild. From disk the base script cannot read the map, so the banner stays until the next build.
 
 ## 11. Search
 
@@ -341,7 +341,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 - **All text is translatable:** UI, doc comments and resources **(P-019)**.
 - The source code and resources of a project are written in **one source language** (`locales.source`, can be overridden per path).
-- `altjsdoc i18n extract` writes one catalog per target locale with stable keys, such as `sym:<SymbolId>#summary`, `sym:<SymbolId>#param:<name>` and `res:<path>#<blockHash>`. Each entry keeps a hash of its source text so stale translations are found.
+- `tsdocurator i18n extract` writes one catalog per target locale with stable keys, such as `sym:<SymbolId>#summary`, `sym:<SymbolId>#param:<name>` and `res:<path>#<blockHash>`. Each entry keeps a hash of its source text so stale translations are found.
 - Catalogs use ICU MessageFormat and load through `@webkrnl/branding`. Other formats (XLIFF, PO) are plugins.
 - A resource can also be translated as a whole file (`ARCHITECTURE.fr.md` or `fr/ARCHITECTURE.md`).
 - Missing translations fall back to the source text with a "not translated" marker.
@@ -349,8 +349,8 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 ### 12.1 What M7 built
 
-- **UI text.** Every string of the pages and their scripts is an ICU message with a key, such as `nav.tree` or `search.results`. altjsdoc ships `en`, `fr` and `ar` catalogs (`packages/site/i18n/`). A project catalog can change any message in its `ui` section. The lookup order is the project catalog, the altjsdoc catalog of the locale, of its language, of the source locale, then English. `parseMessage` and `formatMessage` of `@webkrnl/branding` compile and format the messages. The scripts of the page get the compiled messages that they use in `<version>/data/i18n/<locale>.js`, and format them with a small ICU formatter (plural, select, `#`).
-- **Content.** `altjsdoc i18n extract` writes `<catalogs>/<locale>.json` with one entry for each part of each comment that the site shows: `{ source, hash, text, stale? }`. The hash is the first 12 hex digits of the SHA-256 of the source text.
+- **UI text.** Every string of the pages and their scripts is an ICU message with a key, such as `nav.tree` or `search.results`. tsdocurator ships `en`, `fr` and `ar` catalogs (`packages/site/i18n/`). A project catalog can change any message in its `ui` section. The lookup order is the project catalog, the tsdocurator catalog of the locale, of its language, of the source locale, then English. `parseMessage` and `formatMessage` of `@webkrnl/branding` compile and format the messages. The scripts of the page get the compiled messages that they use in `<version>/data/i18n/<locale>.js`, and format them with a small ICU formatter (plural, select, `#`).
+- **Content.** `tsdocurator i18n extract` writes `<catalogs>/<locale>.json` with one entry for each part of each comment that the site shows: `{ source, hash, text, stale? }`. The hash is the first 12 hex digits of the SHA-256 of the source text.
   - **Deviation:** content entries are doc-comment text, not ICU. A doc comment has `{@link}` tags, code spans and Markdown, and ICU syntax (`{`, `}`, `'`) would clash with them. The translation is parsed as a comment. Each link gets the place of the source link with the same target, so links keep working.
   - An inherited comment has the keys of the symbol it comes from, so it is translated once. Private members are not in the catalog.
   - Resources (`res:<path>#<hash>`) and whole-file translations came with M8.3 (§13.2).
@@ -366,8 +366,8 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 ### 13.1 What M8.1 built
 
-- **`@altjsdoc/resources`.** `discoverResources` finds the READMEs and the Markdown files of the resource folders (config `resources`, default `docs/`), then follows their local links. `renderMarkdown` renders them with markdown-it (A-43). The model gets `resources` (the source text, the front matter, the title and the layout) and `assets` (the files to copy). Every path is relative to the workspace root (R-06).
-- **Links.** A link to another resource goes to its page, with its anchor: heading ids are the ids of GitHub, so links that work on GitHub work on the site. An image or another file goes to its copy in `<version>/files/<path>`, one copy for every locale. A link to a source file goes to the page of its module. A `{@link}` tag resolves against the model with the rules of the linker (`resolveReference` of `@altjsdoc/core/linker`), and also by the name that an entry point exports. A link that the site cannot have is text, as an unresolved reference of a doc comment is, and a diagnostic: a missing file, a file out of the workspace, and a file that can hold secrets, which is never copied.
+- **`@tsdocurator/resources`.** `discoverResources` finds the READMEs and the Markdown files of the resource folders (config `resources`, default `docs/`), then follows their local links. `renderMarkdown` renders them with markdown-it (A-43). The model gets `resources` (the source text, the front matter, the title and the layout) and `assets` (the files to copy). Every path is relative to the workspace root (R-06).
+- **Links.** A link to another resource goes to its page, with its anchor: heading ids are the ids of GitHub, so links that work on GitHub work on the site. An image or another file goes to its copy in `<version>/files/<path>`, one copy for every locale. A link to a source file goes to the page of its module. A `{@link}` tag resolves against the model with the rules of the linker (`resolveReference` of `@tsdocurator/core/linker`), and also by the name that an entry point exports. A link that the site cannot have is text, as an unresolved reference of a doc comment is, and a diagnostic: a missing file, a file out of the workspace, and a file that can hold secrets, which is never copied.
 - **Pages.** `resources/<path>.html` for each resource, and `resources.html`, the list of all, by folder. The header has a **Docs** link. On a resource page, the sidebar lists the resources by folder, and the rail lists the `##` and `###` headings.
 - **Layouts.** `type` in the front matter, else the file name (`CHANGELOG.md`, `MILESTONES.md`, `ARCHITECTURE.md` and others), else `document`. Architecture, conventions and guide number their sections when the headings have no numbers. Plan, roadmap and milestones show a table of the status of each section: the words after "Status" and a colon, with the state they mean (done, active, planned, blocked). A roadmap adds a timeline, a tutorial numbered steps and their list, and a changelog the list of its versions.
 - **Search.** Each resource is found by its title, and each `##` and `###` heading by its text.
@@ -391,13 +391,13 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 **(P-010, P-032)**
 
 - **Sources:** `@example` block tags in doc comments, and example files: `*.example.md` beside the code and `EXAMPLES.md` per folder in the WebKrnl format.
-- **Source, not compiled.** Examples are snippets of source code placed in the page. altjsdoc does **not** compile, run or check them.
-- **Runnable from the start.** Authors write every example so that it runs as it is, with the declared `runtime` and environment. This is an authoring rule; altjsdoc does not enforce it. An optional `text output` block shows the expected output.
+- **Source, not compiled.** Examples are snippets of source code placed in the page. tsdocurator does **not** compile, run or check them.
+- **Runnable from the start.** Authors write every example so that it runs as it is, with the declared `runtime` and environment. This is an authoring rule; tsdocurator does not enforce it. An optional `text output` block shows the expected output.
 - **Editable** in the playground when a server is configured (§15.2).
 
 ### 14.1 What M8.2 built
 
-- **Files.** `discoverExamples` of `@altjsdoc/resources` finds `EXAMPLES.md` and `*.example.md` in the folder of each project. It skips `node_modules`, `dist`, `coverage`, folders that start with a dot, and the resource folders, whose files are documents. The config option `examples` leaves files out, or turns the examples off. The model has `examples`: one entry for each file, with its title, its intro and its examples (id, title, runtime, description, source files, output, notes).
+- **Files.** `discoverExamples` of `@tsdocurator/resources` finds `EXAMPLES.md` and `*.example.md` in the folder of each project. It skips `node_modules`, `dist`, `coverage`, folders that start with a dot, and the resource folders, whose files are documents. The config option `examples` leaves files out, or turns the examples off. The model has `examples`: one entry for each file, with its title, its intro and its examples (id, title, runtime, description, source files, output, notes).
 - **Format.** The WebKrnl format, read with tolerance. An example with no marker gets an id from its file and its title. An example with no `file=` and only one block of code uses that block as its entry point. A `*.example.md` with no marked `##` heading is one example. Each deviation is a warning: `example-marker`, `example-id`, `example-runtime`, `example-code`.
 - **Place.** `NAME.example.md` is on the page of the module `NAME` beside it. `EXAMPLES.md` is on the page of the `index` module of its folder. When that module has no page, the examples go to the nearest entry point above it, and last to the page of the project. So `packages/core/src/state/EXAMPLES.md` is on the page of `@webkrnl/core`, and `packages/core/src/testing/EXAMPLES.md` on the page of `@webkrnl/core/testing`.
 - **Page.** The section **Examples** of a module page shows each file, and each example as an accordion with its runtime, its text, its source files and its output. The accordions start open on a page with four examples or fewer. A link to an example opens it. The HTML has no Run button (P-032). The playground adds one when the config has a server (§15.2).
@@ -410,7 +410,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 **(P-009, P-017)**
 
 - **No server, no run.** Without a configured server, examples are shown as source (with their expected output block, if any) and have no Run button.
-- **With a server**, the user-supplied server **compiles and runs** the example source over the **altjsdoc Runner Protocol**. altjsdoc never compiles examples.
+- **With a server**, the user-supplied server **compiles and runs** the example source over the **tsdocurator Runner Protocol**. tsdocurator never compiles examples.
   - Server runtimes (node, deno, bun, or any other) run on the server and stream the output back.
   - The `web` runtime: the server compiles the example for the browser and returns the module; the page runs it in a sandboxed, opaque-origin `<iframe>`.
 - **Environments.** At build time, the config gives one `package.json` per environment, with its dependencies. The build ships the manifest and its hash. The server installs each environment once and caches it by hash, and is responsible for making the documented workspace packages available (from the registry or from source).
@@ -433,13 +433,13 @@ The protocol is language-neutral, so a runner can be written in Go, Python, Rust
 
 - **Transports:** WebSocket by default, one JSON-RPC message per frame. HTTP as the fallback, on the same host and path: a `GET` opens a stream of server-sent events, whose first event gives the address for the `POST` of each client message. WebTransport as a later plugin. Webhooks only for batch runs. WebRTC is not used (it needs a signaling server anyway).
 - **Versions:** the user who runs the server decides which runtimes and versions it offers. It reports them in the `initialize` result.
-- **Shipped like WebKrnl's wire protocol:** a JSON Schema for the messages, valid and invalid fixtures, and a conformance runner in `@altjsdoc/runner-protocol`.
+- **Shipped like WebKrnl's wire protocol:** a JSON Schema for the messages, valid and invalid fixtures, and a conformance runner in `@tsdocurator/runner-protocol`.
 - **Security is the server's job:** isolation (containers or micro-VMs), CPU, memory and time limits, no network by default, and rate limits. The client never sends secrets.
 
 ### 15.1 What M9.1 built: the protocol and a reference server
 
-- **`@altjsdoc/runner-protocol`.** The types of the messages, the schema that `scripts/build-schemas.ts` makes from them, the fixtures, and `runConformance`: 29 rules on both transports. The tests put a proxy with 18 faults before the reference server, and each fault must break its rule.
-- **`@altjsdoc/runner`**, with the executable `altjsdoc-runner`. It has the runtimes `node` and `web`.
+- **`@tsdocurator/runner-protocol`.** The types of the messages, the schema that `scripts/build-schemas.ts` makes from them, the fixtures, and `runConformance`: 29 rules on both transports. The tests put a proxy with 18 faults before the reference server, and each fault must break its rule.
+- **`@tsdocurator/runner`**, with the executable `tsdocurator-runner`. It has the runtimes `node` and `web`.
   - **Compile.** Rolldown bundles the files of the example in memory. A file can import the other files, packages, and the modules of Node.js for `node`. An error has the file, the line and the column.
   - **Packages.** With `--workspace`, the import paths of the workspace go to their source through `resolveEntryPoints`, so no build is needed. With `--environment`, the server installs a manifest one time with `npm install --ignore-scripts`. It accepts only the manifests that its operator gave.
   - **Isolation.** A run is a Node.js process with `--permission`. It cannot read other files, write, start a program or see the variables of the server. Its output does not show the paths of the server. **The network is open.** The server is documented as not hardened (A-31).
@@ -480,7 +480,7 @@ https://docs.example.com                 https://docs-sandbox.example.net
                  <-- blocked, reason ---   the origin is wrong, or another tab holds the storage
 ```
 
-- **One page, three ways to give it.** `sandboxPage(address)` of `@altjsdoc/runner-protocol` makes the HTML, with its scripts in it. The reference server gives it. `altjsdoc build` writes it. A server of your own can call the function.
+- **One page, three ways to give it.** `sandboxPage(address)` of `@tsdocurator/runner-protocol` makes the HTML, with its scripts in it. The reference server gives it. `tsdocurator build` writes it. A server of your own can call the function.
 - **The build** writes the page to `<out>-sandbox`, beside the site and never in it. On the origin of the docs, a program could read the storage of the docs. For an address on this computer, the build writes nothing, because the reference server gives the page.
 - **Two checks of the origin.** The page of the docs compares the address with its own origin before it asks the server for the module. The sandbox page has its own origin in its HTML, and it runs a program only there, and only for a parent on another origin. So a copy on the wrong host runs nothing, also when another site shows it in a frame.
 - **The storage** is empty at the start of each run: `localStorage`, `sessionStorage`, IndexedDB, the cache, the files, the cookies and the service workers. The programs of one page share the storage, so a new run removes the frame of the run before it. When another tab holds a database open, the page says so.
@@ -529,7 +529,7 @@ The site of WebKrnl has about 2500 files and 110 MB for each version, and about 
 
 ### 16.3 The contract between versions
 
-Nobody builds an old version again, so its scripts read a list that a newer altjsdoc wrote. Three rules keep that possible:
+Nobody builds an old version again, so its scripts read a list that a newer tsdocurator wrote. Three rules keep that possible:
 
 1. The fields of format 1 of `versions.json`, `data/version.json` and `data/pages.js` never change their names or their meaning. New fields can come.
 2. A change that breaks rule 1 needs a new file name. The old file stays beside it.
@@ -539,7 +539,7 @@ Nobody builds an old version again, so its scripts read a list that a newer altj
 
 ### 16.4 What M10.2 built: past releases
 
-`altjsdoc releases` lists the releases that a project already had, and `altjsdoc releases build` builds their docs one time each **(P-033)**.
+`tsdocurator releases` lists the releases that a project already had, and `tsdocurator releases build` builds their docs one time each **(P-033)**.
 
 ```text
  config (list)   git tags   npm registry   GitHub releases
@@ -550,7 +550,7 @@ Nobody builds an old version again, so its scripts read a list that a newer altj
               releaseStatuses:  built | chosen | left-out | no-commit
                      |                    |
         releases.json (the facts)    for each chosen one, the newest first:
-                     |               git worktree -> install -> altjsdoc build (a new process)
+                     |               git worktree -> install -> tsdocurator build (a new process)
                      v                    |
               releases.html          <version>/
 ```
@@ -571,7 +571,7 @@ Nobody builds an old version again, so its scripts read a list that a newer altj
 
 The build uses the config of today, not the config of the commit, so all versions look the same and one config is enough. The date of the release is the date of the version, through `SOURCE_DATE_EPOCH`. The releases build one after the other, because each build writes the list of the versions.
 
-**The facts stay in the site.** `releases.json` has the dates, the npm tags, the deprecations and the notes. `altjsdoc build` reads this file and makes `releases.html` again, so a normal build needs no network. When npm or GitHub does not answer, the facts from before stay. The page leaves out the canaries of GitHub, because a project can delete them.
+**The facts stay in the site.** `releases.json` has the dates, the npm tags, the deprecations and the notes. `tsdocurator build` reads this file and makes `releases.html` again, so a normal build needs no network. When npm or GitHub does not answer, the facts from before stay. The page leaves out the canaries of GitHub, because a project can delete them.
 
 **The notes are text from outside.** Their HTML shows as text, only `http` and `https` links work, and images become their alternative text. So the page sends no request (R-21).
 
@@ -590,50 +590,50 @@ The build uses the config of today, not the config of the commit, so all version
 
 WebKrnl groups its features into these packages since the canary of December 2026. Before that, each feature had a package of its own, such as `@webkrnl/design-system`. The id of a unit has its group: `state/settings`, `branding/design-system`.
 
-**How altjsdoc gets WebKrnl (A-36):** always from the **canary build** (owner decision, 2026-12-26). WebKrnl publishes each canary as a GitHub release with one tarball for each package and a `manifest.json`.
+**How tsdocurator gets WebKrnl (A-36):** always from the **canary build** (owner decision, 2026-12-26). WebKrnl publishes each canary as a GitHub release with one tarball for each package and a `manifest.json`.
 
 - The catalog `webkrnl` of `pnpm-workspace.yaml` names the tarballs of one **dated** release (`canary-<date>-<time>`), not the moving tag `canary`. So the lockfile stays valid, and all packages have the same version, which their peer dependencies need.
 - The CI job `webkrnl` checks out the commit of the same canary.
 - `pnpm webkrnl:canary` reads the manifest of the newest canary and writes the tag and the commit. `pnpm webkrnl:canary --check` only tells if a newer one is out.
 - WebKrnl keeps its newest 20 dated canaries. After that, the pinned tarballs are gone, so the pin must move often (R-14).
 
-The published packages (npm, JSR and GitHub Packages, Q-26) are for users who take WebKrnl on their own. altjsdoc does not use them now.
+The published packages (npm, JSR and GitHub Packages, Q-26) are for users who take WebKrnl on their own. tsdocurator does not use them now.
 
 The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor.ts`). A site with a playground has 11 more files, for Realtime. They load at the first run.
 
-altjsdoc is the official documentation tool of the WebKrnl project and will run in its CI (owner decision, 2026-12-26).
+tsdocurator is the official documentation tool of the WebKrnl project and will run in its CI (owner decision, 2026-12-26).
 
-altjsdoc may extend WebKrnl (for example the appearance options in §10).
+tsdocurator may extend WebKrnl (for example the appearance options in §10).
 
 ## 18. Framework projects
 
 **(P-011, revised)**
 
-- `altjsdoc create-app --framework <vue|react|svelte|astro|angular|vanilla> [--bundler vite|webpack]` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app** (History API routing, with a hash mode for hosts without rewrites). SSR and prerender plugins can add server or static rendering.
-- **Ownership.** After creation the project belongs to the user. Later runs of altjsdoc write only to the *generated zone* (`src/altjsdoc/generated/` and `public/altjsdoc-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `altjsdoc upgrade-app` as a three-way merge against a stored base copy.
-- **Same features:** pages are thin framework shells around the shared `ajd-*` custom elements and the same data, so search, theming, i18n and the playground work the same in every framework.
+- `tsdocurator create-app --framework <vue|react|svelte|astro|angular|vanilla> [--bundler vite|webpack]` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app** (History API routing, with a hash mode for hosts without rewrites). SSR and prerender plugins can add server or static rendering.
+- **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `tsdocurator upgrade-app` as a three-way merge against a stored base copy.
+- **Same features:** pages are thin framework shells around the shared `tdc-*` custom elements and the same data, so search, theming, i18n and the playground work the same in every framework.
 - **Order** (recommendation): vanilla + Vite, Vue + Vite, React + Vite, then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
 
 ## 19. Configuration
 
-Formats **(P-018)**: `altjsdoc.config.json`, `altjsdoc.config.yaml` / `.yml`, and `altjsdoc.config.{ts,mjs,js}` with a typed `defineConfig`. XML is not built in: VS Code supports it only through an extension with a separate XSD, which would be a second schema to keep in step.
+Formats **(P-018)**: `tsdocurator.config.json`, `tsdocurator.config.yaml` / `.yml`, and `tsdocurator.config.{ts,mjs,js}` with a typed `defineConfig`. XML is not built in: VS Code supports it only through an extension with a separate XSD, which would be a second schema to keep in step.
 
 **Editor support:**
 
-- The JSON Schema ships in the CLI package (`@altjsdoc/cli/schema/config.schema.json`) and is generated from the TypeScript config types, so the two cannot drift.
-- JSON: `"$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json"` (offline and version-matched). After the first release, a [SchemaStore](https://www.schemastore.org) entry for `altjsdoc.config.{json,yaml,yml}` gives completion with no `$schema` line.
+- The JSON Schema ships in the CLI package (`@tsdocurator/cli/schema/config.schema.json`) and is generated from the TypeScript config types, so the two cannot drift.
+- JSON: `"$schema": "./node_modules/@tsdocurator/cli/schema/config.schema.json"` (offline and version-matched). After the first release, a [SchemaStore](https://www.schemastore.org) entry for `tsdocurator.config.{json,yaml,yml}` gives completion with no `$schema` line.
 - YAML: the Red Hat YAML extension reads `# yaml-language-server: $schema=<path>` and SchemaStore.
 - TS/JS: `defineConfig` gives types and hover docs.
 
-**Built in M5.5.** The loader is `loadConfig` of `@altjsdoc/cli`. The schema `packages/cli/schema/config.schema.json` is generated from `IAltjsdocConfig` by `scripts/build-schemas.ts`, and `pnpm check` checks that it is up to date. Every config is checked against it. The options of the user guide are in [`CONFIG.md`](CONFIG.md). The draft schema of the planning phase is replaced: its sections for later milestones (search, locales, versions, resources, examples, the playground, sign-in) come back with those milestones.
+**Built in M5.5.** The loader is `loadConfig` of `@tsdocurator/cli`. The schema `packages/cli/schema/config.schema.json` is generated from `ITsdocuratorConfig` by `scripts/build-schemas.ts`, and `pnpm check` checks that it is up to date. Every config is checked against it. The options of the user guide are in [`CONFIG.md`](CONFIG.md). The draft schema of the planning phase is replaced: its sections for later milestones (search, locales, versions, resources, examples, the playground, sign-in) come back with those milestones.
 
 ## 20. TypeScript version and runtime
 
-- altjsdoc uses the **project's own TypeScript compiler API** to create the program (§5). It reads the project's `tsconfig.json` or `jsconfig.json`; JavaScript projects need `allowJs` (and `checkJs` for full JSDoc types).
+- tsdocurator uses the **project's own TypeScript compiler API** to create the program (§5). It reads the project's `tsconfig.json` or `jsconfig.json`; JavaScript projects need `allowJs` (and `checkJs` for full JSDoc types).
 - **TypeScript 7.** The native compiler (`tsgo`) does not yet offer the JavaScript compiler API this design needs. A project that uses only TypeScript 7 also installs a TypeScript with that API (for example `@typescript/typescript6`, as WebKrnl does) and names it in the config (`typescript`). A TypeScript 7 back end is added when its API is stable, behind the same internal interface **(P-031)**. There is no fallback binder.
 - **Memory.** One program is in memory per worker at a time; it is released after its project is extracted. Projects run in parallel in worker processes, limited by a configurable number.
 - The CLI runs on **the runtime the user invokes**: Node, Bun or Deno. The code uses only `node:` APIs that all three implement, and CI tests all three.
-- **Versions are the user's responsibility (Q-31, decided).** altjsdoc declares no minimum TypeScript or runtime version as policy. It documents the range it is tested on, checks for the APIs it needs at start, and stops with a clear message when one is missing.
+- **Versions are the user's responsibility (Q-31, decided).** tsdocurator declares no minimum TypeScript or runtime version as policy. It documents the range it is tested on, checks for the APIs it needs at start, and stops with a clear message when one is missing.
 - **Tested TypeScript range (M2, 2026-10-11):** 5.8.3 (the oldest) and 6.0 (the newest with the JavaScript API). TypeScript 7.0.2 is detected and reported as `no-compiler-api`. TypeScript upgrades that change the docs are expected: the project and its docs are rebuilt together.
 
 ## 21. Repository layout (planned)

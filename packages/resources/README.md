@@ -1,6 +1,6 @@
-# @altjsdoc/resources
+# @tsdocurator/resources
 
-> **Status: milestone M8.3.** `altjsdoc` is a placeholder name.
+> **Status: milestone M8.3.**
 
 This package finds the resources and the examples of a workspace, and renders Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
 
@@ -9,7 +9,7 @@ To render your first document, see [Get started](getting-started.md).
 ## Find the resources
 
 ```ts
-import { discoverResources } from '@altjsdoc/resources';
+import { discoverResources } from '@tsdocurator/resources';
 
 const { resources, assets, diagnostics } = discoverResources('/repo', {
   projects: [{ name: '@strata/core', dir: 'packages/core' }],
@@ -29,7 +29,7 @@ The title comes from `title` in the front matter, else the first `#` heading, el
 ## Render Markdown
 
 ```ts
-import { renderMarkdown } from '@altjsdoc/resources';
+import { renderMarkdown } from '@tsdocurator/resources';
 
 const page = renderMarkdown(resource.body, {
   dropTitle: true,
@@ -56,7 +56,7 @@ const french = renderMarkdown(resource.translations['fr'].body, {
 For a translation part by part, `documentParts` lists the texts, and the option `translation` puts their translations in place:
 
 ```ts
-import { documentParts, renderMarkdown } from '@altjsdoc/resources';
+import { documentParts, renderMarkdown } from '@tsdocurator/resources';
 
 const texts = documentParts(resource.body, { dropTitle: true });
 const page = renderMarkdown(resource.body, {
@@ -73,7 +73,7 @@ const page = renderMarkdown(resource.body, {
 ## Find the examples
 
 ```ts
-import { discoverExamples } from '@altjsdoc/resources';
+import { discoverExamples } from '@tsdocurator/resources';
 
 const { files, diagnostics } = discoverExamples('/repo', {
   projects: [{ name: '@strata/core', dir: 'packages/core' }],
@@ -82,7 +82,7 @@ const { files, diagnostics } = discoverExamples('/repo', {
 // files[0].examples[0]: { id, title, runtime, description, files, output, line }
 ```
 
-The function reads `EXAMPLES.md` and `*.example.md` in the folder of each project. The format is the format of WebKrnl: a `##` heading for each example, a marker (`<!-- example id="core/views" runtime="any" -->`), code blocks with `file=main.ts`, and a `text output` block. A missing marker, an unknown runtime, a repeated id and an example with no code are warnings. altjsdoc does not run the code.
+The function reads `EXAMPLES.md` and `*.example.md` in the folder of each project. The format is the format of WebKrnl: a `##` heading for each example, a marker (`<!-- example id="core/views" runtime="any" -->`), code blocks with `file=main.ts`, and a `text output` block. A missing marker, an unknown runtime, a repeated id and an example with no code are warnings. tsdocurator does not run the code.
 
 ## Render the Markdown of a doc comment
 

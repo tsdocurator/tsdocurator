@@ -7,15 +7,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { documentHash } from '@altjsdoc/resources';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { documentHash } from '@tsdocurator/resources';
 import {
   contentSources,
   extractCatalog,
   generateSite,
   type ICatalog,
   type IGeneratedSite,
-} from '@altjsdoc/site';
+} from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -151,10 +151,10 @@ describe('the parts that i18n extract lists', () => {
 describe('a resource with a whole-file translation', () => {
   it('shows the translation with the section ids of the source', () => {
     const html = page('fr/resources/docs/GUIDE.html');
-    expect(html).toContain('<h1 class="ajd-heading-text">Bien démarrer</h1>');
+    expect(html).toContain('<h1 class="tdc-heading-text">Bien démarrer</h1>');
     expect(html).toContain('<title>Bien démarrer');
     expect(html).toContain(
-      '<h2 id="install"><span class="ajd-anchor" id="installer"></span>Installer</h2>',
+      '<h2 id="install"><span class="tdc-anchor" id="installer"></span>Installer</h2>',
     );
     expect(html).toContain('<li><a href="#use-a-queue">Utiliser une file</a></li>');
     expect(html).toContain('<code>docs/GUIDE.fr.md</code>');
@@ -165,7 +165,7 @@ describe('a resource with a whole-file translation', () => {
   it('says that the source changed, and links to it', () => {
     const html = page('fr/resources/docs/GUIDE.html');
     expect(html).toMatch(
-      /<div class="ajd-callout" data-callout="outdated"><p>Le document source .* <a href="\.\.\/\.\.\/\.\.\/en\/resources\/docs\/GUIDE\.html" hreflang="en">/,
+      /<div class="tdc-callout" data-callout="outdated"><p>Le document source .* <a href="\.\.\/\.\.\/\.\.\/en\/resources\/docs\/GUIDE\.html" hreflang="en">/,
     );
     expect(page('ar/resources/docs/GUIDE.html')).not.toContain('data-callout="outdated"');
   });
@@ -183,7 +183,7 @@ describe('a resource with a whole-file translation', () => {
 describe('a resource with catalog entries', () => {
   it('shows the translations, and the rest in the source language with the note', () => {
     const html = page('fr/resources/docs/ROADMAP.html');
-    expect(html).toContain('<h1 class="ajd-heading-text">Feuille de route</h1>');
+    expect(html).toContain('<h1 class="tdc-heading-text">Feuille de route</h1>');
     expect(html).toContain('<h2 id="queues">Files</h2>');
     expect(html).toContain('<strong>Statut : terminé.</strong> La file de priorité');
     expect(html).toContain(
@@ -197,13 +197,13 @@ describe('a resource with catalog entries', () => {
 
   it('finds the status in the source text, and shows it in the language of the page', () => {
     expect(page('fr/resources/docs/ROADMAP.html')).toContain(
-      '<span class="ajd-status" data-state="done">Terminé</span>',
+      '<span class="tdc-status" data-state="done">Terminé</span>',
     );
     expect(page('ar/resources/docs/ROADMAP.html')).toContain(
-      '<span class="ajd-status" data-state="active">قيد التنفيذ</span>',
+      '<span class="tdc-status" data-state="active">قيد التنفيذ</span>',
     );
     expect(page('en/resources/docs/ROADMAP.html')).toContain(
-      '<span class="ajd-status" data-state="active">in progress</span>',
+      '<span class="tdc-status" data-state="active">in progress</span>',
     );
   });
 
@@ -217,10 +217,10 @@ describe('a resource with catalog entries', () => {
   it('marks a document with no translation one time', () => {
     const html = page('fr/resources/docs/CHANGELOG.html');
     expect(html).toContain(
-      '<div class="ajd-document ajd-changelog" lang="en" dir="ltr" data-untranslated="Non traduit">',
+      '<div class="tdc-document tdc-changelog" lang="en" dir="ltr" data-untranslated="Non traduit">',
     );
     expect(html.split('data-untranslated').length - 1).toBe(1);
-    expect(html).toContain('<h1 class="ajd-heading-text"><span lang="en" dir="ltr">Changelog');
+    expect(html).toContain('<h1 class="tdc-heading-text"><span lang="en" dir="ltr">Changelog');
     expect(page('en/resources/docs/CHANGELOG.html')).not.toContain('data-untranslated');
   });
 
@@ -248,11 +248,11 @@ describe('the examples', () => {
     expect(html).toContain('console.log(limit(12, 0, 10)');
     // The intro of the same file has no translation, so it has the note.
     expect(html).toMatch(
-      /<div class="ajd-document ajd-example-text" lang="en" dir="ltr" data-untranslated="Non traduit"><p>Real uses/,
+      /<div class="tdc-document tdc-example-text" lang="en" dir="ltr" data-untranslated="Non traduit"><p>Real uses/,
     );
     // The other file on the page has none at all: one note, and labels in the page language.
     expect(html).toMatch(
-      /<section class="ajd-example-file" id="[^"]*text" lang="en" dir="ltr" data-untranslated="Non traduit">/,
+      /<section class="tdc-example-file" id="[^"]*text" lang="en" dir="ltr" data-untranslated="Non traduit">/,
     );
     expect(page('en/api/@fx/lib-barrels/index.html')).not.toContain('data-untranslated');
   });
@@ -276,7 +276,7 @@ describe('the search index', () => {
   });
 });
 
-describe('altjsdoc i18n extract', () => {
+describe('tsdocurator i18n extract', () => {
   it('lists the whole-file translations with the hash of their source', async () => {
     const output = capture();
     const cwd = process.cwd();

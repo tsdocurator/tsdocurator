@@ -13,7 +13,7 @@
 
 import type { AddressInfo } from 'node:net';
 
-import { runConformance } from '@altjsdoc/runner-protocol';
+import { runConformance } from '@tsdocurator/runner-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 

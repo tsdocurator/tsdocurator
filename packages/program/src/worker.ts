@@ -21,7 +21,7 @@
 
 import { parentPort } from 'node:worker_threads';
 
-import type { IProjectExtraction } from '@altjsdoc/core/model';
+import type { IProjectExtraction } from '@tsdocurator/core/model';
 
 import { extractProject, type IProjectRequest } from './extract-project.ts';
 
@@ -29,7 +29,7 @@ import { extractProject, type IProjectRequest } from './extract-project.ts';
  * @summary The message that a worker posts back for one request.
  * @description
  * `extraction` is set when the extraction ran. `error` is set when it threw, which
- * means a bug in altjsdoc, not a problem of the project.
+ * means a bug in tsdocurator, not a problem of the project.
  * @public
  */
 export interface IWorkerReply {

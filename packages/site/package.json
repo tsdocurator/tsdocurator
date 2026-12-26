@@ -1,7 +1,7 @@
 {
-  "name": "@altjsdoc/site",
+  "name": "@tsdocurator/site",
   "version": "0.0.0",
-  "description": "The default generator of altjsdoc (placeholder name): a static multi-page documentation site from the linked model.",
+  "description": "The default generator of tsdocurator: a static multi-page documentation site from the linked model.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -26,11 +26,11 @@
     }
   },
   "dependencies": {
-    "@altjsdoc/core": "workspace:*",
-    "@altjsdoc/resources": "workspace:*",
-    "@altjsdoc/runner-protocol": "workspace:*",
-    "@altjsdoc/theme": "workspace:*",
-    "@altjsdoc/workspace": "workspace:*",
+    "@tsdocurator/core": "workspace:*",
+    "@tsdocurator/resources": "workspace:*",
+    "@tsdocurator/runner-protocol": "workspace:*",
+    "@tsdocurator/theme": "workspace:*",
+    "@tsdocurator/workspace": "workspace:*",
     "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/security": "catalog:webkrnl",
@@ -38,7 +38,7 @@
     "@webkrnl/transport": "catalog:webkrnl"
   },
   "devDependencies": {
-    "@altjsdoc/runner": "workspace:*"
+    "@tsdocurator/runner": "workspace:*"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

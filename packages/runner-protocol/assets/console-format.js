@@ -7,7 +7,7 @@
  * `{ a: 1 }` and `[ 1, 2 ]` as Node.js does.
  *
  * ```text
- *   __AJD__.formatLog(['%s has', 'the map', new Map([['a', 1]])])
+ *   __TDC__.formatLog(['%s has', 'the map', new Map([['a', 1]])])
  *     --> "the map has Map(1) { 'a' => 1 }"
  * ```
  *
@@ -247,5 +247,5 @@
     return parts.join(' ');
   }
 
-  (globalThis.__AJD__ = globalThis.__AJD__ || {}).formatLog = formatLog;
+  (globalThis.__TDC__ = globalThis.__TDC__ || {}).formatLog = formatLog;
 })();

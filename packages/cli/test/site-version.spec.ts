@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IProjectModel } from '@altjsdoc/core/model';
+import type { IProjectModel } from '@tsdocurator/core/model';
 import { describe, expect, it } from 'vitest';
 
 import { siteVersion } from '../src/site-version.ts';

@@ -11,7 +11,7 @@ import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-import type { IGeneratedSite, ISearchIndex } from '@altjsdoc/site';
+import type { IGeneratedSite, ISearchIndex } from '@tsdocurator/site';
 import Ajv from 'ajv';
 
 import type { IOutput } from '../src/index.ts';
@@ -44,7 +44,7 @@ export interface IInstalledFixture {
  * @throws {Error} When the install fails.
  */
 export function installedPnpmFixture(): IInstalledFixture {
-  const parent = mkdtempSync(join(tmpdir(), 'altjsdoc-cli-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tsdocurator-cli-'));
   const dir = join(parent, 'pnpm-workspace');
   cpSync(join(PACKAGE_DIR, '..', '..', 'fixtures', 'pnpm-workspace'), dir, { recursive: true });
   const result = spawnSync('pnpm install --offline', { cwd: dir, shell: true, encoding: 'utf8' });
@@ -116,12 +116,12 @@ export interface ILoadedSearch {
  */
 interface ISearchSandbox {
   /** The data of the site, with the index. */
-  readonly __AJD__?: {
+  readonly __TDC__?: {
     /** The index. */
     readonly search: ISearchIndex;
   };
   /** The engine. */
-  readonly AJDSearch?: {
+  readonly TDCSearch?: {
     /** Unpacks and prepares an index. */
     readonly prepare: (index: ISearchIndex) => ISearchIndex;
     /** Finds the entries that match a query. */
@@ -141,8 +141,8 @@ export function loadSearch(site: IGeneratedSite, path: string): ILoadedSearch {
     `${site.files.get(`${site.folder}/assets/js/search-core.js`) ?? ''}\n${site.files.get(path) ?? ''}`,
     { globalThis: sandbox },
   );
-  const engine = sandbox.AJDSearch;
-  const data = sandbox.__AJD__;
+  const engine = sandbox.TDCSearch;
+  const data = sandbox.__TDC__;
   if (engine === undefined || data === undefined) {
     throw new Error(`The site has no search index at ${path}.`);
   }
@@ -189,7 +189,7 @@ export function siteProblems(
     if (!path.endsWith('.html')) {
       continue;
     }
-    for (const match of text.matchAll(/class="ajd-unlinked">(.*?)<\/span>/g)) {
+    for (const match of text.matchAll(/class="tdc-unlinked">(.*?)<\/span>/g)) {
       unlinked.push(`${path}: ${match[1]}`);
     }
     for (const match of text.matchAll(/(?:href|src)="([^"]+)"/g)) {

@@ -8,8 +8,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { parseDocComment, printInline } from '@altjsdoc/core/doctree';
-import type { IDocComment, IInlineNode } from '@altjsdoc/core/doctree';
+import { parseDocComment, printInline } from '@tsdocurator/core/doctree';
+import type { IDocComment, IInlineNode } from '@tsdocurator/core/doctree';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -37,13 +37,13 @@ interface IMessagePart {
 }
 
 /**
- * @summary The folder of the UI catalogs of altjsdoc.
+ * @summary The folder of the UI catalogs of tsdocurator.
  * @type {string}
  */
 const CATALOGS = join(dirname(fileURLToPath(import.meta.url)), '..', 'i18n');
 
 /**
- * @summary Reads a UI catalog of altjsdoc.
+ * @summary Reads a UI catalog of tsdocurator.
  * @param {string} locale The locale.
  * @returns {Record<string, string>} The messages.
  */
@@ -88,7 +88,7 @@ function argumentsOf(message: string): string[] {
   return [...names].sort();
 }
 
-describe('the UI catalogs of altjsdoc', () => {
+describe('the UI catalogs of tsdocurator', () => {
   const english = uiCatalog('en');
   const locales = readdirSync(CATALOGS)
     .filter((file) => file.endsWith('.json'))
@@ -138,7 +138,7 @@ describe('createTranslator', () => {
     expect(fr.t('doc.since', { version: '<b>' })).toBe('depuis &lt;b&gt;');
   });
 
-  it('uses the UI section of the project catalog first, then altjsdoc, then English', () => {
+  it('uses the UI section of the project catalog first, then tsdocurator, then English', () => {
     const catalog: ICatalog = { locale: 'fr', ui: { 'nav.tree': 'Arborescence' } };
     const own = createTranslator({ locale: 'fr-CA', source: 'en', catalog });
     expect(own.text('nav.tree')).toBe('Arborescence');

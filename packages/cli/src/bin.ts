@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @fileoverview
- * @summary The `altjsdoc` executable: runs one command and sets the exit code.
+ * @summary The `tsdocurator` executable: runs one command and sets the exit code.
  * @description The commands are in `run.ts`. This file only connects them to the process.
  * @example
  * Run the CLI in this repository

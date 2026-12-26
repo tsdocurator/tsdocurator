@@ -10,10 +10,10 @@
  * ```text
  *   Kernel
  *   +-- security/consent        required by Settings
- *   +-- state/settings          appearance.* (WebKrnl) and altjsdoc.* (this layer), seeded from storage
+ *   +-- state/settings          appearance.* (WebKrnl) and tsdocurator.* (this layer), seeded from storage
  *   +-- branding/design-system  writes the theme attributes through an adapter root
  *
- *   window.__AJD__.appearance.set(changes)  <-- the Appearance panel of the base script
+ *   window.__TDC__.appearance.set(changes)  <-- the Appearance panel of the base script
  * ```
  *
  * WebKrnl puts its features in groups, and a feature finds another one by its full id, such
@@ -22,7 +22,7 @@
  * about a third of the code.
  *
  * The adapter root lets the Design System set the theme attributes and the font sizes, but
- * not the other tokens: the style sheet already has every mode, and the altjsdoc options
+ * not the other tokens: the style sheet already has every mode, and the tsdocurator options
  * (accent, glass) are style rules that inline values would hide.
  *
  * Settings has no store of its own here, so the saved choices become the defaults of the
@@ -41,7 +41,7 @@ import { parseNews } from './news.js';
 const root = document.documentElement;
 
 /** The shared data of the base layer. */
-const shared = (window.__AJD__ = window.__AJD__ || {});
+const shared = (window.__TDC__ = window.__TDC__ || {});
 
 /** The WebKrnl appearance keys, by the short names of the panel. */
 const WEBKRNL_KEYS = {
@@ -50,13 +50,13 @@ const WEBKRNL_KEYS = {
   fontScale: 'appearance.fontScale',
 };
 
-/** The altjsdoc options: the setting key, the pattern of a value and the default. */
-const AJD_OPTIONS = {
-  glass: ['altjsdoc.glass', /^(auto|on|off)$/, 'auto'],
-  textStyle: ['altjsdoc.textStyle', /^(regular|italic|bold)$/, 'regular'],
-  accent: ['altjsdoc.accent', /^[a-z][a-z0-9-]*$/, 'periwinkle'],
-  surfaces: ['altjsdoc.surfaces', /^(flat|outlined|raised)$/, 'outlined'],
-  width: ['altjsdoc.width', /^(compact|comfort|wide)$/, 'wide'],
+/** The tsdocurator options: the setting key, the pattern of a value and the default. */
+const TDC_OPTIONS = {
+  glass: ['tsdocurator.glass', /^(auto|on|off)$/, 'auto'],
+  textStyle: ['tsdocurator.textStyle', /^(regular|italic|bold)$/, 'regular'],
+  accent: ['tsdocurator.accent', /^[a-z][a-z0-9-]*$/, 'periwinkle'],
+  surfaces: ['tsdocurator.surfaces', /^(flat|outlined|raised)$/, 'outlined'],
+  width: ['tsdocurator.width', /^(compact|comfort|wide)$/, 'wide'],
 };
 
 /**
@@ -74,19 +74,19 @@ function stored(key) {
 }
 
 /**
- * @summary Makes the setting definitions: WebKrnl's appearance settings and the altjsdoc options, with the saved values as defaults.
+ * @summary Makes the setting definitions: WebKrnl's appearance settings and the tsdocurator options, with the saved values as defaults.
  * @returns {Record<string, object>} The definitions, by setting key.
  */
 function definitions() {
   const theme = stored('platform:theme');
-  const options = stored('ajd:appearance');
+  const options = stored('tdc:appearance');
   const out = {};
   for (const [key, definition] of Object.entries(APPEARANCE_SETTINGS)) {
     const short = key.slice('appearance.'.length);
     const saved = theme[short];
     out[key] = definition.validate(saved) ? { ...definition, default: saved } : definition;
   }
-  for (const [short, [key, pattern, fallback]] of Object.entries(AJD_OPTIONS)) {
+  for (const [short, [key, pattern, fallback]] of Object.entries(TDC_OPTIONS)) {
     const saved = options[short];
     out[key] = {
       default: typeof saved === 'string' && pattern.test(saved) ? saved : fallback,
@@ -141,15 +141,15 @@ async function startAppearance() {
   if (!settings || !designSystem) {
     return;
   }
-  // The altjsdoc options are not in WebKrnl's store, so this layer saves them.
+  // The tsdocurator options are not in WebKrnl's store, so this layer saves them.
   settings.views.values.subscribe(() => {
     const values = settings.views.values.getSnapshot();
     const out = {};
-    for (const [short, [key]] of Object.entries(AJD_OPTIONS)) {
+    for (const [short, [key]] of Object.entries(TDC_OPTIONS)) {
       out[short] = values[key];
     }
     try {
-      localStorage.setItem('ajd:appearance', JSON.stringify(out));
+      localStorage.setItem('tdc:appearance', JSON.stringify(out));
     } catch {
       // Storage is blocked. The choices last until the page closes.
     }
@@ -166,8 +166,8 @@ async function startAppearance() {
       for (const [short, value] of Object.entries(changes)) {
         if (short in WEBKRNL_KEYS) {
           webkrnl[short] = value;
-        } else if (short in AJD_OPTIONS) {
-          ours[AJD_OPTIONS[short][0]] = value;
+        } else if (short in TDC_OPTIONS) {
+          ours[TDC_OPTIONS[short][0]] = value;
         }
       }
       if (Object.keys(webkrnl).length > 0) {
@@ -194,7 +194,7 @@ function showNews(list, items, count) {
   for (const item of items.slice(0, count)) {
     const entry = document.createElement('li');
     const meta = document.createElement('p');
-    meta.className = 'ajd-news-meta';
+    meta.className = 'tdc-news-meta';
     const date = new Date(`${item.date}T00:00:00Z`).toLocaleDateString(root.lang || undefined, {
       day: 'numeric',
       month: 'short',
@@ -203,7 +203,7 @@ function showNews(list, items, count) {
     });
     meta.textContent = item.label ? `${item.label} · ${date}` : date;
     const title = document.createElement('h3');
-    title.className = 'ajd-news-title';
+    title.className = 'tdc-news-title';
     if (item.url) {
       const link = document.createElement('a');
       link.href = item.url;
@@ -223,8 +223,8 @@ function showNews(list, items, count) {
  * @returns {Promise<void>}
  */
 async function refreshNews() {
-  const section = document.querySelector('.ajd-news[data-news-url]');
-  const list = section && section.querySelector('.ajd-news-list');
+  const section = document.querySelector('.tdc-news[data-news-url]');
+  const list = section && section.querySelector('.tdc-news-list');
   if (!section || !list) {
     return;
   }
@@ -248,12 +248,12 @@ async function refreshNews() {
  * The build marks the search form with `data-search-worker` only when the index is large
  * (over 1 MB), because for a small index the messages cost more than the query.
  * The worker loads the same engine and index as the page. The base script asks
- * `window.__AJD__.searchProvider` first; when the worker fails, it removes the provider and
+ * `window.__TDC__.searchProvider` first; when the worker fails, it removes the provider and
  * searches on the page.
  * @returns {void}
  */
 function startSearchWorker() {
-  const form = document.querySelector('.ajd-search');
+  const form = document.querySelector('.tdc-search');
   // Only a large index uses the worker: for a small one, the messages cost more than the query.
   if (!form || !form.hasAttribute('data-search-worker') || typeof Worker !== 'function') {
     return;
@@ -298,7 +298,7 @@ function startSearchWorker() {
 startSearchWorker();
 startAppearance().catch((error) => {
   // The base layer keeps every option working without WebKrnl.
-  console.warn('altjsdoc: the enhanced layer did not start.', error);
+  console.warn('tsdocurator: the enhanced layer did not start.', error);
 });
 refreshNews();
 // Only a page with examples that can run has the mark, and only a site with a runner server.
@@ -307,6 +307,6 @@ if (document.querySelector('[data-runner] [data-play]')) {
     .then(({ startPlayground }) => startPlayground({ message: shared.message }))
     .catch((error) => {
       // The examples stay source code.
-      console.warn('altjsdoc: the playground did not start.', error);
+      console.warn('tsdocurator: the playground did not start.', error);
     });
 }

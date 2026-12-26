@@ -70,7 +70,7 @@ export interface IChannel {
  * @example
  * Example 1: The HTTP address of a WebSocket address
  * ```ts
- * transportUrl('wss://run.example.com/altjsdoc', 'http'); // 'https://run.example.com/altjsdoc'
+ * transportUrl('wss://run.example.com/tsdocurator', 'http'); // 'https://run.example.com/tsdocurator'
  * ```
  *
  * @example

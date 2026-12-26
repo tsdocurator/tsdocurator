@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Translation of the site (P-019): the UI messages, the translated doc comments, and the catalogs that `altjsdoc i18n extract` writes.
+ * @summary Translation of the site (P-019): the UI messages, the translated doc comments, and the catalogs that `tsdocurator i18n extract` writes.
  * @description
  * The site has two kinds of text, and each has its own catalog section:
  *
@@ -42,7 +42,7 @@ import {
   type IBlockTagNode,
   type IDocComment,
   type IInlineNode,
-} from '@altjsdoc/core/doctree';
+} from '@tsdocurator/core/doctree';
 
 import { escapeHtml } from './html.ts';
 import {
@@ -75,7 +75,7 @@ export interface IContentEntry {
 export interface ICatalog {
   /** The locale of the catalog, for example `fr`. */
   readonly locale: string;
-  /** UI messages in ICU MessageFormat, by key. They win over the built-in catalog of altjsdoc. */
+  /** UI messages in ICU MessageFormat, by key. They win over the built-in catalog of tsdocurator. */
   readonly ui?: Readonly<Record<string, string>>;
   /** Translated content, by key, such as `sym:@fx/lib:Queue#summary`. */
   readonly content?: Readonly<Record<string, IContentEntry>>;
@@ -130,15 +130,15 @@ export interface ITranslator {
 }
 
 /**
- * @summary The UI catalogs that ship with altjsdoc, by locale, read on first use.
+ * @summary The UI catalogs that ship with tsdocurator, by locale, read on first use.
  * @type {Map<string, Readonly<Record<string, string>> | null>}
  */
 const builtIn = new Map<string, Readonly<Record<string, string>> | null>();
 
 /**
- * @summary Reads the UI catalog of altjsdoc for a locale.
+ * @summary Reads the UI catalog of tsdocurator for a locale.
  * @param {string} locale The locale.
- * @returns {Readonly<Record<string, string>> | null} The messages, or `null` when altjsdoc has no catalog for the locale.
+ * @returns {Readonly<Record<string, string>> | null} The messages, or `null` when tsdocurator has no catalog for the locale.
  * @public
  */
 export function builtInMessages(locale: string): Readonly<Record<string, string>> | null {
@@ -376,7 +376,7 @@ function parseTranslation(text: string, source: readonly IInlineNode[]): IInline
  * @summary Makes the translator of one locale.
  *
  * @description
- * UI messages come from the project catalog, then the catalog of altjsdoc for the locale,
+ * UI messages come from the project catalog, then the catalog of tsdocurator for the locale,
  * its language, the source locale and English. Content comes only from the project catalog:
  * a part with no translation, or a stale one, falls back to the source and is marked. In
  * the source locale nothing is translated and nothing is marked.

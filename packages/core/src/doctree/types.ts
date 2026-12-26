@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The types of the comment tree: nodes, tag definitions, references and diagnostics.
  * @description
- * The comment tree is the altjsdoc equivalent of the Javadoc `com.sun.source.doctree` API.
+ * The comment tree is the tsdocurator equivalent of the Javadoc `com.sun.source.doctree` API.
  * The parser turns one `/** ... *\/` comment into an {@linkcode IDocComment}. The comment
  * has a body (the text before the first block tag) and a list of block tags. The body and
  * the content of each block tag are lists of inline nodes.
@@ -88,7 +88,7 @@ export type TagPlacement = 'block' | 'inline';
  * @description `custom` is for tags from a `tsdoc.json` file or from a tag plugin.
  * @public
  */
-export type TagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'altjsdoc' | 'custom';
+export type TagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'tsdocurator' | 'custom';
 
 /**
  * @summary The definition of one tag: its name, syntax and placements.
@@ -99,7 +99,7 @@ export type TagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'altjsdoc' | 'custom';
  * An alias, such as `@return`, names its main tag in `canonical`. Names are matched with
  * no regard to case, as in TSDoc, so `@inheritdoc` and `@inheritDoc` are the same tag.
  *
- * This is the altjsdoc equivalent of a Javadoc taglet. A `tsdoc.json` file or a tag plugin
+ * This is the tsdocurator equivalent of a Javadoc taglet. A `tsdoc.json` file or a tag plugin
  * adds definitions to the registry.
  *
  * @example
@@ -143,7 +143,7 @@ export interface ITagDefinition {
 /**
  * @summary The syntax that a reference was written in.
  * @description
- * `javadoc` is the altjsdoc form (`@scope/pkg/path:Class#member(Type)`). `tsdoc` and
+ * `javadoc` is the tsdocurator form (`@scope/pkg/path:Class#member(Type)`). `tsdoc` and
  * `jsdoc` are the other forms that the parser converts. `url` is a web address.
  * @public
  */

@@ -2,12 +2,12 @@
  * @fileoverview
  * @summary The past releases of a project, in `releases.json` of the output folder: what npm and GitHub say about each one.
  * @description
- * `altjsdoc releases build` is the only command that uses the network, so it keeps what it
+ * `tsdocurator releases build` is the only command that uses the network, so it keeps what it
  * found in the site (P-033). Each later build reads the file, and makes the page of the
  * releases again with no network:
  *
  * ```text
- *   altjsdoc releases build --> releases.json --> altjsdoc build --> releases.html
+ *   tsdocurator releases build --> releases.json --> tsdocurator build --> releases.html
  *                                                                    releases.<locale>.html
  * ```
  *
@@ -162,10 +162,10 @@ export function releasesJson(releases: readonly IRelease[]): string {
 }
 
 /**
- * @summary Reads the releases that the output folder has from an earlier `altjsdoc releases build`.
+ * @summary Reads the releases that the output folder has from an earlier `tsdocurator releases build`.
  *
  * @description
- * A folder with no file has no releases. A release that this altjsdoc cannot read is not in
+ * A folder with no file has no releases. A release that this tsdocurator cannot read is not in
  * the result, and `warn` gets the reason.
  *
  * @example

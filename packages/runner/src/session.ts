@@ -35,7 +35,7 @@ import {
   type IRunStopParams,
   type IRuntime,
   type RequestId,
-} from '@altjsdoc/runner-protocol';
+} from '@tsdocurator/runner-protocol';
 
 import { compile, type IPackageSources } from './compile.ts';
 import type { IEnvironments } from './environments.ts';
@@ -187,7 +187,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
     ready = true;
     return {
       protocolVersion: PROTOCOL_VERSION,
-      server: { name: 'altjsdoc-runner', version: services.version },
+      server: { name: 'tsdocurator-runner', version: services.version },
       runtimes: services.runtimes,
       limits: services.limits,
       stdin: true,
@@ -210,7 +210,9 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       return { hash: params.hash, cached: (await job).cached };
     } catch (error) {
       // The log of the install has paths of the server, so the client gets no details.
-      console.error(`altjsdoc-runner: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(
+        `tsdocurator-runner: ${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new RunnerError(
         ERROR_CODE.ENVIRONMENT_FAILED,
         'The environment could not be installed.',
@@ -353,7 +355,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       if (error instanceof RunnerError) {
         fail(id, error.code, error.message, error.data);
       } else {
-        console.error('altjsdoc-runner:', error);
+        console.error('tsdocurator-runner:', error);
         fail(id, ERROR_CODE.INTERNAL_ERROR, 'The server failed.');
       }
     } finally {

@@ -23,7 +23,7 @@
  * Render a list with a link
  * ```ts
  * renderCommentMarkdown(`- See ${commentPlaceholder(0)}.`, { parts: ['<a href="Queue.html">Queue</a>'] });
- * // '<ul class="ajd-md"><li>See <a href="Queue.html">Queue</a>.</li></ul>'
+ * // '<ul class="tdc-md"><li>See <a href="Queue.html">Queue</a>.</li></ul>'
  * ```
  * @author MathAid
  */
@@ -116,7 +116,7 @@ function placeholderRule(state: StateInline, silent: boolean): boolean {
     return false;
   }
   if (!silent) {
-    state.push('ajd_part', '', 0).content = match[1] as string;
+    state.push('tdc_part', '', 0).content = match[1] as string;
   }
   state.pos += match[0].length;
   return true;
@@ -177,9 +177,9 @@ function commentMarkdownIt(html: boolean): MarkdownIt {
     return known;
   }
   const md = createMarkdownIt(html);
-  md.inline.ruler.after('backticks', 'ajd_part', placeholderRule);
+  md.inline.ruler.after('backticks', 'tdc_part', placeholderRule);
   const rules = md.renderer.rules;
-  rules['ajd_part'] = (tokens, index, _options, env: ICommentEnv) =>
+  rules['tdc_part'] = (tokens, index, _options, env: ICommentEnv) =>
     env.parts[Number(tokens[index]?.content)] ?? '';
   rules['softbreak'] = () => ' ';
   // The base rule makes ids for the contents of a document. A comment has none.
@@ -202,7 +202,7 @@ function commentMarkdownIt(html: boolean): MarkdownIt {
 }
 
 /**
- * @summary The block tokens that get the class `ajd-md`, so the style sheet can style them wherever a comment is.
+ * @summary The block tokens that get the class `tdc-md`, so the style sheet can style them wherever a comment is.
  * @type {ReadonlySet<string>}
  */
 const STYLED = new Set([
@@ -235,7 +235,7 @@ function firstBlockEnd(tokens: readonly Token[]): number {
  * @description
  * The function renders paragraphs, lists, tables, emphasis, quotes, links and code. It puts
  * the HTML of `parts` in place of the placeholders. Lists, quotes, headings and rules at any
- * depth have the class `ajd-md`.
+ * depth have the class `tdc-md`.
  *
  * @example
  * Example 1: A table of a comment
@@ -278,7 +278,7 @@ export function renderCommentMarkdown(source: string, options: ICommentMarkdownO
       token.tag = `h${Math.min(6, Number(token.tag.slice(1)) + 3)}`;
     }
     if (STYLED.has(token.type)) {
-      token.attrJoin('class', 'ajd-md');
+      token.attrJoin('class', 'tdc-md');
     }
     if (token.level === 0 && token.nesting >= 0 && token.type !== 'html_block') {
       for (const [name, value] of Object.entries(options.attributes ?? {})) {
@@ -326,7 +326,7 @@ export function commentMarkdownText(source: string, parts: readonly string[]): s
   const tokens = commentMarkdownIt(true).parse(source, {});
   const first = tokens.find((token) => token.type === 'inline');
   const children = (first?.children ?? []).map((token) => {
-    if (token.type === 'ajd_part') {
+    if (token.type === 'tdc_part') {
       token.content = parts[Number(token.content)] ?? '';
       token.type = 'text';
     } else if (

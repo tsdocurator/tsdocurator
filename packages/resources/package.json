@@ -1,7 +1,7 @@
 {
-  "name": "@altjsdoc/resources",
+  "name": "@tsdocurator/resources",
   "version": "0.0.0",
-  "description": "Finds and renders the resources of a workspace (Markdown documents, READMEs and their assets) and its examples for altjsdoc (placeholder name).",
+  "description": "Finds and renders the resources of a workspace (Markdown documents, READMEs and their assets) and its examples for tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -24,8 +24,8 @@
     }
   },
   "dependencies": {
-    "@altjsdoc/core": "workspace:*",
-    "@altjsdoc/workspace": "workspace:*",
+    "@tsdocurator/core": "workspace:*",
+    "@tsdocurator/workspace": "workspace:*",
     "markdown-it": "14.1.0",
     "yaml": "2.9.1"
   },

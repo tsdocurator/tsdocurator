@@ -1,13 +1,13 @@
 /**
  * @fileoverview
- * @summary The `@altjsdoc/cli` entry point: the library form of the CLI.
+ * @summary The `@tsdocurator/cli` entry point: the library form of the CLI.
  * @description
  * `createModel` runs the whole pipeline on a workspace and returns the linked model.
  * `run` runs one command of the CLI with given streams.
  * @example
  * Make the model of a workspace
  * ```ts
- * import { createModel } from '@altjsdoc/cli';
+ * import { createModel } from '@tsdocurator/cli';
  *
  * const model = await createModel('/repo');
  * ```
@@ -21,7 +21,7 @@ export {
   configProblems,
   defineConfig,
   loadConfig,
-  type IAltjsdocConfig,
+  type ITsdocuratorConfig,
   type IFontsConfig,
   type IHeaderConfig,
   type ILocalesConfig,

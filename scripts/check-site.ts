@@ -45,7 +45,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { serveSite } from '@altjsdoc/site';
+import { serveSite } from '@tsdocurator/site';
 import type { Browser } from 'playwright-core';
 
 import { axeSource, launchChrome, runAxe, SIZES, THEMES, type IViolation } from './page-checks.ts';
@@ -135,7 +135,7 @@ function pickPages(site: string): string[] {
       (path) =>
         [
           path,
-          readFileSync(join(site, path), 'utf8').split('ajd-example-item').length - 1,
+          readFileSync(join(site, path), 'utf8').split('tdc-example-item').length - 1,
         ] as const,
     )
     .filter(([, count]) => count > 0)
@@ -162,7 +162,7 @@ function pickPages(site: string): string[] {
 }
 
 /**
- * @summary The data that the base script shares on `window.__AJD__`, as far as the check reads it.
+ * @summary The data that the base script shares on `window.__TDC__`, as far as the check reads it.
  */
 interface ISharedData {
   /** The number of searches that rendered their results. */
@@ -178,7 +178,7 @@ interface ISharedData {
  */
 interface IWindowData {
   /** The data that the base script shares. */
-  readonly __AJD__?: ISharedData;
+  readonly __TDC__?: ISharedData;
 }
 
 /**
@@ -263,10 +263,10 @@ async function timeSearch(
 ): Promise<ISearchTiming | undefined> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  const shared = (): ISharedData => (window as unknown as IWindowData).__AJD__ ?? {};
+  const shared = (): ISharedData => (window as unknown as IWindowData).__TDC__ ?? {};
   try {
     await page.goto(url, { waitUntil: 'networkidle' });
-    if ((await page.$('#ajd-search-input')) === null) {
+    if ((await page.$('#tdc-search-input')) === null) {
       return undefined;
     }
     const cdp = await context.newCDPSession(page);
@@ -274,7 +274,7 @@ async function timeSearch(
     const type = async (text: string): Promise<number> => {
       const before = await page.evaluate(`(${shared.toString()})().searchCount ?? 0`);
       await page.evaluate((value) => {
-        const input = document.querySelector<HTMLInputElement>('#ajd-search-input');
+        const input = document.querySelector<HTMLInputElement>('#tdc-search-input');
         if (input !== null) {
           input.value = value;
           input.dispatchEvent(new Event('input'));
@@ -289,7 +289,7 @@ async function timeSearch(
       );
       return Number(await page.evaluate(`(${shared.toString()})().searchTiming ?? 0`));
     };
-    await page.click('.ajd-search-open');
+    await page.click('.tdc-search-open');
     await type('a');
     const names = (await page.evaluate(
       `((${shared.toString()})().search?.entries ?? []).map((entry) => entry[0])`,

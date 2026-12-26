@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The commands of the `altjsdoc` CLI: `json`, `lint`, `doctor`, `build`, `serve`, `i18n` and `releases`.
+ * @summary The commands of the `tsdocurator` CLI: `json`, `lint`, `doctor`, `build`, `serve`, `i18n` and `releases`.
  * @description
  * {@linkcode run} reads the arguments, runs one command, writes to the given streams, and
  * returns the exit code. It does not call `process.exit`, so tests and other tools can
@@ -29,11 +29,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { lintModel } from '@altjsdoc/core/linker';
-import type { IModelDiagnostic, TranslationState } from '@altjsdoc/core/model';
-import { runDoctor } from '@altjsdoc/program';
-import { documentHash } from '@altjsdoc/resources';
-import { sandboxPage } from '@altjsdoc/runner-protocol';
+import { lintModel } from '@tsdocurator/core/linker';
+import type { IModelDiagnostic, TranslationState } from '@tsdocurator/core/model';
+import { runDoctor } from '@tsdocurator/program';
+import { documentHash } from '@tsdocurator/resources';
+import { sandboxPage } from '@tsdocurator/runner-protocol';
 import {
   contentSources,
   extractCatalog,
@@ -44,8 +44,8 @@ import {
   serveSite,
   versionFolder,
   writeSite,
-} from '@altjsdoc/site';
-import { discoverWorkspace } from '@altjsdoc/workspace';
+} from '@tsdocurator/site';
+import { discoverWorkspace } from '@tsdocurator/workspace';
 
 import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
@@ -90,10 +90,10 @@ const WHOLE_FILE: Readonly<Record<TranslationState, (hash: string) => string>> =
 };
 
 /**
- * @summary The text of `altjsdoc --help`.
+ * @summary The text of `tsdocurator --help`.
  * @type {string}
  */
-const HELP = `Usage: altjsdoc <command> [root] [options]
+const HELP = `Usage: tsdocurator <command> [root] [options]
 
 Commands:
   json                  Write the linked documentation model as JSON.
@@ -126,7 +126,7 @@ Options:
   --workers <n>         The number of worker threads. 0 runs in one thread.
   --typescript <name>   A package name or path of the TypeScript to use. It resolves
                         from the current folder.
-  --config <file>       The config file. Default: the first of altjsdoc.config.ts,
+  --config <file>       The config file. Default: the first of tsdocurator.config.ts,
                         .mts, .mjs, .js, .json, .yaml and .yml in the root.
   --help                Show this text.
 
@@ -506,7 +506,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     case 'i18n': {
       if (positionals[1] !== 'extract') {
         output.stderr.write(
-          `Unknown i18n command "${positionals[1] ?? ''}". Use "altjsdoc i18n extract".\n`,
+          `Unknown i18n command "${positionals[1] ?? ''}". Use "tsdocurator i18n extract".\n`,
         );
         return 2;
       }

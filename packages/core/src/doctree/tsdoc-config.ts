@@ -199,7 +199,7 @@ export interface ICreateRegistryOptions {
  * `noStandardTags`. Then it adds the `tsdoc.json` definitions, then the definitions of the
  * `tag` hook of each plugin. A later definition replaces an earlier one with the same name.
  *
- * altjsdoc calls this function once for each build and gives the registry to each call of
+ * tsdocurator calls this function once for each build and gives the registry to each call of
  * the parser.
  *
  * @example

@@ -35,7 +35,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { readVersions, refreshRoot, serveSite, writeSite, type IRelease } from '@altjsdoc/site';
+import { readVersions, refreshRoot, serveSite, writeSite, type IRelease } from '@tsdocurator/site';
 import type { Browser, Page } from 'playwright-core';
 
 import { buildVersionedSite } from '../packages/cli/test/versioned-site.ts';
@@ -136,8 +136,8 @@ function placeOf(page: Page, base: string): string {
  * @returns {Promise<void>}
  */
 async function openMenu(page: Page): Promise<void> {
-  await page.locator('button.ajd-version').click();
-  await page.locator('#ajd-version-menu').waitFor({ state: 'visible' });
+  await page.locator('button.tdc-version').click();
+  await page.locator('#tdc-version-menu').waitFor({ state: 'visible' });
 }
 
 /**
@@ -149,15 +149,15 @@ async function openMenu(page: Page): Promise<void> {
 async function pick(page: Page, folder: string): Promise<void> {
   await openMenu(page);
   await page
-    .locator('#ajd-version-menu .ajd-version-list a', {
-      has: page.locator('.ajd-version-label', { hasText: new RegExp(`^${folder}( |$)`) }),
+    .locator('#tdc-version-menu .tdc-version-list a', {
+      has: page.locator('.tdc-version-label', { hasText: new RegExp(`^${folder}( |$)`) }),
     })
     .click();
   await page.waitForFunction(
     (name) => document.documentElement.getAttribute('data-version') === name,
     folder,
   );
-  await page.locator('button.ajd-version').waitFor({ state: 'attached' });
+  await page.locator('button.tdc-version').waitFor({ state: 'attached' });
 }
 
 /**
@@ -181,11 +181,11 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   });
   await page.goto(`${base}1.0.0/fr/${QUEUE}#peek`);
   await openMenu(page);
-  const menu = page.locator('#ajd-version-menu');
+  const menu = page.locator('#tdc-version-menu');
   const groups = await menu.evaluate((node) =>
-    [...node.querySelectorAll('.ajd-version-group')].map((title) => [
+    [...node.querySelectorAll('.tdc-version-group')].map((title) => [
       title.textContent,
-      ...[...(title.nextElementSibling?.querySelectorAll('.ajd-version-label') ?? [])].map(
+      ...[...(title.nextElementSibling?.querySelectorAll('.tdc-version-label') ?? [])].map(
         (label) => label.textContent,
       ),
     ]),
@@ -196,17 +196,17 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   ]);
   same(
     `${name}: the menu marks the version of the page`,
-    await menu.locator('a[aria-current] .ajd-version-label').allTextContents(),
+    await menu.locator('a[aria-current] .tdc-version-label').allTextContents(),
     ['1.0.0'],
   );
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
   // The browser sends the event of the menu after it hides the menu.
   await page.waitForFunction(() =>
-    document.activeElement?.matches('button.ajd-version[aria-expanded="false"]'),
+    document.activeElement?.matches('button.tdc-version[aria-expanded="false"]'),
   );
   record(`${name}: Escape closes the menu, and the focus is on its button`, true);
-  const banner = page.locator('.ajd-version-notice');
+  const banner = page.locator('.tdc-version-notice');
   record(
     `${name}: the page of the old version has a banner`,
     ((await banner.textContent()) ?? '').includes('1.1.0'),
@@ -231,7 +231,7 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   );
   same(
     `${name}: the newest release has no banner`,
-    await page.locator('.ajd-version-notice').count(),
+    await page.locator('.tdc-version-notice').count(),
     0,
   );
   await pick(page, '1.0.0');
@@ -249,7 +249,7 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   ] as const) {
     await page.goto(`${base}1.0.0/en/${from}`);
     await pick(page, '1.1.0');
-    const note = page.locator('.ajd-missing-notice');
+    const note = page.locator('.tdc-missing-notice');
     await note.waitFor();
     same(`${name}: the picker finds ${what}`, placeOf(page, base), `1.1.0/en/${to}`);
     const wanted = from.replace(/^api\/|\.html$/g, '');
@@ -279,12 +279,12 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   );
 
   await page.goto(`${base}1.0.0/en/index.html`);
-  await page.locator('.ajd-version-notice .ajd-banner-close').click();
+  await page.locator('.tdc-version-notice .tdc-banner-close').click();
   await page.reload();
-  await page.locator('button.ajd-version').waitFor();
+  await page.locator('button.tdc-version').waitFor();
   same(
     `${name}: a closed banner stays closed`,
-    await page.locator('.ajd-version-notice').count(),
+    await page.locator('.tdc-version-notice').count(),
     0,
   );
   same(`${name}: the console has no error`, errors, []);
@@ -300,7 +300,7 @@ async function checkNoScript(browser: Browser, base: string): Promise<void> {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(`${base}1.0.0/fr/${QUEUE}`);
-  await page.locator('a.ajd-version').click();
+  await page.locator('a.tdc-version').click();
   await page.waitForURL(/versions/);
   same('no script: the version is a link to the list', placeOf(page, base), 'versions.fr.html');
   const names = await page.locator('main a bdi').allTextContents();
@@ -336,12 +336,12 @@ async function checkSince(page: Page, base: string): Promise<void> {
   await page.goto(`${base}1.1.0/en/index-all.html`);
   const shown = (): Promise<string[]> =>
     page.evaluate(() =>
-      [...document.querySelectorAll('.ajd-entries dt')]
+      [...document.querySelectorAll('.tdc-entries dt')]
         .filter((entry) => (entry as HTMLElement).checkVisibility())
         .map((entry) => entry.querySelector('code')?.textContent ?? ''),
     );
   const all = await shown();
-  await page.locator('#ajd-since').selectOption({ label: '1.1.0' });
+  await page.locator('#tdc-since').selectOption({ label: '1.1.0' });
   const later = await shown();
   record(
     `since: "1.1.0" shows ${later.length} of ${all.length} names, the new ones and no older one`,
@@ -361,7 +361,7 @@ async function checkSince(page: Page, base: string): Promise<void> {
       ),
     ),
   );
-  await page.locator('#ajd-since').selectOption('0');
+  await page.locator('#tdc-since').selectOption('0');
   same('since: "Any version" shows every name again', (await shown()).length, all.length);
 }
 
@@ -391,8 +391,8 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
       for (const size of SIZES) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.goto(url);
-        const button = page.locator('button.ajd-version');
-        if (await page.locator('main.ajd-main').count()) {
+        const button = page.locator('button.tdc-version');
+        if (await page.locator('main.tdc-main').count()) {
           await button.or(page.locator('h1')).first().waitFor({ state: 'attached' });
         }
         const open = await button.isVisible();
@@ -406,7 +406,7 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
         }
         const violations = await runAxe(page, axe);
         const layout = await page.evaluate(() => {
-          const menu = document.querySelector('#ajd-version-menu:popover-open');
+          const menu = document.querySelector('#tdc-version-menu:popover-open');
           const box = menu?.getBoundingClientRect();
           const root = document.documentElement;
           // The page can clip a long word, and then its width says nothing about the word.
@@ -422,7 +422,7 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
               !parent.checkVisibility({ opacityProperty: true }) ||
               text.width <= 1 ||
               text.height <= 1;
-            const scrolls = parent.closest('pre, .ajd-table-wrap, .ajd-code, .ajd-visually-hidden');
+            const scrolls = parent.closest('pre, .tdc-table-wrap, .tdc-code, .tdc-visually-hidden');
             if (!isHidden && !scrolls && (text.left < -1 || text.right > root.clientWidth + 1)) {
               cut.push(node.data.trim().slice(0, 60));
             }

@@ -42,7 +42,7 @@ export interface IRootOptions {
   readonly assets: Pick<IVersionEntry, 'folder' | 'build'>;
   /** The title of the site. Default: "Documentation" in the language of each page. */
   readonly title?: string;
-  /** The text of the footer. Default: "Made with altjsdoc." in the language of each page. */
+  /** The text of the footer. Default: "Made with tsdocurator." in the language of each page. */
   readonly footer: string | undefined;
   /** Returns the font style sheet of a locale. */
   readonly fontsHref: (locale: string) => string | undefined;
@@ -191,15 +191,15 @@ ${alternates}
 ${fonts === undefined ? '' : `<link rel="stylesheet" href="${escapeUrl(fonts)}">\n`}<link rel="stylesheet" href="${asset('css/site.css')}">
 </head>
 <body>
-<a class="ajd-skip" href="#main">${t('site.skip')}</a>
-<header class="ajd-header">
-<a class="ajd-brand" href="${overviewOf(latest, locale)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(title)}</span></a>
+<a class="tdc-skip" href="#main">${t('site.skip')}</a>
+<header class="tdc-header">
+<a class="tdc-brand" href="${overviewOf(latest, locale)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(title)}</span></a>
 </header>
-<div class="ajd-layout ajd-layout-single">
-<main id="main" class="ajd-main" tabindex="-1">
-<article class="ajd-overview"><div class="ajd-title"><h1 class="ajd-heading-text">${escapeHtml(page.title)}</h1></div>
+<div class="tdc-layout tdc-layout-single">
+<main id="main" class="tdc-main" tabindex="-1">
+<article class="tdc-overview"><div class="tdc-title"><h1 class="tdc-heading-text">${escapeHtml(page.title)}</h1></div>
 ${page.body}</article>
-<footer class="ajd-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>
+<footer class="tdc-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>
 </main>
 </div>
 </body>
@@ -239,7 +239,7 @@ function versionsPage(
           : entry.version;
       const tag =
         entry.folder === newest
-          ? ` <span class="ajd-version-tag">${t('version.newest')}</span>`
+          ? ` <span class="tdc-version-tag">${t('version.newest')}</span>`
           : '';
       const languages = entry.locales
         .map(
@@ -257,7 +257,7 @@ function versionsPage(
   return rootPage(options, locales, i18n, {
     title: i18n.text('version.title'),
     pathOf: versionsPath,
-    body: `<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table"><thead><tr><th scope="col">${t('version.label')}</th><th scope="col">${t('version.kind')}</th><th scope="col">${t('version.date')}</th><th scope="col">${t('version.languages')}</th></tr></thead><tbody>
+    body: `<div class="tdc-table-wrap" tabindex="0"><table class="tdc-table"><thead><tr><th scope="col">${t('version.label')}</th><th scope="col">${t('version.kind')}</th><th scope="col">${t('version.date')}</th><th scope="col">${t('version.languages')}</th></tr></thead><tbody>
 ${rows}
 </tbody></table></div>
 ${releases}`,

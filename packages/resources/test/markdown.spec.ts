@@ -81,7 +81,7 @@ describe('renderMarkdown', () => {
     expect(out.html).toContain('<a href="api/Queue.html"><bdi>Queue</bdi></a>');
     expect(out.html).toContain('<a href="api/Queue#peek.html"><code>peek</code></a>');
     expect(out.html).toContain('<a href="api/Stack.html">the stack</a>');
-    expect(out.html).toContain(' and <span class="ajd-unlinked"><bdi>Nope</bdi></span>.');
+    expect(out.html).toContain(' and <span class="tdc-unlinked"><bdi>Nope</bdi></span>.');
     expect(out.html).toContain('<code>{@link Code}</code>');
     expect(out.unresolved).toEqual(['Nope']);
   });
@@ -91,10 +91,10 @@ describe('renderMarkdown', () => {
       '```ts file=main.ts\nconst a = 1 < 2;\n```\n\n| A |\n| - |\n| b |\n',
     );
     expect(out.html).toContain(
-      '<pre class="ajd-code" tabindex="0" data-language="ts"><code>const a = 1 &lt; 2;\n</code></pre>',
+      '<pre class="tdc-code" tabindex="0" data-language="ts"><code>const a = 1 &lt; 2;\n</code></pre>',
     );
     expect(out.html).toContain(
-      '<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table">',
+      '<div class="tdc-table-wrap" tabindex="0"><table class="tdc-table">',
     );
   });
 
@@ -103,7 +103,7 @@ describe('renderMarkdown', () => {
       href: (href) => (href.startsWith('gone') ? null : undefined),
     });
     expect(out.html).toBe(
-      '<p><span class="ajd-unlinked">gone</span> and Alt text and <a href="kept.md">kept</a></p>\n',
+      '<p><span class="tdc-unlinked">gone</span> and Alt text and <a href="kept.md">kept</a></p>\n',
     );
   });
 

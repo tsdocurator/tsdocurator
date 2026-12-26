@@ -28,8 +28,8 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-import { extractProgram } from '@altjsdoc/core/extractor';
-import type { IProjectExtraction } from '@altjsdoc/core/model';
+import { extractProgram } from '@tsdocurator/core/extractor';
+import type { IProjectExtraction } from '@tsdocurator/core/model';
 
 import { createProjectProgram } from './program.ts';
 import { TypeScriptLoadError, loadTypeScript } from './typescript.ts';

@@ -37,7 +37,7 @@ import type {
   IWorkspaceDiagnostic,
   ModuleId,
   SymbolId,
-} from '@altjsdoc/core/model';
+} from '@tsdocurator/core/model';
 
 import { DEFAULT_CONDITIONS, resolveEntryPoints, type IEntryPoint } from './entries.ts';
 import { globToRegExp } from './glob.ts';

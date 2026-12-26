@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Tests of the WebKrnl modules that the site ships: the import map, the closed set of files and the start of the enhanced layer.
  * @description
- * altjsdoc follows the canary build of WebKrnl (A-36), so these tests show at once when an
+ * tsdocurator follows the canary build of WebKrnl (A-36), so these tests show at once when an
  * update moves or renames a module that the enhanced layer needs.
  * @author MathAid
  */

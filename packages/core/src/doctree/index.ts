@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary The `@altjsdoc/core/doctree` entry point: the comment tree and its parser.
+ * @summary The `@tsdocurator/core/doctree` entry point: the comment tree and its parser.
  * @description
- * This barrel is the `com.sun.source.doctree` of altjsdoc. It exports the node types of
+ * This barrel is the `com.sun.source.doctree` of tsdocurator. It exports the node types of
  * the comment tree, the tag definitions and registry, the parser, the printer, the
  * reference reader and the `tsdoc.json` reader.
  *
@@ -18,7 +18,7 @@
  * @example
  * Parse a comment with the tags of a project
  * ```ts
- * import { createTagRegistry, parseDocComment, readTsdocConfig } from '@altjsdoc/core/doctree';
+ * import { createTagRegistry, parseDocComment, readTsdocConfig } from '@tsdocurator/core/doctree';
  *
  * const registry = createTagRegistry({ tsdoc: readTsdocConfig(config) });
  * const { comment, diagnostics } = parseDocComment(source, { registry, start, end });

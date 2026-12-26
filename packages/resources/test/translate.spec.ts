@@ -169,9 +169,9 @@ describe('renderMarkdown with a whole-file translation', () => {
       sourceHeadings: source.headings,
     });
     expect(out.html).toBe(
-      '<h2 id="install"><span class="ajd-anchor" id="installer"></span>Installer</h2>\n' +
+      '<h2 id="install"><span class="tdc-anchor" id="installer"></span>Installer</h2>\n' +
         '<h3 id="now">Now</h3>\n' +
-        '<h2 id="use"><span class="ajd-anchor" id="utiliser"></span>Utiliser</h2>\n',
+        '<h2 id="use"><span class="tdc-anchor" id="utiliser"></span>Utiliser</h2>\n',
     );
     expect(out.headings.map((heading) => heading.text)).toEqual(['Installer', 'Now', 'Utiliser']);
   });

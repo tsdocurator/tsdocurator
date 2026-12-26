@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The types of the example files of the model: the examples of `EXAMPLES.md` and `*.example.md` (milestone M8).
  * @description
- * An example file is Markdown beside the code (P-010). `@altjsdoc/resources` finds the files
+ * An example file is Markdown beside the code (P-010). `@tsdocurator/resources` finds the files
  * and reads the examples in them. The site shows each one on the page of its folder. The
  * examples of `@example` tags are not here: they are in the doc comments of their symbols.
  *
@@ -14,7 +14,7 @@
  *           +-- output                    what the example prints
  * ```
  *
- * altjsdoc does not compile or run the code (P-032). Every path is relative to the workspace
+ * tsdocurator does not compile or run the code (P-032). Every path is relative to the workspace
  * root, with `/` separators (R-06).
  *
  * @example

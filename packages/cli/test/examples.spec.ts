@@ -4,9 +4,9 @@
  * @author MathAid
  */
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { environmentHash } from '@altjsdoc/runner-protocol';
-import { generateSite, type IGeneratedSite } from '@altjsdoc/site';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { environmentHash } from '@tsdocurator/runner-protocol';
+import { generateSite, type IGeneratedSite } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel } from '../src/index.ts';
@@ -61,7 +61,7 @@ function page(path: string, locale = 'en'): string {
  * @returns {string[]} The ids of the elements, in order.
  */
 function examplesOf(html: string): string[] {
-  return [...html.matchAll(/ajd-example-item" id="([^"]+)"/g)].map((match) => match[1] as string);
+  return [...html.matchAll(/tdc-example-item" id="([^"]+)"/g)].map((match) => match[1] as string);
 }
 
 beforeAll(async () => {
@@ -127,7 +127,7 @@ describe('the examples on the pages', () => {
   it('shows the title, the runtime, the text, the files and the output', () => {
     const html = page('collections/index.html');
     expect(html).toContain(
-      '<h3 class="ajd-example-file-title">collections <code class="ajd-example-place">src/collections</code></h3>',
+      '<h3 class="tdc-example-file-title">collections <code class="tdc-example-place">src/collections</code></h3>',
     );
     expect(html).toContain('<span>Run the jobs with the lowest rank first</span>');
     expect(html).toContain('data-runtime="any">Any runtime</span>');
@@ -136,7 +136,7 @@ describe('the examples on the pages', () => {
     expect(html).toContain('<figcaption><code>rank.ts</code></figcaption>');
     expect(html).toContain('const jobs = new PriorityQueue&lt;number&gt;(byRank);');
     expect(html).toMatch(
-      /ajd-example-output"><figcaption>Output<\/figcaption><pre[^>]*><code>1<\/code><\/pre>/,
+      /tdc-example-output"><figcaption>Output<\/figcaption><pre[^>]*><code>1<\/code><\/pre>/,
     );
     expect(html).toContain('The second file has the comparator.');
     // The output of a program is text, never HTML.
@@ -151,7 +151,7 @@ describe('the examples on the pages', () => {
       '<a href="collections/index.html#examples-packages-lib-barrels-src-collections">collections</a>',
     );
     expect(html).toMatch(/<a href="limit\.html"><bdi>limit/);
-    expect(html).toContain('<span class="ajd-unlinked"><bdi>NoSuchExample</bdi></span>');
+    expect(html).toContain('<span class="tdc-unlinked"><bdi>NoSuchExample</bdi></span>');
     const broken = siteProblems(site.files, site.copies).broken;
     expect(broken.filter((link) => link.includes('example'))).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('the examples on the pages', () => {
     const html = page('collections/index.html', 'fr');
     expect(html).toContain('Exemples');
     expect(html).toMatch(
-      /<section class="ajd-example-file"[^>]* lang="en" dir="ltr" data-untranslated="[^"]+">/,
+      /<section class="tdc-example-file"[^>]* lang="en" dir="ltr" data-untranslated="[^"]+">/,
     );
     expect(html).toContain('<figcaption lang="fr" dir="ltr">Sortie</figcaption>');
   });
@@ -256,7 +256,7 @@ describe('the playground', () => {
         ['browser', 'web'],
       ]),
     );
-    expect(html).toContain('<figure class="ajd-example-block" data-file="rank.ts">');
+    expect(html).toContain('<figure class="tdc-example-block" data-file="rank.ts">');
     expect(html).toContain('<figcaption>Expected output</figcaption>');
     // The sandbox page is not in the site: on this origin, a program could read its storage (R-22).
     expect([...files].filter(([, text]) => text.includes('data-origin='))).toEqual([]);
@@ -281,7 +281,7 @@ describe('the playground', () => {
       .join('');
     const marks = [
       ...html.matchAll(
-        /<details class="ajd-accordion ajd-example-item"([^>]*)>.*?data-runtime="(\w+)"/g,
+        /<details class="tdc-accordion tdc-example-item"([^>]*)>.*?data-runtime="(\w+)"/g,
       ),
     ];
     expect(marks.length).toBeGreaterThan(3);

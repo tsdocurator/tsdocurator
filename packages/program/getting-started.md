@@ -1,6 +1,6 @@
-# Get started with @altjsdoc/program
+# Get started with @tsdocurator/program
 
-> `altjsdoc` is a placeholder name. The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
 
 In this guide you check a TypeScript project, and read its public symbols.
 
@@ -9,7 +9,7 @@ In this guide you check a TypeScript project, and read its public symbols.
 Save this file as `packages/program/start.ts`. Git ignores it. The script reads a small project of the repository, `fixtures/npm-workspaces/packages/a`.
 
 ```ts file=start.ts
-import { extractProject, runDoctor } from '@altjsdoc/program';
+import { extractProject, runDoctor } from '@tsdocurator/program';
 
 const project = { config: '../../fixtures/npm-workspaces/packages/a/tsconfig.json' };
 
@@ -47,4 +47,4 @@ function greet
 
 - To read many projects at the same time, use `extractProjects`. It runs them in worker threads.
 - To name the TypeScript to use, set `typescript` and `typescriptFrom`. The [README](README.md#typescript) says when you need it.
-- To find the projects of a monorepo first, use [`@altjsdoc/workspace`](../workspace/getting-started.md).
+- To find the projects of a monorepo first, use [`@tsdocurator/workspace`](../workspace/getting-started.md).

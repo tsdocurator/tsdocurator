@@ -31,7 +31,7 @@ import {
   versionFolder,
   versionKind,
   type IRelease,
-} from '@altjsdoc/site';
+} from '@tsdocurator/site';
 
 import type { IReleasesConfig } from './config.ts';
 import {
@@ -361,7 +361,7 @@ function finish(draft: IDraft): IFoundRelease {
  * @summary What a site does with a release.
  *
  * - `built`: the site has its docs.
- * - `chosen`: `altjsdoc releases build` builds its docs.
+ * - `chosen`: `tsdocurator releases build` builds its docs.
  * - `left-out`: the options leave it out.
  * - `no-commit`: its docs cannot be built.
  * @public

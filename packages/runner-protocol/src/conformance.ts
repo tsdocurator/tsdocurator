@@ -393,7 +393,7 @@ class Probe {
 function initializeParams(token: string | undefined): Readonly<Record<string, unknown>> {
   return {
     protocolVersion: PROTOCOL_VERSION,
-    client: { name: 'altjsdoc-conformance', version: '1' },
+    client: { name: 'tsdocurator-conformance', version: '1' },
     ...(token === undefined ? {} : { token }),
   };
 }

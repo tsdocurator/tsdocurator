@@ -212,7 +212,7 @@ for (const [name, fixture] of Object.entries(fixtures)) {
     continue;
   }
   const manager = MANAGERS[fixture.manager];
-  const copy = join(mkdtempSync(join(tmpdir(), 'altjsdoc-fixture-')), name);
+  const copy = join(mkdtempSync(join(tmpdir(), 'tsdocurator-fixture-')), name);
   cpSync(join(ROOT, 'fixtures', name), copy, { recursive: true });
   try {
     const version = managerVersion(manager, copy);

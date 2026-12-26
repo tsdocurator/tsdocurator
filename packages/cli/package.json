@@ -1,12 +1,12 @@
 {
-  "name": "@altjsdoc/cli",
+  "name": "@tsdocurator/cli",
   "version": "0.0.0",
-  "description": "The altjsdoc command (placeholder name) and the createModel library call that runs the whole pipeline.",
+  "description": "The tsdocurator command and the createModel library call that runs the whole pipeline.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "bin": {
-    "altjsdoc": "./src/bin.ts"
+    "tsdocurator": "./src/bin.ts"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -20,7 +20,7 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
-      "altjsdoc": "./dist/bin.js"
+      "tsdocurator": "./dist/bin.js"
     },
     "exports": {
       ".": {
@@ -30,13 +30,13 @@
     }
   },
   "dependencies": {
-    "@altjsdoc/core": "workspace:*",
-    "@altjsdoc/program": "workspace:*",
-    "@altjsdoc/resources": "workspace:*",
-    "@altjsdoc/runner-protocol": "workspace:*",
-    "@altjsdoc/site": "workspace:*",
-    "@altjsdoc/theme": "workspace:*",
-    "@altjsdoc/workspace": "workspace:*",
+    "@tsdocurator/core": "workspace:*",
+    "@tsdocurator/program": "workspace:*",
+    "@tsdocurator/resources": "workspace:*",
+    "@tsdocurator/runner-protocol": "workspace:*",
+    "@tsdocurator/site": "workspace:*",
+    "@tsdocurator/theme": "workspace:*",
+    "@tsdocurator/workspace": "workspace:*",
     "ajv": "8.20.0",
     "yaml": "2.9.1"
   },

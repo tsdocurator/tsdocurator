@@ -221,16 +221,16 @@ importers:
 
   .:
     devDependencies:
-      '@altjsdoc/eslint-plugin-internal':
+      '@tsdocurator/eslint-plugin-internal':
         specifier: workspace:*
         version: link:tools/eslint-plugin
-      '@altjsdoc/runner':
+      '@tsdocurator/runner':
         specifier: workspace:*
         version: link:packages/runner
-      '@altjsdoc/runner-protocol':
+      '@tsdocurator/runner-protocol':
         specifier: workspace:*
         version: link:packages/runner-protocol
-      '@altjsdoc/site':
+      '@tsdocurator/site':
         specifier: workspace:*
         version: link:packages/site
       '@eslint/js':
@@ -278,25 +278,25 @@ importers:
 
   packages/cli:
     dependencies:
-      '@altjsdoc/core':
+      '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core
-      '@altjsdoc/program':
+      '@tsdocurator/program':
         specifier: workspace:*
         version: link:../program
-      '@altjsdoc/resources':
+      '@tsdocurator/resources':
         specifier: workspace:*
         version: link:../resources
-      '@altjsdoc/runner-protocol':
+      '@tsdocurator/runner-protocol':
         specifier: workspace:*
         version: link:../runner-protocol
-      '@altjsdoc/site':
+      '@tsdocurator/site':
         specifier: workspace:*
         version: link:../site
-      '@altjsdoc/theme':
+      '@tsdocurator/theme':
         specifier: workspace:*
         version: link:../theme
-      '@altjsdoc/workspace':
+      '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
       ajv:
@@ -335,7 +335,7 @@ importers:
 
   packages/program:
     dependencies:
-      '@altjsdoc/core':
+      '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -351,10 +351,10 @@ importers:
 
   packages/resources:
     dependencies:
-      '@altjsdoc/core':
+      '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core
-      '@altjsdoc/workspace':
+      '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
       markdown-it:
@@ -370,10 +370,10 @@ importers:
 
   packages/runner:
     dependencies:
-      '@altjsdoc/runner-protocol':
+      '@tsdocurator/runner-protocol':
         specifier: workspace:*
         version: link:../runner-protocol
-      '@altjsdoc/workspace':
+      '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
       rolldown:
@@ -383,7 +383,7 @@ importers:
         specifier: 8.23.4
         version: 8.23.4
     devDependencies:
-      '@altjsdoc/resources':
+      '@tsdocurator/resources':
         specifier: workspace:*
         version: link:../resources
       '@types/ws':
@@ -398,19 +398,19 @@ importers:
 
   packages/site:
     dependencies:
-      '@altjsdoc/core':
+      '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core
-      '@altjsdoc/resources':
+      '@tsdocurator/resources':
         specifier: workspace:*
         version: link:../resources
-      '@altjsdoc/runner-protocol':
+      '@tsdocurator/runner-protocol':
         specifier: workspace:*
         version: link:../runner-protocol
-      '@altjsdoc/theme':
+      '@tsdocurator/theme':
         specifier: workspace:*
         version: link:../theme
-      '@altjsdoc/workspace':
+      '@tsdocurator/workspace':
         specifier: workspace:*
         version: link:../workspace
       '@webkrnl/branding':
@@ -429,7 +429,7 @@ importers:
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-132602/webkrnl-core.tgz)
     devDependencies:
-      '@altjsdoc/runner':
+      '@tsdocurator/runner':
         specifier: workspace:*
         version: link:../runner
 
@@ -456,11 +456,11 @@ importers:
 
   packages/workspace:
     dependencies:
-      '@altjsdoc/core':
+      '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@altjsdoc/program':
+      '@tsdocurator/program':
         specifier: workspace:*
         version: link:../program
 

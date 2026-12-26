@@ -14,7 +14,7 @@
  *           Output       what the example prints
  * ```
  *
- * The HTML is source code with no Run button: altjsdoc does not run examples (P-032). When the
+ * The HTML is source code with no Run button: tsdocurator does not run examples (P-032). When the
  * config has a runner server, `data-runner`, `data-sandbox`, `data-environment` and `data-play` tell the script
  * of the playground which examples can run (see `playground.ts`). The accordions start closed on
  * a page with many examples, and a link to an example opens it.
@@ -28,9 +28,9 @@
  * @author MathAid
  */
 
-import { resolveReference } from '@altjsdoc/core/linker';
-import type { IExample, IExampleFile, ModuleId } from '@altjsdoc/core/model';
-import { commentMarkdownText, renderCommentMarkdown, renderMarkdown } from '@altjsdoc/resources';
+import { resolveReference } from '@tsdocurator/core/linker';
+import type { IExample, IExampleFile, ModuleId } from '@tsdocurator/core/model';
+import { commentMarkdownText, renderCommentMarkdown, renderMarkdown } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { hrefOf, icon, localHrefOf, type ISiteContext, type ITocEntry } from './pages.ts';
@@ -97,7 +97,7 @@ function placeOf(site: ISiteContext, file: IExampleFile): string {
  * @description
  * In a target locale, the titles and the texts come from the catalog, and the code stays as
  * it is. A file with no translation at all has the language, the direction and the "not
- * translated" note of a fallback one time, and the labels of altjsdoc in it have the language
+ * translated" note of a fallback one time, and the labels of tsdocurator in it have the language
  * of the page. In a file with some translations, each part that has none is marked.
  *
  * @example
@@ -139,7 +139,7 @@ export function examplesSection(
       );
     }),
   );
-  // The labels of altjsdoc, inside a file that is in the source language.
+  // The labels of tsdocurator, inside a file that is in the source language.
   const own = (file: IExampleFile): string =>
     foreign.has(file) ? langAttributes(site.locale) : '';
   const line = (file: IExampleFile, markdown: string): string => {
@@ -168,7 +168,7 @@ export function examplesSection(
     });
     const mark =
       out.parts?.translated === 0 && out.parts.untranslated > 0 ? fallbackAttributes(i18n) : '';
-    return `<div class="ajd-document ajd-example-text"${mark}>${out.html}</div>`;
+    return `<div class="tdc-document tdc-example-text"${mark}>${out.html}</div>`;
   };
   const block = (
     file: IExampleFile,
@@ -178,7 +178,7 @@ export function examplesSection(
     code: string,
     attributes = '',
   ): string =>
-    `<figure class="ajd-example-block${className}"${attributes}><figcaption${own(file)}>${name}</figcaption><pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
+    `<figure class="tdc-example-block${className}"${attributes}><figcaption${own(file)}>${name}</figcaption><pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
   const count = files.reduce((sum, file) => sum + file.examples.length, 0);
   const open = count <= OPEN_EXAMPLES ? ' open' : '';
   const exampleHtml = (file: IExampleFile, example: IExample): string => {
@@ -204,11 +204,11 @@ export function examplesSection(
         : block(
             file,
             i18n.t(play === '' ? 'example.output' : 'example.expected'),
-            ' ajd-example-output',
+            ' tdc-example-output',
             'text',
             example.output,
           );
-    return `<details class="ajd-accordion ajd-example-item" id="${escapeHtml(anchor)}"${play}${open}><summary><h4 class="ajd-example-name">${icon('example', true)}<span>${line(file, example.title)}</span></h4><span class="ajd-example-runtime" data-runtime="${example.runtime}"${own(file)}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
+    return `<details class="tdc-accordion tdc-example-item" id="${escapeHtml(anchor)}"${play}${open}><summary><h4 class="tdc-example-name">${icon('example', true)}<span>${line(file, example.title)}</span></h4><span class="tdc-example-runtime" data-runtime="${example.runtime}"${own(file)}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
 ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${text(file, example.notes ?? '', `${anchor}-notes-`)}</details>`;
   };
   const html = files
@@ -218,7 +218,7 @@ ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${te
       const title =
         files.length === 1
           ? ''
-          : `<h3 class="ajd-example-file-title">${line(file, exampleFileTitle(file))} <code class="ajd-example-place">${escapeHtml(placeOf(site, file))}</code></h3>`;
+          : `<h3 class="tdc-example-file-title">${line(file, exampleFileTitle(file))} <code class="tdc-example-place">${escapeHtml(placeOf(site, file))}</code></h3>`;
       const environment = site.playground?.environmentOf(file.path);
       const runner =
         site.playground === undefined
@@ -232,7 +232,7 @@ ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${te
                 ? ''
                 : ` data-environment="${escapeUrl(relativeUrl(path, environment.path))}" data-environment-hash="${environment.hash}"`
             }`;
-      return `<section class="ajd-example-file" id="${escapeHtml(anchor)}"${runner}${foreign.has(file) ? fallbackAttributes(i18n) : ''}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
+      return `<section class="tdc-example-file" id="${escapeHtml(anchor)}"${runner}${foreign.has(file) ? fallbackAttributes(i18n) : ''}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
     })
     .join('\n');
   const titles = files.map((file) => label(file, exampleFileTitle(file)));

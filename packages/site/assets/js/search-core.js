@@ -4,7 +4,7 @@
  * @description
  * The script is a classic script. The page loads it from `file://` and over HTTP, and the
  * search worker of the enhanced layer loads it with `importScripts`. It adds
- * `globalThis.AJDSearch` with two functions: `prepare` and `query`.
+ * `globalThis.TDCSearch` with two functions: `prepare` and `query`.
  *
  * The index (`<version>/data/search/<locale>.js`) has one entry for each package, module,
  * symbol, member and site page:
@@ -84,7 +84,7 @@
   }
 
   /**
-   * @summary Makes the id of a heading, as the build does (`slugify` of `@altjsdoc/resources`).
+   * @summary Makes the id of a heading, as the build does (`slugify` of `@tsdocurator/resources`).
    * @param {string} text The heading.
    * @returns {string} The id.
    */
@@ -266,5 +266,5 @@
     });
   }
 
-  root.AJDSearch = { prepare: prepare, query: query, wordStarts: wordStarts };
+  root.TDCSearch = { prepare: prepare, query: query, wordStarts: wordStarts };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

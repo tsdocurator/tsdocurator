@@ -12,8 +12,8 @@
  * @author MathAid
  */
 
-import { discoverExamples } from '@altjsdoc/resources';
-import { discoverWorkspace } from '@altjsdoc/workspace';
+import { discoverExamples } from '@tsdocurator/resources';
+import { discoverWorkspace } from '@tsdocurator/workspace';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { serveRunner, type IRunningRunner } from '../src/index.ts';

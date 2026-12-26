@@ -116,26 +116,26 @@ describe('the tokens', () => {
 describe('buildTheme', () => {
   it('writes one layered style sheet with the tokens, the glass rules and the icon classes', () => {
     const css = buildTheme().files.get('assets/css/site.css') ?? '';
-    expect(css.indexOf('@layer ajd.reset, ajd.tokens')).toBeLessThan(
-      css.indexOf('@layer ajd.tokens {'),
+    expect(css.indexOf('@layer tdc.reset, tdc.tokens')).toBeLessThan(
+      css.indexOf('@layer tdc.tokens {'),
     );
     expect(css).toContain(
       ':root[data-color-scheme="dark"]{color-scheme:dark;--ds-color-page:#0a3a6b;',
     );
     expect(css).toContain(':root[data-contrast="more"][data-color-scheme="dark"]{');
     expect(css).toContain(
-      ':root:not(#ajd-glass)[data-glass="off"]{--ds-color-panel:var(--ds-color-panel-solid);',
+      ':root:not(#tdc-glass)[data-glass="off"]{--ds-color-panel:var(--ds-color-panel-solid);',
     );
-    expect(css).toContain('.ajd-i-class{--ajd-icon:url("../icons/class.svg")}');
-    expect(css).toContain('@layer ajd.responsive');
+    expect(css).toContain('.tdc-i-class{--tdc-icon:url("../icons/class.svg")}');
+    expect(css).toContain('@layer tdc.responsive');
   });
 
-  it('writes the WebKrnl theme script with the altjsdoc extension', () => {
+  it('writes the WebKrnl theme script with the tsdocurator extension', () => {
     const script = buildTheme().files.get('assets/js/theme.js') ?? '';
     expect(script).not.toContain('<script');
     expect(script).toContain('localStorage.getItem("platform:theme")');
     expect(script).toContain("r.setAttribute('data-file','')");
-    expect(script).toContain('"ajd:notice:icons"');
+    expect(script).toContain('"tdc:notice:icons"');
   });
 
   it('links Google Fonts by default and none when fonts is false', () => {
@@ -145,10 +145,10 @@ describe('buildTheme', () => {
   });
 
   it('adds project CSS after the layers, so it wins', () => {
-    const css = buildTheme({ css: '.ajd-logo{border-radius:50%}' }).files.get(
+    const css = buildTheme({ css: '.tdc-logo{border-radius:50%}' }).files.get(
       'assets/css/site.css',
     );
-    expect(css?.trimEnd().endsWith('.ajd-logo{border-radius:50%}')).toBe(true);
+    expect(css?.trimEnd().endsWith('.tdc-logo{border-radius:50%}')).toBe(true);
   });
 
   it('warns and shows the notice while icons come from @jetbrains/icons', () => {
@@ -167,7 +167,7 @@ describe('buildIcons', () => {
   let dir: string;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'altjsdoc-icons-'));
+    dir = mkdtempSync(join(tmpdir(), 'tsdocurator-icons-'));
     for (const name of Object.keys(DEFAULT_ICONS)) {
       writeFileSync(
         join(dir, `${name}.svg`),
@@ -230,7 +230,7 @@ describe('buildIcons', () => {
   });
 });
 
-describe('the reader options of the altjsdoc layer (M5.4)', () => {
+describe('the reader options of the tsdocurator layer (M5.4)', () => {
   it.each(Object.entries(DEFAULT_ACCENTS))(
     'meets WCAG AA for the %s accent on the panels',
     (_, accent) => {
@@ -254,7 +254,7 @@ describe('the reader options of the altjsdoc layer (M5.4)', () => {
     expect(css).toContain(
       ':root[data-glass="on"][data-color-scheme="light"]:not([data-contrast="more"]){',
     );
-    expect(css).toContain(':root[data-width="compact"]{--ajd-content-width:46rem}');
+    expect(css).toContain(':root[data-width="compact"]{--tdc-content-width:46rem}');
     expect(() => appearanceCss({ 'Bad Name': DEFAULT_ACCENTS.teal as never })).toThrow(RangeError);
     expect(buildTheme().files.get('assets/css/site.css')).toContain('[data-accent="violet"]');
   });

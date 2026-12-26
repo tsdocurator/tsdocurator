@@ -9,7 +9,7 @@
  *   <temporary folder>/tree     a git worktree at the commit, with no hooks
  *        |
  *        +-- install             the package manager of its lockfile, no scripts, clean environment
- *        +-- altjsdoc build      a process of its own, the config of today, clean environment
+ *        +-- tsdocurator build   a process of its own, the config of today, clean environment
  *        |
  *   <out>/<version>/             the docs
  * ```
@@ -67,7 +67,7 @@ const NETWORK_VARIABLES =
  * cleanEnvironment(process.env, { network: true, names: ['NPM_TOKEN'] });
  * ```
  *
- * @param {NodeJS.ProcessEnv} env The environment of altjsdoc.
+ * @param {NodeJS.ProcessEnv} env The environment of tsdocurator.
  * @param {ICleanOptions} [options] What passes too.
  * @returns {NodeJS.ProcessEnv} The new environment.
  *
@@ -257,7 +257,7 @@ export interface IBuildReleaseOptions {
   readonly date?: string;
   /** The output folder of the site. */
   readonly out: string;
-  /** More arguments of `altjsdoc build`, such as the config and the title. */
+  /** More arguments of `tsdocurator build`, such as the config and the title. */
   readonly args?: readonly string[];
   /** The names of environment variables that the install gets. */
   readonly installEnv?: readonly string[];
@@ -272,7 +272,7 @@ export interface IBuildReleaseOptions {
 export interface IBuildReleaseResult {
   /** Why the site did not get the docs. Missing for a success. */
   readonly problem?: string;
-  /** The lines that `altjsdoc build` wrote. */
+  /** The lines that `tsdocurator build` wrote. */
   readonly lines: readonly string[];
 }
 
@@ -295,7 +295,7 @@ function lastLines(text: string): string {
  *
  * @description
  * The function makes a git worktree of the commit in a temporary folder, installs the
- * dependencies from the lockfile of the commit, and runs `altjsdoc build` in a process of its
+ * dependencies from the lockfile of the commit, and runs `tsdocurator build` in a process of its
  * own. A commit with no lockfile has no install. The function does not throw: a release that
  * cannot be built has a `problem`, so the next one still gets its docs (R-59).
  *
@@ -309,7 +309,7 @@ function lastLines(text: string): string {
  * @example
  * Example 2: With the config and the title of today
  * ```ts
- * await buildRelease({ ...release, args: ['--config', '/repo/altjsdoc.config.yaml', '--title', 'Lib'] });
+ * await buildRelease({ ...release, args: ['--config', '/repo/tsdocurator.config.yaml', '--title', 'Lib'] });
  * ```
  *
  * @param {IBuildReleaseOptions} options The release, the workspace and the site.
@@ -319,7 +319,7 @@ function lastLines(text: string): string {
  */
 export async function buildRelease(options: IBuildReleaseOptions): Promise<IBuildReleaseResult> {
   const { root, version, commit, date, out, signal } = options;
-  const temporary = mkdtempSync(join(realpathSync.native(tmpdir()), 'altjsdoc-release-'));
+  const temporary = mkdtempSync(join(realpathSync.native(tmpdir()), 'tsdocurator-release-'));
   // Short names, because the paths of node_modules are long, and Windows has a limit.
   const tree = join(temporary, 'tree');
   const noHooks = join(temporary, 'no-hooks');
@@ -396,7 +396,7 @@ export async function buildRelease(options: IBuildReleaseOptions): Promise<IBuil
     );
     return code === 0
       ? { lines: text.split(/\r?\n/).filter((line) => line !== '') }
-      : { problem: `"altjsdoc build" failed:\n${lastLines(text)}`, lines: [] };
+      : { problem: `"tsdocurator build" failed:\n${lastLines(text)}`, lines: [] };
   } finally {
     // Node removes a link and not its target. The packages of pnpm are links.
     try {

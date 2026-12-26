@@ -27,7 +27,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { IWorkspaceHook, IWorkspaceLayout } from '@altjsdoc/core/plugin';
+import type { IWorkspaceHook, IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
 /**
  * @summary Reads a JSON file, or returns `undefined` when it is missing or not valid.

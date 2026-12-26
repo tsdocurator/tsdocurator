@@ -1,6 +1,6 @@
-# Get started with @altjsdoc/resources
+# Get started with @tsdocurator/resources
 
-> `altjsdoc` is a placeholder name. The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
 
 In this guide you render a Markdown document, and change its links.
 
@@ -9,7 +9,7 @@ In this guide you render a Markdown document, and change its links.
 Save this file as `packages/resources/start.ts`. Git ignores it.
 
 ```ts file=start.ts
-import { renderMarkdown } from '@altjsdoc/resources';
+import { renderMarkdown } from '@tsdocurator/resources';
 
 const page = renderMarkdown('# Queue\n\n## Add a job\n\nSee [the plan](PLAN.md).', {
   dropTitle: true,

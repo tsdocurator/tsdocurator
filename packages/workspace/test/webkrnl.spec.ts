@@ -12,7 +12,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { extractProject } from '@altjsdoc/program';
+import { extractProject } from '@tsdocurator/program';
 import { describe, expect, it } from 'vitest';
 
 import { buildModuleTree, discoverWorkspace } from '../src/index.ts';

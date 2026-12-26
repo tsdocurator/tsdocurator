@@ -1,15 +1,15 @@
-# @altjsdoc/program
+# @tsdocurator/program
 
-> **Status: milestone M2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M2.**
 
-This package reads the projects of a workspace. For each project, it loads the project's own TypeScript, makes one program from the `tsconfig.json` (or `jsconfig.json`), checks it for compile errors, and runs the extractor of `@altjsdoc/core`. A project with compile errors is not documented. Its errors are reported, and the other projects continue.
+This package reads the projects of a workspace. For each project, it loads the project's own TypeScript, makes one program from the `tsconfig.json` (or `jsconfig.json`), checks it for compile errors, and runs the extractor of `@tsdocurator/core`. A project with compile errors is not documented. Its errors are reported, and the other projects continue.
 
 To read your first project, see [Get started](getting-started.md).
 
 ## Extract projects
 
 ```ts
-import { extractProjects } from '@altjsdoc/program';
+import { extractProjects } from '@tsdocurator/program';
 
 const results = await extractProjects([
   { config: 'packages/core/tsconfig.json' },
@@ -34,7 +34,7 @@ The extractor is tested with TypeScript 5.8.3 and 6.0.
 ## Check projects
 
 ```ts
-import { runDoctor } from '@altjsdoc/program';
+import { runDoctor } from '@tsdocurator/program';
 
 for (const finding of runDoctor([{ config: 'packages/core/tsconfig.json' }])) {
   console.log(finding.severity, finding.message);

@@ -135,7 +135,7 @@ describe('whole-file translations', () => {
   const hash = documentHash('Guide', '# Guide\n\n## One\n');
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), 'altjsdoc-translations-'));
+    root = mkdtempSync(join(tmpdir(), 'tsdocurator-translations-'));
     const files: Readonly<Record<string, string>> = {
       'README.md': '# Guide\n\n## One\n',
       'README.fr.md': `---\nsourceHash: "${hash}"\n---\n# Lisez-moi\n\n## Un\n\n![Écran](écran.png) [rien](rien.md)\n`,

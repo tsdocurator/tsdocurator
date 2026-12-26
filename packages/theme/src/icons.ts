@@ -16,7 +16,7 @@
  * modifiers use the icons of the symbol legend of the design deck. The deck draws its UI
  * icons by hand, so the UI names use the nearest icons of the same set.
  *
- * Pages show an icon as `<span class="ajd-icon ajd-i-<name>">`. The CSS paints the file as
+ * Pages show an icon as `<span class="tdc-icon tdc-i-<name>">`. The CSS paints the file as
  * a mask in the text color, so an icon follows the theme.
  *
  * @example
@@ -323,7 +323,8 @@ export function buildIcons(options: IIconOptions = {}): IBuiltIcons {
   const files = new Map<string, string>();
   const map: Record<string, IIconEntry> = {};
   const defaultNames: string[] = [];
-  let css = '/* Made by altjsdoc: one class for each icon name. The files are in ../icons/. */\n';
+  let css =
+    '/* Made by tsdocurator: one class for each icon name. The files are in ../icons/. */\n';
   for (const [name, icon] of Object.entries(DEFAULT_ICONS)) {
     // `Object.hasOwn`, because a plain object inherits `constructor`, which is also an icon name.
     const override = Object.hasOwn(overrides, name) ? overrides[name] : undefined;
@@ -348,7 +349,7 @@ export function buildIcons(options: IIconOptions = {}): IBuiltIcons {
     if (fromDefault) {
       defaultNames.push(name);
     }
-    css += `.ajd-i-${name}{--ajd-icon:url("../icons/${name}.svg")}\n`;
+    css += `.tdc-i-${name}{--tdc-icon:url("../icons/${name}.svg")}\n`;
   }
   files.set('assets/icons/map.json', `${JSON.stringify(map, null, 2)}\n`);
   files.set('assets/css/icons.css', css);

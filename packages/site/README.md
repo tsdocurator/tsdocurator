@@ -1,8 +1,8 @@
-# @altjsdoc/site
+# @tsdocurator/site
 
-> **Status: milestone M10.2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M10.2.**
 
-This package makes the documentation site from the linked model. It is the default generator of altjsdoc, as the standard doclet is for Javadoc. The site is static: one HTML file for each page, which works from a web server and from the disk, and with no JavaScript.
+This package makes the documentation site from the linked model. It is the default generator of tsdocurator, as the standard doclet is for Javadoc. The site is static: one HTML file for each page, which works from a web server and from the disk, and with no JavaScript.
 
 To make your first site with it, see [Get started](getting-started.md).
 
@@ -10,7 +10,7 @@ To make your first site with it, see [Get started](getting-started.md).
 
 ```ts
 import { resolve } from 'node:path';
-import { generateSite, LATEST, readReleases, readVersions, writeSite } from '@altjsdoc/site';
+import { generateSite, LATEST, readReleases, readVersions, writeSite } from '@tsdocurator/site';
 
 const site = generateSite(model, {
   title: 'Strata',
@@ -24,7 +24,7 @@ const copies = new Map([...site.copies].map(([path, source]) => [path, resolve('
 writeSite(site.files, 'docs-out', { replace: [site.folder, LATEST], copies });
 ```
 
-`generateSite` only returns files. `writeSite` writes the files that changed, and removes the old files of the folders in `replace`. It refuses a folder with files that altjsdoc did not make.
+`generateSite` only returns files. `writeSite` writes the files that changed, and removes the old files of the folders in `replace`. It refuses a folder with files that tsdocurator did not make.
 
 ## What is in a site
 
@@ -36,7 +36,7 @@ writeSite(site.files, 'docs-out', { replace: [site.folder, LATEST], copies });
 | `<version>/files/`               | The images and the other files of the documents                     |
 | `latest/`                        | Redirects to the newest release                                     |
 | `versions.json`, `versions.html` | The list of the versions, for the picker and for a reader           |
-| `releases.json`, `releases.html` | The past releases, when `altjsdoc releases build` found them        |
+| `releases.json`, `releases.html` | The past releases, when `tsdocurator releases build` found them     |
 
 Section 16 of [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) has the rules between the versions.
 

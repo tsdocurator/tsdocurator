@@ -25,7 +25,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 
-import type { IProjectExtraction } from '@altjsdoc/core/model';
+import type { IProjectExtraction } from '@tsdocurator/core/model';
 
 import { extractProject, type IProjectRequest } from './extract-project.ts';
 import type { IWorkerReply, IWorkerTask } from './worker.ts';
@@ -58,7 +58,9 @@ function crashed(request: IProjectRequest, message: string): IProjectExtraction 
     project: request.config,
     typescriptVersion: 'unknown',
     status: 'failed',
-    diagnostics: [{ code: 0, message: `altjsdoc failed while it read this project: ${message}` }],
+    diagnostics: [
+      { code: 0, message: `tsdocurator failed while it read this project: ${message}` },
+    ],
     modules: [],
     symbols: {},
     docProblems: [],
@@ -76,7 +78,7 @@ function crashed(request: IProjectRequest, message: string): IProjectExtraction 
  * a `failed` extraction with the message, and the other projects continue. The workers
  * stop when all projects are done.
  *
- * altjsdoc calls this function once for each build with all the projects of the workspace.
+ * tsdocurator calls this function once for each build with all the projects of the workspace.
  *
  * @example
  * Example 1: Use the default number of workers

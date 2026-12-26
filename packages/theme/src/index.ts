@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The public entry point of `@altjsdoc/theme`: the default design system of altjsdoc.
+ * @summary The public entry point of `@tsdocurator/theme`: the default design system of tsdocurator.
  * @description
  * The package has the tokens of the four themes of the design deck (`tokens.json`), the
  * layered component CSS, the font link and the icon map with the icons of

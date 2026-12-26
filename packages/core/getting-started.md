@@ -1,6 +1,6 @@
-# Get started with @altjsdoc/core
+# Get started with @tsdocurator/core
 
-> `altjsdoc` is a placeholder name. The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
 
 In this guide you read a doc comment, find a problem in it, and add a tag of your own.
 
@@ -9,7 +9,7 @@ In this guide you read a doc comment, find a problem in it, and add a tag of you
 Save this file as `packages/core/start.ts`. Git ignores it.
 
 ```ts file=start.ts
-import { parseDocComment, TagRegistry } from '@altjsdoc/core';
+import { parseDocComment, TagRegistry } from '@tsdocurator/core';
 
 const source = `/**
  * Adds a job to the queue. See {@link Queue#size}.
@@ -53,5 +53,5 @@ problems with the new tag: 0
 ## Next steps
 
 - To read the tags of a `tsdoc.json` file, or of plugins, use `createTagRegistry`.
-- To get the types, the members and the links of real code, use [`@altjsdoc/program`](../program/getting-started.md). It gives the model whose types are in `@altjsdoc/core/model`.
+- To get the types, the members and the links of real code, use [`@tsdocurator/program`](../program/getting-started.md). It gives the model whose types are in `@tsdocurator/core/model`.
 - The [README](README.md) lists the entry points.

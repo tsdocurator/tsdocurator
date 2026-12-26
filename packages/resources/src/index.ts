@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The public API of `@altjsdoc/resources`: finds the resources and the examples of a workspace, and renders Markdown (milestone M8).
+ * @summary The public API of `@tsdocurator/resources`: finds the resources and the examples of a workspace, and renders Markdown (milestone M8).
  * @description
  * ```text
  *   discoverResources   READMEs + resource folders + their links --> resources, assets, diagnostics
@@ -14,7 +14,7 @@
  * @example
  * Find and render the resources of a workspace
  * ```ts
- * import { discoverResources, renderMarkdown } from '@altjsdoc/resources';
+ * import { discoverResources, renderMarkdown } from '@tsdocurator/resources';
  *
  * const { resources } = discoverResources('/repo');
  * const pages = resources.map((resource) => renderMarkdown(resource.body, { dropTitle: true }));

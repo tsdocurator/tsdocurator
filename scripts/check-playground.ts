@@ -53,9 +53,9 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { serveRunner } from '@altjsdoc/runner';
-import { sandboxPage } from '@altjsdoc/runner-protocol';
-import { serveSite } from '@altjsdoc/site';
+import { serveRunner } from '@tsdocurator/runner';
+import { sandboxPage } from '@tsdocurator/runner-protocol';
+import { serveSite } from '@tsdocurator/site';
 import type { Browser, Locator, Page } from 'playwright-core';
 
 import { axeSource, launchChrome, NO_FONTS, runAxe, SIZES, THEMES } from './page-checks.ts';
@@ -142,7 +142,7 @@ function examplePages(site: string): IExamplePage[] {
       examples: new Map(
         [
           ...readFileSync(file, 'utf8').matchAll(
-            /ajd-example-item" id="([^"]+)" data-play="([^"]+)"/g,
+            /tdc-example-item" id="([^"]+)" data-play="([^"]+)"/g,
           ),
         ].map(([, id = '', runtimes = '']) => [id, runtimes.split(' ')] as const),
       ),
@@ -181,7 +181,7 @@ async function useSandbox(page: Page, address?: string): Promise<void> {
 async function open(page: Page, url: string): Promise<void> {
   // Not the load event: it waits for the fonts, which come from another server.
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.locator('.ajd-play').first().waitFor({ state: 'attached' });
+  await page.locator('.tdc-play').first().waitFor({ state: 'attached' });
 }
 
 /**
@@ -205,8 +205,8 @@ async function example(page: Page, id: string): Promise<Locator> {
  * @returns {Promise<void>}
  */
 async function start(item: Locator, runtime: string): Promise<void> {
-  await item.locator('.ajd-play-runtimes label', { hasText: runtime }).click();
-  await item.locator('.ajd-play-run').click();
+  await item.locator('.tdc-play-runtimes label', { hasText: runtime }).click();
+  await item.locator('.tdc-play-run').click();
 }
 
 /**
@@ -216,10 +216,10 @@ async function start(item: Locator, runtime: string): Promise<void> {
  * @returns {Promise<IShown>} The status and the output.
  */
 async function ended(item: Locator, timeout = RUN_MS): Promise<IShown> {
-  await item.locator('.ajd-play-run').waitFor({ state: 'visible', timeout });
+  await item.locator('.tdc-play-run').waitFor({ state: 'visible', timeout });
   return {
-    status: (await item.locator('.ajd-play-status').textContent()) ?? '',
-    ...(await item.locator('.ajd-play-output code').evaluate((node) => ({
+    status: (await item.locator('.tdc-play-status').textContent()) ?? '',
+    ...(await item.locator('.tdc-play-output code').evaluate((node) => ({
       output: node.textContent ?? '',
       stdout: Array.from(node.childNodes, (child) =>
         child instanceof Element ? '' : child.textContent,
@@ -235,7 +235,7 @@ async function ended(item: Locator, timeout = RUN_MS): Promise<IShown> {
  * @returns {Promise<void>}
  */
 async function edit(item: Locator, code: string): Promise<void> {
-  const button = item.locator('.ajd-play-edit');
+  const button = item.locator('.tdc-play-edit');
   if (await button.isVisible()) {
     await button.click();
   }
@@ -270,7 +270,7 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
   record('the page connects to nothing before Run', sockets.length === 0, sockets.join(' '));
 
   const item = await example(page, id);
-  const expected = ((await item.locator('.ajd-example-output code').textContent()) ?? '').trim();
+  const expected = ((await item.locator('.tdc-example-output code').textContent()) ?? '').trim();
   for (const runtime of ['node', 'web']) {
     await start(item, runtime);
     const { status, output } = await ended(item);
@@ -282,7 +282,7 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
   }
   record('the examples share one connection', sockets.length === 1, sockets.join(' '));
 
-  await item.locator('.ajd-play-edit').click();
+  await item.locator('.tdc-play-edit').click();
   const source = await item.locator('textarea').first().inputValue();
   record(
     'the editor opens at the start of the source',
@@ -318,11 +318,11 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
     );
     await edit(item, "console.log('on'); await new Promise((done) => setTimeout(done, 60_000));");
     await start(item, runtime);
-    await item.locator('.ajd-play-output code', { hasText: 'on' }).waitFor();
-    await item.locator('.ajd-play-stop').click();
+    await item.locator('.tdc-play-output code', { hasText: 'on' }).waitFor();
+    await item.locator('.tdc-play-stop').click();
     const { status } = await ended(item);
     const focused = await item
-      .locator('.ajd-play-run')
+      .locator('.tdc-play-run')
       .evaluate((node) => node === document.activeElement);
     record(
       `Stop ends a run on ${runtime}, and the focus stays`,
@@ -346,9 +346,9 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
     "console.log('on'); await new Promise((done) => setTimeout(done, 50)); for (let n = 0; ; n += 1) { if (n < 0) console.log(n); }",
   );
   await start(item, 'web');
-  await item.locator('.ajd-play-output code', { hasText: 'on' }).waitFor();
+  await item.locator('.tdc-play-output code', { hasText: 'on' }).waitFor();
   await page.waitForTimeout(300);
-  await item.locator('.ajd-play-stop').click({ timeout: 5000 });
+  await item.locator('.tdc-play-stop').click({ timeout: 5000 });
   loopsEnd = Date.now() + LOOP_MS;
   const looped = await ended(item);
   record('Stop ends an endless loop in the page', looped.status === 'Stopped.', looped.status);
@@ -356,7 +356,7 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
   const frame = item.locator('iframe');
   await runCode(item, 'web', "document.body.innerHTML = '<h1>Hello</h1>';");
   await page.waitForFunction(
-    () => (document.querySelector('.ajd-play-frame')?.clientHeight ?? 0) > 40,
+    () => (document.querySelector('.tdc-play-frame')?.clientHeight ?? 0) > 40,
     undefined,
     { timeout: 5000 },
   );
@@ -372,7 +372,7 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
     animated.status,
   );
 
-  await item.locator('.ajd-play-reset').click();
+  await item.locator('.tdc-play-reset').click();
   record(
     'Reset brings the source back',
     (await item.locator('textarea').count()) === 0 &&
@@ -435,9 +435,9 @@ console.log('origin |', self.origin);`,
 
   // Another window of the page cannot write in the output.
   await page.evaluate(() => {
-    window.postMessage({ altjsdoc: 'output', stream: 'stdout', text: 'forged' }, '*');
+    window.postMessage({ tsdocurator: 'output', stream: 'stdout', text: 'forged' }, '*');
   });
-  const after = await item.locator('.ajd-play-output code').textContent();
+  const after = await item.locator('.tdc-play-output code').textContent();
   record('a message that is not from the frame changes nothing', after === output, after ?? '');
 }
 
@@ -563,9 +563,9 @@ console.log('address |', location.href);`,
         "console.log('on'); await new Promise((done) => setTimeout(done, 50)); for (let n = 0; ; n += 1) { if (n < 0) console.log(n); }",
       );
       await start(item, 'web');
-      await item.locator('.ajd-play-output code', { hasText: 'on' }).waitFor();
+      await item.locator('.tdc-play-output code', { hasText: 'on' }).waitFor();
       await page.waitForTimeout(300);
-      await item.locator('.ajd-play-stop').click({ timeout: 5000 });
+      await item.locator('.tdc-play-stop').click({ timeout: 5000 });
       loopsEnd = Date.now() + LOOP_MS;
       record(
         'Stop ends an endless loop on the sandbox page',
@@ -585,13 +585,13 @@ console.log('address |', location.href);`,
       const wait = `${FILL}await new Promise(() => {});`;
       await edit(first, wait);
       await start(first, 'web');
-      await first.locator('.ajd-play-output code', { hasText: 'at the end' }).waitFor();
+      await first.locator('.tdc-play-output code', { hasText: 'at the end' }).waitFor();
       const shown = await runCode(second, 'web', FILL);
       record(
         'another example of the page starts with empty storage, and ends the program before it',
         shown.output.startsWith('at the start | 0 0 0 0 0 0\n') &&
           (await ended(first)).status === 'Stopped.' &&
-          (await page.locator('.ajd-play-frame').count()) === 1,
+          (await page.locator('.tdc-play-frame').count()) === 1,
         `${shown.status} ${shown.output}`,
       );
       const tab = await page.context().newPage();
@@ -616,7 +616,7 @@ console.log('address |', location.href);`,
         'a sandbox page on the origin of the docs runs nothing',
         status === 'This site has a wrong sandbox address, so its web examples do not run.' &&
           output === '' &&
-          (await page.locator('.ajd-play-frame').count()) === 0,
+          (await page.locator('.tdc-play-frame').count()) === 0,
         `${status} ${output}`,
       );
       // The page itself refuses too: another site can show a copy that is on the wrong host.
@@ -635,10 +635,10 @@ console.log('address |', location.href);`,
             window.addEventListener('message', (event) => {
               if (event.source === frame.contentWindow) {
                 const data = event.data as Record<string, string>;
-                seen.push([data['altjsdoc'], data['reason'] ?? data['text']].join(' ').trim());
-                if (data['altjsdoc'] === 'ready') {
+                seen.push([data['tsdocurator'], data['reason'] ?? data['text']].join(' ').trim());
+                if (data['tsdocurator'] === 'ready') {
                   frame.contentWindow?.postMessage(
-                    { altjsdoc: 'start', code: "console.log('ran')" },
+                    { tsdocurator: 'start', code: "console.log('ran')" },
                     '*',
                   );
                 } else {
@@ -770,12 +770,12 @@ async function checkExamples(page: Page, base: string, entry: IExamplePage): Pro
       continue;
     }
     const item = await example(page, id);
-    const block = item.locator('.ajd-example-output code');
+    const block = item.locator('.tdc-example-output code');
     const expected = (await block.count()) === 0 ? undefined : await block.textContent();
     await start(item, 'web');
     let shown = await ended(item, EXAMPLE_MS).catch(async () => {
       // The program waits for something that does not come. A reader selects Stop.
-      await item.locator('.ajd-play-stop').click();
+      await item.locator('.tdc-play-stop').click();
       return ended(item);
     });
     // A page has no end of the program: a timer can write after the module is done.
@@ -830,7 +830,7 @@ async function checkViews(
         await open(page, url);
         const item = await example(page, id);
         await runCode(item, 'node', "console.log('out');\nconsole.error('A warning.');\n");
-        const bar = item.locator('.ajd-play-bar');
+        const bar = item.locator('.tdc-play-bar');
         // One page for the four sizes: a reader turns the device or changes the window too.
         for (const size of SIZES) {
           await page.setViewportSize({ width: size.width, height: size.height });

@@ -4,7 +4,7 @@
  * @description
  * The extractor (milestone M2) reads one TypeScript program and writes an
  * {@linkcode IProjectExtraction}: the modules of the project, the symbols they declare, and
- * the problems it found. This is the altjsdoc equivalent of the Javadoc
+ * the problems it found. This is the tsdocurator equivalent of the Javadoc
  * `javax.lang.model.element` API. All values are plain data, so a worker can send them and
  * a file can store them.
  *
@@ -424,7 +424,7 @@ export interface IDocProblem {
  *
  * @description
  * `status` is `failed` when the program has compile errors. A failed project has its
- * errors in `diagnostics` and no modules or symbols: altjsdoc documents only clean
+ * errors in `diagnostics` and no modules or symbols: tsdocurator documents only clean
  * projects (A-03 in `docs/ASSUMPTIONS.md`).
  *
  * @example

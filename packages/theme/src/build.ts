@@ -5,18 +5,18 @@
  * {@linkcode buildTheme} returns everything that a generator needs from the theme:
  *
  * ```text
- *   tokens.json --renderThemeCss--> layer ajd.tokens --+
+ *   tokens.json --renderThemeCss--> layer tdc.tokens --+
  *   glass extension -----------------------------------+--> assets/css/site.css
  *   icon classes (buildIcons) -------------------------+
  *   assets/css/theme.css (components, layered) --------+
  *
- *   renderThemeScript + altjsdoc extension --> assets/js/theme.js (before first paint)
+ *   renderThemeScript + tsdocurator extension --> assets/js/theme.js (before first paint)
  *   icons --> assets/icons/<name>.svg, map.json, license
  * ```
  *
  * The theme script is the WebKrnl script, so the reader settings of milestone M5.4
  * (`@webkrnl/branding`, storage key `platform:theme`) set the same attributes. The
- * altjsdoc part marks pages that come from disk (`data-file`), reads the liquid-glass
+ * tsdocurator part marks pages that come from disk (`data-file`), reads the liquid-glass
  * choice and the closed icon notice.
  *
  * @example
@@ -44,18 +44,18 @@ export const GOOGLE_FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Wire+One&display=swap';
 
 /**
- * @summary The storage key of the altjsdoc appearance choices that WebKrnl does not have.
+ * @summary The storage key of the tsdocurator appearance choices that WebKrnl does not have.
  * @type {string}
  * @public
  */
-export const APPEARANCE_STORAGE_KEY = 'ajd:appearance';
+export const APPEARANCE_STORAGE_KEY = 'tdc:appearance';
 
 /**
  * @summary The storage key that records a closed icon notice.
  * @type {string}
  * @public
  */
-export const ICON_NOTICE_STORAGE_KEY = 'ajd:notice:icons';
+export const ICON_NOTICE_STORAGE_KEY = 'tdc:notice:icons';
 
 /**
  * @summary The options of {@linkcode buildTheme}.
@@ -94,18 +94,18 @@ export interface IBuiltTheme {
  * @type {string}
  */
 const LAYER_ORDER =
-  '@layer ajd.reset, ajd.tokens, ajd.base, ajd.layout, ajd.components, ajd.responsive;';
+  '@layer tdc.reset, tdc.tokens, tdc.base, tdc.layout, tdc.components, tdc.responsive;';
 
 /**
- * @summary The altjsdoc part of the theme script.
+ * @summary The tsdocurator part of the theme script.
  * @type {string}
  */
 /**
- * @summary Writes the altjsdoc part of the theme script.
+ * @summary Writes the tsdocurator part of the theme script.
  * @description
- * The script marks pages from disk (`data-file`), applies the saved options of the altjsdoc
+ * The script marks pages from disk (`data-file`), applies the saved options of the tsdocurator
  * layer as root attributes before the first paint, and records the closed icon notice. It
- * also puts the font-size tokens in `window.__AJD__.fontTokens`, so the Appearance panel can
+ * also puts the font-size tokens in `window.__TDC__.fontTokens`, so the Appearance panel can
  * change the text size at once, as the WebKrnl script does at load.
  * @param {Readonly<Record<string, string>>} fontTokens The font-size tokens, by token name.
  * @returns {string} The script.
@@ -127,7 +127,7 @@ function extensionScript(fontTokens: Readonly<Record<string, string>>): string {
     width: 'data-width',
   };
   return `(function(){var r=document.documentElement;
-(window.__AJD__=window.__AJD__||{}).fontTokens=${JSON.stringify(fontTokens)};
+(window.__TDC__=window.__TDC__||{}).fontTokens=${JSON.stringify(fontTokens)};
 if(location.protocol==='file:')r.setAttribute('data-file','');
 try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KEY)})||'{}'),o=${JSON.stringify(options)},n=${JSON.stringify(attributes)};
 for(var k in o){if(typeof a[k]==='string'&&new RegExp(o[k]).test(a[k]))r.setAttribute(n[k],a[k]);}
@@ -141,10 +141,10 @@ if(localStorage.getItem(${JSON.stringify(ICON_NOTICE_STORAGE_KEY)})==='closed')r
  *
  * @description
  * The function checks the token set, writes the CSS of the tokens with WebKrnl's
- * `renderThemeCss` into the `ajd.tokens` layer, adds the liquid-glass extension, the icon
+ * `renderThemeCss` into the `tdc.tokens` layer, adds the liquid-glass extension, the icon
  * classes and the component CSS of the package, and puts it all in one file,
  * `assets/css/site.css`, so a page needs one request. It writes the theme script with
- * WebKrnl's `renderThemeScript` and the altjsdoc extension to `assets/js/theme.js`, and the
+ * WebKrnl's `renderThemeScript` and the tsdocurator extension to `assets/js/theme.js`, and the
  * icon files with `buildIcons`.
  *
  * While any icon comes from `@jetbrains/icons`, `iconNotice` is `true` and `warnings` has
@@ -179,11 +179,11 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
   const components = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
   const iconCss = icons.files.get('assets/css/icons.css') ?? '';
   const css = [
-    '/* Made by altjsdoc from the design system. Edit the tokens or add a project style sheet. */',
+    '/* Made by tsdocurator from the design system. Edit the tokens or add a project style sheet. */',
     // The order of the layers must come before the first layer block.
     LAYER_ORDER,
-    `@layer ajd.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
-    `@layer ajd.components {\n${iconCss}}`,
+    `@layer tdc.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
+    `@layer tdc.components {\n${iconCss}}`,
     components,
     options.css ?? '',
   ].join('\n');

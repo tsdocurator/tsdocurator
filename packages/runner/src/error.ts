@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import type { IErrorData } from '@altjsdoc/runner-protocol';
+import type { IErrorData } from '@tsdocurator/runner-protocol';
 
 /**
  * @summary A problem that the client must see, with its code.

@@ -57,7 +57,7 @@ export type ProjectRole = 'library' | 'application' | 'tool' | 'ignored';
 export type RoleSource = 'config' | 'plugin' | 'folder' | 'manifest';
 
 /**
- * @summary The parts of `package.json` that altjsdoc reads.
+ * @summary The parts of `package.json` that tsdocurator reads.
  * @public
  */
 export interface IPackageManifest {
@@ -96,7 +96,7 @@ export interface IProjectInfo {
   readonly roleSource: RoleSource;
   /** The `tsconfig.json` or `jsconfig.json` of the project, relative to the workspace root. Several projects can share one config. */
   readonly config?: string;
-  /** The parts of `package.json` that altjsdoc reads. */
+  /** The parts of `package.json` that tsdocurator reads. */
   readonly manifest: IPackageManifest;
 }
 
@@ -132,7 +132,7 @@ export type WorkspaceDiagnosticCode =
 export interface IWorkspaceDiagnostic {
   /** The kind of problem. */
   readonly code: WorkspaceDiagnosticCode;
-  /** `error` when altjsdoc cannot document a part, `warning` when the result is still usable. */
+  /** `error` when tsdocurator cannot document a part, `warning` when the result is still usable. */
   readonly severity: 'error' | 'warning';
   /** The text for the user. */
   readonly message: string;

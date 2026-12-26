@@ -36,8 +36,8 @@ import type {
   IWorkspaceDiagnostic,
   JsonValue,
   ProjectRole,
-} from '@altjsdoc/core/model';
-import type { IPlugin, IWorkspaceLayout } from '@altjsdoc/core/plugin';
+} from '@tsdocurator/core/model';
+import type { IPlugin, IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
 import { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
 import { BUILT_IN_WORKSPACES, isRecord, readJson } from './managers.ts';
@@ -85,7 +85,7 @@ const FOLDER_ROLES: Readonly<Record<string, ProjectRole>> = {
 const CONFIG_NAMES: readonly string[] = ['tsconfig.json', 'jsconfig.json'];
 
 /**
- * @summary Reads the parts of `package.json` that altjsdoc uses.
+ * @summary Reads the parts of `package.json` that tsdocurator uses.
  * @param {unknown} value The parsed `package.json`.
  * @returns {IPackageManifest} The parts that have the right type.
  */
@@ -201,7 +201,7 @@ function roleOf(
  * ```
  *
  * @example
- * Example 2: A role and a config from the altjsdoc config
+ * Example 2: A role and a config from the tsdocurator config
  * ```ts
  * discoverWorkspace('/repo', { roles: { 'tools/*': 'tool' }, configs: { 'apps/web': 'apps/web/tsconfig.app.json' } });
  * ```
@@ -243,7 +243,7 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
         code: 'pnp-resolution',
         severity: 'warning',
         message:
-          'The workspace uses Yarn Plug\'n\'Play. altjsdoc does not resolve modules through .pnp.cjs yet, so imports between packages may not resolve. Set "nodeLinker: node-modules" in .yarnrc.yml to avoid this.',
+          'The workspace uses Yarn Plug\'n\'Play. tsdocurator does not resolve modules through .pnp.cjs yet, so imports between packages may not resolve. Set "nodeLinker: node-modules" in .yarnrc.yml to avoid this.',
       });
     }
   }

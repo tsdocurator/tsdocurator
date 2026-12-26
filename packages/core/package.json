@@ -1,7 +1,7 @@
 {
-  "name": "@altjsdoc/core",
+  "name": "@tsdocurator/core",
   "version": "0.0.0",
-  "description": "The model, the comment tree, the extractor and the plugin interface of altjsdoc (placeholder name).",
+  "description": "The model, the comment tree, the extractor and the plugin interface of tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

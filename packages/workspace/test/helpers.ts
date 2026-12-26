@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { IModuleTree, IProjectExtraction, IViewNode } from '@altjsdoc/core/model';
-import { extractProject } from '@altjsdoc/program';
+import type { IModuleTree, IProjectExtraction, IViewNode } from '@tsdocurator/core/model';
+import { extractProject } from '@tsdocurator/program';
 
 /**
  * @summary The folder of the workspace package.
@@ -49,7 +49,7 @@ export interface IInstalledFixture {
  * @throws {Error} When the install fails.
  */
 export function installedFixture(name: string, install: string): IInstalledFixture {
-  const parent = mkdtempSync(join(tmpdir(), 'altjsdoc-workspace-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tsdocurator-workspace-'));
   const dir = join(parent, name);
   cpSync(join(FIXTURES_DIR, name), dir, { recursive: true });
   const result = spawnSync(install, { cwd: dir, shell: true, encoding: 'utf8' });

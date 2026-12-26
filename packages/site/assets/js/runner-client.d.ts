@@ -10,7 +10,7 @@ import type {
   IRunExitParams,
   IRunStartParams,
   OutputStream,
-} from '@altjsdoc/runner-protocol';
+} from '@tsdocurator/runner-protocol';
 
 /**
  * @summary What stopped a request or a run.

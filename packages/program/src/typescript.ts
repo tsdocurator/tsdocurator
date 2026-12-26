@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Loads the TypeScript of a project and checks that it has the compiler API.
  * @description
- * altjsdoc uses the project's own TypeScript (section 20 of `docs/ARCHITECTURE.md`). This
+ * tsdocurator uses the project's own TypeScript (section 20 of `docs/ARCHITECTURE.md`). This
  * file finds it from the folder of the project, or from a package name or path that the
  * config gives, and loads it once.
  *
@@ -36,7 +36,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import type * as TS from 'typescript';
 
 /**
- * @summary A TypeScript module that altjsdoc can use.
+ * @summary A TypeScript module that tsdocurator can use.
  * @public
  */
 export interface ILoadedTypeScript {
@@ -53,7 +53,7 @@ export interface ILoadedTypeScript {
  * @public
  */
 export interface ILoadOptions {
-  /** The folder to resolve from: the project folder, or the folder of the altjsdoc config. */
+  /** The folder to resolve from: the project folder, or the folder of the tsdocurator config. */
   readonly from: string;
   /** A package name or a path of the TypeScript to use. Default: `typescript`. */
   readonly typescript?: string;
@@ -180,7 +180,7 @@ export function loadTypeScript(options: ILoadOptions): ILoadedTypeScript {
   } catch {
     throw new TypeScriptLoadError(
       'not-found',
-      `No TypeScript "${specifier}" resolves from ${options.from}. Install TypeScript in the project, or set "typescript" in the altjsdoc config.`,
+      `No TypeScript "${specifier}" resolves from ${options.from}. Install TypeScript in the project, or set "typescript" in the tsdocurator config.`,
     );
   }
   const cached = CACHE.get(path);
@@ -195,7 +195,7 @@ export function loadTypeScript(options: ILoadOptions): ILoadedTypeScript {
   ) {
     throw new TypeScriptLoadError(
       'no-compiler-api',
-      `TypeScript ${version} at ${path} has no JavaScript compiler API (TypeScript 7 has none yet). Install a TypeScript with the API, for example "@typescript/typescript6", and set "typescript" in the altjsdoc config to its name.`,
+      `TypeScript ${version} at ${path} has no JavaScript compiler API (TypeScript 7 has none yet). Install a TypeScript with the API, for example "@typescript/typescript6", and set "typescript" in the tsdocurator config to its name.`,
       version,
     );
   }

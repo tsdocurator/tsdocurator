@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import { readVersions, type IVersionList } from '@altjsdoc/site';
+import { readVersions, type IVersionList } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { run } from '../src/index.ts';
@@ -38,7 +38,7 @@ function read(path: string): string {
 }
 
 beforeAll(async () => {
-  out = mkdtempSync(join(tmpdir(), 'altjsdoc-out-'));
+  out = mkdtempSync(join(tmpdir(), 'tsdocurator-out-'));
   site = await buildVersionedSite(out);
 }, 180_000);
 
@@ -70,13 +70,13 @@ describe('a site with more than one version', () => {
   it('has the same list as a classic script, for pages from disk', () => {
     const sandbox: {
       /** The data of the script. */
-      readonly __AJD__?: {
+      readonly __TDC__?: {
         /** The list. */
         readonly versions: unknown;
       };
     } = {};
     runInNewContext(read('versions.js'), sandbox);
-    expect(JSON.parse(JSON.stringify(sandbox.__AJD__?.versions))).toEqual(
+    expect(JSON.parse(JSON.stringify(sandbox.__TDC__?.versions))).toEqual(
       JSON.parse(read('versions.json')),
     );
   });
@@ -158,7 +158,7 @@ describe('a site with more than one version', () => {
     const options = [...html.matchAll(/<option value="(\d)">([^<]+)</g)].map((each) =>
       each.slice(1),
     );
-    expect(html).toContain('<p class="ajd-since" hidden>');
+    expect(html).toContain('<p class="tdc-since" hidden>');
     expect(options).toEqual([
       ['0', 'Any version'],
       ['3', '2.1.0'],
@@ -170,11 +170,11 @@ describe('a site with more than one version', () => {
     expect(html).toMatch(
       /<dt data-since="1"><a href="api\/@fx\/lib-barrels\/PriorityQueue\.html#peek">/,
     );
-    expect(read('1.1.0/en/index.html')).not.toContain('ajd-since');
+    expect(read('1.1.0/en/index.html')).not.toContain('tdc-since');
   });
 });
 
-describe('altjsdoc build with versions', () => {
+describe('tsdocurator build with versions', () => {
   it('replaces the folder of a channel, keeps the others, and takes the date of the code', async () => {
     const before = process.env['SOURCE_DATE_EPOCH'];
     const cwd = process.cwd();

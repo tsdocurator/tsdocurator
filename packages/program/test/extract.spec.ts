@@ -10,7 +10,7 @@
 
 import { join } from 'node:path';
 
-import type { IProjectExtraction, ITypeData } from '@altjsdoc/core/model';
+import type { IProjectExtraction, ITypeData } from '@tsdocurator/core/model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { extractProject } from '../src/index.ts';

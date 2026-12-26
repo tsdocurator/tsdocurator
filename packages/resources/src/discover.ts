@@ -35,8 +35,8 @@ import type {
   IResourceTranslation,
   JsonValue,
   ResourceType,
-} from '@altjsdoc/core/model';
-import { globToRegExp } from '@altjsdoc/workspace';
+} from '@tsdocurator/core/model';
+import { globToRegExp } from '@tsdocurator/workspace';
 
 import { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
 import { markdownLinks, renderMarkdown, type IMarkdownScan } from './markdown.ts';
@@ -466,7 +466,7 @@ export function discoverResources(
           source,
           code: 'secret-file',
           severity: 'error',
-          message: `The link "${link.href}" goes to a file that can hold secrets. altjsdoc does not copy it.`,
+          message: `The link "${link.href}" goes to a file that can hold secrets. tsdocurator does not copy it.`,
           file: path,
           line,
         });

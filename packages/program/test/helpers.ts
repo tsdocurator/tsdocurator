@@ -43,7 +43,7 @@ export interface IInstalledFixture {
  * @throws {Error} When the install fails.
  */
 export function installedFixture(name: string): IInstalledFixture {
-  const parent = mkdtempSync(join(tmpdir(), 'altjsdoc-program-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tsdocurator-program-'));
   const dir = join(parent, name);
   cpSync(join(PACKAGE_DIR, '..', '..', 'fixtures', name), dir, { recursive: true });
   const result = spawnSync('pnpm install --offline', { cwd: dir, shell: true, encoding: 'utf8' });

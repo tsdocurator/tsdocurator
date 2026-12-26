@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import type { JsonValue } from '@altjsdoc/core/model';
+import type { JsonValue } from '@tsdocurator/core/model';
 import { parse } from 'yaml';
 
 /**

@@ -24,8 +24,8 @@ self.onmessage = function (event) {
       importScripts(data.cards);
     }
   } else if (data.type === 'query') {
-    var results = self.AJDSearch.query(self.__AJD__.search, data.text, data.limit || 20);
-    var cards = self.__AJD__.cards || {};
+    var results = self.TDCSearch.query(self.__TDC__.search, data.text, data.limit || 20);
+    var cards = self.__TDC__.cards || {};
     results.forEach(function (result) {
       var card = cards[result.path];
       result.summary = card ? card[3] : '';

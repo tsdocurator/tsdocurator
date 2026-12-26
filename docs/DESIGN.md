@@ -52,14 +52,14 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
 | Text size     | slider                      | `fontScale` (0.875 – 1.5)       |
 | Dark mode     | on/off (and system)         | `colorScheme`                   |
 | High contrast | on/off (and system)         | `contrast`                      |
-| Layout width  | compact, comfort, wide      | none: altjsdoc extension, separate from `density` |
+| Layout width  | compact, comfort, wide      | none: tsdocurator extension, separate from `density` |
 | Text style    | regular, italic, bold       | none                            |
 | Accent        | color choice                | none                            |
 | Surfaces      | flat, outlined, raised      | none                            |
-| Liquid glass  | on/off; turns off high contrast | none: altjsdoc extension      |
+| Liquid glass  | on/off; turns off high contrast | none: tsdocurator extension      |
 | Reduced motion| (not in the deck)           | `reducedMotion`                 |
 
-Options marked "none" are added in altjsdoc's layer over `@webkrnl/branding`. The site owner decides which values a reader can pick (the runtime set).
+Options marked "none" are added in tsdocurator's layer over `@webkrnl/branding`. The site owner decides which values a reader can pick (the runtime set).
 
 ## 5. Symbol icons
 

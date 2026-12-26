@@ -17,13 +17,13 @@
  *
  * ```text
  *   page                                   frame
- *        <-- { altjsdoc: 'ready' }
- *        --> { altjsdoc: 'start', code }   import(blob of the code)
- *        <-- { altjsdoc: 'blocked', reason }  the frame does not run the program (`origin`, `storage`)
- *        <-- { altjsdoc: 'output', stream, text }
- *        <-- { altjsdoc: 'size', height }  the program put something in the document
- *        <-- { altjsdoc: 'refused' }       the program used storage or the address, which this frame does not have
- *        <-- { altjsdoc: 'end', ok, durationMs }
+ *        <-- { tsdocurator: 'ready' }
+ *        --> { tsdocurator: 'start', code }   import(blob of the code)
+ *        <-- { tsdocurator: 'blocked', reason }  the frame does not run the program (`origin`, `storage`)
+ *        <-- { tsdocurator: 'output', stream, text }
+ *        <-- { tsdocurator: 'size', height }  the program put something in the document
+ *        <-- { tsdocurator: 'refused' }       the program used storage or the address, which this frame does not have
+ *        <-- { tsdocurator: 'end', ok, durationMs }
  * ```
  *
  * The program can send these messages too. It can only change its own output with them.
@@ -59,7 +59,7 @@
   document.head.append(style);
 
   /** The formatter, before the program can change it. */
-  var formatLog = window.__AJD__.formatLog;
+  var formatLog = window.__TDC__.formatLog;
 
   /** The spaces that `console.group` adds to each line. */
   var indent = '';
@@ -82,7 +82,7 @@
    */
   function write(stream, text) {
     send({
-      altjsdoc: 'output',
+      tsdocurator: 'output',
       stream: stream,
       text: indent + text.replace(/\n/g, '\n' + indent) + '\n',
     });
@@ -155,7 +155,7 @@
     property[kind] = function () {
       if (!told) {
         told = true;
-        send({ altjsdoc: 'refused' });
+        send({ tsdocurator: 'refused' });
       }
       return native.apply(this, arguments);
     };
@@ -318,14 +318,14 @@
   function run(code) {
     new ResizeObserver(function () {
       send({
-        altjsdoc: 'size',
+        tsdocurator: 'size',
         height: document.body.childNodes.length === 0 ? 0 : document.documentElement.scrollHeight,
       });
     }).observe(document.body);
     var url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     var began = performance.now();
     var end = function (ok) {
-      send({ altjsdoc: 'end', ok: ok, durationMs: performance.now() - began });
+      send({ tsdocurator: 'end', ok: ok, durationMs: performance.now() - began });
     };
     import(url).then(
       function () {
@@ -339,7 +339,7 @@
   }
 
   window.addEventListener('message', function start(event) {
-    if (event.source !== page || !event.data || event.data.altjsdoc !== 'start') {
+    if (event.source !== page || !event.data || event.data.tsdocurator !== 'start') {
       return;
     }
     window.removeEventListener('message', start);
@@ -351,7 +351,7 @@
     // On the origin of the docs, a program could read the storage of the docs (R-22). The page
     // checks this too, but another site can also show this document in a frame.
     if (window.origin !== home || event.origin === window.origin) {
-      send({ altjsdoc: 'blocked', reason: 'origin' });
+      send({ tsdocurator: 'blocked', reason: 'origin' });
       return;
     }
     (storage ? clearStorage() : Promise.resolve()).then(
@@ -361,9 +361,9 @@
         run(code);
       },
       function () {
-        send({ altjsdoc: 'blocked', reason: 'storage' });
+        send({ tsdocurator: 'blocked', reason: 'storage' });
       },
     );
   });
-  send({ altjsdoc: 'ready' });
+  send({ tsdocurator: 'ready' });
 })();

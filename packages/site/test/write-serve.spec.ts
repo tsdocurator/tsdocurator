@@ -29,7 +29,7 @@ import { OUTPUT_MARKER, serveSite, writeSite } from '../src/index.ts';
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'altjsdoc-site-'));
+  dir = mkdtempSync(join(tmpdir(), 'tsdocurator-site-'));
 });
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));

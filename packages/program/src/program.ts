@@ -19,7 +19,7 @@
 
 import { dirname, resolve } from 'node:path';
 
-import type { ICompilerLayout, IProgramDiagnostic } from '@altjsdoc/core/model';
+import type { ICompilerLayout, IProgramDiagnostic } from '@tsdocurator/core/model';
 import type * as TS from 'typescript';
 
 /**

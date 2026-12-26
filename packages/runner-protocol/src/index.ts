@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary The altjsdoc Runner Protocol: messages, checks, channels and the conformance runner.
+ * @summary The tsdocurator Runner Protocol: messages, checks, channels and the conformance runner.
  * @description
- * The package has no server. The reference server is `@altjsdoc/runner`.
+ * The package has no server. The reference server is `@tsdocurator/runner`.
  *
  * ```text
  *   messages.ts      the types, the version and the error codes
@@ -17,7 +17,7 @@
  * @example
  * Check your own server
  * ```ts
- * import { runConformance } from '@altjsdoc/runner-protocol';
+ * import { runConformance } from '@tsdocurator/runner-protocol';
  *
  * const results = await runConformance({ url: 'wss://run.example.com/' });
  * console.table(results);

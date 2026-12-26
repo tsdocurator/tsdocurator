@@ -294,7 +294,7 @@ describe('the redirects', () => {
 
 describe('the versions of an output folder', () => {
   it('are the folders with a record that can be read', () => {
-    const root = mkdtempSync(join(tmpdir(), 'altjsdoc-versions-'));
+    const root = mkdtempSync(join(tmpdir(), 'tsdocurator-versions-'));
     const write = (path: string, text: string): void => {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);

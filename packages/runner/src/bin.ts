@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @fileoverview
- * @summary The `altjsdoc-runner` executable: starts the reference server.
+ * @summary The `tsdocurator-runner` executable: starts the reference server.
  * @description
  * The token comes from an environment variable, because every user of a computer can see the
  * arguments of a program.
@@ -9,13 +9,13 @@
  * @example
  * Run the examples of a workspace, for a site on this computer
  * ```bash
- * altjsdoc-runner --workspace .
+ * tsdocurator-runner --workspace .
  * ```
  *
  * @example
  * Accept one more site, with an environment
  * ```bash
- * altjsdoc-runner --workspace . --environment docs/examples.package.json --origin https://docs.example.com
+ * tsdocurator-runner --workspace . --environment docs/examples.package.json --origin https://docs.example.com
  * ```
  * @author MathAid
  */
@@ -25,9 +25,9 @@ import { parseArgs } from 'node:util';
 import { serveRunner } from './server.ts';
 
 /** The text of `--help`. */
-const HELP = `Usage: altjsdoc-runner [options]
+const HELP = `Usage: tsdocurator-runner [options]
 
-Compiles and runs the examples of an altjsdoc site. Not hardened for a public network.
+Compiles and runs the examples of a tsdocurator site. Not hardened for a public network.
 
 Options:
   --workspace <folder>      Use the packages of this workspace from their source.
@@ -43,7 +43,7 @@ Options:
   --help                    Show this text.
 
 Environment variables:
-  ALTJSDOC_RUNNER_TOKEN     The token that each client must send.
+  TSDOCURATOR_RUNNER_TOKEN     The token that each client must send.
 `;
 
 /**
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
   if (!Number.isInteger(port) || port < 0 || port > 65_535) {
     throw new Error(`"${values.port}" is not a port.`);
   }
-  const token = process.env['ALTJSDOC_RUNNER_TOKEN'];
+  const token = process.env['TSDOCURATOR_RUNNER_TOKEN'];
   const runner = await serveRunner({
     port,
     ...(values.host === undefined ? {} : { host: values.host }),

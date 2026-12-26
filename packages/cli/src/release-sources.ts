@@ -8,7 +8,7 @@
  *   githubReleases   the releases of the repository, with their notes
  * ```
  *
- * `altjsdoc releases` is the only command that uses the network. A registry or GitHub that
+ * `tsdocurator releases` is the only command that uses the network. A registry or GitHub that
  * does not answer is a warning and not an error, so the other places still count.
  *
  * @example
@@ -169,7 +169,7 @@ async function fetchJson(
   readonly headers: Headers;
 }> {
   const response = await fetch(url, {
-    headers: { 'user-agent': 'altjsdoc', ...headers },
+    headers: { 'user-agent': 'tsdocurator', ...headers },
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!response.ok) {
@@ -322,7 +322,7 @@ export async function npmVersions(packages: readonly INpmPackage[]): Promise<INp
         if (value === undefined && status !== 404) {
           const needsToken = status === 401 || status === 403;
           warnings.push(
-            `${url} answered ${status}.${needsToken ? ` This registry needs a token, which altjsdoc does not send. When the package is on another registry too, name it with "releases.registry" in the config, for example "${NPM_REGISTRY}".` : ''}`,
+            `${url} answered ${status}.${needsToken ? ` This registry needs a token, which tsdocurator does not send. When the package is on another registry too, name it with "releases.registry" in the config, for example "${NPM_REGISTRY}".` : ''}`,
           );
         }
         return versionsOf(npmPackage, value);

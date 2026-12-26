@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Renders the Markdown of a resource as HTML, with heading ids, rewritten local links, `{@link}` tags and the code and table markup of the site.
  * @description
- * The renderer is markdown-it with CommonMark, tables and strikethrough. altjsdoc adds:
+ * The renderer is markdown-it with CommonMark, tables and strikethrough. tsdocurator adds:
  *
  * | Markdown                         | HTML                                                       |
  * | -------------------------------- | ---------------------------------------------------------- |
@@ -10,7 +10,7 @@
  * | `[text](other.md#part)`          | the address that the caller gives, such as the page of `other.md` |
  * | `![alt](image.png)`, `<img src>` | the address of the copied file                             |
  * | `{@link Queue}`, `{@linkcode}`    | a link to the page of the symbol; text when unresolved     |
- * | a code fence                     | `<pre class="ajd-code" tabindex="0" data-language>`, as in doc comments |
+ * | a code fence                     | `<pre class="tdc-code" tabindex="0" data-language>`, as in doc comments |
  * | a table                          | in a focusable box that scrolls sideways                   |
  *
  * Repository Markdown is trusted, so its HTML is kept (A-09). Pass `html: false` for text
@@ -228,7 +228,7 @@ export function plainText(tokens: readonly Token[]): string {
       if (token.type === 'text' || token.type === 'code_inline') {
         return token.content;
       }
-      if (token.type === 'ajd_reference') {
+      if (token.type === 'tdc_reference') {
         const meta = token.meta as IReferenceMeta;
         return meta.label ?? meta.target;
       }
@@ -258,7 +258,7 @@ function referenceRule(state: StateInline, silent: boolean): boolean {
     return false;
   }
   if (!silent) {
-    const token = state.push('ajd_reference', '', 0);
+    const token = state.push('tdc_reference', '', 0);
     const label = (match[3] ?? match[4])?.trim();
     token.meta = {
       tag: match[1] as string,
@@ -271,17 +271,17 @@ function referenceRule(state: StateInline, silent: boolean): boolean {
 }
 
 /**
- * @summary Makes a markdown-it instance with the rules of altjsdoc.
+ * @summary Makes a markdown-it instance with the rules of tsdocurator.
  * @param {boolean} html Keeps raw HTML.
  * @returns {MarkdownIt} The instance.
  * @internal
  */
 export function createMarkdownIt(html: boolean): MarkdownIt {
   const md = new MarkdownIt('default', { html, linkify: false, typographer: false });
-  md.inline.ruler.after('backticks', 'ajd_reference', referenceRule);
+  md.inline.ruler.after('backticks', 'tdc_reference', referenceRule);
   const rules = md.renderer.rules;
 
-  rules['ajd_reference'] = (tokens, index, _options, env: IRenderEnv) => {
+  rules['tdc_reference'] = (tokens, index, _options, env: IRenderEnv) => {
     const meta = tokens[index]?.meta as IReferenceMeta;
     const text = escape(meta.label ?? meta.target);
     // A symbol name keeps the order of its characters in right-to-left text.
@@ -290,7 +290,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
     const href = env.options.reference?.(meta.target);
     if (href === undefined) {
       env.unresolved.push(meta.target);
-      return `<span class="ajd-unlinked">${inner}</span>`;
+      return `<span class="tdc-unlinked">${inner}</span>`;
     }
     return `<a href="${escape(href)}">${inner}</a>`;
   };
@@ -306,7 +306,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       if (close >= 0) {
         (tokens[close] as Token).meta = { unlinked: true } satisfies ILinkMeta;
       }
-      return '<span class="ajd-unlinked">';
+      return '<span class="tdc-unlinked">';
     }
     if (next !== undefined) {
       token.attrSet('href', next);
@@ -352,7 +352,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
     rewriteHtml(tokens[index]?.content ?? '', env);
 
   const code = (content: string, language: string): string =>
-    `<pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${escape(content)}</code></pre>\n`;
+    `<pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${escape(content)}</code></pre>\n`;
   rules['fence'] = (tokens, index) => {
     const token = tokens[index] as Token;
     return code(token.content, token.info.trim().split(/\s+/)[0] ?? '');
@@ -360,7 +360,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
   rules['code_block'] = (tokens, index) => code(tokens[index]?.content ?? '', '');
 
   rules['table_open'] = (tokens, index, _options, _env, self) =>
-    `<div class="ajd-table-wrap" tabindex="0"${self.renderAttrs(tokens[index] as Token)}><table class="ajd-table">\n`;
+    `<div class="tdc-table-wrap" tabindex="0"${self.renderAttrs(tokens[index] as Token)}><table class="tdc-table">\n`;
   rules['table_close'] = () => '</table></div>\n';
 
   rules['heading_open'] = (tokens, index, options, env: IRenderEnv, self) => {
@@ -380,7 +380,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       // beside it, because links between translated files use that one.
       const alias = env.ids.has(base)
         ? ''
-        : `<span class="ajd-anchor" id="${escape(base)}"></span>`;
+        : `<span class="tdc-anchor" id="${escape(base)}"></span>`;
       env.ids.set(base, env.ids.get(base) ?? 0);
       return `${push(meta.id)}${alias}`;
     }
@@ -547,7 +547,7 @@ export function markdownLinks(source: string): IMarkdownScan {
         links.push({ href: token.attrGet('src') ?? '', kind: 'image', line: at });
       } else if (token.type === 'html_block' || token.type === 'html_inline') {
         html(token.content, at);
-      } else if (token.type === 'ajd_reference') {
+      } else if (token.type === 'tdc_reference') {
         references.push({ target: (token.meta as IReferenceMeta).target, line: at });
       }
       if (token.children !== null) {

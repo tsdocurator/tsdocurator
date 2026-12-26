@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The lint rules of `altjsdoc lint`: the altjsdoc equivalent of the Javadoc `-Xdoclint`.
+ * @summary The lint rules of `tsdocurator lint`: the tsdocurator equivalent of the Javadoc `-Xdoclint`.
  * @description
  * {@linkcode lintModel} reads a linked {@linkcode IDocModel} and reports these problems:
  *
@@ -70,7 +70,7 @@ function at(
  * The function reads each symbol of the model and returns one diagnostic for each problem
  * in the table of this file, in the order of the symbols. It does not change the model.
  *
- * `altjsdoc lint` prints these diagnostics with the diagnostics of the model, and exits
+ * `tsdocurator lint` prints these diagnostics with the diagnostics of the model, and exits
  * with code 1 when one of them is an error (or a warning, with `--strict`).
  *
  * @example

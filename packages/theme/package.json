@@ -1,7 +1,7 @@
 {
-  "name": "@altjsdoc/theme",
+  "name": "@tsdocurator/theme",
   "version": "0.0.0",
-  "description": "The default design system of altjsdoc (placeholder name): tokens for the four themes of the design deck, layered CSS, fonts and the icon map.",
+  "description": "The default design system of tsdocurator: tokens for the four themes of the design deck, layered CSS, fonts and the icon map.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

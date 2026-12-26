@@ -7,8 +7,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite, type IGeneratedSite } from '@altjsdoc/site';
+import type { IDocModel } from '@tsdocurator/core/model';
+import { generateSite, type IGeneratedSite } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -135,38 +135,38 @@ describe('the resource pages', () => {
     // The site has no page for a missing file, a secret or a file out of the workspace, so
     // those links are text, as an unresolved reference is.
     expect(notes).toContain(
-      'A <span class="ajd-unlinked">missing page</span>, a <span class="ajd-unlinked">secret</span>',
+      'A <span class="tdc-unlinked">missing page</span>, a <span class="tdc-unlinked">secret</span>',
     );
     expect(notes).not.toContain('server.key');
-    expect(notes).toContain('See <span class="ajd-unlinked"><bdi>NoSuchSymbol</bdi></span>.');
+    expect(notes).toContain('See <span class="tdc-unlinked"><bdi>NoSuchSymbol</bdi></span>.');
     expect(notes).toContain('<img src="../../../../files/docs/images/logo.svg" alt="The logo">');
   });
 
   it('shows the parts of each layout', () => {
     const guide = page('docs/GUIDE.html');
-    expect(guide).toContain('<p class="ajd-kind">Tutorial</p>');
-    expect(guide).toContain('<h1 class="ajd-heading-text">Getting started</h1>');
+    expect(guide).toContain('<p class="tdc-kind">Tutorial</p>');
+    expect(guide).toContain('<h1 class="tdc-heading-text">Getting started</h1>');
     expect(guide).toMatch(
-      /<nav class="ajd-steps-list" aria-label="Steps">.*<ol><li><a href="#install">Install<\/a><\/li><li><a href="#use-a-queue">Use a queue<\/a>/s,
+      /<nav class="tdc-steps-list" aria-label="Steps">.*<ol><li><a href="#install">Install<\/a><\/li><li><a href="#use-a-queue">Use a queue<\/a>/s,
     );
-    expect(guide).toContain('<div class="ajd-document ajd-steps">');
+    expect(guide).toContain('<div class="tdc-document tdc-steps">');
     const changelog = page('docs/CHANGELOG.html');
-    expect(changelog).toMatch(/<nav class="ajd-versions"[^>]*>.*<a href="#100">1\.0\.0<\/a>/s);
+    expect(changelog).toMatch(/<nav class="tdc-versions"[^>]*>.*<a href="#100">1\.0\.0<\/a>/s);
     const roadmap = page('docs/ROADMAP.html');
-    expect(roadmap).toContain('<span class="ajd-status" data-state="done">done</span>');
-    expect(roadmap).toContain('<span class="ajd-status" data-state="active">in progress</span>');
-    expect(roadmap).toContain('<span class="ajd-status" data-state="planned">planned</span>');
-    expect(roadmap).toContain('<div class="ajd-document ajd-timeline">');
-    expect(page('docs/notes/LINKS.html')).toContain('<div class="ajd-document">');
+    expect(roadmap).toContain('<span class="tdc-status" data-state="done">done</span>');
+    expect(roadmap).toContain('<span class="tdc-status" data-state="active">in progress</span>');
+    expect(roadmap).toContain('<span class="tdc-status" data-state="planned">planned</span>');
+    expect(roadmap).toContain('<div class="tdc-document tdc-timeline">');
+    expect(page('docs/notes/LINKS.html')).toContain('<div class="tdc-document">');
   });
 
   it('puts the documents in the sidebar, the headings in the rail, and a link in the header', () => {
     const guide = page('docs/GUIDE.html');
     expect(guide).toMatch(
-      /<ul class="ajd-side-list ajd-side-docs">.*aria-current="page"><span[^>]*><\/span><span>Getting started<\/span>/s,
+      /<ul class="tdc-side-list tdc-side-docs">.*aria-current="page"><span[^>]*><\/span><span>Getting started<\/span>/s,
     );
     expect(guide).toMatch(
-      /<ul class="ajd-toc"><li><a href="#install">Install<\/a><ul class="ajd-toc-plain"><\/ul>|<ul class="ajd-toc"><li><a href="#install">Install<\/a><\/li>/,
+      /<ul class="tdc-toc"><li><a href="#install">Install<\/a><ul class="tdc-toc-plain"><\/ul>|<ul class="tdc-toc"><li><a href="#install">Install<\/a><\/li>/,
     );
     expect(guide).toMatch(/<a href="\.\.\/\.\.\/resources\.html" aria-current="true">/);
     expect(file('1.0.0/en/index.html')).toMatch(
@@ -201,7 +201,7 @@ describe('the resource pages', () => {
   });
 });
 
-describe('altjsdoc build', () => {
+describe('tsdocurator build', () => {
   it('copies the assets of the resources', async () => {
     const out = join(fixture.dir, '..', 'site-resources');
     const cwd = process.cwd();

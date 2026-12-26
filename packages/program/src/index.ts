@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The `@altjsdoc/program` entry point: the TypeScript loader, the program, the extraction pool and the doctor.
+ * @summary The `@tsdocurator/program` entry point: the TypeScript loader, the program, the extraction pool and the doctor.
  * @description
  * This package runs steps 2 to 4 of the pipeline for each project (section 5 of
  * `docs/ARCHITECTURE.md`). It loads the project's own TypeScript, makes one program for
@@ -18,7 +18,7 @@
  * @example
  * Extract the projects of a workspace
  * ```ts
- * import { extractProjects } from '@altjsdoc/program';
+ * import { extractProjects } from '@tsdocurator/program';
  *
  * const results = await extractProjects([{ config: 'packages/core/tsconfig.json' }]);
  * ```

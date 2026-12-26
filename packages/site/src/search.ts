@@ -4,7 +4,7 @@
  * @description
  * The index is a classic script, `<version>/data/search/<locale>.js`, so it loads from
  * `file://` too, and the search worker loads it with `importScripts`. It adds
- * `globalThis.__AJD__.search` with the tables that `assets/js/search-core.js` reads:
+ * `globalThis.__TDC__.search` with the tables that `assets/js/search-core.js` reads:
  *
  * ```text
  *   { prefix, kinds[], pages[], places[], entries[[name, owner, kind, page, anchor, place]] }
@@ -24,7 +24,7 @@
  * @author MathAid
  */
 
-import { commentMarkdownText, slugify } from '@altjsdoc/resources';
+import { commentMarkdownText, slugify } from '@tsdocurator/resources';
 
 import { shownSymbols } from './javadoc-pages.ts';
 import type { ISiteContext } from './pages.ts';
@@ -294,7 +294,7 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
  * @summary Writes the search index of a site as a classic script.
  *
  * @description
- * The script adds the index to `globalThis.__AJD__.search`. It uses `globalThis`, so it
+ * The script adds the index to `globalThis.__TDC__.search`. It uses `globalThis`, so it
  * works on a page and in a worker. A `<` in a name is escaped, so the data cannot close a
  * script element.
  *
@@ -317,5 +317,5 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
  */
 export function searchIndexScript(site: ISiteContext): string {
   const json = JSON.stringify(packSearchIndex(buildSearchIndex(site))).replace(/</g, '\\u003c');
-  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).search = ${json};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).search = ${json};\n`;
 }

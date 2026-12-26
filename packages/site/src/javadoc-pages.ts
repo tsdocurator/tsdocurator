@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import type { IDocSymbol, IProjectModel, SymbolRef } from '@altjsdoc/core/model';
+import type { IDocSymbol, IProjectModel, SymbolRef } from '@tsdocurator/core/model';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
@@ -229,18 +229,18 @@ export function treePage(site: ISiteContext): string {
       }
       for (const group of outsideGroups.values()) {
         items.push(
-          `<li><span class="ajd-muted">${group.label}</span><ul>${group.trees.join('')}</ul></li>`,
+          `<li><span class="tdc-muted">${group.label}</span><ul>${group.trees.join('')}</ul></li>`,
         );
       }
       trees.push(
-        `<h3 class="ajd-block-title">${site.i18n.t(title)}</h3><ul class="ajd-tree">${items.join('')}</ul>`,
+        `<h3 class="tdc-block-title">${site.i18n.t(title)}</h3><ul class="tdc-tree">${items.join('')}</ul>`,
       );
     }
     if (trees.length > 0) {
       const id = packageAnchor(project.info.name);
       toc.push({ id, label: project.info.name });
       sections.push(
-        `<section id="${escapeHtml(id)}"><h2 class="ajd-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2>${trees.join('')}</section>`,
+        `<section id="${escapeHtml(id)}"><h2 class="tdc-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2>${trees.join('')}</section>`,
       );
     }
   }
@@ -251,7 +251,7 @@ export function treePage(site: ISiteContext): string {
       { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       { label: site.i18n.text('tree.title') },
     ],
-    main: `<article class="ajd-tree-page">${titleHtml(['hierarchy'], site.i18n.t('tree.title'), '', false)}
+    main: `<article class="tdc-tree-page">${titleHtml(['hierarchy'], site.i18n.t('tree.title'), '', false)}
 ${sections.length === 0 ? `<p>${site.i18n.t('tree.empty')}</p>` : sections.join('\n')}
 </article>`,
     toc,
@@ -301,7 +301,7 @@ export function deprecatedPage(site: ISiteContext): string {
           .join('');
         return `<dt>${entryLink(path, entry)}</dt><dd>${text}</dd>`;
       });
-    return `<section id="${escapeHtml(id)}"><h2 class="ajd-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
+    return `<section id="${escapeHtml(id)}"><h2 class="tdc-section-title">${icon('package')}<code>${escapeHtml(project.info.name)}</code></h2><dl class="tdc-entries">${rows.join('')}</dl></section>`;
   });
   return layout(site, {
     path,
@@ -310,7 +310,7 @@ export function deprecatedPage(site: ISiteContext): string {
       { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       { label: site.i18n.text('deprecated.title') },
     ],
-    main: `<article class="ajd-deprecated-page">${titleHtml(['deprecated'], site.i18n.t('deprecated.title'), '', false)}
+    main: `<article class="tdc-deprecated-page">${titleHtml(['deprecated'], site.i18n.t('deprecated.title'), '', false)}
 ${sections.length === 0 ? `<p>${site.i18n.t('deprecated.empty')}</p>` : sections.join('\n')}
 </article>`,
     toc,
@@ -386,7 +386,7 @@ function sinceHtml(site: ISiteContext, versions: readonly string[]): string {
     .map((version, index) => `<option value="${index + 1}">${escapeHtml(version)}</option>`)
     .reverse()
     .join('');
-  return `<p class="ajd-since" hidden><label for="ajd-since">${site.i18n.t('since.label')}</label> <select id="ajd-since"><option value="0">${site.i18n.t('since.any')}</option>${options}</select> <span class="ajd-muted" role="status"></span></p>
+  return `<p class="tdc-since" hidden><label for="tdc-since">${site.i18n.t('since.label')}</label> <select id="tdc-since"><option value="0">${site.i18n.t('since.any')}</option>${options}</select> <span class="tdc-muted" role="status"></span></p>
 `;
 }
 
@@ -461,10 +461,10 @@ export function indexPage(site: ISiteContext): string {
         renderContext(site, path, docFileOf(site, entry.symbol)),
       );
       const rank = since.rankOf(entry.symbol);
-      return `<dt${rank === 0 ? '' : ` data-since="${rank}"`}>${entryLink(path, entry)} <span class="ajd-muted">${place}</span></dt><dd>${summary}</dd>`;
+      return `<dt${rank === 0 ? '' : ` data-since="${rank}"`}>${entryLink(path, entry)} <span class="tdc-muted">${place}</span></dt><dd>${summary}</dd>`;
     });
     const id = `letter-${letter === '#' ? 'other' : letter}`;
-    return `<section id="${id}"><h2 class="ajd-section-title">${letter === '#' ? site.i18n.t('index.other') : escapeHtml(letter)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
+    return `<section id="${id}"><h2 class="tdc-section-title">${letter === '#' ? site.i18n.t('index.other') : escapeHtml(letter)}</h2><dl class="tdc-entries">${rows.join('')}</dl></section>`;
   });
   return layout(site, {
     path,
@@ -473,8 +473,8 @@ export function indexPage(site: ISiteContext): string {
       { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       { label: site.i18n.text('index.title') },
     ],
-    main: `<article class="ajd-index-page">${titleHtml(['index'], site.i18n.t('index.title'), '', false)}
-<nav class="ajd-letters" aria-label="${site.i18n.t('index.letters')}"><ul>${nav}</ul></nav>
+    main: `<article class="tdc-index-page">${titleHtml(['index'], site.i18n.t('index.title'), '', false)}
+<nav class="tdc-letters" aria-label="${site.i18n.t('index.letters')}"><ul>${nav}</ul></nav>
 ${sinceHtml(site, since.versions)}${sections.join('\n')}
 </article>`,
     toc: letters.map((letter) => ({
@@ -543,7 +543,7 @@ export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined 
     }
     toc.push({ id: `use-${kind}`, label: site.i18n.text(title) });
     return [
-      `<section id="use-${kind}"><h2 class="ajd-section-title">${site.i18n.t(title)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`,
+      `<section id="use-${kind}"><h2 class="tdc-section-title">${site.i18n.t(title)}</h2><dl class="tdc-entries">${rows.join('')}</dl></section>`,
     ];
   });
   const back = `<a href="${escapeUrl(relativeUrl(path, page.path))}"><code>${escapeHtml(symbol.page.name)}</code></a>`;
@@ -561,8 +561,8 @@ export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined 
       { label: symbol.page.name, path: page.path },
       { label: site.i18n.text('use.crumb') },
     ],
-    main: `<article class="ajd-use-page">
-<p class="ajd-kind">${site.i18n.t(`kind.${symbol.kind}`)}</p>
+    main: `<article class="tdc-use-page">
+<p class="tdc-kind">${site.i18n.t(`kind.${symbol.kind}`)}</p>
 ${titleHtml(['uses'], site.i18n.t('use.title', { name: symbol.page.name }), '', false)}
 <p>${site.i18n.t('use.intro', {}, { name: back })}</p>
 ${sections.join('\n')}

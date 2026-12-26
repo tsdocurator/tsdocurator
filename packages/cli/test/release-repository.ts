@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary A git repository with past releases, and a server that answers as the npm registry and as GitHub, for the tests of `altjsdoc releases`.
+ * @summary A git repository with past releases, and a server that answers as the npm registry and as GitHub, for the tests of `tsdocurator releases`.
  * @description
  * ```text
  *   1.0.0  1.0.1  1.1.0  2.0.0     tags with the docs of a queue that grows
@@ -149,7 +149,7 @@ function writeVersion(
  * @throws {Error} When git fails.
  */
 export async function releaseRepository(): Promise<IReleaseRepository> {
-  const parent = mkdtempSync(join(realpathSync.native(tmpdir()), 'altjsdoc-repository-'));
+  const parent = mkdtempSync(join(realpathSync.native(tmpdir()), 'tsdocurator-repository-'));
   const dir = join(parent, 'repository');
   const traps = join(parent, 'traps');
   const seen = join(parent, 'environments');
@@ -236,7 +236,7 @@ export async function releaseRepository(): Promise<IReleaseRepository> {
 
   // The config of today: it writes the names of the environment variables that it sees.
   writeFileSync(
-    join(dir, 'altjsdoc.config.mjs'),
+    join(dir, 'tsdocurator.config.mjs'),
     `import { appendFileSync } from 'node:fs';
 appendFileSync(${JSON.stringify(seen)}, JSON.stringify(Object.keys(process.env)) + '\\n');
 export default { title: 'Queue', channel: 'canary', releases: { registry: '${url}/npm/' } };

@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary A small static file server for a built site, for `altjsdoc serve`.
+ * @summary A small static file server for a built site, for `tsdocurator serve`.
  * @description
  * {@linkcode serveSite} serves a folder over HTTP on `127.0.0.1` only, so other computers
  * cannot read it. It serves only files inside the folder, adds `index.html` to a folder

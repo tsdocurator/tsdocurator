@@ -23,7 +23,7 @@
  *   ```text output                                      output
  * ````
  *
- * altjsdoc does not check that the code works (A-33). It reports only what makes an example
+ * tsdocurator does not check that the code works (A-33). It reports only what makes an example
  * hard to show or to run later: no marker, an unknown runtime, an id that two examples have,
  * and no code.
  *
@@ -45,8 +45,8 @@ import type {
   IExampleFile,
   IExampleSource,
   IModelDiagnostic,
-} from '@altjsdoc/core/model';
-import { globToRegExp } from '@altjsdoc/workspace';
+} from '@tsdocurator/core/model';
+import { globToRegExp } from '@tsdocurator/workspace';
 import type Token from 'markdown-it/lib/token.mjs';
 
 import type { IResourceProject } from './discover.ts';

@@ -16,8 +16,8 @@
  *   <footer>
  * ```
  *
- * Icons are `<span class="ajd-icon ajd-i-<name>">` elements. The names are the names of
- * the icon map of `@altjsdoc/theme`. The class names start with `ajd-`, so a theme can
+ * Icons are `<span class="tdc-icon tdc-i-<name>">` elements. The names are the names of
+ * the icon map of `@tsdocurator/theme`. The class names start with `tdc-`, so a theme can
  * style them without clashes.
  *
  * @example
@@ -28,7 +28,7 @@
  * @author MathAid
  */
 
-import type { IBlockTagNode, IDocComment } from '@altjsdoc/core/doctree';
+import type { IBlockTagNode, IDocComment } from '@tsdocurator/core/doctree';
 import type {
   IDocModel,
   IDocSymbol,
@@ -37,9 +37,9 @@ import type {
   IViewNode,
   ModuleId,
   SymbolRef,
-} from '@altjsdoc/core/model';
+} from '@tsdocurator/core/model';
 
-import { resolveLocalLink } from '@altjsdoc/resources';
+import { resolveLocalLink } from '@tsdocurator/resources';
 
 import { examplesSection } from './examples.ts';
 import type { IPlaygroundPlan } from './playground.ts';
@@ -47,7 +47,7 @@ import { escapeHtml, escapeUrl } from './html.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
 import type { IHeritageLink, IRelations } from './relations.ts';
 import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
-import type { IAccent } from '@altjsdoc/theme';
+import type { IAccent } from '@tsdocurator/theme';
 import type { ITranslator } from './i18n.ts';
 import { languageName } from './languages.ts';
 import { langAttributes } from './resource-i18n.ts';
@@ -240,7 +240,7 @@ const BADGE_ICONS: Readonly<Record<string, string>> = {
  * @internal
  */
 export function icon(name: string, small = false): string {
-  return `<span class="ajd-icon${small ? ' ajd-icon-small' : ''} ajd-i-${escapeHtml(name)}" aria-hidden="true"></span>`;
+  return `<span class="tdc-icon${small ? ' tdc-icon-small' : ''} tdc-i-${escapeHtml(name)}" aria-hidden="true"></span>`;
 }
 
 /**
@@ -411,10 +411,10 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
           `<li><a href="${url(site.plan.projectPath(project))}">${icon('package', true)}<span>${escapeHtml(project.info.name)}</span></a></li>`,
       )
       .join('');
-    html += `<section class="ajd-side-group"><h2>${icon('packages')}<span>${site.i18n.t('nav.packages')}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+    html += `<section class="tdc-side-group"><h2>${icon('packages')}<span>${site.i18n.t('nav.packages')}</span></h2><ul class="tdc-side-list">${items}</ul></section>`;
   } else {
     const here = page.path === shell.path ? ' aria-current="page"' : '';
-    html += `<a class="ajd-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
+    html += `<a class="tdc-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
     for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
       const group = page.symbols
         .filter((symbol) => kinds.includes(symbol.kind))
@@ -430,11 +430,11 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
           return `<li>${target === undefined ? inner : `<a href="${url(target.path)}"${current}>${inner}</a>`}</li>`;
         })
         .join('');
-      html += `<section class="ajd-side-group"><h2>${icon(groupIcon)}<span>${site.i18n.t(label)}</span></h2><ul class="ajd-side-list">${items}</ul></section>`;
+      html += `<section class="tdc-side-group"><h2>${icon(groupIcon)}<span>${site.i18n.t(label)}</span></h2><ul class="tdc-side-list">${items}</ul></section>`;
     }
   }
   if (shell.project !== undefined) {
-    html += `<div class="ajd-side-tree" id="ajd-tree" data-project="${escapeHtml(shell.project.info.name)}" hidden></div>`;
+    html += `<div class="tdc-side-tree" id="tdc-tree" data-project="${escapeHtml(shell.project.info.name)}" hidden></div>`;
   }
   return html;
 }
@@ -466,7 +466,7 @@ function moduleTreeHtml(
       const text = `${icon(node.namespace === undefined ? 'module-ts' : 'namespace', true)}<span>${escapeHtml(label)}</span>`;
       const link =
         page === undefined
-          ? `<span class="ajd-tree-label">${text}</span>`
+          ? `<span class="tdc-tree-label">${text}</span>`
           : `<a href="${escapeUrl(relativeUrl(shell.path, page.path))}"${current} title="${escapeHtml(node.module)}">${text}</a>`;
       if (node.children.length === 0) {
         return `<li>${link}</li>`;
@@ -474,7 +474,7 @@ function moduleTreeHtml(
       // A branch opens when it holds the current module, so the reader sees where the page is.
       // The toggle is its own control beside the link: a link in a summary is a nested control.
       const open = containsModule(node, shell.module) ? ' open' : '';
-      return `<li class="ajd-branch">${link}<details${open}><summary><span class="ajd-visually-hidden">${site.i18n.t('nav.showUnder', { name: label })}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
+      return `<li class="tdc-branch">${link}<details${open}><summary><span class="tdc-visually-hidden">${site.i18n.t('nav.showUnder', { name: label })}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
     })
     .join('');
 }
@@ -518,11 +518,11 @@ function barSectionHtml(
   menu: string,
   current: string,
 ): string {
-  const title = `<span class="ajd-bar-label">${icon(kind)}${label}</span>`;
-  return `<div class="ajd-bar-section ajd-${kind}">
-${kind === 'packages' ? title : ''}<ul class="ajd-tabs">${tabs}</ul>
-<details class="ajd-more"><summary>${current === '' ? '' : `<span class="ajd-more-current">${escapeHtml(current)}</span>`}<span class="ajd-visually-hidden">${all}</span><span class="ajd-more-count" hidden></span>${icon('choose', true)}</summary>
-<div class="ajd-more-menu"><ul class="ajd-more-list${kind === 'modules' ? ' ajd-tree-list' : ''}">${menu}</ul></div>
+  const title = `<span class="tdc-bar-label">${icon(kind)}${label}</span>`;
+  return `<div class="tdc-bar-section tdc-${kind}">
+${kind === 'packages' ? title : ''}<ul class="tdc-tabs">${tabs}</ul>
+<details class="tdc-more"><summary>${current === '' ? '' : `<span class="tdc-more-current">${escapeHtml(current)}</span>`}<span class="tdc-visually-hidden">${all}</span><span class="tdc-more-count" hidden></span>${icon('choose', true)}</summary>
+<div class="tdc-more-menu"><ul class="tdc-more-list${kind === 'modules' ? ' tdc-tree-list' : ''}">${menu}</ul></div>
 </details>
 ${kind === 'modules' ? title : ''}</div>`;
 }
@@ -572,7 +572,7 @@ function barHtml(site: ISiteContext, shell: IShell): string {
           moduleTreeHtml(site, shell, project, entries, true),
           currentEntry === undefined ? '' : entryLabel(project, currentEntry.module),
         );
-  return `<nav class="ajd-bar" aria-label="${site.i18n.t('nav.packagesAndModules')}">
+  return `<nav class="tdc-bar" aria-label="${site.i18n.t('nav.packagesAndModules')}">
 ${packages}
 ${modules}
 </nav>`;
@@ -591,7 +591,7 @@ function tocHtml(entries: readonly ITocEntry[]): string {
       const children =
         entry.children === undefined || entry.children.length === 0
           ? ''
-          : `<ul${entry.plain === true ? ' class="ajd-toc-plain"' : ''}>${entry.children.map((child) => `<li>${link(child)}</li>`).join('')}</ul>`;
+          : `<ul${entry.plain === true ? ' class="tdc-toc-plain"' : ''}>${entry.children.map((child) => `<li>${link(child)}</li>`).join('')}</ul>`;
       return `<li>${link(entry)}${children}</li>`;
     })
     .join('');
@@ -611,17 +611,17 @@ function choicesHtml(
   groupIcon: string,
   choices: ReadonlyArray<readonly [value: string, text: string, swatch?: string]>,
 ): string {
-  const id = `ajd-option-${option}`;
+  const id = `tdc-option-${option}`;
   const items = choices
     .map(([value, text, swatch]) => {
       const input = `<input type="radio" name="${id}" value="${escapeHtml(value)}" data-option="${option}">`;
       return swatch === undefined
         ? `<label>${input}${escapeHtml(text)}</label>`
-        : `<label style="--ajd-swatch:${escapeHtml(swatch)}" title="${escapeHtml(text)}">${input}<span class="ajd-visually-hidden">${escapeHtml(text)}</span></label>`;
+        : `<label style="--tdc-swatch:${escapeHtml(swatch)}" title="${escapeHtml(text)}">${input}<span class="tdc-visually-hidden">${escapeHtml(text)}</span></label>`;
     })
     .join('');
-  const kind = choices.some(([, , swatch]) => swatch !== undefined) ? ' ajd-swatches' : '';
-  return `<div class="ajd-option ajd-option-group" role="radiogroup" aria-labelledby="${id}"><span class="ajd-option-label" id="${id}">${icon(groupIcon)}${escapeHtml(label)}</span><div class="ajd-choices${kind}">${items}</div></div>`;
+  const kind = choices.some(([, , swatch]) => swatch !== undefined) ? ' tdc-swatches' : '';
+  return `<div class="tdc-option tdc-option-group" role="radiogroup" aria-labelledby="${id}"><span class="tdc-option-label" id="${id}">${icon(groupIcon)}${escapeHtml(label)}</span><div class="tdc-choices${kind}">${items}</div></div>`;
 }
 
 /**
@@ -632,7 +632,7 @@ function choicesHtml(
  * @returns {string} The HTML.
  */
 function switchHtml(option: string, label: string, switchIcon: string): string {
-  return `<label class="ajd-option"><span class="ajd-option-label">${icon(switchIcon)}${escapeHtml(label)}</span><input class="ajd-switch" type="checkbox" role="switch" data-option="${option}"></label>`;
+  return `<label class="tdc-option"><span class="tdc-option-label">${icon(switchIcon)}${escapeHtml(label)}</span><input class="tdc-switch" type="checkbox" role="switch" data-option="${option}"></label>`;
 }
 
 /**
@@ -654,9 +654,9 @@ function appearanceHtml(site: ISiteContext): string {
     const label = text(key);
     return [name, label === key ? accent.label : label, accent.light] as const;
   });
-  return `<section class="ajd-appearance" aria-labelledby="ajd-appearance-title" hidden>
-<h2 class="ajd-panel-title" id="ajd-appearance-title">${icon('appearance')}${site.i18n.t('appearance.title')}</h2>
-<div class="ajd-option ajd-option-group"><label class="ajd-option-label" for="ajd-font-scale">${icon('text-size')}${site.i18n.t('appearance.textSize')}</label><input id="ajd-font-scale" type="range" min="0.875" max="1.5" step="0.125" value="1" data-option="fontScale"></div>
+  return `<section class="tdc-appearance" aria-labelledby="tdc-appearance-title" hidden>
+<h2 class="tdc-panel-title" id="tdc-appearance-title">${icon('appearance')}${site.i18n.t('appearance.title')}</h2>
+<div class="tdc-option tdc-option-group"><label class="tdc-option-label" for="tdc-font-scale">${icon('text-size')}${site.i18n.t('appearance.textSize')}</label><input id="tdc-font-scale" type="range" min="0.875" max="1.5" step="0.125" value="1" data-option="fontScale"></div>
 ${choicesHtml('textStyle', text('appearance.textStyle'), 'keyword', [
   ['regular', text('appearance.regular')],
   ['italic', text('appearance.italic')],
@@ -705,13 +705,13 @@ function newsHtml(site: ISiteContext): string {
       item.url === undefined
         ? escapeHtml(item.title)
         : `<a href="${escapeUrl(item.url)}">${escapeHtml(item.title)}</a>`;
-    return `<li><p class="ajd-news-meta">${escapeHtml(meta)}</p><h3 class="ajd-news-title">${title}</h3></li>`;
+    return `<li><p class="tdc-news-meta">${escapeHtml(meta)}</p><h3 class="tdc-news-title">${title}</h3></li>`;
   });
   const live =
     news.url !== undefined && /^https?:/i.test(news.url)
       ? ` data-news-url="${escapeUrl(news.url)}" data-news-count="${count}"`
       : '';
-  return `<section class="ajd-news" id="news"${live}><h2 class="ajd-section-title">${icon('news')}${site.i18n.t('section.news')}</h2><ul class="ajd-news-list">${items.join('')}</ul></section>`;
+  return `<section class="tdc-news" id="news"${live}><h2 class="tdc-section-title">${icon('news')}${site.i18n.t('section.news')}</h2><ul class="tdc-news-list">${items.join('')}</ul></section>`;
 }
 
 /**
@@ -749,7 +749,7 @@ function socialHtml(site: ISiteContext): string {
   });
   return links.length === 0
     ? ''
-    : `<nav class="ajd-social" aria-label="${site.i18n.t('nav.community')}">${links.join('')}</nav>\n`;
+    : `<nav class="tdc-social" aria-label="${site.i18n.t('nav.community')}">${links.join('')}</nav>\n`;
 }
 
 /**
@@ -767,15 +767,15 @@ function socialHtml(site: ISiteContext): string {
  */
 function searchHtml(site: ISiteContext, url: (to: string) => string): string {
   const prompt = site.i18n.t('search.prompt');
-  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}?v=${site.build}"${site.searchWorker === true ? ' data-search-worker' : ''}>
-<label class="ajd-visually-hidden" for="ajd-search-input">${prompt}</label>
+  return `<form class="tdc-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}?v=${site.build}"${site.searchWorker === true ? ' data-search-worker' : ''}>
+<label class="tdc-visually-hidden" for="tdc-search-input">${prompt}</label>
 ${icon('search')}
-<input class="ajd-search-input" id="ajd-search-input" type="search" name="q" placeholder="${prompt}" autocomplete="off" spellcheck="false" aria-controls="ajd-search-results" aria-describedby="ajd-search-status">
-<kbd class="ajd-search-key" aria-hidden="true">/</kbd>
-<p class="ajd-visually-hidden" id="ajd-search-status" role="status"></p>
-<div class="ajd-search-panel" id="ajd-search-results" hidden><ul class="ajd-search-list"></ul></div>
+<input class="tdc-search-input" id="tdc-search-input" type="search" name="q" placeholder="${prompt}" autocomplete="off" spellcheck="false" aria-controls="tdc-search-results" aria-describedby="tdc-search-status">
+<kbd class="tdc-search-key" aria-hidden="true">/</kbd>
+<p class="tdc-visually-hidden" id="tdc-search-status" role="status"></p>
+<div class="tdc-search-panel" id="tdc-search-results" hidden><ul class="tdc-search-list"></ul></div>
 </form>
-<a class="ajd-search-open" href="${url(site.plan.index)}" aria-label="${site.i18n.t('search.open')}">${icon('search')}</a>`;
+<a class="tdc-search-open" href="${url(site.plan.index)}" aria-label="${site.i18n.t('search.open')}">${icon('search')}</a>`;
 }
 
 /**
@@ -811,8 +811,8 @@ function languageHtml(site: ISiteContext, shell: IShell): string {
       return `<li><a href="${escapeUrl(relativeUrl(shell.path, localePath(site, shell.path, locale)))}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}"${current}>${escapeHtml(languageName(locale))}</a></li>`;
     })
     .join('');
-  return `<details class="ajd-more ajd-language"><summary>${icon('language')}<span class="ajd-language-name">${escapeHtml(languageName(site.locale))}</span><span class="ajd-visually-hidden">${site.i18n.t('nav.language')}</span></summary>
-<div class="ajd-more-menu"><ul class="ajd-more-list">${items}</ul></div>
+  return `<details class="tdc-more tdc-language"><summary>${icon('language')}<span class="tdc-language-name">${escapeHtml(languageName(site.locale))}</span><span class="tdc-visually-hidden">${site.i18n.t('nav.language')}</span></summary>
+<div class="tdc-more-menu"><ul class="tdc-more-list">${items}</ul></div>
 </details>`;
 }
 
@@ -826,7 +826,7 @@ function languageHtml(site: ISiteContext, shell: IShell): string {
  * @returns {string} The HTML.
  */
 function versionHtml(site: ISiteContext, url: (to: string) => string): string {
-  return `<a class="ajd-version" href="${url(versionsPath(site.locale))}">${icon('since', true)}<span class="ajd-visually-hidden">${site.i18n.t('version.label')}</span> <bdi>${escapeHtml(site.plan.version)}</bdi></a>`;
+  return `<a class="tdc-version" href="${url(versionsPath(site.locale))}">${icon('since', true)}<span class="tdc-visually-hidden">${site.i18n.t('version.label')}</span> <bdi>${escapeHtml(site.plan.version)}</bdi></a>`;
 }
 
 /**
@@ -860,14 +860,14 @@ export function layout(site: ISiteContext, shell: IShell): string {
 <link rel="stylesheet" href="${escapeUrl(site.fontsHref)}">\n`;
   const t = site.i18n.t;
   const notice = site.iconNotice
-    ? `<div class="ajd-banner ajd-icons-notice" role="note">${icon('info')}<p>${t(
+    ? `<div class="tdc-banner tdc-icons-notice" role="note">${icon('info')}<p>${t(
         'notice.icons',
         {},
         {
           package: '<code>@jetbrains/icons</code>',
           license: `<a href="${url(`${site.plan.version}/assets/icons/LICENSE-jetbrains-icons.txt`)}">${t('notice.license')}</a>`,
         },
-      )}</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
+      )}</p><button type="button" class="tdc-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
     : '';
   const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
   const news = shell.news === true ? newsHtml(site) : '';
@@ -894,14 +894,14 @@ ${fonts}<link rel="stylesheet" href="${built('assets/css/site.css')}">
 <script src="${built('assets/js/versions.js')}" defer></script>
 ${navData}</head>
 <body>
-<a class="ajd-skip" href="#main">${t('site.skip')}</a>
-${notice}<header class="ajd-header">
-<a class="ajd-menu" href="#ajd-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
-<a class="ajd-brand" href="${url(site.plan.overview)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(site.title)}</span></a>
-<span class="ajd-spacer"></span>
+<a class="tdc-skip" href="#main">${t('site.skip')}</a>
+${notice}<header class="tdc-header">
+<a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
+<a class="tdc-brand" href="${url(site.plan.overview)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(site.title)}</span></a>
+<span class="tdc-spacer"></span>
 ${searchHtml(site, url)}
-<span class="ajd-spacer"></span>
-<nav class="ajd-header-links" aria-label="${t('nav.site')}">
+<span class="tdc-spacer"></span>
+<nav class="tdc-header-links" aria-label="${t('nav.site')}">
 ${headerLinksHtml(site)}
 ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourceIndex)}"${shell.path === site.plan.resourceIndex ? ' aria-current="page"' : shell.resource === true ? ' aria-current="true"' : ''}>${icon('resources')}<span>${t('nav.resources')}</span></a>`}
 <a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>${t('nav.tree')}</span></a>
@@ -910,24 +910,24 @@ ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourc
 </nav>
 ${versionHtml(site, url)}
 ${languageHtml(site, shell)}
-<a class="ajd-sheet-open" href="#ajd-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
+<a class="tdc-sheet-open" href="#tdc-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
 </header>
 ${barHtml(site, shell)}
-<div class="ajd-layout">
-<nav class="ajd-sidebar" id="ajd-nav" aria-label="${t('nav.symbols')}">
-<a class="ajd-menu" href="#ajd-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
-<a class="ajd-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
+<div class="tdc-layout">
+<nav class="tdc-sidebar" id="tdc-nav" aria-label="${t('nav.symbols')}">
+<a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
+<a class="tdc-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
 ${shell.sidebar ?? sidebarHtml(site, shell)}
 </nav>
-<main id="main" class="ajd-main" tabindex="-1">
-<nav class="ajd-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>
+<main id="main" class="tdc-main" tabindex="-1">
+<nav class="tdc-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>
 ${shell.main}
 ${news}
-<footer class="ajd-footer"><p>${escapeHtml(site.footer)}</p></footer>
+<footer class="tdc-footer"><p>${escapeHtml(site.footer)}</p></footer>
 </main>
-<aside class="ajd-rail" id="ajd-rail" aria-label="${t('nav.rail')}"><div>
-<a class="ajd-drawer-close" href="#main" aria-label="${t('nav.closeSheet')}">${icon('close')}</a>
-${toc === '' ? '' : `<h2 class="ajd-panel-title">${icon('contents')}${t('nav.onThisPage')}</h2>\n<ul class="ajd-toc">${toc}</ul>`}
+<aside class="tdc-rail" id="tdc-rail" aria-label="${t('nav.rail')}"><div>
+<a class="tdc-drawer-close" href="#main" aria-label="${t('nav.closeSheet')}">${icon('close')}</a>
+${toc === '' ? '' : `<h2 class="tdc-panel-title">${icon('contents')}${t('nav.onThisPage')}</h2>\n<ul class="tdc-toc">${toc}</ul>`}
 ${appearanceHtml(site)}
 </div></aside>
 </div>
@@ -974,9 +974,9 @@ export function badgesHtml(site: ISiteContext, symbol: IDocSymbol): string {
   // show its text on hover or keyboard focus. The text stays in the page for screen readers.
   const items = badges.map(([name, label]) => {
     const badgeIcon = Object.hasOwn(BADGE_ICONS, name) ? (BADGE_ICONS[name] as string) : name;
-    return `<li class="ajd-badge" data-badge="${escapeHtml(name)}" tabindex="0" title="${escapeHtml(label)}">${icon(badgeIcon, true)}<span class="ajd-badge-text">${escapeHtml(label)}</span></li>`;
+    return `<li class="tdc-badge" data-badge="${escapeHtml(name)}" tabindex="0" title="${escapeHtml(label)}">${icon(badgeIcon, true)}<span class="tdc-badge-text">${escapeHtml(label)}</span></li>`;
   });
-  return `<ul class="ajd-badges" aria-label="${site.i18n.t('doc.badges')}">${items.join('')}</ul>`;
+  return `<ul class="tdc-badges" aria-label="${site.i18n.t('doc.badges')}">${items.join('')}</ul>`;
 }
 
 /**
@@ -997,8 +997,8 @@ export function titleHtml(
   const stack =
     icons.length === 0
       ? ''
-      : `<span class="ajd-stack">${icons.map((each) => icon(each)).join('')}</span>`;
-  return `<div class="ajd-title">${stack}<h1${code ? '' : ' class="ajd-heading-text"'}>${name}</h1>${badges}</div>`;
+      : `<span class="tdc-stack">${icons.map((each) => icon(each)).join('')}</span>`;
+  return `<div class="tdc-title">${stack}<h1${code ? '' : ' class="tdc-heading-text"'}>${name}</h1>${badges}</div>`;
 }
 
 /**
@@ -1021,7 +1021,7 @@ function blockList(
   const items = blocks
     .map((block) => `<li>${prefix(block)}${inlineHtml(block.content, context)}</li>`)
     .join('');
-  return `<h4 class="ajd-block-title">${title}</h4><ul class="ajd-block-list">${items}</ul>`;
+  return `<h4 class="tdc-block-title">${title}</h4><ul class="tdc-block-list">${items}</ul>`;
 }
 
 /**
@@ -1040,19 +1040,19 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   const parts: string[] = [];
   for (const block of blocksOf(doc, 'deprecated')) {
     parts.push(
-      `<div class="ajd-callout" data-callout="deprecated"><p><strong>${t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
+      `<div class="tdc-callout" data-callout="deprecated"><p><strong>${t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
     );
   }
   if (lead) {
     const summary = summaryHtml(doc, context);
-    parts.push(summary === '' ? '' : `<div class="ajd-summary">${summary}</div>`);
+    parts.push(summary === '' ? '' : `<div class="tdc-summary">${summary}</div>`);
   }
   const signatures = signaturesHtml(symbol, href);
   symbol.signatures?.forEach((signature, index) => {
     const own = docOf(site, symbol, index);
     if (signatures.length > 1 && own !== undefined) {
       parts.push(
-        `<pre class="ajd-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
+        `<pre class="tdc-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
       );
       parts.push(summaryHtml(own, renderContext(site, path, signature.source.file)));
       parts.push(
@@ -1071,7 +1071,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
     parts.push(
       signatures
         .map(
-          (signature) => `<pre class="ajd-signature" tabindex="0"><code>${signature}</code></pre>`,
+          (signature) => `<pre class="tdc-signature" tabindex="0"><code>${signature}</code></pre>`,
         )
         .join(''),
     );
@@ -1104,7 +1104,7 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   );
   for (const example of blocksOf(doc, 'example')) {
     parts.push(
-      `<div class="ajd-example">${example.title === undefined ? '' : `<p class="ajd-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
+      `<div class="tdc-example">${example.title === undefined ? '' : `<p class="tdc-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
     );
   }
   parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
@@ -1130,14 +1130,14 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
       return `<li><code>${url === undefined ? name : `<a href="${escapeUrl(url)}">${name}</a>`}${args}</code></li>`;
     });
     parts.push(
-      `<h4 class="ajd-block-title">${t('doc.decorators')}</h4><ul class="ajd-block-list">${items.join('')}</ul>`,
+      `<h4 class="tdc-block-title">${t('doc.decorators')}</h4><ul class="tdc-block-list">${items.join('')}</ul>`,
     );
   }
   if (symbol.inheritedFrom !== undefined) {
     const url = href({ ref: symbol.inheritedFrom });
     const label = `<code>${escapeHtml(symbol.inheritedFrom)}</code>`;
     parts.push(
-      `<p class="ajd-inherited">${t('doc.inheritedFrom', {}, { source: url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>` })}</p>`,
+      `<p class="tdc-inherited">${t('doc.inheritedFrom', {}, { source: url === undefined ? label : `<a href="${escapeUrl(url)}">${label}</a>` })}</p>`,
     );
   }
   return parts.join('');
@@ -1175,7 +1175,7 @@ function parametersHtml(
     )
     .join('');
   const t = site.i18n.t;
-  return `<h4 class="ajd-block-title">${t('doc.parameters')}</h4><table class="ajd-params"><thead><tr><th scope="col">${t('doc.name')}</th><th scope="col">${t('doc.description')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<h4 class="tdc-block-title">${t('doc.parameters')}</h4><table class="tdc-params"><thead><tr><th scope="col">${t('doc.name')}</th><th scope="col">${t('doc.description')}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 /**
@@ -1219,13 +1219,13 @@ function membersHtml(
     }
     const groupId = owner === top ? id : `${anchorFor(owner.id.slice(top.id.length))}-${id}`;
     const children: ITocEntry[] = [];
-    html += `<details class="ajd-members ajd-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="ajd-section-title">${icon(groupIcon)}${site.i18n.t(label)}</h${level}></summary>`;
+    html += `<details class="tdc-members tdc-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="tdc-section-title">${icon(groupIcon)}${site.i18n.t(label)}</h${level}></summary>`;
     for (const member of group) {
       const anchor = anchorFor(member.id.slice(top.id.length));
       children.push({ id: anchor, label: memberLabel(member) });
       const heading = Math.min(level + 1, 6);
-      html += `<section class="ajd-member" id="${escapeHtml(anchor)}" data-kind="${escapeHtml(member.kind)}">`;
-      html += `<h${heading} class="ajd-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="ajd-anchor" href="#${escapeUrl(anchor)}" aria-label="${site.i18n.t('doc.linkTo', { name: member.name })}">#</a></h${heading}>${badgesHtml(site, member)}`;
+      html += `<section class="tdc-member" id="${escapeHtml(anchor)}" data-kind="${escapeHtml(member.kind)}">`;
+      html += `<h${heading} class="tdc-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="tdc-anchor" href="#${escapeUrl(anchor)}" aria-label="${site.i18n.t('doc.linkTo', { name: member.name })}">#</a></h${heading}>${badgesHtml(site, member)}`;
       html += detailsHtml(site, path, member);
       html += membersHtml(site, path, top, member, Math.min(level + 2, 6), toc);
       html += '</section>';
@@ -1327,20 +1327,20 @@ function hierarchyHtml(
       symbol.kind === 'class' ? 'hierarchy.subclasses' : 'hierarchy.subinterfaces',
     );
     rows.push(
-      `<dt>${label}</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, subtypes)}</ul></dd>`,
+      `<dt>${label}</dt><dd><ul class="tdc-inline-list">${symbolLinksHtml(site, path, subtypes)}</ul></dd>`,
     );
   }
   const implementers = relations.implementers.get(symbol.id) ?? [];
   if (implementers.length > 0) {
     rows.push(
-      `<dt>${site.i18n.t('hierarchy.implementers')}</dt><dd><ul class="ajd-inline-list">${symbolLinksHtml(site, path, implementers)}</ul></dd>`,
+      `<dt>${site.i18n.t('hierarchy.implementers')}</dt><dd><ul class="tdc-inline-list">${symbolLinksHtml(site, path, implementers)}</ul></dd>`,
     );
   }
   if (rows.length === 0) {
     return '';
   }
   toc.push({ id: 'hierarchy', label: site.i18n.text('section.hierarchy') });
-  return `<section id="hierarchy"><h2 class="ajd-section-title">${icon('hierarchy')}${site.i18n.t('section.hierarchy')}</h2><dl class="ajd-facts">${rows.join('')}</dl></section>`;
+  return `<section id="hierarchy"><h2 class="tdc-section-title">${icon('hierarchy')}${site.i18n.t('section.hierarchy')}</h2><dl class="tdc-facts">${rows.join('')}</dl></section>`;
 }
 
 /**
@@ -1369,7 +1369,7 @@ function usesLinkHtml(
     { count: users },
     { name: `<code>${escapeHtml(symbol.page.name)}</code>` },
   );
-  return `<section id="uses"><h2 class="ajd-section-title">${icon('uses')}${site.i18n.t('section.uses')}</h2><p><a href="${escapeUrl(relativeUrl(path, target))}">${text}</a></p></section>`;
+  return `<section id="uses"><h2 class="tdc-section-title">${icon('uses')}${site.i18n.t('section.uses')}</h2><p><a href="${escapeUrl(relativeUrl(path, target))}">${text}</a></p></section>`;
 }
 
 /**
@@ -1425,14 +1425,14 @@ export function symbolPage(site: ISiteContext, page: ISymbolPage): string {
       ? ''
       : `&lt;${typeParameters.map((parameter) => escapeHtml(parameter.name)).join(', ')}&gt;`;
   const icons = typeParameters.length === 0 ? [symbol.kind] : [symbol.kind, 'type-parameter'];
-  const main = `<article class="ajd-symbol" data-kind="${escapeHtml(symbol.kind)}">
-<header class="ajd-symbol-header" id="overview">
-<p class="ajd-kind">${t(`kind.${symbol.kind}`)}</p>
+  const main = `<article class="tdc-symbol" data-kind="${escapeHtml(symbol.kind)}">
+<header class="tdc-symbol-header" id="overview">
+<p class="tdc-kind">${t(`kind.${symbol.kind}`)}</p>
 ${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(site, symbol))}
 </header>
 ${detailsHtml(site, path, symbol, true)}
-${also.length === 0 ? '' : `<h4 class="ajd-block-title">${t('doc.alsoExportedFrom')}</h4><ul class="ajd-block-list">${also.join('')}</ul>`}
-<p class="ajd-source">${t('doc.source', {}, { place: `<code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code>` })}</p>
+${also.length === 0 ? '' : `<h4 class="tdc-block-title">${t('doc.alsoExportedFrom')}</h4><ul class="tdc-block-list">${also.join('')}</ul>`}
+<p class="tdc-source">${t('doc.source', {}, { place: `<code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code>` })}</p>
 ${hierarchyHtml(site, path, symbol, toc)}
 ${membersHtml(site, path, symbol, symbol, 2, toc)}
 ${usesLinkHtml(site, path, symbol, toc)}
@@ -1470,7 +1470,7 @@ ${usesLinkHtml(site, path, symbol, toc)}
  * @returns {string} The HTML.
  */
 function accordionHtml(id: string, title: string, body: string): string {
-  return `<details class="ajd-accordion" id="${escapeHtml(id)}" open><summary><h2 class="ajd-section-title">${title}</h2></summary>${body}</details>`;
+  return `<details class="tdc-accordion" id="${escapeHtml(id)}" open><summary><h2 class="tdc-section-title">${title}</h2></summary>${body}</details>`;
 }
 
 /**
@@ -1518,12 +1518,12 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
           : `${project.info.dir}/${record.file}`;
     const context = renderContext(site, path, file);
     parts.push(
-      `<section id="overview"><div class="ajd-summary">${summaryHtml(moduleDoc, context)}</div>${descriptionHtml(moduleDoc, context)}</section>`,
+      `<section id="overview"><div class="tdc-summary">${summaryHtml(moduleDoc, context)}</div>${descriptionHtml(moduleDoc, context)}</section>`,
     );
     toc.push({ id: 'overview', label: overview });
   } else if (isProjectPage && project.info.manifest.description !== undefined) {
     parts.push(
-      `<section id="overview"><div class="ajd-summary"><p>${escapeHtml(project.info.manifest.description)}</p></div></section>`,
+      `<section id="overview"><div class="tdc-summary"><p>${escapeHtml(project.info.manifest.description)}</p></div></section>`,
     );
     toc.push({ id: 'overview', label: overview });
   }
@@ -1542,7 +1542,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
         accordionHtml(
           'entry-points',
           `${icon('modules')}${t('section.entryPoints')}`,
-          `<ul class="ajd-exports">${entries.join('')}</ul>`,
+          `<ul class="tdc-exports">${entries.join('')}</ul>`,
         ),
       );
       toc.push({ id: 'entry-points', label: site.i18n.text('section.entryPoints') });
@@ -1562,7 +1562,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       accordionHtml(
         'modules',
         `${icon('modules')}${t('section.modules')}`,
-        `<ul class="ajd-exports">${barrels.join('')}</ul>`,
+        `<ul class="tdc-exports">${barrels.join('')}</ul>`,
       ),
     );
     toc.push({ id: 'modules', label: site.i18n.text('section.modules') });
@@ -1586,7 +1586,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       accordionHtml(
         groupId,
         `${icon(groupIcon)}${t(label)}`,
-        `<ul class="ajd-exports">${rows.join('')}</ul>`,
+        `<ul class="tdc-exports">${rows.join('')}</ul>`,
       ),
     );
   }
@@ -1614,8 +1614,8 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
         ? [{ label: project.info.name }]
         : [{ label: project.info.name, path: site.plan.projectPath(project) }, { label: title }]),
     ],
-    main: `<article class="ajd-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
-<header class="ajd-module-header"><p class="ajd-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
+    main: `<article class="tdc-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
+<header class="tdc-module-header"><p class="tdc-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
 ${parts.join('\n')}
 </article>`,
     toc,
@@ -1669,9 +1669,9 @@ export function overviewPage(site: ISiteContext): string {
     path,
     title: site.i18n.text('nav.overview'),
     crumbs: [{ label: site.i18n.text('nav.overview') }],
-    main: `<article class="ajd-overview">${titleHtml([], escapeHtml(site.title), '', false)}
-<section id="packages"><h2 class="ajd-section-title">${icon('packages')}${t('section.packages')}</h2>
-<table class="ajd-table"><thead><tr><th scope="col">${t('overview.package')}</th><th scope="col">${t('overview.role')}</th><th scope="col">${t('overview.status')}</th><th scope="col">${t('overview.description')}</th></tr></thead><tbody>${rows}</tbody></table>
+    main: `<article class="tdc-overview">${titleHtml([], escapeHtml(site.title), '', false)}
+<section id="packages"><h2 class="tdc-section-title">${icon('packages')}${t('section.packages')}</h2>
+<table class="tdc-table"><thead><tr><th scope="col">${t('overview.package')}</th><th scope="col">${t('overview.role')}</th><th scope="col">${t('overview.status')}</th><th scope="col">${t('overview.description')}</th></tr></thead><tbody>${rows}</tbody></table>
 </section></article>`,
     toc: [{ id: 'packages', label: site.i18n.text('section.packages') }],
     news: true,
@@ -1696,12 +1696,12 @@ export function guidePage(site: ISiteContext): string {
       { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       { label: site.i18n.text('guide.crumb') },
     ],
-    main: `<article class="ajd-guide" id="guide">
+    main: `<article class="tdc-guide" id="guide">
 ${titleHtml(['info'], t('guide.title'), '', false)}
 <p>${t('guide.intro')}</p>
 <p>${t('guide.serve')}</p>
-<ol class="ajd-list">
-<li>${run('npx altjsdoc serve .')}</li>
+<ol class="tdc-list">
+<li>${run('npx tsdocurator serve .')}</li>
 <li>${t('guide.vite', {}, { command: '<code>npx vite .</code>' })}</li>
 <li>${run('npx http-server .')}</li>
 <li>${run('python -m http.server')}</li>

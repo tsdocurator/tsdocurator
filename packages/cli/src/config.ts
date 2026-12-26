@@ -1,17 +1,17 @@
 /**
  * @fileoverview
- * @summary The altjsdoc config file: its types, `defineConfig`, and the loader for JSON, YAML, TypeScript and JavaScript.
+ * @summary The tsdocurator config file: its types, `defineConfig`, and the loader for JSON, YAML, TypeScript and JavaScript.
  * @description
  * A workspace keeps its options in one file at its root (P-018, section 19 of
  * `docs/ARCHITECTURE.md`). The loader looks for these names, in this order:
  *
  * ```text
- *   altjsdoc.config.ts   altjsdoc.config.mts   altjsdoc.config.mjs   altjsdoc.config.js
- *   altjsdoc.config.json altjsdoc.config.yaml  altjsdoc.config.yml
+ *   tsdocurator.config.ts   tsdocurator.config.mts   tsdocurator.config.mjs   tsdocurator.config.js
+ *   tsdocurator.config.json tsdocurator.config.yaml  tsdocurator.config.yml
  * ```
  *
  * The JSON Schema of the file (`schema/config.schema.json` of this package) is generated
- * from {@linkcode IAltjsdocConfig} by `scripts/build-schemas.ts`, so the types and the
+ * from {@linkcode ITsdocuratorConfig} by `scripts/build-schemas.ts`, so the types and the
  * schema cannot drift. The loader checks every config against the schema, so a typo in a
  * key is an error with its path, not an option that does nothing.
  *
@@ -19,8 +19,8 @@
  *
  * | Format | How                                                                                   |
  * | ------ | ------------------------------------------------------------------------------------- |
- * | JSON   | `"$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json"`                 |
- * | YAML   | `# yaml-language-server: $schema=./node_modules/@altjsdoc/cli/schema/config.schema.json` |
+ * | JSON   | `"$schema": "./node_modules/@tsdocurator/cli/schema/config.schema.json"`                 |
+ * | YAML   | `# yaml-language-server: $schema=./node_modules/@tsdocurator/cli/schema/config.schema.json` |
  * | TS/JS  | `export default defineConfig({ ... })`                                                |
  *
  * Paths in the config are relative to the folder of the config file.
@@ -28,7 +28,7 @@
  * @example
  * A TypeScript config
  * ```ts
- * import { defineConfig } from '@altjsdoc/cli';
+ * import { defineConfig } from '@tsdocurator/cli';
  *
  * export default defineConfig({ title: 'Strata', site: { news: { feed: 'https://example.com/news.json' } } });
  * ```
@@ -39,9 +39,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { ProjectRole } from '@altjsdoc/core/model';
-import type { IHeaderLink, ISocialLinks } from '@altjsdoc/site';
-import type { IAccent } from '@altjsdoc/theme';
+import type { ProjectRole } from '@tsdocurator/core/model';
+import type { IHeaderLink, ISocialLinks } from '@tsdocurator/site';
+import type { IAccent } from '@tsdocurator/theme';
 import Ajv from 'ajv';
 import { parse as parseYaml } from 'yaml';
 
@@ -228,7 +228,7 @@ export interface IListedRelease {
 }
 
 /**
- * @summary The past releases that `altjsdoc releases` finds, and the ones whose docs it builds.
+ * @summary The past releases that `tsdocurator releases` finds, and the ones whose docs it builds.
  * @public
  */
 export interface IReleasesConfig {
@@ -263,15 +263,15 @@ export interface IReleasesConfig {
 }
 
 /**
- * @summary The altjsdoc config of a workspace, in `altjsdoc.config.{ts,mts,mjs,js,json,yaml,yml}`.
+ * @summary The tsdocurator config of a workspace, in `tsdocurator.config.{ts,mts,mjs,js,json,yaml,yml}`.
  * @public
  */
-export interface IAltjsdocConfig {
+export interface ITsdocuratorConfig {
   /** The JSON Schema of this file, for editor completion. */
   readonly $schema?: string;
   /** The title of the site. Default: the name in the root package.json, else "Documentation". */
   readonly title?: string;
-  /** The output folder of `altjsdoc build`. Default: `docs-out`. */
+  /** The output folder of `tsdocurator build`. Default: `docs-out`. */
   readonly out?: string;
   /** The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option or `versionPackage`, or the site is "current". */
   readonly version?: string;
@@ -284,7 +284,7 @@ export interface IAltjsdocConfig {
   readonly channel?: string;
   /** The languages of the site and the translation catalogs (P-019). */
   readonly locales?: ILocalesConfig;
-  /** The text of the footer. Default: "Made with altjsdoc." */
+  /** The text of the footer. Default: "Made with tsdocurator." */
   readonly footer?: string;
   /** A package name or path of the TypeScript to use. Default: the TypeScript of each project. */
   readonly typescript?: string;
@@ -305,7 +305,7 @@ export interface IAltjsdocConfig {
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */
   readonly site?: ISiteConfig;
-  /** The past releases, for `altjsdoc releases`. */
+  /** The past releases, for `tsdocurator releases`. */
   readonly releases?: IReleasesConfig;
 }
 
@@ -315,7 +315,7 @@ export interface IAltjsdocConfig {
  */
 export interface ILoadedConfig {
   /** The config. Empty when the workspace has no config file. */
-  readonly config: IAltjsdocConfig;
+  readonly config: ITsdocuratorConfig;
   /** The path of the config file, when there is one. */
   readonly file?: string;
   /** The folder that relative paths of the config start from. */
@@ -328,13 +328,13 @@ export interface ILoadedConfig {
  * @public
  */
 export const CONFIG_FILES: readonly string[] = [
-  'altjsdoc.config.ts',
-  'altjsdoc.config.mts',
-  'altjsdoc.config.mjs',
-  'altjsdoc.config.js',
-  'altjsdoc.config.json',
-  'altjsdoc.config.yaml',
-  'altjsdoc.config.yml',
+  'tsdocurator.config.ts',
+  'tsdocurator.config.mts',
+  'tsdocurator.config.mjs',
+  'tsdocurator.config.js',
+  'tsdocurator.config.json',
+  'tsdocurator.config.yaml',
+  'tsdocurator.config.yml',
 ];
 
 /**
@@ -356,12 +356,12 @@ export const CONFIG_FILES: readonly string[] = [
  * export default defineConfig({ theme: { tokens: { base: { 'color.primary': '#7a3db8' } } } });
  * ```
  *
- * @param {IAltjsdocConfig} config The config.
- * @returns {IAltjsdocConfig} The same config.
+ * @param {ITsdocuratorConfig} config The config.
+ * @returns {ITsdocuratorConfig} The same config.
  *
  * @public
  */
-export function defineConfig(config: IAltjsdocConfig): IAltjsdocConfig {
+export function defineConfig(config: ITsdocuratorConfig): ITsdocuratorConfig {
   return config;
 }
 
@@ -497,7 +497,7 @@ export async function loadConfig(root: string, file?: string): Promise<ILoadedCo
   if (problems.length > 0) {
     throw new ConfigError(path, problems);
   }
-  return { config: value as IAltjsdocConfig, file: path, dir: dirname(path) };
+  return { config: value as ITsdocuratorConfig, file: path, dir: dirname(path) };
 }
 
 /**

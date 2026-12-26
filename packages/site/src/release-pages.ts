@@ -14,12 +14,12 @@
  * @example
  * The notes of a release, under a heading of level 2
  * ```ts
- * notesHtml('## Fixes\n\n- The queue ends.', {}); // '<h3 class="ajd-md">Fixes</h3><ul ...'
+ * notesHtml('## Fixes\n\n- The queue ends.', {}); // '<h3 class="tdc-md">Fixes</h3><ul ...'
  * ```
  * @author MathAid
  */
 
-import { renderCommentMarkdown } from '@altjsdoc/resources';
+import { renderCommentMarkdown } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import type { ITranslator } from './i18n.ts';
@@ -109,7 +109,7 @@ export function releaseSections(releases: readonly IRelease[], context: IRelease
       const docs = docsOf(version);
       const name = `<bdi>${escapeHtml(version)}</bdi>`;
       const tags = (npm?.tags ?? [])
-        .map((tag) => ` <span class="ajd-version-tag">${escapeHtml(tag)}</span>`)
+        .map((tag) => ` <span class="tdc-version-tag">${escapeHtml(tag)}</span>`)
         .join('');
       const facts = [
         t(`version.kind.${kind}`),
@@ -121,11 +121,11 @@ export function releaseSections(releases: readonly IRelease[], context: IRelease
       const deprecated =
         npm?.deprecated === undefined
           ? ''
-          : `<div class="ajd-callout" data-callout="deprecated"><p><strong>${t('release.deprecated')}</strong></p><p lang="${escapeHtml(source)}" dir="auto">${escapeHtml(npm.deprecated)}</p></div>\n`;
-      return `<section class="ajd-release" id="${escapeHtml(version)}">
-<h2 class="ajd-section-title">${docs === undefined ? name : `<a href="${docs}">${name}</a>`}${tags}</h2>
-<ul class="ajd-release-facts">${facts.map((fact) => `<li>${fact}</li>`).join('')}</ul>
-${deprecated}${github?.notes === undefined ? '' : `<div class="ajd-release-notes">${notesHtml(github.notes, language)}</div>\n`}</section>`;
+          : `<div class="tdc-callout" data-callout="deprecated"><p><strong>${t('release.deprecated')}</strong></p><p lang="${escapeHtml(source)}" dir="auto">${escapeHtml(npm.deprecated)}</p></div>\n`;
+      return `<section class="tdc-release" id="${escapeHtml(version)}">
+<h2 class="tdc-section-title">${docs === undefined ? name : `<a href="${docs}">${name}</a>`}${tags}</h2>
+<ul class="tdc-release-facts">${facts.map((fact) => `<li>${fact}</li>`).join('')}</ul>
+${deprecated}${github?.notes === undefined ? '' : `<div class="tdc-release-notes">${notesHtml(github.notes, language)}</div>\n`}</section>`;
     })
     .join('\n');
 }

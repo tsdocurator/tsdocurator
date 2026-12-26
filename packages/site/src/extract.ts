@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Lists the translatable parts of a site for `altjsdoc i18n extract`: every part of the doc comments, the resources and the examples that the pages show.
+ * @summary Lists the translatable parts of a site for `tsdocurator i18n extract`: every part of the doc comments, the resources and the examples that the pages show.
  * @description
  * The parts and their keys (P-019, A-29):
  *
@@ -22,8 +22,8 @@
  * @author MathAid
  */
 
-import { printInline, type IDocComment } from '@altjsdoc/core/doctree';
-import type { IDocModel, IDocSymbol } from '@altjsdoc/core/model';
+import { printInline, type IDocComment } from '@tsdocurator/core/doctree';
+import type { IDocModel, IDocSymbol } from '@tsdocurator/core/model';
 
 import { commentParts, resourceKey, type IContentSource } from './i18n.ts';
 import { isPrivate, planSite } from './plan.ts';

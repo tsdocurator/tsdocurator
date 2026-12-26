@@ -7,7 +7,7 @@
  * ```text
  *   ts file=start.ts     a script. The test runs it in the folder of the package.
  *   json file=...        a file of the small library in the guide of the CLI
- *   bash                 a command. The test runs `pnpm altjsdoc ...` of the guide of the CLI.
+ *   bash                 a command. The test runs `pnpm tsdocurator ...` of the guide of the CLI.
  *   text output          what the script or the command before it prints
  * ```
  * @author MathAid
@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { renderMarkdown } from '@altjsdoc/resources';
+import { renderMarkdown } from '@tsdocurator/resources';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { run } from '../src/index.ts';
@@ -85,7 +85,7 @@ function clean(text: string): string {
 let folder: string;
 
 beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), 'altjsdoc-guides-'));
+  folder = mkdtempSync(join(tmpdir(), 'tsdocurator-guides-'));
 });
 
 afterAll(() => {
@@ -136,7 +136,7 @@ describe('the guides', () => {
     await run(['--help'], help);
     const known = new Set(help.out().match(/--[a-z][a-z-]*/g));
     const commands = GUIDES.flatMap((path) =>
-      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/pnpm altjsdoc ([^\n`|]*)/g)].map(
+      [...readFileSync(join(ROOT, path), 'utf8').matchAll(/pnpm tsdocurator ([^\n`|]*)/g)].map(
         (match) => match[1] as string,
       ),
     );

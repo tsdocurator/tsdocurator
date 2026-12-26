@@ -22,7 +22,7 @@
  * @example
  * Enable the rule in a flat config
  * ```js
- * import internal from '@altjsdoc/eslint-plugin-internal';
+ * import internal from '@tsdocurator/eslint-plugin-internal';
  *
  * export default [
  *   {

@@ -8,7 +8,7 @@
  * | Type              | Source                                     | Schema                                               |
  * | ----------------- | ------------------------------------------ | ---------------------------------------------------- |
  * | `IDocModel`       | `packages/core/src/model/index.ts`         | `packages/core/schema/model.schema.json`             |
- * | `IAltjsdocConfig` | `packages/cli/src/config.ts`               | `packages/cli/schema/config.schema.json`             |
+ * | `ITsdocuratorConfig` | `packages/cli/src/config.ts`               | `packages/cli/schema/config.schema.json`             |
  * | every type        | `packages/runner-protocol/src/messages.ts` | `packages/runner-protocol/schema/messages.schema.json` |
  *
  * With `--check`, the script writes nothing and exits with code 1 when a file is not what
@@ -72,16 +72,16 @@ const TARGETS: readonly ISchemaTarget[] = [
     type: 'IDocModel',
     source: join(ROOT, 'packages', 'core', 'src', 'model', 'index.ts'),
     output: join(ROOT, 'packages', 'core', 'schema', 'model.schema.json'),
-    id: 'https://altjsdoc.invalid/schema/model.schema.json',
-    title: 'altjsdoc documentation model (placeholder name)',
+    id: 'https://tsdocurator.invalid/schema/model.schema.json',
+    title: 'tsdocurator documentation model',
     jsDoc: 'basic',
   },
   {
-    type: 'IAltjsdocConfig',
+    type: 'ITsdocuratorConfig',
     source: join(ROOT, 'packages', 'cli', 'src', 'config.ts'),
     output: join(ROOT, 'packages', 'cli', 'schema', 'config.schema.json'),
-    id: 'https://altjsdoc.invalid/schema/config.schema.json',
-    title: 'altjsdoc config (placeholder name)',
+    id: 'https://tsdocurator.invalid/schema/config.schema.json',
+    title: 'tsdocurator config',
     jsDoc: 'extended',
   },
   {
@@ -89,8 +89,8 @@ const TARGETS: readonly ISchemaTarget[] = [
     type: '*',
     source: join(ROOT, 'packages', 'runner-protocol', 'src', 'messages.ts'),
     output: join(ROOT, 'packages', 'runner-protocol', 'schema', 'messages.schema.json'),
-    id: 'https://altjsdoc.invalid/schema/runner-messages.schema.json',
-    title: 'altjsdoc Runner Protocol, version 1 (placeholder name)',
+    id: 'https://tsdocurator.invalid/schema/runner-messages.schema.json',
+    title: 'tsdocurator Runner Protocol, version 1',
     jsDoc: 'extended',
     open: true,
   },

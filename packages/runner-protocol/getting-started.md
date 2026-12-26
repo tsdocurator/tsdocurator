@@ -1,6 +1,6 @@
-# Get started with @altjsdoc/runner-protocol
+# Get started with @tsdocurator/runner-protocol
 
-> `altjsdoc` is a placeholder name. The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
 
 In this guide you check messages of the protocol, and find the address of a server for each transport.
 
@@ -9,7 +9,7 @@ In this guide you check messages of the protocol, and find the address of a serv
 Save this file as `packages/runner-protocol/start.ts`. Git ignores it.
 
 ```ts file=start.ts
-import { PROTOCOL_VERSION, schemaProblems, transportUrl } from '@altjsdoc/runner-protocol';
+import { PROTOCOL_VERSION, schemaProblems, transportUrl } from '@tsdocurator/runner-protocol';
 
 const start = {
   runtime: 'node',
@@ -46,4 +46,4 @@ https://run.example.com/
 
 - To write a server, start with the [messages](README.md#messages) and the [security rules](README.md#security).
 - To test your server, call `runConformance` with its address. It checks every rule of the protocol on both transports.
-- To run a server that exists already, use [`@altjsdoc/runner`](../runner/getting-started.md).
+- To run a server that exists already, use [`@tsdocurator/runner`](../runner/getting-started.md).

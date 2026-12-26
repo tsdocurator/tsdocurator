@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { definePlugin } from '@altjsdoc/core/plugin';
+import { definePlugin } from '@tsdocurator/core/plugin';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -25,7 +25,7 @@ import { FIXTURES_DIR } from './helpers.ts';
  * @param {(root: string) => void} test The test.
  */
 function withFiles(files: Readonly<Record<string, string>>, test: (root: string) => void): void {
-  const root = mkdtempSync(join(tmpdir(), 'altjsdoc-discover-'));
+  const root = mkdtempSync(join(tmpdir(), 'tsdocurator-discover-'));
   try {
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(join(root, path, '..'), { recursive: true });

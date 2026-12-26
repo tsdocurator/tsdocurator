@@ -49,7 +49,7 @@ interface ISchemaFile {
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'altjsdoc-config-'));
+  dir = mkdtempSync(join(tmpdir(), 'tsdocurator-config-'));
 });
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -74,18 +74,18 @@ describe('loadConfig', () => {
 
   it('reads JSON with a $schema line', async () => {
     write(
-      'altjsdoc.config.json',
-      '\uFEFF{ "$schema": "./node_modules/@altjsdoc/cli/schema/config.schema.json", "title": "JSON" }',
+      'tsdocurator.config.json',
+      '\uFEFF{ "$schema": "./node_modules/@tsdocurator/cli/schema/config.schema.json", "title": "JSON" }',
     );
     const loaded = await loadConfig(dir);
     expect(loaded.config.title).toBe('JSON');
-    expect(loaded.file).toBe(join(dir, 'altjsdoc.config.json'));
+    expect(loaded.file).toBe(join(dir, 'tsdocurator.config.json'));
   });
 
   it('reads YAML with a yaml-language-server line', async () => {
     write(
-      'altjsdoc.config.yml',
-      '# yaml-language-server: $schema=./node_modules/@altjsdoc/cli/schema/config.schema.json\ntitle: YAML\nworkers: 0\nworkspace:\n  roles:\n    "examples/*": ignored\n',
+      'tsdocurator.config.yml',
+      '# yaml-language-server: $schema=./node_modules/@tsdocurator/cli/schema/config.schema.json\ntitle: YAML\nworkers: 0\nworkspace:\n  roles:\n    "examples/*": ignored\n',
     );
     const { config } = await loadConfig(dir);
     expect(config).toEqual({
@@ -96,10 +96,10 @@ describe('loadConfig', () => {
   });
 
   it('reads TypeScript and JavaScript modules, and prefers TypeScript', async () => {
-    write('altjsdoc.config.mjs', 'export default { title: "MJS" };');
+    write('tsdocurator.config.mjs', 'export default { title: "MJS" };');
     expect((await loadConfig(dir)).config.title).toBe('MJS');
     write(
-      'altjsdoc.config.ts',
+      'tsdocurator.config.ts',
       'const config: { readonly title: string } = { title: "TS" };\nexport default config;\n',
     );
     expect((await loadConfig(dir)).config.title).toBe('TS');
@@ -115,7 +115,7 @@ describe('loadConfig', () => {
   });
 
   it('reports every schema problem with its path', async () => {
-    write('altjsdoc.config.json', '{ "titel": "typo", "workers": -1, "theme": { "fonts": 3 } }');
+    write('tsdocurator.config.json', '{ "titel": "typo", "workers": -1, "theme": { "fonts": 3 } }');
     const error = (await loadConfig(dir).catch((caught: unknown) => caught)) as ConfigError;
     expect(error).toBeInstanceOf(ConfigError);
     expect(error.problems).toContain('/: must NOT have additional properties "titel"');
@@ -124,7 +124,7 @@ describe('loadConfig', () => {
   });
 
   it('reports a file that cannot be parsed', async () => {
-    write('altjsdoc.config.json', '{ broken');
+    write('tsdocurator.config.json', '{ broken');
     await expect(loadConfig(dir)).rejects.toThrow(/cannot be read/);
   });
 });
@@ -133,7 +133,7 @@ describe('the config schema', () => {
   it('accepts every option of the docs, and describes the options for editors', () => {
     expect(
       configProblems({
-        $schema: './node_modules/@altjsdoc/cli/schema/config.schema.json',
+        $schema: './node_modules/@tsdocurator/cli/schema/config.schema.json',
         title: 'Strata',
         out: 'site',
         version: '4.2.0',
@@ -187,7 +187,7 @@ describe('the config schema', () => {
     const schema = JSON.parse(
       readFileSync(new URL('../schema/config.schema.json', import.meta.url), 'utf8'),
     ) as ISchemaFile;
-    const top = schema.definitions['IAltjsdocConfig']?.properties ?? {};
+    const top = schema.definitions['ITsdocuratorConfig']?.properties ?? {};
     expect(Object.values(top).every((property) => (property.description ?? '').length > 10)).toBe(
       true,
     );
@@ -196,9 +196,9 @@ describe('the config schema', () => {
 
 describe('siteOptions', () => {
   it('maps the theme: token values, font families, no font link, a CSS file and icon paths', async () => {
-    write('extra.css', '.ajd-logo{border-radius:50%}');
+    write('extra.css', '.tdc-logo{border-radius:50%}');
     write(
-      'altjsdoc.config.json',
+      'tsdocurator.config.json',
       JSON.stringify({
         theme: {
           fonts: { stylesheet: false, body: 'Inter, sans-serif' },
@@ -214,14 +214,14 @@ describe('siteOptions', () => {
     expect(options.theme?.tokens?.base['color.primary']).toBe('#7a3db8');
     expect(options.theme?.tokens?.base['font.family.body']).toBe('Inter, sans-serif');
     expect(options.theme?.tokens?.base['font.family.heading']).toContain('Instrument Serif');
-    expect(options.theme?.css).toBe('.ajd-logo{border-radius:50%}');
+    expect(options.theme?.css).toBe('.tdc-logo{border-radius:50%}');
     expect(options.theme?.iconOverrides?.['class']).toBe(join(dir, 'class.svg'));
     expect(options.footer).toBe('Footer');
   });
 
   it('refuses a token that the theme does not have', async () => {
     write(
-      'altjsdoc.config.json',
+      'tsdocurator.config.json',
       '{ "theme": { "tokens": { "dark": { "color.brnad": "#000" } } } }',
     );
     await expect(siteOptions(await loadConfig(dir))).rejects.toThrow(/no token "color.brnad"/);
@@ -229,14 +229,14 @@ describe('siteOptions', () => {
 
   it('reads a news file now, and warns when a feed cannot be read', async () => {
     write('news.md', '---\ntitle: Core 4.2\ndate: 2026-09-28\nlabel: Release\n---\n');
-    write('altjsdoc.config.yaml', 'site:\n  news:\n    feed: news.md\n    count: 2\n');
+    write('tsdocurator.config.yaml', 'site:\n  news:\n    feed: news.md\n    count: 2\n');
     const { options, warnings } = await siteOptions(await loadConfig(dir));
     expect(options.news).toEqual({
       items: [{ title: 'Core 4.2', date: '2026-09-28', label: 'Release' }],
       count: 2,
     });
     expect(warnings).toEqual([]);
-    write('altjsdoc.config.yaml', 'site:\n  news:\n    feed: missing.md\n');
+    write('tsdocurator.config.yaml', 'site:\n  news:\n    feed: missing.md\n');
     expect((await siteOptions(await loadConfig(dir))).warnings[0]).toContain('cannot be read');
   });
 
@@ -247,7 +247,7 @@ describe('siteOptions', () => {
       server: 'ws://127.0.0.1:4280',
       environments: [{ manifest: 'examples.json' }],
     };
-    write('altjsdoc.config.json', JSON.stringify({ playground }));
+    write('tsdocurator.config.json', JSON.stringify({ playground }));
     const { options, warnings } = await siteOptions(await loadConfig(dir));
     expect(options.playground).toEqual({
       server: 'ws://127.0.0.1:4280',
@@ -256,7 +256,7 @@ describe('siteOptions', () => {
     expect(warnings).toEqual([]);
     for (const manifest of ['missing.json', '.npmrc']) {
       write(
-        'altjsdoc.config.json',
+        'tsdocurator.config.json',
         JSON.stringify({ playground: { ...playground, environments: [{ manifest }] } }),
       );
       const failure = siteOptions(await loadConfig(dir));
@@ -267,26 +267,26 @@ describe('siteOptions', () => {
   });
 
   it('warns about a runner that a page on https cannot use', async () => {
-    write('altjsdoc.config.yaml', 'playground:\n  server: ws://run.example.com\n');
+    write('tsdocurator.config.yaml', 'playground:\n  server: ws://run.example.com\n');
     expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([
       'playground.server: a page on https cannot connect to ws://run.example.com. Use wss: or https:.',
     ]);
     write(
-      'altjsdoc.config.yaml',
+      'tsdocurator.config.yaml',
       'playground:\n  server: ws://127.0.0.1:4280\n  sandbox: http://sandbox.example.net/\n',
     );
     expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([
       'playground.sandbox: a page on https cannot show http://sandbox.example.net/, and its programs do not get every kind of storage. Use https:.',
     ]);
     write(
-      'altjsdoc.config.yaml',
+      'tsdocurator.config.yaml',
       'playground:\n  server: ws://127.0.0.1:4280\n  sandbox: http://sandbox.localhost:4280/\n',
     );
     expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([]);
   });
 });
 
-describe('altjsdoc build with a config', () => {
+describe('tsdocurator build with a config', () => {
   /**
    * @summary The installed copy of the pnpm fixture.
    * @type {IInstalledFixture | undefined}
@@ -302,7 +302,7 @@ describe('altjsdoc build with a config', () => {
       '---\ntitle: Core 4.2 ships\ndate: 2026-09-28\nlabel: Release\n---\n',
     );
     writeFileSync(
-      join(fixture.dir, 'altjsdoc.config.yaml'),
+      join(fixture.dir, 'tsdocurator.config.yaml'),
       [
         'title: Fixture docs',
         'out: site',
@@ -351,7 +351,7 @@ describe('altjsdoc build with a config', () => {
       readonly messages: string;
     }> => {
       write(
-        'altjsdoc.config.json',
+        'tsdocurator.config.json',
         JSON.stringify({ out: 'site', playground: { server: 'wss://run.example.com', sandbox } }),
       );
       const output = capture();
@@ -374,7 +374,7 @@ describe('altjsdoc build with a config', () => {
     write('site-sandbox/index.html', 'my page');
     const refused = await build('https://docs-sandbox.example.net/');
     expect(refused.code).toBe(1);
-    expect(refused.messages).toContain('has files that altjsdoc did not make');
+    expect(refused.messages).toContain('has files that tsdocurator did not make');
     expect(readFileSync(page, 'utf8')).toBe('my page');
   }, 60_000);
 
@@ -383,7 +383,7 @@ describe('altjsdoc build with a config', () => {
     write('tsconfig.json', '{ "files": ["index.ts"] }');
     write('index.ts', 'export const one = 1;');
     write('site/1.0.0/index.html', 'the good site');
-    write('altjsdoc.config.json', '{ "typescript": "no-such-typescript", "out": "site" }');
+    write('tsdocurator.config.json', '{ "typescript": "no-such-typescript", "out": "site" }');
     const output = capture();
     expect(await run(['build', dir], output)).toBe(1);
     expect(output.err()).toMatch(/error: .*No TypeScript "no-such-typescript"/);
@@ -392,7 +392,7 @@ describe('altjsdoc build with a config', () => {
   });
 
   it('stops with the problems of a broken config', async () => {
-    write('altjsdoc.config.json', '{ "titel": "typo" }');
+    write('tsdocurator.config.json', '{ "titel": "typo" }');
     const output = capture();
     expect(await run(['json', dir], output)).toBe(2);
     expect(output.err()).toContain('must NOT have additional properties "titel"');

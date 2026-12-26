@@ -21,7 +21,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { environmentHash, manifestText } from '@altjsdoc/runner-protocol';
+import { environmentHash, manifestText } from '@tsdocurator/runner-protocol';
 
 /**
  * @summary An installed environment.

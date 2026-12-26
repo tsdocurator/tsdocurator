@@ -20,14 +20,14 @@ function html(source: string): string {
 describe('renderCommentMarkdown', () => {
   it('renders lists, tables, quotes, emphasis and headings', () => {
     expect(html('The steps:\n\n- One\n- *Two*\n  - Deep')).toBe(
-      '<p>The steps:</p><ul class="ajd-md"><li>One</li><li><em>Two</em><ul class="ajd-md"><li>Deep</li></ul></li></ul>',
+      '<p>The steps:</p><ul class="tdc-md"><li>One</li><li><em>Two</em><ul class="tdc-md"><li>Deep</li></ul></li></ul>',
     );
     expect(html('| Key | Value |\n| --- | --- |\n| a | `1` |')).toMatch(
       /<table[^>]*><thead><tr><th>Key<\/th><th>Value<\/th><\/tr><\/thead><tbody><tr><td>a<\/td><td><code>1<\/code><\/td>/,
     );
-    expect(html('> A quote.')).toBe('<blockquote class="ajd-md"><p>A quote.</p></blockquote>');
+    expect(html('> A quote.')).toBe('<blockquote class="tdc-md"><p>A quote.</p></blockquote>');
     expect(html('# Title\n\n## Part')).toBe(
-      '<h4 class="ajd-md">Title</h4><h5 class="ajd-md">Part</h5>',
+      '<h4 class="tdc-md">Title</h4><h5 class="tdc-md">Part</h5>',
     );
   });
 
@@ -69,10 +69,10 @@ describe('renderCommentMarkdown', () => {
     expect(
       renderCommentMarkdown('One.\n\n- Two', { parts: [], attributes: { lang: 'en', dir: 'ltr' } }),
     ).toBe(
-      '<p lang="en" dir="ltr">One.</p><ul class="ajd-md" lang="en" dir="ltr"><li>Two</li></ul>',
+      '<p lang="en" dir="ltr">One.</p><ul class="tdc-md" lang="en" dir="ltr"><li>Two</li></ul>',
     );
     expect(renderCommentMarkdown('- One\n- Two\n\nThree.', { parts: [], first: true })).toBe(
-      '<ul class="ajd-md"><li>One</li><li>Two</li></ul>',
+      '<ul class="tdc-md"><li>One</li><li>Two</li></ul>',
     );
   });
 

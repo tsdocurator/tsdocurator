@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of the plugin interface in `@altjsdoc/core/plugin`.
+ * @summary Tests of the plugin interface in `@tsdocurator/core/plugin`.
  * @description
  * The tests cover the shape checks of `validatePlugin`, the version rules of
  * `isSchemaCompatible`, and the errors of `assertPlugin` and `definePlugin`.
@@ -23,7 +23,7 @@ import {
  * @summary A valid plugin with one hook, for the tests to change.
  * @type {IPlugin}
  */
-const valid = { name: '@altjsdoc/plugin-theme', schemaVersion: '0.1.0', hooks: { theme: {} } };
+const valid = { name: '@tsdocurator/plugin-theme', schemaVersion: '0.1.0', hooks: { theme: {} } };
 
 describe('validatePlugin', () => {
   it('accepts a valid plugin', () => {

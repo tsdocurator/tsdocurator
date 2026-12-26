@@ -4,7 +4,7 @@
  * @description
  * The config applies the recommended JavaScript and TypeScript rules, type-aware linting
  * through the TypeScript project service, and the internal rules of
- * `@altjsdoc/eslint-plugin-internal`. The fixtures and the rule-test fixture are test
+ * `@tsdocurator/eslint-plugin-internal`. The fixtures and the rule-test fixture are test
  * inputs, so the config does not lint them.
  * @author MathAid
  */
@@ -12,7 +12,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-import internal from '@altjsdoc/eslint-plugin-internal';
+import internal from '@tsdocurator/eslint-plugin-internal';
 
 export default tseslint.config(
   {
@@ -79,7 +79,7 @@ export default tseslint.config(
     },
   },
   {
-    // The scripts of the sandboxed frame. The frame has no other script of altjsdoc.
+    // The scripts of the sandboxed frame. The frame has no other script of tsdocurator.
     files: [
       'packages/runner-protocol/assets/console-format.js',
       'packages/runner-protocol/assets/playground-frame.js',

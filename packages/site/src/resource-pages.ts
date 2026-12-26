@@ -31,9 +31,13 @@
  * @author MathAid
  */
 
-import { resolveReference } from '@altjsdoc/core/linker';
-import type { IResource } from '@altjsdoc/core/model';
-import { renderMarkdown, type IMarkdownHeading, type IRenderedMarkdown } from '@altjsdoc/resources';
+import { resolveReference } from '@tsdocurator/core/linker';
+import type { IResource } from '@tsdocurator/core/model';
+import {
+  renderMarkdown,
+  type IMarkdownHeading,
+  type IRenderedMarkdown,
+} from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
@@ -73,10 +77,10 @@ const sources = new WeakMap<IResource, IRenderedMarkdown>();
  */
 const RESERVED_IDS: readonly string[] = [
   'main',
-  'ajd-nav',
-  'ajd-rail',
-  'ajd-tree',
-  'ajd-search-input',
+  'tdc-nav',
+  'tdc-rail',
+  'tdc-tree',
+  'tdc-search-input',
   'resource',
 ];
 
@@ -283,7 +287,7 @@ function layoutParts(
     const items = h2.map((heading) => `<li>${link(heading)}</li>`).join('');
     return h2.length === 0
       ? ''
-      : `<nav class="${className}" aria-label="${escapeHtml(site.i18n.text(title))}"><h2 class="ajd-panel-title">${t(title)}</h2><${tag}>${items}</${tag}></nav>`;
+      : `<nav class="${className}" aria-label="${escapeHtml(site.i18n.text(title))}"><h2 class="tdc-panel-title">${t(title)}</h2><${tag}>${items}</${tag}></nav>`;
   };
   switch (resource.type) {
     case 'architecture':
@@ -291,7 +295,7 @@ function layoutParts(
     case 'guide': {
       // Number the sections only when the author did not.
       const numbered = h2.filter((heading) => /^\d/.test(heading.text)).length;
-      return ['', numbered * 2 >= h2.length ? '' : 'ajd-numbered'];
+      return ['', numbered * 2 >= h2.length ? '' : 'tdc-numbered'];
     }
     case 'plan':
     case 'roadmap':
@@ -308,20 +312,20 @@ function layoutParts(
           const text =
             target && state !== 'other' ? t(`resource.state.${state}`) : escapeHtml(written);
           const lang = langAttributes(target && state === 'other' ? site.i18n.source : undefined);
-          return `<tr><th scope="row">${link(heading)}</th><td><span class="ajd-status" data-state="${state}"${lang}>${text}</span></td></tr>`;
+          return `<tr><th scope="row">${link(heading)}</th><td><span class="tdc-status" data-state="${state}"${lang}>${text}</span></td></tr>`;
         })
         .filter((row) => row !== '')
         .join('');
       const table =
         rows === ''
           ? ''
-          : `<section class="ajd-status-table" aria-labelledby="ajd-status-title"><h2 class="ajd-panel-title" id="ajd-status-title">${t('resource.statusTitle')}</h2><div class="ajd-table-wrap" tabindex="0"><table class="ajd-table"><thead><tr><th scope="col">${t('resource.section')}</th><th scope="col">${t('overview.status')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-      return [table, resource.type === 'roadmap' ? 'ajd-timeline' : ''];
+          : `<section class="tdc-status-table" aria-labelledby="tdc-status-title"><h2 class="tdc-panel-title" id="tdc-status-title">${t('resource.statusTitle')}</h2><div class="tdc-table-wrap" tabindex="0"><table class="tdc-table"><thead><tr><th scope="col">${t('resource.section')}</th><th scope="col">${t('overview.status')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      return [table, resource.type === 'roadmap' ? 'tdc-timeline' : ''];
     }
     case 'tutorial':
-      return [list('resource.steps', true, 'ajd-steps-list'), 'ajd-steps'];
+      return [list('resource.steps', true, 'tdc-steps-list'), 'tdc-steps'];
     case 'changelog':
-      return [list('resource.versions', false, 'ajd-versions'), 'ajd-changelog'];
+      return [list('resource.versions', false, 'tdc-versions'), 'tdc-changelog'];
     default:
       return ['', ''];
   }
@@ -354,7 +358,7 @@ function resourceSidebar(site: ISiteContext, path: string): string {
   let html =
     index === undefined
       ? ''
-      : `<a class="ajd-side-overview" href="${url(index)}"${index === path ? ' aria-current="page"' : ''}>${icon('resources')}<span>${site.i18n.t('resources.title')}</span></a>`;
+      : `<a class="tdc-side-overview" href="${url(index)}"${index === path ? ' aria-current="page"' : ''}>${icon('resources')}<span>${site.i18n.t('resources.title')}</span></a>`;
   for (const [folder, pages] of byFolder(site)) {
     const items = pages
       .map((page) => {
@@ -364,7 +368,7 @@ function resourceSidebar(site: ISiteContext, path: string): string {
       .join('');
     const label =
       folder === '' ? site.i18n.t('resources.root') : `<code>${escapeHtml(folder)}</code>`;
-    html += `<section class="ajd-side-group"><h2>${icon('modules')}<span>${label}</span></h2><ul class="ajd-side-list ajd-side-docs">${items}</ul></section>`;
+    html += `<section class="tdc-side-group"><h2>${icon('modules')}<span>${label}</span></h2><ul class="tdc-side-list tdc-side-docs">${items}</ul></section>`;
   }
   return html;
 }
@@ -420,7 +424,7 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
   const file = site.locale === source ? undefined : resource.translations[site.locale];
   const outdated =
     file?.state === 'outdated'
-      ? `<div class="ajd-callout" data-callout="outdated"><p>${t(
+      ? `<div class="tdc-callout" data-callout="outdated"><p>${t(
           'resource.outdated',
           {},
           {
@@ -428,7 +432,7 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
           },
         )}</p></div>\n`
       : '';
-  const kind = `<p class="ajd-kind">${t(`resource.type.${resource.type}`)}</p>`;
+  const kind = `<p class="tdc-kind">${t(`resource.type.${resource.type}`)}</p>`;
   const crumbs = [
     { label: site.i18n.text('nav.overview'), path: site.plan.overview },
     ...(site.plan.resourceIndex === undefined
@@ -442,11 +446,11 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
     crumbs,
     resource: true,
     sidebar: resourceSidebar(site, page.path),
-    main: `<article class="ajd-resource" id="resource">
+    main: `<article class="tdc-resource" id="resource">
 ${kind}${titleHtml([TYPE_ICONS[resource.type] ?? 'resource'], titleTextHtml(title), '', false)}
-${outdated}${before}<div class="ajd-document${className === '' ? '' : ` ${className}`}"${isFallback(out) ? fallbackAttributes(site.i18n) : ''}>
+${outdated}${before}<div class="tdc-document${className === '' ? '' : ` ${className}`}"${isFallback(out) ? fallbackAttributes(site.i18n) : ''}>
 ${out.html}</div>
-<p class="ajd-source-line">${t('resource.source', {}, { path: `<code>${escapeHtml(file?.path ?? resource.path)}</code>` })}</p>
+<p class="tdc-source-line">${t('resource.source', {}, { path: `<code>${escapeHtml(file?.path ?? resource.path)}</code>` })}</p>
 </article>`,
     toc,
   });
@@ -494,8 +498,8 @@ export function resourceIndexPage(site: ISiteContext): string {
       )
       .join('');
     const heading = folder === '' ? t('resources.root') : `<code>${escapeHtml(folder)}</code>`;
-    sections += `<section id="${id}"><h2 class="ajd-section-title">${icon('modules')}${heading}</h2>
-<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table"><thead><tr><th scope="col">${t('resources.document')}</th><th scope="col">${t('resources.type')}</th><th scope="col">${t('resources.file')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>\n`;
+    sections += `<section id="${id}"><h2 class="tdc-section-title">${icon('modules')}${heading}</h2>
+<div class="tdc-table-wrap" tabindex="0"><table class="tdc-table"><thead><tr><th scope="col">${t('resources.document')}</th><th scope="col">${t('resources.type')}</th><th scope="col">${t('resources.file')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>\n`;
   }
   return layout(site, {
     path,
@@ -506,7 +510,7 @@ export function resourceIndexPage(site: ISiteContext): string {
     ],
     resource: true,
     sidebar: resourceSidebar(site, path),
-    main: `<article class="ajd-resources">${titleHtml(['resources'], t('resources.title'), '', false)}
+    main: `<article class="tdc-resources">${titleHtml(['resources'], t('resources.title'), '', false)}
 ${sections}</article>`,
     toc,
   });

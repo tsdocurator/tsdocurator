@@ -137,12 +137,12 @@ export const NO_FONTS =
   '--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND';
 
 /**
- * @summary Starts the installed Chrome, or the browser of `ALTJSDOC_CHROME`.
+ * @summary Starts the installed Chrome, or the browser of `TSDOCURATOR_CHROME`.
  * @param {readonly string[]} [args] More command-line arguments.
  * @returns {Promise<Browser>} The browser.
  */
 export function launchChrome(args: readonly string[] = []): Promise<Browser> {
-  const executablePath = process.env['ALTJSDOC_CHROME'];
+  const executablePath = process.env['TSDOCURATOR_CHROME'];
   return chromium.launch(
     executablePath === undefined
       ? { channel: 'chrome', args: [...args] }

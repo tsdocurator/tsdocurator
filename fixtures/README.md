@@ -1,13 +1,13 @@
 # Fixtures
 
-Small monorepos that the tests of altjsdoc read. They are test inputs. They are not part of the pnpm workspace of this repository, and ESLint does not lint them. Their comments are test data for the comment parser, so they use different tag styles (TSDoc, JSDoc and Javadoc) on purpose.
+Small monorepos that the tests of tsdocurator read. They are test inputs. They are not part of the pnpm workspace of this repository, and ESLint does not lint them. Their comments are test data for the comment parser, so they use different tag styles (TSDoc, JSDoc and Javadoc) on purpose.
 
 `fixtures.json` lists each fixture, its package manager, and the result that a type check of each project must give:
 
 | Value    | Meaning                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------ |
 | `clean`  | The project compiles with no errors.                                                             |
-| `errors` | The project has a deliberate compile error. altjsdoc must skip it and report it (A-03).          |
+| `errors` | The project has a deliberate compile error. tsdocurator must skip it and report it (A-03).       |
 | `pnp`    | The project needs Plug'n'Play resolution. A plain `tsc` cannot check it, so the script does not. |
 
 ## The fixtures

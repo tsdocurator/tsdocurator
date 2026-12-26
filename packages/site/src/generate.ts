@@ -3,7 +3,7 @@
  * @summary Makes every file of the static site from the linked model, in memory.
  * @description
  * {@linkcode generateSite} plans the pages, writes each page with the templates, adds the
- * sidebar data of each project, the design system of `@altjsdoc/theme` and the base
+ * sidebar data of each project, the design system of `@tsdocurator/theme` and the base
  * script, and returns all files in a map. It does not write to disk, so tests and other
  * tools can read the result. `writeSite` writes the map to a folder.
  *
@@ -44,10 +44,10 @@ import type {
   ILinkTarget,
   IProjectModel,
   IViewNode,
-} from '@altjsdoc/core/model';
+} from '@tsdocurator/core/model';
 
-import { sandboxScripts } from '@altjsdoc/runner-protocol';
-import { buildTheme, type IThemeOptions } from '@altjsdoc/theme';
+import { sandboxScripts } from '@tsdocurator/runner-protocol';
+import { buildTheme, type IThemeOptions } from '@tsdocurator/theme';
 
 import {
   docOf,
@@ -105,7 +105,7 @@ export interface IGenerateOptions {
   readonly catalogs?: Readonly<Record<string, ICatalog>>;
   /** The title of the site. Default: "Documentation" in the language of each locale. */
   readonly title?: string;
-  /** The text of the footer. Default: "Made with altjsdoc." in the language of each locale. */
+  /** The text of the footer. Default: "Made with tsdocurator." in the language of each locale. */
   readonly footer?: string;
   /** The design-system options: tokens, fonts, icons and extra CSS. Default: the theme of the deck. */
   readonly theme?: IThemeOptions;
@@ -247,7 +247,7 @@ function navNodes(
  * @summary Makes the classic script that registers the sidebar data of a project.
  * @description
  * The script works from `file://` too, because it does not use `fetch`. It adds the data
- * to `window.__AJD__.nav`, and the base script reads it there.
+ * to `window.__TDC__.nav`, and the base script reads it there.
  * @param {string} name The name of the project.
  * @param {readonly INavNode[]} nodes The sidebar nodes.
  * @returns {string} The script.
@@ -255,14 +255,14 @@ function navNodes(
 function navScript(name: string, nodes: readonly INavNode[]): string {
   // `<` is escaped, so a label cannot close a script element when a page inlines the data.
   const json = JSON.stringify(nodes).replace(/</g, '\\u003c');
-  return `(window.__AJD__ = window.__AJD__ || {}).nav = window.__AJD__.nav || {};\nwindow.__AJD__.nav[${JSON.stringify(name)}] = ${json};\n`;
+  return `(window.__TDC__ = window.__TDC__ || {}).nav = window.__TDC__.nav || {};\nwindow.__TDC__.nav[${JSON.stringify(name)}] = ${json};\n`;
 }
 
 /**
  * @summary Makes the classic script with the hover-card data of every symbol and member that has a page.
  *
  * @description
- * The script adds `globalThis.__AJD__.cards` for one locale: by output path (with the anchor of a member),
+ * The script adds `globalThis.__TDC__.cards` for one locale: by output path (with the anchor of a member),
  * the kind, the name, the place and the plain-text summary. The base script loads it the
  * first time the reader points at a link, so pages that need no card do not load it. It is
  * a classic script, so it works from `file://` too.
@@ -293,7 +293,7 @@ function cardsScript(site: ISiteContext): string {
   // `<` is escaped, so a summary cannot close a script element when a page inlines the data.
   const json = JSON.stringify(cards).replace(/</g, '\\u003c');
   // globalThis, not window: the search worker loads the cards too.
-  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).cards = ${json};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).cards = ${json};\n`;
 }
 
 /**
@@ -374,7 +374,7 @@ function messagesScript(i18n: ITranslator, keys: readonly string[]): string {
     locale: i18n.locale,
     messages: i18n.compiled(keys),
   }).replace(/</g, '\\u003c');
-  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).i18n = ${json};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).i18n = ${json};\n`;
 }
 
 /**
@@ -438,13 +438,13 @@ function localeFonts(href: string | undefined, locale: string): string | undefin
 }
 
 /**
- * @summary Makes a classic script that sets a value of `globalThis.__AJD__`.
+ * @summary Makes a classic script that sets a value of `globalThis.__TDC__`.
  * @param {string} name The name of the value.
  * @param {unknown} value The value, as JSON.
  * @returns {string} The script.
  */
 function dataScript(name: string, value: unknown): string {
-  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};\n`;
 }
 
 /**
@@ -495,7 +495,7 @@ function rootFiles(
  * @summary Makes the files of the root again, with no model: the redirects of `latest`, the pages of the versions and the releases, and the list.
  *
  * @description
- * `altjsdoc releases build` uses it after new facts from npm or GitHub, when no version is
+ * `tsdocurator releases build` uses it after new facts from npm or GitHub, when no version is
  * built. The root pages use the styles of the newest version.
  *
  * @example
@@ -715,7 +715,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   files.set(`${folder}/data/version.json`, `${JSON.stringify(record)}\n`);
   files.set(
     `${folder}/data/pages.js`,
-    `${dataScript('pages', {}).replace('= {};', '= __AJD__.pages || {};')}__AJD__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages })};\n`,
+    `${dataScript('pages', {}).replace('= {};', '= __TDC__.pages || {};')}__TDC__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages })};\n`,
   );
   const records = [record, ...others.filter((each) => each.folder !== folder)];
   for (const [path, content] of [

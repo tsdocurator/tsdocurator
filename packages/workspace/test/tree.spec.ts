@@ -9,7 +9,7 @@
  * @author MathAid
  */
 
-import type { IModuleExtraction, IProjectExtraction, IProjectInfo } from '@altjsdoc/core/model';
+import type { IModuleExtraction, IProjectExtraction, IProjectInfo } from '@tsdocurator/core/model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildModuleTree, discoverWorkspace } from '../src/index.ts';

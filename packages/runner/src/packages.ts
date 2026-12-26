@@ -17,7 +17,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { discoverWorkspace, resolveEntryPoints } from '@altjsdoc/workspace';
+import { discoverWorkspace, resolveEntryPoints } from '@tsdocurator/workspace';
 
 import type { IPackageSources } from './compile.ts';
 

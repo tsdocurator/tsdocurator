@@ -1,6 +1,6 @@
 {
-  "$id": "https://altjsdoc.invalid/schema/runner-messages.schema.json",
-  "title": "altjsdoc Runner Protocol, version 1 (placeholder name)",
+  "$id": "https://tsdocurator.invalid/schema/runner-messages.schema.json",
+  "title": "tsdocurator Runner Protocol, version 1",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "RequestId": {
@@ -39,7 +39,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "The name, for example `altjsdoc-site`."
+          "description": "The name, for example `tsdocurator-site`."
         },
         "version": {
           "type": "string",

@@ -39,7 +39,7 @@ describe('loadTypeScript', () => {
   });
 
   it('reports a folder with no TypeScript', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'altjsdoc-no-ts-'));
+    const empty = mkdtempSync(join(tmpdir(), 'tsdocurator-no-ts-'));
     try {
       expect(() =>
         loadTypeScript({ from: empty, typescript: 'typescript-that-does-not-exist' }),

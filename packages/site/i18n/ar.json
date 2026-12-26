@@ -1,6 +1,6 @@
 {
   "site.defaultTitle": "التوثيق",
-  "site.footer": "أُنشئ باستخدام altjsdoc.",
+  "site.footer": "أُنشئ باستخدام tsdocurator.",
   "site.pageTitle": "{page} · {site}",
   "site.skip": "انتقل إلى المحتوى",
   "site.redirect": "افتح التوثيق",

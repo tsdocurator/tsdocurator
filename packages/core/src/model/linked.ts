@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The types of the linked documentation model: the output of `altjsdoc json` (milestone M4).
+ * @summary The types of the linked documentation model: the output of `tsdocurator json` (milestone M4).
  * @description
  * The linker turns the extractions and the module trees of a workspace into one
  * {@linkcode IDocModel}. In this model:
@@ -188,7 +188,7 @@ export interface IModelDiagnostic {
 }
 
 /**
- * @summary The linked documentation model of a workspace: the output of `altjsdoc json`.
+ * @summary The linked documentation model of a workspace: the output of `tsdocurator json`.
  * @public
  */
 export interface IDocModel {

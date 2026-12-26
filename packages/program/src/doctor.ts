@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Checks projects before a build and explains each problem: the library part of `altjsdoc doctor`.
+ * @summary Checks projects before a build and explains each problem: the library part of `tsdocurator doctor`.
  * @description
  * {@linkcode runDoctor} checks each project for the problems that stop its extraction, and
  * says what to change. In milestone M2 it checks:
@@ -9,10 +9,10 @@
  * | ----------------- | ----------------------------------------------------------- | ---- |
  * | `no-typescript`   | No TypeScript resolves from the project                     |      |
  * | `no-compiler-api` | The TypeScript has no compiler API (TypeScript 7 only)      | R-53 |
- * | `compile-errors`  | The project has compile errors, so altjsdoc skips it        | R-57 |
+ * | `compile-errors`  | The project has compile errors, so tsdocurator skips it        | R-57 |
  * | `ok`              | The project is ready                                        |      |
  *
- * The `altjsdoc doctor` command of the CLI package prints this report. Milestone M3 adds
+ * The `tsdocurator doctor` command of the CLI package prints this report. Milestone M3 adds
  * the check of entry points that do not map back to source (R-55).
  *
  * @example
@@ -47,7 +47,7 @@ export interface IDoctorFinding {
   readonly project: string;
   /** The kind of finding. */
   readonly code: DoctorCode;
-  /** `ok` when the project is ready, `error` when altjsdoc cannot document it. */
+  /** `ok` when the project is ready, `error` when tsdocurator cannot document it. */
   readonly severity: 'ok' | 'error';
   /** What the doctor found and what to change, for the user. */
   readonly message: string;
@@ -72,7 +72,7 @@ export interface IDoctorFinding {
  * Example 2: A project with compile errors
  * ```ts
  * runDoctor([{ config: 'packages/broken/tsconfig.json' }])[0]?.message;
- * // '1 compile error. altjsdoc skips the project until it builds. First error: src/index.ts:4:9 TS2322 ...'
+ * // '1 compile error. tsdocurator skips the project until it builds. First error: src/index.ts:4:9 TS2322 ...'
  * ```
  *
  * @param {readonly IProjectRequest[]} requests The projects.
@@ -113,7 +113,7 @@ export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[
         project,
         code: 'compile-errors',
         severity: 'error',
-        message: `${count}. altjsdoc skips the project until it builds. First error: ${place}TS${first.code} ${first.message}`,
+        message: `${count}. tsdocurator skips the project until it builds. First error: ${place}TS${first.code} ${first.message}`,
       };
     }
     const files = program.getSourceFiles().filter((file) => !file.isDeclarationFile).length;

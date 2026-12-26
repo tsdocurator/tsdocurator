@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The public entry point of `@altjsdoc/site`: the default generator of a static multi-page site.
+ * @summary The public entry point of `@tsdocurator/site`: the default generator of a static multi-page site.
  * @description
  * The package turns the linked model into HTML pages that work with no JavaScript, from a
  * server or from disk. Use {@linkcode generateSite} to make the files in memory,

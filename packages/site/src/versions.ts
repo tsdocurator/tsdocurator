@@ -154,7 +154,9 @@ export function versionFolder(name: string): string {
     );
   }
   if (RESERVED.test(name)) {
-    throw new RangeError(`"${name}" is a name of altjsdoc in the output folder. Use another one.`);
+    throw new RangeError(
+      `"${name}" is a name of tsdocurator in the output folder. Use another one.`,
+    );
   }
   return name;
 }
@@ -360,7 +362,7 @@ function isRecord(value: unknown): value is IVersionRecord {
  * @summary Reads the records of the versions in an output folder.
  *
  * @description
- * A folder with no record is not a version. A folder with a record that this altjsdoc cannot
+ * A folder with no record is not a version. A folder with a record that this tsdocurator cannot
  * read is not in the result either, so the picker does not show it: `warn` gets the reason.
  * The name of the folder wins over the name in the record.
  *
@@ -458,13 +460,13 @@ interface IPageMatch {
 const MATCH: IPageMatch = (() => {
   const sandbox: {
     /** The functions that the script adds. */
-    AJDVersions?: IPageMatch;
+    TDCVersions?: IPageMatch;
   } = {};
   runInNewContext(
     readFileSync(new URL('../assets/js/versions.js', import.meta.url), 'utf8'),
     sandbox,
   );
-  return sandbox.AJDVersions as IPageMatch;
+  return sandbox.TDCVersions as IPageMatch;
 })();
 
 /**

@@ -74,8 +74,8 @@ describe('transportUrl', () => {
   it.each([
     ['ws://127.0.0.1:4280/', 'websocket', 'ws://127.0.0.1:4280/'],
     ['ws://127.0.0.1:4280/', 'http', 'http://127.0.0.1:4280/'],
-    ['wss://run.example.com/altjsdoc', 'http', 'https://run.example.com/altjsdoc'],
-    ['https://run.example.com/altjsdoc', 'websocket', 'wss://run.example.com/altjsdoc'],
+    ['wss://run.example.com/tsdocurator', 'http', 'https://run.example.com/tsdocurator'],
+    ['https://run.example.com/tsdocurator', 'websocket', 'wss://run.example.com/tsdocurator'],
     ['http://localhost:80/a?b=1', 'websocket', 'ws://localhost/a?b=1'],
   ] as const)('turns %s into the %s address', (url, transport, expected) => {
     expect(transportUrl(url, transport)).toBe(expected);

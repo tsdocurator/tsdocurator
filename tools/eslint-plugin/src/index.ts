@@ -13,7 +13,7 @@
  * @example
  * Load the plugin in the root flat config
  * ```js
- * import internal from '@altjsdoc/eslint-plugin-internal';
+ * import internal from '@tsdocurator/eslint-plugin-internal';
  *
  * export default [{ plugins: { internal }, rules: { 'internal/i-prefix': 'error' } }];
  * ```
@@ -35,7 +35,7 @@ import { iPrefix } from './rules/i-prefix.ts';
  */
 const plugin = {
   /** The name of the plugin, for ESLint messages and caching. */
-  meta: { name: '@altjsdoc/eslint-plugin-internal' },
+  meta: { name: '@tsdocurator/eslint-plugin-internal' },
   /** The rules of the plugin, by name. */
   rules: {
     /** Section 2.1 of the conventions: the `I` prefix. */

@@ -12,7 +12,7 @@ import {
   type IRunOutputParams,
   type IRunStartResult,
   type RunnerTransport,
-} from '@altjsdoc/runner-protocol';
+} from '@tsdocurator/runner-protocol';
 
 /** What a run gave. */
 export interface IRunReport {

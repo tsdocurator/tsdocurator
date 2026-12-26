@@ -9,7 +9,7 @@
  * 1. No comment has an `unknown-tag` diagnostic (the exit criterion in `docs/MILESTONES.md`).
  * 2. Each comment survives a round trip: parse, print, parse gives the same tree.
  *
- * The packages are dev dependencies of `@altjsdoc/core`, at the canary of the `webkrnl`
+ * The packages are dev dependencies of `@tsdocurator/core`, at the canary of the `webkrnl`
  * catalog: the core, the five groups and the platform. When no package is installed, the test fails, so the corpus cannot vanish
  * without notice.
  * @author MathAid

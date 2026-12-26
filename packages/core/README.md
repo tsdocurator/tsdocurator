@@ -1,29 +1,29 @@
-# @altjsdoc/core
+# @tsdocurator/core
 
-> **Status: milestone M10.2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M10.2.**
 
-This package is the core library of altjsdoc. It has the model, the comment tree, the extractor, the linker and the plugin interface. It is the `jdk.javadoc` of altjsdoc: other tools can use it without the generated site. It has no dependencies.
+This package is the core library of tsdocurator. It has the model, the comment tree, the extractor, the linker and the plugin interface. It is the `jdk.javadoc` of tsdocurator: other tools can use it without the generated site. It has no dependencies.
 
 To read your first comment with it, see [Get started](getting-started.md).
 
 ## Entry points
 
-| Import path                | Contents                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `@altjsdoc/core`           | Everything below                                                                    |
-| `@altjsdoc/core/doctree`   | The parser and the printer of doc comments, the references and the tags             |
-| `@altjsdoc/core/extractor` | `extractProgram`, which reads the symbols of a TypeScript program                   |
-| `@altjsdoc/core/linker`    | `linkModel`, `lintModel` and `resolveReference`                                     |
-| `@altjsdoc/core/model`     | The types of the documentation model. The JSON Schema is `schema/model.schema.json` |
-| `@altjsdoc/core/plugin`    | The plugin shape, the hook kinds and the plugin checks                              |
+| Import path                   | Contents                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `@tsdocurator/core`           | Everything below                                                                    |
+| `@tsdocurator/core/doctree`   | The parser and the printer of doc comments, the references and the tags             |
+| `@tsdocurator/core/extractor` | `extractProgram`, which reads the symbols of a TypeScript program                   |
+| `@tsdocurator/core/linker`    | `linkModel`, `lintModel` and `resolveReference`                                     |
+| `@tsdocurator/core/model`     | The types of the documentation model. The JSON Schema is `schema/model.schema.json` |
+| `@tsdocurator/core/plugin`    | The plugin shape, the hook kinds and the plugin checks                              |
 
 ## Define a plugin
 
 ```ts
-import { definePlugin, MODEL_SCHEMA_VERSION } from '@altjsdoc/core/plugin';
+import { definePlugin, MODEL_SCHEMA_VERSION } from '@tsdocurator/core/plugin';
 
 export default definePlugin({
-  name: '@altjsdoc/plugin-route',
+  name: '@tsdocurator/plugin-route',
   schemaVersion: MODEL_SCHEMA_VERSION,
   hooks: {
     tag: {

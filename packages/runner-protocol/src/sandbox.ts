@@ -15,13 +15,13 @@
  *   +---------------------------+           +------------------------------+
  * ```
  *
- * The page is one HTML file with its scripts in it, so any host can give it: `altjsdoc build`
+ * The page is one HTML file with its scripts in it, so any host can give it: `tsdocurator build`
  * writes it, the reference server gives it, and your own server can give it too.
  *
  * @example
  * Give the page from your own server
  * ```ts
- * import { sandboxPage } from '@altjsdoc/runner-protocol';
+ * import { sandboxPage } from '@tsdocurator/runner-protocol';
  *
  * response.setHeader('content-security-policy', 'frame-ancestors https://docs.example.com');
  * response.end(sandboxPage('https://docs-sandbox.example.net/'));
@@ -110,7 +110,7 @@ export function sandboxPage(address: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex">
-<title>altjsdoc sandbox</title>
+<title>tsdocurator sandbox</title>
 ${scripts.join('\n')}
 </head>
 <body></body></html>`;

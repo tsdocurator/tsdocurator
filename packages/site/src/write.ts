@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary Writes the files of the site to a folder, and does not overwrite folders that altjsdoc did not make.
+ * @summary Writes the files of the site to a folder, and does not overwrite folders that tsdocurator did not make.
  * @description
- * {@linkcode writeSite} writes a marker file, `.altjsdoc-output`, in the output folder. It
+ * {@linkcode writeSite} writes a marker file, `.tsdocurator-output`, in the output folder. It
  * writes to a folder only in these cases:
  *
  * | Folder                           | Result                                        |
@@ -39,7 +39,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
  * @type {string}
  * @public
  */
-export const OUTPUT_MARKER = '.altjsdoc-output';
+export const OUTPUT_MARKER = '.tsdocurator-output';
 
 /**
  * @summary The options of {@linkcode writeSite}.
@@ -130,7 +130,7 @@ export function writeSite(
     const entries = readdirSync(root);
     if (entries.length > 0 && !entries.includes(OUTPUT_MARKER)) {
       throw new Error(
-        `The folder ${root} has files that altjsdoc did not make. Use an empty folder, or remove the files.`,
+        `The folder ${root} has files that tsdocurator did not make. Use an empty folder, or remove the files.`,
       );
     }
   }
@@ -148,7 +148,7 @@ export function writeSite(
   mkdirSync(root, { recursive: true });
   writeFileSync(
     join(root, OUTPUT_MARKER),
-    'This folder is made by altjsdoc. A build can replace its files.\n',
+    'This folder is made by tsdocurator. A build can replace its files.\n',
   );
   for (const [path, content] of files) {
     const target = join(root, path);

@@ -1,27 +1,27 @@
-# @altjsdoc/cli
+# @tsdocurator/cli
 
-> **Status: milestone M10.2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M10.2.**
 
-The `altjsdoc` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
+The `tsdocurator` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
 
 To build your first site, see [Get started](getting-started.md). [How to](../../howto.md) has a short answer for each task.
 
 ## Commands
 
 ```bash
-altjsdoc json [root] [--out model.json]
-altjsdoc lint [root] [--strict] [--format text|json]
-altjsdoc doctor [root]
-altjsdoc build [root] [--out docs-out] [--version-name 1.4.0 | --channel canary]
-altjsdoc i18n extract [root] [--locale fr]
-altjsdoc releases [--root <folder>] [--format text|json]
-altjsdoc releases build [version ...] [--root <folder>] [--out docs-out]
-altjsdoc serve [folder] [--port 4173]
+tsdocurator json [root] [--out model.json]
+tsdocurator lint [root] [--strict] [--format text|json]
+tsdocurator doctor [root]
+tsdocurator build [root] [--out docs-out] [--version-name 1.4.0 | --channel canary]
+tsdocurator i18n extract [root] [--locale fr]
+tsdocurator releases [--root <folder>] [--format text|json]
+tsdocurator releases build [version ...] [--root <folder>] [--out docs-out]
+tsdocurator serve [folder] [--port 4173]
 ```
 
 | Command          | Does                                                                                                                                                                          |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `json`           | Writes the linked documentation model. It validates against `@altjsdoc/core/schema/model.schema.json`.                                                                        |
+| `json`           | Writes the linked documentation model. It validates against `@tsdocurator/core/schema/model.schema.json`.                                                                     |
 | `lint`           | Prints every problem: compile errors, comment problems, workspace problems, unresolved links and the lint rules. Exits with 1 for an error, or for a warning with `--strict`. |
 | `doctor`         | Checks the workspace and each config before a build, and says what to change.                                                                                                 |
 | `build`          | Writes one version of the site, and keeps the versions that are in the output folder. See [Versions](../../docs/CONFIG.md#versions).                                          |
@@ -32,12 +32,12 @@ altjsdoc serve [folder] [--port 4173]
 
 Options for every command: `--workers <n>` (worker threads, `0` for one thread) and `--typescript <name>` (a TypeScript to use, resolved from the current folder).
 
-In this repository, run the command with `pnpm altjsdoc <command>`.
+In this repository, run the command with `pnpm tsdocurator <command>`.
 
 ## Library
 
 ```ts
-import { createModel } from '@altjsdoc/cli';
+import { createModel } from '@tsdocurator/cli';
 
 const model = await createModel('/repo');
 model.symbols['@scope/pkg:PriorityQueue#peek']?.links;

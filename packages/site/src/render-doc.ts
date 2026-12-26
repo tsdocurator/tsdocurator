@@ -17,7 +17,7 @@
  *
  * The comment tree has its tags and its code already apart, so the renderer writes the nodes
  * as Markdown again, with a placeholder for each inline tag, and gives the text to
- * `renderCommentMarkdown` of `@altjsdoc/resources`:
+ * `renderCommentMarkdown` of `@tsdocurator/resources`:
  *
  * ```text
  *   nodes --> Markdown with placeholders --> markdown-it --> HTML with the links of the tags
@@ -36,13 +36,13 @@ import type {
   IDocComment,
   IInlineNode,
   IInlineTagNode,
-} from '@altjsdoc/core/doctree';
-import type { ILinkTarget, ITypeText } from '@altjsdoc/core/model';
+} from '@tsdocurator/core/doctree';
+import type { ILinkTarget, ITypeText } from '@tsdocurator/core/model';
 import {
   commentMarkdownText,
   commentPlaceholder,
   renderCommentMarkdown,
-} from '@altjsdoc/resources';
+} from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { textDirection } from './webkrnl-i18n.ts';
@@ -141,7 +141,7 @@ function markdownOf(
  * @example
  * Example 1: A comment with a list
  * ```ts
- * inlineHtml(doc.body, context); // '<p>The steps:</p><ul class="ajd-md"><li>One.</li></ul>'
+ * inlineHtml(doc.body, context); // '<p>The steps:</p><ul class="tdc-md"><li>One.</li></ul>'
  * ```
  *
  * @example
@@ -205,7 +205,7 @@ function inlineTagHtml(node: IInlineTagNode, context: IRenderContext): string {
           : escapeHtml(label);
       const href = target === undefined ? undefined : context.href(target);
       return href === undefined
-        ? `<span class="ajd-unlinked">${inner}</span>`
+        ? `<span class="tdc-unlinked">${inner}</span>`
         : `<a href="${escapeUrl(href)}">${inner}</a>`;
     }
     case 'code':

@@ -331,7 +331,7 @@ export function createRunnerClient(options) {
     try {
       self.info = await request('initialize', {
         protocolVersion: PROTOCOL_VERSION,
-        client: { name: 'altjsdoc-site', version: '1' },
+        client: { name: 'tsdocurator-site', version: '1' },
       }).promise;
     } catch (error) {
       end(error);
