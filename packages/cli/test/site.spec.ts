@@ -76,13 +76,23 @@ describe('the static site of the pnpm fixture', () => {
   });
 
   it('has no broken link or anchor, and only the known unresolved reference is plain text', () => {
-    const problems = siteProblems(site.files);
+    // The copied assets are files of the site too.
+    const all = new Map(site.files);
+    for (const path of site.copies.keys()) {
+      all.set(path, '');
+    }
+    const problems = siteProblems(all);
     expect(problems.broken).toEqual([]);
     expect(problems.unlinked.sort()).toEqual([
       '1.0.0/en/api/@fx/lib-links/describe.html: <code>NoSuchThing</code>',
       '1.0.0/en/api/@fx/lib-links/index.html: <code>NoSuchThing</code>',
       // The index repeats the summary of describe().
       '1.0.0/en/index-all.html: <code>NoSuchThing</code>',
+      // The links of the notes of the fixture that the site does not have, on purpose.
+      '1.0.0/en/resources/docs/notes/LINKS.html: NoSuchSymbol',
+      '1.0.0/en/resources/docs/notes/LINKS.html: link out',
+      '1.0.0/en/resources/docs/notes/LINKS.html: missing page',
+      '1.0.0/en/resources/docs/notes/LINKS.html: secret',
     ]);
   });
 

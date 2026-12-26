@@ -25,6 +25,18 @@
             "$ref": "#/definitions/IDocSymbol"
           }
         },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IResource"
+          }
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "diagnostics": {
           "type": "array",
           "items": {
@@ -1221,6 +1233,75 @@
       ],
       "additionalProperties": false
     },
+    "IResource": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "folder",
+            "readme",
+            "link"
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/definitions/ResourceType"
+        },
+        "meta": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/JsonValue"
+          }
+        },
+        "body": {
+          "type": "string"
+        },
+        "bodyLine": {
+          "type": "number"
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "origin",
+        "title",
+        "type",
+        "meta",
+        "body",
+        "bodyLine",
+        "translations"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceType": {
+      "type": "string",
+      "enum": [
+        "document",
+        "architecture",
+        "plan",
+        "roadmap",
+        "milestones",
+        "conventions",
+        "tutorial",
+        "changelog",
+        "guide"
+      ],
+      "description": "`document` is the default. The others add to it: `architecture`, `conventions` and\n`guide` number their sections; `plan`, `roadmap` and `milestones` show the status of\neach section; `tutorial` shows numbered steps; `changelog` shows one entry for each\nversion."
+    },
     "IModelDiagnostic": {
       "type": "object",
       "properties": {
@@ -1269,9 +1350,10 @@
         "doc",
         "workspace",
         "link",
-        "lint"
+        "lint",
+        "resource"
       ],
-      "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules."
+      "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their\nlinks."
     }
   }
 }

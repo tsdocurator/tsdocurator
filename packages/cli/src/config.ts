@@ -57,6 +57,19 @@ export interface IWorkspaceConfig {
 }
 
 /**
+ * @summary The resources of the site: Markdown documents and READMEs (M8).
+ * @public
+ */
+export interface IResourcesConfig {
+  /** The folders of Markdown documents, relative to the workspace root. Default: `["docs"]`. */
+  readonly folders?: readonly string[];
+  /** Adds the README of the root and of each project. Default: `true`. */
+  readonly readme?: boolean;
+  /** Globs of Markdown files to leave out, relative to the workspace root, for example `docs/drafts/**`. */
+  readonly exclude?: readonly string[];
+}
+
+/**
  * @summary The fonts of the site: the style sheet that loads them, and the family of each role.
  * @public
  */
@@ -180,6 +193,8 @@ export interface IAltjsdocConfig {
   readonly workers?: number;
   /** The options of the workspace. */
   readonly workspace?: IWorkspaceConfig;
+  /** The resources: READMEs and Markdown documents. */
+  readonly resources?: IResourcesConfig;
   /** The options of the design system. */
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */

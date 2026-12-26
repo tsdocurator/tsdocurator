@@ -329,7 +329,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 **Built in M6.**
 
-- **Index:** `<version>/data/search/<locale>.js`, a classic script with compact tables (kinds, pages, places) and one row for each package, module, site page, symbol and member: `[name, owner, kind, page, anchor, place]`. Private members are left out, as on the pages. Surfaces and resource headings join as new kinds when they are built.
+- **Index:** `<version>/data/search/<locale>.js`, a classic script with compact tables (kinds, pages, places) and one row for each package, module, site page, symbol and member: `[name, owner, kind, page, anchor, place]`. Private members are left out, as on the pages. Resources and their `##` and `###` headings join as the kinds `resource` and `section` (M8.1). Surfaces join when they are built.
 - **Engine:** `assets/js/search-core.js`, a small custom engine. A term matches the whole name, its start, the start of a word in it (camelCase, `_`, `.`), its initials (`pq` → `PriorityQueue`), a part of it, the owner of a member, or the module. Every term must match. Main kinds rank first, then shorter names.
 - **Where it runs:** from disk, on the page. Over HTTP, the enhanced layer runs it in a worker (`search-worker.js`) that also loads the hover-card data, so the summaries of the results come from the worker and the page parses nothing large while the reader types.
 - **Interface:** the search field of the deck header (a search landmark, a labelled field, a status line for screen readers, and the results as links; arrow keys, Escape, `/` and Ctrl+K). On tablets and phones a button opens it. With no script, the form opens the A–Z index.
@@ -360,6 +360,15 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Formats:** Markdown is built in. MDX, HTML, notebooks and others come through resource-format plugins.
 - **Special layouts:** front matter `type` picks a layout: `architecture`, `plan`, `roadmap` (timeline), `milestones` (status table), `conventions`, `tutorial` (steps), `changelog`, `guide`. A resource has no symbol relations, so it gets a simpler page than a symbol.
 - **Versioned** with the site (§16). Resources can link to symbols with `{@link}`.
+
+### 13.1 What M8.1 built
+
+- **`@altjsdoc/resources`.** `discoverResources` finds the READMEs and the Markdown files of the resource folders (config `resources`, default `docs/`), then follows their local links. `renderMarkdown` renders them with markdown-it (A-43). The model gets `resources` (the source text, the front matter, the title and the layout) and `assets` (the files to copy). Every path is relative to the workspace root (R-06).
+- **Links.** A link to another resource goes to its page, with its anchor: heading ids are the ids of GitHub, so links that work on GitHub work on the site. An image or another file goes to its copy in `<version>/assets/<path>`, one copy for every locale. A link to a source file goes to the page of its module. A `{@link}` tag resolves against the model with the rules of the linker (`resolveReference` of `@altjsdoc/core/linker`), and also by the name that an entry point exports. A link that the site cannot have is text, as an unresolved reference of a doc comment is, and a diagnostic: a missing file, a file out of the workspace, and a file that can hold secrets, which is never copied.
+- **Pages.** `resources/<path>.html` for each resource, and `resources.html`, the list of all, by folder. The header has a **Docs** link. On a resource page, the sidebar lists the resources by folder, and the rail lists the `##` and `###` headings.
+- **Layouts.** `type` in the front matter, else the file name (`CHANGELOG.md`, `MILESTONES.md`, `ARCHITECTURE.md` and others), else `document`. Architecture, conventions and guide number their sections when the headings have no numbers. Plan, roadmap and milestones show a table of the status of each section: the words after "Status" and a colon, with the state they mean (done, active, planned, blocked). A roadmap adds a timeline, a tutorial numbered steps and their list, and a changelog the list of its versions.
+- **Search.** Each resource is found by its title, and each `##` and `###` heading by its text.
+- **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha. Translations of resources come in M8.3: in a target locale, a resource page shows the source with the "not translated" note.
 
 ## 14. Examples
 

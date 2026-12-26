@@ -44,6 +44,10 @@
           "$ref": "#/definitions/IWorkspaceConfig",
           "description": "The options of the workspace."
         },
+        "resources": {
+          "$ref": "#/definitions/IResourcesConfig",
+          "description": "The resources: READMEs and Markdown documents."
+        },
         "theme": {
           "$ref": "#/definitions/IThemeConfig",
           "description": "The options of the design system."
@@ -105,6 +109,30 @@
         "ignored"
       ],
       "description": "`library`: documented by its public API. `application`: documented by its source\nfolders. `tool`: like an application, with CLI commands after alpha. `ignored`: not\ndocumented."
+    },
+    "IResourcesConfig": {
+      "type": "object",
+      "properties": {
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The folders of Markdown documents, relative to the workspace root. Default: `[\"docs\"]`."
+        },
+        "readme": {
+          "type": "boolean",
+          "description": "Adds the README of the root and of each project. Default: `true`."
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of Markdown files to leave out, relative to the workspace root, for example `docs/drafts/**`."
+        }
+      },
+      "additionalProperties": false
     },
     "IThemeConfig": {
       "type": "object",

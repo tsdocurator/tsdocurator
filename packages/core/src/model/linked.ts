@@ -18,7 +18,9 @@
  *   +-- projects: IProjectModel[]      info, status, module tree, overview links
  *   +-- symbols: Record<SymbolRef, IDocSymbol>
  *   |       +-- page, since, inheritedFrom, links (resolved)
- *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint
+ *   +-- resources: IResource[]         Markdown documents (M8)
+ *   +-- assets: string[]                local files that the resources link to
+ *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint | resource
  * ```
  *
  * The JSON Schema of this model is `packages/core/schema/model.schema.json`, made from
@@ -32,6 +34,7 @@
  * @author MathAid
  */
 
+import type { IResource } from './resources.ts';
 import type { IProjectExtraction, ITypeData } from './types.ts';
 import type { IModuleTree, IProjectInfo, ModuleId } from './workspace.ts';
 
@@ -152,10 +155,11 @@ export interface IProjectModel {
  * @summary Where a model diagnostic comes from.
  * @description
  * `program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module
- * trees. `link`: the linker. `lint`: the lint rules.
+ * trees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their
+ * links.
  * @public
  */
-export type DiagnosticSource = 'program' | 'doc' | 'workspace' | 'link' | 'lint';
+export type DiagnosticSource = 'program' | 'doc' | 'workspace' | 'link' | 'lint' | 'resource';
 
 /**
  * @summary One problem of the whole build, in one shape for all sources.
@@ -193,6 +197,10 @@ export interface IDocModel {
   readonly projects: readonly IProjectModel[];
   /** The symbols of all documented projects, by symbol reference. */
   readonly symbols: Readonly<Record<SymbolRef, IDocSymbol>>;
+  /** The resources: READMEs and the Markdown files of the resource folders, in path order. */
+  readonly resources?: readonly IResource[];
+  /** The local files that the resources link to, such as images, relative to the workspace root. The site copies them. */
+  readonly assets?: readonly string[];
   /** The problems of the build, in the order they were found. */
   readonly diagnostics: readonly IModelDiagnostic[];
 }

@@ -11,6 +11,8 @@
  *   member             --> an anchor on the page of its top-level symbol, if it is not private
  *   type with uses     --> a "Use" page: <module folder>/~use/<file name>.html
  *   whole site         --> tree.html, deprecated.html, index-all.html
+ *   resource           --> resources/<path>.html, and resources.html, the list of all (M8)
+ *   asset              --> <version>/assets/<path>: one copy for every locale
  * ```
  *
  * A symbol of an internal module of a library has no page, so links to it are plain text.
@@ -30,6 +32,7 @@ import type {
   ILinkTarget,
   IModuleRecord,
   IProjectModel,
+  IResource,
   ModuleId,
   SymbolRef,
 } from '@altjsdoc/core/model';
@@ -104,6 +107,25 @@ export interface ISitePlan {
   readonly projectPath: (project: IProjectModel) => string;
   /** Returns the path of the "Use" page of a top-level symbol, or `undefined` when the symbol has no page. */
   readonly usePathOf: (ref: SymbolRef) => string | undefined;
+  /** The resource pages, by the path of the resource. */
+  readonly resources: ReadonlyMap<string, IResourcePage>;
+  /** The path of the list of all resources, when the site has resources. */
+  readonly resourceIndex?: string;
+  /** Returns the output path of the copy of an asset, by its path in the workspace. */
+  readonly assetPath: (path: string) => string;
+  /** Returns the module page of a source file, by its path in the workspace, when the file has one. */
+  readonly fileModule: (path: string) => ModuleId | undefined;
+}
+
+/**
+ * @summary The page of one resource.
+ * @public
+ */
+export interface IResourcePage {
+  /** The output path, for example `1.0.0/en/resources/docs/GUIDE.html`. */
+  readonly path: string;
+  /** The resource. */
+  readonly resource: IResource;
 }
 
 /**
@@ -169,6 +191,7 @@ function topOf(model: IDocModel, symbol: IDocSymbol): IDocSymbol {
 export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
   const prefix = `${options.version}/${options.locale}`;
   const modules = new Map<ModuleId, IModulePage>();
+  const files = new Map<string, ModuleId>();
   const symbols = new Map<SymbolRef, ISymbolPage>();
   const usedNames = new Map<string, Set<string>>();
   const folderPath = (id: ModuleId): string => `${prefix}/api/${moduleFolder(id)}`;
@@ -204,6 +227,9 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
         ...(record === undefined ? {} : { record }),
         symbols: symbolsOf.get(id) ?? [],
       });
+      if (record?.file !== undefined) {
+        files.set(project.info.dir === '' ? record.file : `${project.info.dir}/${record.file}`, id);
+      }
       const used = usedNames.get(folder) ?? new Set<string>(['index']);
       usedNames.set(folder, used);
       for (const symbol of symbolsOf.get(id) ?? []) {
@@ -223,9 +249,23 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     }
   }
 
+  const resources = new Map<string, IResourcePage>(
+    (model.resources ?? []).map((resource) => [
+      resource.path,
+      {
+        path: `${prefix}/resources/${resource.path.replace(/\.(md|markdown)$/i, '.html')}`,
+        resource,
+      },
+    ]),
+  );
+
   return {
     prefix,
     version: options.version,
+    resources,
+    ...(resources.size === 0 ? {} : { resourceIndex: `${prefix}/resources.html` }),
+    assetPath: (path) => `${options.version}/assets/${path}`,
+    fileModule: (path) => files.get(path),
     overview: `${prefix}/index.html`,
     guide: `${prefix}/guide/local-server.html`,
     tree: `${prefix}/tree.html`,

@@ -17,3 +17,4 @@
 
 export { linkModel, type ILinkInput } from './link.ts';
 export { lintModel } from './lint.ts';
+export { resolveReference, type IResolvedReference } from './resolve.ts';

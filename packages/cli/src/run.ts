@@ -256,6 +256,10 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     ...(workerCount === undefined ? {} : { workers: workerCount }),
     ...typescript,
     ...discovery,
+    resources: {
+      ...config.resources,
+      ...(config.locales?.targets === undefined ? {} : { locales: config.locales.targets }),
+    },
   };
 
   switch (command) {
@@ -355,7 +359,10 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
             ? resolve(loaded.dir, config.out)
             : resolve('docs-out');
       try {
-        const count = writeSite(site.files, out, { replace: [version] });
+        const copies = new Map(
+          [...site.copies].map(([path, source]) => [path, join(root, source)] as const),
+        );
+        const count = writeSite(site.files, out, { replace: [version], copies });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
         for (const warning of [...fromConfig.warnings, ...site.warnings]) {
           output.stderr.write(`warning: ${warning}\n`);

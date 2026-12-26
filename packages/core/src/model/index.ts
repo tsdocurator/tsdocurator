@@ -17,5 +17,6 @@
  */
 
 export type * from './linked.ts';
+export type * from './resources.ts';
 export type * from './types.ts';
 export type * from './workspace.ts';

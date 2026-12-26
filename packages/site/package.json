@@ -26,11 +26,12 @@
   },
   "dependencies": {
     "@altjsdoc/core": "workspace:*",
+    "@altjsdoc/resources": "workspace:*",
     "@altjsdoc/theme": "workspace:*",
-    "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/consent": "catalog:webkrnl",
-    "@webkrnl/settings": "catalog:webkrnl",
+    "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/design-system": "catalog:webkrnl",
+    "@webkrnl/settings": "catalog:webkrnl",
     "@webkrnl/translation": "catalog:webkrnl"
   },
   "author": "MathAid",

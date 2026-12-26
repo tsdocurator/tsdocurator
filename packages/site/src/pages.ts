@@ -117,6 +117,8 @@ export interface ITocEntry {
   readonly label: string;
   /** The entries under this one, such as the methods under "Methods". They show in code font. */
   readonly children?: readonly ITocEntry[];
+  /** Shows the children in the text font, for the headings of a document. */
+  readonly plain?: boolean;
 }
 
 /**
@@ -142,6 +144,10 @@ export interface IShell {
   readonly toc: readonly ITocEntry[];
   /** `true` to show the news at the end of the page, as on the symbol page of the deck. */
   readonly news?: boolean;
+  /** `true` for a resource page or the list of resources, to mark the link in the header. */
+  readonly resource?: boolean;
+  /** The HTML of the sidebar, in place of the symbols of the module. */
+  readonly sidebar?: string;
 }
 
 /**
@@ -503,7 +509,7 @@ function tocHtml(entries: readonly ITocEntry[]): string {
       const children =
         entry.children === undefined || entry.children.length === 0
           ? ''
-          : `<ul>${entry.children.map((child) => `<li><a href="#${escapeUrl(child.id)}">${escapeHtml(child.label)}</a></li>`).join('')}</ul>`;
+          : `<ul${entry.plain === true ? ' class="ajd-toc-plain"' : ''}>${entry.children.map((child) => `<li><a href="#${escapeUrl(child.id)}">${escapeHtml(child.label)}</a></li>`).join('')}</ul>`;
       return `<li><a href="#${escapeUrl(entry.id)}">${escapeHtml(entry.label)}</a>${children}</li>`;
     })
     .join('');
@@ -813,6 +819,7 @@ ${searchHtml(site, url)}
 <span class="ajd-spacer"></span>
 <nav class="ajd-header-links" aria-label="${t('nav.site')}">
 ${headerLinksHtml(site)}
+${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourceIndex)}"${shell.path === site.plan.resourceIndex ? ' aria-current="page"' : shell.resource === true ? ' aria-current="true"' : ''}>${icon('resources')}<span>${t('nav.resources')}</span></a>`}
 <a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>${t('nav.tree')}</span></a>
 <a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>${t('nav.deprecated')}</span></a>
 <a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>${t('nav.index')}</span></a>
@@ -825,7 +832,7 @@ ${barHtml(site, shell)}
 <nav class="ajd-sidebar" id="ajd-nav" aria-label="${t('nav.symbols')}">
 <a class="ajd-menu" href="#ajd-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
 <a class="ajd-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
-${sidebarHtml(site, shell)}
+${shell.sidebar ?? sidebarHtml(site, shell)}
 </nav>
 <main id="main" class="ajd-main" tabindex="-1">
 <nav class="ajd-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>

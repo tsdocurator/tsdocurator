@@ -1,0 +1,520 @@
+/**
+ * @fileoverview
+ * @summary Renders the Markdown of a resource as HTML, with heading ids, rewritten local links, `{@link}` tags and the code and table markup of the site.
+ * @description
+ * The renderer is markdown-it with CommonMark, tables and strikethrough. altjsdoc adds:
+ *
+ * | Markdown                         | HTML                                                       |
+ * | -------------------------------- | ---------------------------------------------------------- |
+ * | `## Two words`                   | `<h2 id="two-words">`: GitHub ids, so links to `#two-words` work |
+ * | `[text](other.md#part)`          | the address that the caller gives, such as the page of `other.md` |
+ * | `![alt](image.png)`, `<img src>` | the address of the copied file                             |
+ * | `{@link Queue}`, `{@linkcode}`    | a link to the page of the symbol; text when unresolved     |
+ * | a code fence                     | `<pre class="ajd-code" tabindex="0" data-language>`, as in doc comments |
+ * | a table                          | in a focusable box that scrolls sideways                   |
+ *
+ * Repository Markdown is trusted, so its HTML is kept (A-09). Pass `html: false` for text
+ * from outside the repository, such as a translation.
+ *
+ * @example
+ * Render a README with links to other pages
+ * ```ts
+ * const { html, headings } = renderMarkdown(text, {
+ *   href: (href) => (href.endsWith('.md') ? href.replace(/\.md$/, '.html') : undefined),
+ * });
+ * ```
+ * @author MathAid
+ */
+
+import MarkdownIt from 'markdown-it';
+import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
+import type Token from 'markdown-it/lib/token.mjs';
+
+/**
+ * @summary One heading of a rendered document, for the table of contents.
+ * @public
+ */
+export interface IMarkdownHeading {
+  /** The level, 1 to 6. */
+  readonly level: number;
+  /** The id of the heading element. */
+  readonly id: string;
+  /** The text of the heading, without Markdown. */
+  readonly text: string;
+}
+
+/**
+ * @summary A local or remote address in a Markdown document.
+ * @public
+ */
+export interface IMarkdownLink {
+  /** The address as written. */
+  readonly href: string;
+  /** `link` for a link, `image` for an image or another embedded file. */
+  readonly kind: 'link' | 'image';
+  /** The line of the document, from 1. */
+  readonly line: number;
+}
+
+/**
+ * @summary A `{@link}` tag of a Markdown document.
+ * @public
+ */
+export interface IMarkdownReference {
+  /** The reference, such as `Queue#peek`. */
+  readonly target: string;
+  /** The line of the document, from 1. */
+  readonly line: number;
+}
+
+/**
+ * @summary The options of {@linkcode renderMarkdown}.
+ * @public
+ */
+export interface IMarkdownOptions {
+  /**
+   * Rewrites the address of a link or an image. Return `undefined` to keep it, or `null`
+   * when the target is not on the site: a link becomes text, an image its alternative text.
+   */
+  readonly href?: (href: string, kind: 'link' | 'image') => string | null | undefined;
+  /** Gives the address of the target of a `{@link}` tag, or `undefined` when it does not resolve. */
+  readonly reference?: (target: string) => string | undefined;
+  /** Keeps the HTML of the document. Default: `true`, for repository content (A-09). */
+  readonly html?: boolean;
+  /** Leaves out a `#` heading at the start of the document; the page shows the title itself. Default: `false`. */
+  readonly dropTitle?: boolean;
+  /** Ids that the page uses already, so the heading ids do not repeat them. */
+  readonly reservedIds?: readonly string[];
+}
+
+/**
+ * @summary A rendered Markdown document.
+ * @public
+ */
+export interface IRenderedMarkdown {
+  /** The HTML. */
+  readonly html: string;
+  /** The headings, in order, with their ids. */
+  readonly headings: readonly IMarkdownHeading[];
+  /** The text of the `#` heading at the start, when there is one. */
+  readonly title?: string;
+  /** The targets of the `{@link}` tags that did not resolve. */
+  readonly unresolved: readonly string[];
+}
+
+/**
+ * @summary The state of one render, which markdown-it passes to the rules as `env`.
+ */
+interface IRenderEnv {
+  /** The options of the render. */
+  readonly options: IMarkdownOptions;
+  /** The ids used so far, with the number of times. */
+  readonly ids: Map<string, number>;
+  /** The headings so far. */
+  readonly headings: IMarkdownHeading[];
+  /** The unresolved references so far. */
+  readonly unresolved: string[];
+}
+
+/**
+ * @summary The data of a `{@link}` token.
+ */
+interface IReferenceMeta {
+  /** `link`, `linkcode` or `linkplain`. */
+  readonly tag: string;
+  /** The reference. */
+  readonly target: string;
+  /** The text of the link, when the tag has one. */
+  readonly label?: string;
+}
+
+/**
+ * @summary The data of a link token that the renderer turned into text.
+ */
+interface ILinkMeta {
+  /** `true` when the site does not have the target of the link. */
+  readonly unlinked?: boolean;
+}
+
+/**
+ * @summary A `{@link}` tag: the tag name, the target, and the text after `|` or a space.
+ * @type {RegExp}
+ */
+const REFERENCE =
+  /^\{@(link|linkcode|linkplain)\s+([^\s|}]+)(?:\s*\|\s*([^}]*?)|\s+([^}]*?))?\s*\}/;
+
+/**
+ * @summary An `src` or `href` attribute in raw HTML.
+ * @type {RegExp}
+ */
+const HTML_ADDRESS = /\b(src|href)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
+
+/**
+ * @summary Escapes text for HTML.
+ * @param {string} text The text.
+ * @returns {string} The escaped text.
+ */
+function escape(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * @summary Makes the id of a heading as GitHub does: lowercase, punctuation removed, spaces as `-`.
+ *
+ * @description
+ * Letters, numbers, marks, `_` and `-` stay. So `2.2 Which features?` becomes
+ * `22-which-features`, and links that work on GitHub work on the site too.
+ *
+ * @example
+ * Example 1: A numbered heading
+ * ```ts
+ * slugify('2.2 Which Javadoc features to copy'); // '22-which-javadoc-features-to-copy'
+ * ```
+ *
+ * @example
+ * Example 2: Code and other scripts
+ * ```ts
+ * slugify('The `Queue` class'); // 'the-queue-class'
+ * slugify('Démarrer'); // 'démarrer'
+ * ```
+ *
+ * @param {string} text The text of the heading.
+ * @returns {string} The id, without the number that makes a repeated id unique.
+ *
+ * @public
+ */
+export function slugify(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}\p{Pc}\- ]/gu, '')
+    .replace(/ /g, '-');
+}
+
+/**
+ * @summary Returns the plain text of inline tokens.
+ * @param {readonly Token[]} tokens The children of an inline token.
+ * @returns {string} The text.
+ */
+function plainText(tokens: readonly Token[]): string {
+  return tokens
+    .map((token) => {
+      if (token.type === 'text' || token.type === 'code_inline') {
+        return token.content;
+      }
+      if (token.type === 'ajd_reference') {
+        const meta = token.meta as IReferenceMeta;
+        return meta.label ?? meta.target;
+      }
+      if (token.type === 'image') {
+        return plainText(token.children ?? []);
+      }
+      return '';
+    })
+    .join('');
+}
+
+/**
+ * @summary The inline rule of `{@link}` tags. Code spans come first, so a tag in backticks stays text.
+ * @param {StateInline} state The inline state.
+ * @param {boolean} silent `true` to check only.
+ * @returns {boolean} `true` when a tag starts here.
+ */
+function referenceRule(state: StateInline, silent: boolean): boolean {
+  if (state.src.charCodeAt(state.pos) !== 0x7b) {
+    return false;
+  }
+  const match = REFERENCE.exec(state.src.slice(state.pos));
+  if (match === null) {
+    return false;
+  }
+  if (!silent) {
+    const token = state.push('ajd_reference', '', 0);
+    const label = (match[3] ?? match[4])?.trim();
+    token.meta = {
+      tag: match[1] as string,
+      target: match[2] as string,
+      ...(label === undefined || label === '' ? {} : { label }),
+    } satisfies IReferenceMeta;
+  }
+  state.pos += match[0].length;
+  return true;
+}
+
+/**
+ * @summary Makes a markdown-it instance with the rules of altjsdoc.
+ * @param {boolean} html Keeps raw HTML.
+ * @returns {MarkdownIt} The instance.
+ */
+function createMarkdownIt(html: boolean): MarkdownIt {
+  const md = new MarkdownIt('default', { html, linkify: false, typographer: false });
+  md.inline.ruler.after('backticks', 'ajd_reference', referenceRule);
+  const rules = md.renderer.rules;
+
+  rules['ajd_reference'] = (tokens, index, _options, env: IRenderEnv) => {
+    const meta = tokens[index]?.meta as IReferenceMeta;
+    const text = escape(meta.label ?? meta.target);
+    const inner = meta.tag === 'linkcode' ? `<code>${text}</code>` : text;
+    const href = env.options.reference?.(meta.target);
+    if (href === undefined) {
+      env.unresolved.push(meta.target);
+      return `<span class="ajd-unlinked">${inner}</span>`;
+    }
+    return `<a href="${escape(href)}">${inner}</a>`;
+  };
+
+  // A link to a file that the site does not have becomes text, as an unresolved
+  // reference of a doc comment does; its closing token is marked too.
+  rules['link_open'] = (tokens, index, options, env: IRenderEnv, self) => {
+    const token = tokens[index] as Token;
+    const href = token.attrGet('href');
+    const next = href === null ? undefined : env.options.href?.(href, 'link');
+    if (next === null) {
+      const close = tokens.findIndex((each, at) => at > index && each.type === 'link_close');
+      if (close >= 0) {
+        (tokens[close] as Token).meta = { unlinked: true } satisfies ILinkMeta;
+      }
+      return '<span class="ajd-unlinked">';
+    }
+    if (next !== undefined) {
+      token.attrSet('href', next);
+    }
+    return self.renderToken(tokens, index, options);
+  };
+  rules['link_close'] = (tokens, index, options, _env, self) =>
+    (tokens[index]?.meta as ILinkMeta | null)?.unlinked === true
+      ? '</span>'
+      : self.renderToken(tokens, index, options);
+
+  const image = rules['image'];
+  rules['image'] = (tokens, index, options, env: IRenderEnv, self) => {
+    const token = tokens[index] as Token;
+    const src = token.attrGet('src');
+    const next = src === null ? undefined : env.options.href?.(src, 'image');
+    if (next === null) {
+      return escape(plainText(token.children ?? []));
+    }
+    if (next !== undefined) {
+      token.attrSet('src', next);
+    }
+    token.attrSet('loading', 'lazy');
+    return image === undefined
+      ? self.renderToken(tokens, index, options)
+      : image(tokens, index, options, env, self);
+  };
+
+  const rewriteHtml = (content: string, env: IRenderEnv): string =>
+    content.replace(
+      HTML_ADDRESS,
+      (all, name: string, equals: string, double?: string, single?: string) => {
+        const value = double ?? single ?? '';
+        const kind = name.toLowerCase() === 'src' ? 'image' : 'link';
+        const next = env.options.href?.(value, kind);
+        // Raw HTML is the author's: an address that the site does not have stays as written.
+        return next === undefined || next === null ? all : `${name}${equals}"${escape(next)}"`;
+      },
+    );
+  rules['html_block'] = (tokens, index, _options, env: IRenderEnv) =>
+    rewriteHtml(tokens[index]?.content ?? '', env);
+  rules['html_inline'] = (tokens, index, _options, env: IRenderEnv) =>
+    rewriteHtml(tokens[index]?.content ?? '', env);
+
+  const code = (content: string, language: string): string =>
+    `<pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${escape(content)}</code></pre>\n`;
+  rules['fence'] = (tokens, index) => {
+    const token = tokens[index] as Token;
+    return code(token.content, token.info.trim().split(/\s+/)[0] ?? '');
+  };
+  rules['code_block'] = (tokens, index) => code(tokens[index]?.content ?? '', '');
+
+  rules['table_open'] = () =>
+    '<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table">\n';
+  rules['table_close'] = () => '</table></div>\n';
+
+  rules['heading_open'] = (tokens, index, options, env: IRenderEnv, self) => {
+    const token = tokens[index] as Token;
+    const text = plainText(tokens[index + 1]?.children ?? []);
+    const base = slugify(text) || 'section';
+    // GitHub adds -1, -2 and so on to an id that the page has already.
+    let id = base;
+    if (env.ids.has(base)) {
+      let count = env.ids.get(base) ?? 0;
+      do {
+        count += 1;
+        id = `${base}-${count}`;
+      } while (env.ids.has(id));
+      env.ids.set(base, count);
+    }
+    env.ids.set(id, env.ids.get(id) ?? 0);
+    token.attrSet('id', id);
+    env.headings.push({ level: Number(token.tag.slice(1)), id, text });
+    return self.renderToken(tokens, index, options);
+  };
+  return md;
+}
+
+/**
+ * @summary The markdown-it instances, with and without raw HTML.
+ * @type {Map<boolean, MarkdownIt>}
+ */
+const instances = new Map<boolean, MarkdownIt>();
+
+/**
+ * @summary Returns the shared markdown-it instance for an HTML setting.
+ * @param {boolean} html Keeps raw HTML.
+ * @returns {MarkdownIt} The instance.
+ */
+function markdownIt(html: boolean): MarkdownIt {
+  let md = instances.get(html);
+  if (md === undefined) {
+    md = createMarkdownIt(html);
+    instances.set(html, md);
+  }
+  return md;
+}
+
+/**
+ * @summary Renders Markdown as the HTML of a page.
+ *
+ * @description
+ * The function returns the HTML, the headings with their ids for the table of contents,
+ * the text of the first `#` heading, and the `{@link}` targets that did not resolve. The
+ * caller decides the addresses: `href` maps a local file to its page or its copy, and
+ * `reference` maps a `{@link}` target to the page of the symbol.
+ *
+ * @example
+ * Example 1: A guide with its title shown by the page
+ * ```ts
+ * const page = renderMarkdown('# Start\n\n## Install\n', { dropTitle: true });
+ * page.title; // 'Start'
+ * page.headings; // [{ level: 2, id: 'install', text: 'Install' }]
+ * ```
+ *
+ * @example
+ * Example 2: Links to symbols
+ * ```ts
+ * renderMarkdown('See {@link Queue}.', { reference: (target) => `api/${target}.html` }).html;
+ * // '<p>See <a href="api/Queue.html">Queue</a>.</p>\n'
+ * ```
+ *
+ * @example
+ * Example 3: A translation from outside the repository
+ * ```ts
+ * renderMarkdown(text, { html: false });
+ * ```
+ *
+ * @param {string} source The Markdown, without front matter.
+ * @param {IMarkdownOptions} [options] The addresses and the settings.
+ * @returns {IRenderedMarkdown} The HTML, the headings, the title and the unresolved references.
+ *
+ * @public
+ */
+export function renderMarkdown(source: string, options: IMarkdownOptions = {}): IRenderedMarkdown {
+  const md = markdownIt(options.html ?? true);
+  const env: IRenderEnv = {
+    options,
+    ids: new Map((options.reservedIds ?? []).map((id) => [id, 0])),
+    headings: [],
+    unresolved: [],
+  };
+  const tokens = md.parse(source, env);
+  let title: string | undefined;
+  const first = tokens[0];
+  if (first?.type === 'heading_open' && first.tag === 'h1') {
+    title = plainText(tokens[1]?.children ?? []);
+    if (options.dropTitle === true) {
+      tokens.splice(0, 3);
+    }
+  }
+  const html = md.renderer.render(tokens, md.options, env);
+  return {
+    html,
+    headings: env.headings,
+    ...(title === undefined ? {} : { title }),
+    unresolved: env.unresolved,
+  };
+}
+
+/**
+ * @summary Lists the addresses and the `{@link}` tags of a Markdown document, with their lines.
+ *
+ * @description
+ * The function reads links, images, and the `src` and `href` attributes of raw HTML. Code
+ * spans and code fences are not read. Discovery uses it to find the files that a resource
+ * links to.
+ *
+ * @example
+ * Example 1: The local files of a README
+ * ```ts
+ * markdownLinks('![Logo](logo.png) [Guide](docs/guide.md)').links.map((link) => link.href);
+ * // ['logo.png', 'docs/guide.md']
+ * ```
+ *
+ * @example
+ * Example 2: The references
+ * ```ts
+ * markdownLinks('Use {@link Queue}.').references; // [{ target: 'Queue', line: 1 }]
+ * ```
+ *
+ * @param {string} source The Markdown, without front matter.
+ * @returns {IMarkdownScan} The addresses and the references.
+ *
+ * @public
+ */
+export function markdownLinks(source: string): IMarkdownScan {
+  const tokens = markdownIt(true).parse(source, {
+    options: {},
+    ids: new Map(),
+    headings: [],
+    unresolved: [],
+  } satisfies IRenderEnv);
+  const links: IMarkdownLink[] = [];
+  const references: IMarkdownReference[] = [];
+  const html = (content: string, line: number): void => {
+    for (const match of content.matchAll(HTML_ADDRESS)) {
+      links.push({
+        href: match[3] ?? match[4] ?? '',
+        kind: (match[1] as string).toLowerCase() === 'src' ? 'image' : 'link',
+        line,
+      });
+    }
+  };
+  const walk = (list: readonly Token[], line: number): void => {
+    for (const token of list) {
+      const at = token.map === null ? line : token.map[0] + 1;
+      if (token.type === 'link_open') {
+        links.push({ href: token.attrGet('href') ?? '', kind: 'link', line: at });
+      } else if (token.type === 'image') {
+        links.push({ href: token.attrGet('src') ?? '', kind: 'image', line: at });
+      } else if (token.type === 'html_block' || token.type === 'html_inline') {
+        html(token.content, at);
+      } else if (token.type === 'ajd_reference') {
+        references.push({ target: (token.meta as IReferenceMeta).target, line: at });
+      }
+      if (token.children !== null) {
+        walk(token.children, at);
+      }
+    }
+  };
+  walk(tokens, 1);
+  const first = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+  const title = first < 0 ? undefined : plainText(tokens[first + 1]?.children ?? []);
+  return { links, references, ...(title === undefined ? {} : { title }) };
+}
+
+/**
+ * @summary The result of {@linkcode markdownLinks}.
+ * @public
+ */
+export interface IMarkdownScan {
+  /** The addresses of links, images and raw HTML. */
+  readonly links: readonly IMarkdownLink[];
+  /** The `{@link}` tags. */
+  readonly references: readonly IMarkdownReference[];
+  /** The text of the first `#` heading, when there is one. */
+  readonly title?: string;
+}

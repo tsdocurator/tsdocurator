@@ -1,0 +1,36 @@
+{
+  "name": "@altjsdoc/resources",
+  "version": "0.0.0",
+  "description": "Finds and renders the resources of a workspace (Markdown documents, READMEs and their assets) and its examples for altjsdoc (placeholder name).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@altjsdoc/core": "workspace:*",
+    "@altjsdoc/workspace": "workspace:*",
+    "markdown-it": "14.1.0",
+    "yaml": "2.9.1"
+  },
+  "author": "MathAid",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2"
+  }
+}

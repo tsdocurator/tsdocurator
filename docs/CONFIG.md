@@ -61,6 +61,9 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `workers`               | number, 0 or more             | from the number of CPUs                        | The worker threads that read projects. 0 reads them in one thread.       |
 | `workspace.roles`       | glob → role                   | none                                           | The role of the matching project folders: `library`, `application`, `tool` or `ignored`. |
 | `workspace.configs`     | folder → path                 | none                                           | The tsconfig or jsconfig of a project whose config is not found.         |
+| `resources.folders`     | list of folders               | `["docs"]`                                     | The folders of Markdown documents, relative to the workspace root.       |
+| `resources.readme`      | boolean                       | `true`                                         | Adds the README of the root and of each project.                         |
+| `resources.exclude`     | list of globs                 | none                                           | Markdown files to leave out, for example `docs/drafts/**`.               |
 | `theme.fonts`           | object, or `false`            | Google Fonts                                   | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the font link. |
 | `theme.tokens`          | `base`, `dark`, `contrast`, `darkContrast` | none                              | Token values over the default theme, for example `{ "base": { "color.primary": "#7a3db8" } }`. |
 | `theme.accents`         | name → `{ label, light, dark }` | six accents                                  | The accents that a reader can pick. Check their contrast (4.5:1 on the panels). |
@@ -96,6 +99,15 @@ site:
     feed: https://example.com/news.json
     count: 3
 ```
+
+## Resources
+
+The site has a page for each README and for each Markdown file of the resource folders, and for every Markdown file that they link to. The **Docs** link of the header opens the list of all.
+
+- Front matter can set the `title` and the `type`, the layout of the page: `document`, `architecture`, `plan`, `roadmap`, `milestones`, `conventions`, `tutorial`, `changelog` or `guide`. With no `type`, the file name decides: `CHANGELOG.md` is a changelog, `MILESTONES.md` shows the status of each milestone.
+- Links between documents, with their anchors, work as on GitHub. Images and other linked files are copied to the site. A link to a source file goes to the page of its module.
+- `{@link Queue}`, `{@linkcode Queue#peek}` and `{@link @strata/core!Queue | the queue}` link to the pages of symbols.
+- `altjsdoc lint` reports links to missing files, to files out of the workspace, and to files that can hold secrets, such as `.env` or a key. The site never copies such a file. This rule includes `.env.example` (owner decision, 2026-12-26).
 
 ## Languages
 

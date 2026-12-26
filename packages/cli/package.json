@@ -31,6 +31,7 @@
   "dependencies": {
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/program": "workspace:*",
+    "@altjsdoc/resources": "workspace:*",
     "@altjsdoc/site": "workspace:*",
     "@altjsdoc/theme": "workspace:*",
     "@altjsdoc/workspace": "workspace:*",

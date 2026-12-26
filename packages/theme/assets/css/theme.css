@@ -1758,6 +1758,229 @@
   }
 }
 
+/*
+ * Resource pages (M8): Markdown documents, their layouts, and the list of resources.
+ *
+ *   .ajd-document     the rendered Markdown: headings, lists, quotes, tables, images
+ *   .ajd-numbered     architecture, conventions and guides: 1., 1.1 before the headings
+ *   .ajd-steps        tutorials: a numbered circle before each step
+ *   .ajd-timeline     roadmaps: a dot and a line along the sections
+ *   .ajd-status       the state of a section of a plan: done, active, planned, blocked
+ */
+@layer ajd.components {
+  .ajd-document {
+    max-inline-size: var(--ds-layout-content);
+  }
+
+  .ajd-document > * + * {
+    margin-block-start: 1rem;
+  }
+
+  .ajd-document :is(h2, h3, h4, h5, h6) {
+    margin-block-start: 2rem;
+    scroll-margin-block-start: var(--ds-space-5);
+  }
+
+  .ajd-document h2 {
+    padding-block-start: var(--ds-space-4);
+    border-block-start: 1px solid var(--ds-color-border);
+    font-size: var(--ds-font-size-heading);
+  }
+
+  .ajd-document h3 {
+    font-size: var(--ds-font-size-subheading);
+  }
+
+  .ajd-document :is(h4, h5, h6) {
+    font-size: 1.125rem;
+  }
+
+  .ajd-document :is(ul, ol) {
+    padding-inline-start: var(--ds-space-5);
+  }
+
+  .ajd-document li + li,
+  .ajd-document li > :is(ul, ol, p) {
+    margin-block-start: 0.375rem;
+  }
+
+  .ajd-document blockquote {
+    margin-inline: 0;
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border-inline-start: 4px solid var(--ds-color-accent-line);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-surface-raised);
+  }
+
+  .ajd-document blockquote > * + * {
+    margin-block-start: 0.75rem;
+  }
+
+  .ajd-document img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  .ajd-document hr {
+    border: 0;
+    border-block-start: 1px solid var(--ds-color-border);
+  }
+
+  /* The titles of documents in the sidebar are text, not code. */
+  .ajd-side-list.ajd-side-docs {
+    font-family: var(--ds-font-family-body);
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    line-height: 1.5;
+  }
+
+  .ajd-side-docs a {
+    min-block-size: 1.875rem;
+  }
+
+  /* A wide table scrolls in its box, so the page does not scroll sideways. */
+  .ajd-table-wrap {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .ajd-main .ajd-source-line {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-small);
+    opacity: 1;
+  }
+
+  /* The headings of a document in the contents: the text font, not the code font. */
+  .ajd-toc ul.ajd-toc-plain {
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+  }
+
+  .ajd-numbered {
+    counter-reset: ajd-h2;
+  }
+
+  .ajd-numbered h2 {
+    counter-increment: ajd-h2;
+    counter-reset: ajd-h3;
+  }
+
+  .ajd-numbered h3 {
+    counter-increment: ajd-h3;
+  }
+
+  .ajd-numbered h2::before {
+    content: counter(ajd-h2) '. ';
+    color: var(--ds-color-text-muted);
+  }
+
+  .ajd-numbered h3::before {
+    content: counter(ajd-h2) '.' counter(ajd-h3) ' ';
+    color: var(--ds-color-text-muted);
+  }
+
+  .ajd-steps {
+    counter-reset: ajd-step;
+  }
+
+  .ajd-steps h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    counter-increment: ajd-step;
+  }
+
+  .ajd-steps h2::before {
+    content: counter(ajd-step);
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: var(--ds-color-primary);
+    color: var(--ds-color-on-primary);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-small);
+  }
+
+  .ajd-timeline h2 {
+    position: relative;
+    padding-inline-start: 1.5rem;
+  }
+
+  .ajd-timeline h2::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: calc(var(--ds-space-4) + 0.5em);
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 50%;
+    background: var(--ds-color-primary);
+  }
+
+  .ajd-steps-list,
+  .ajd-versions,
+  .ajd-status-table {
+    max-inline-size: var(--ds-layout-content);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-card);
+    background: var(--ds-color-surface);
+  }
+
+  .ajd-steps-list ol {
+    margin-block-start: var(--ds-space-2);
+    padding-inline-start: var(--ds-space-5);
+  }
+
+  .ajd-versions ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2);
+    margin-block-start: var(--ds-space-2);
+    list-style: none;
+  }
+
+  .ajd-versions a {
+    display: inline-block;
+    min-block-size: 1.5rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-small);
+    text-decoration: none;
+  }
+
+  .ajd-status {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--ds-color-border-strong);
+    border-radius: var(--ds-radius-badge);
+    font-size: var(--ds-font-size-small);
+  }
+
+  .ajd-status[data-state='done'] {
+    border-color: var(--ds-color-success);
+  }
+
+  .ajd-status[data-state='blocked'] {
+    border-color: var(--ds-color-danger);
+  }
+
+  .ajd-status[data-state='active'] {
+    border-color: var(--ds-color-primary);
+  }
+
+  .ajd-status[data-state='planned'] {
+    border-style: dashed;
+  }
+}
+
 @layer ajd.responsive {
   /* Large screens: the deck draws 4K at 1920 CSS pixels, so scale up the rem. */
   @media (min-width: 2400px) {

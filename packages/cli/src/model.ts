@@ -24,15 +24,17 @@
 
 import { join } from 'node:path';
 
-import { linkModel } from '@altjsdoc/core/linker';
+import { linkModel, resolveReference } from '@altjsdoc/core/linker';
 import type {
   IDocModel,
+  IModelDiagnostic,
   ILinkProject,
   IProjectExtraction,
   ProjectRole,
 } from '@altjsdoc/core/model';
 import type { IPlugin } from '@altjsdoc/core/plugin';
 import { extractProjects, type IProjectRequest } from '@altjsdoc/program';
+import { discoverResources, markdownLinks } from '@altjsdoc/resources';
 import { buildModuleTree, discoverWorkspace } from '@altjsdoc/workspace';
 
 /**
@@ -52,6 +54,23 @@ export interface ICreateModelOptions {
   readonly configs?: Readonly<Record<string, string>>;
   /** Plugins with workspace hooks. */
   readonly plugins?: readonly IPlugin[];
+  /** The resources to find, or `false` for none. Default: the READMEs and `docs/`. */
+  readonly resources?: false | ICreateModelResources;
+}
+
+/**
+ * @summary The resource options of {@linkcode createModel}.
+ * @public
+ */
+export interface ICreateModelResources {
+  /** The folders of Markdown documents, relative to the workspace root. Default: `["docs"]`. */
+  readonly folders?: readonly string[];
+  /** Adds the README of the root and of each project. Default: `true`. */
+  readonly readme?: boolean;
+  /** Globs of Markdown files to leave out. */
+  readonly exclude?: readonly string[];
+  /** The target locales, to find whole-file translations. */
+  readonly locales?: readonly string[];
 }
 
 /**
@@ -126,10 +145,44 @@ export async function createModel(
       ? { info, extraction, tree: buildModuleTree(info, extraction) }
       : { info, extraction };
   });
-  return linkModel({
+  const model = linkModel({
     root: workspace.root,
     manager: workspace.manager,
     projects,
     diagnostics: workspace.diagnostics,
   });
+  if (options.resources === false) {
+    return model;
+  }
+  const found = discoverResources(workspace.root, {
+    ...options.resources,
+    projects: workspace.projects.map((project) => ({ name: project.name, dir: project.dir })),
+  });
+  // The {@link} tags of a resource resolve against the model, as the linker does for comments.
+  const linkProblems: IModelDiagnostic[] = [];
+  for (const resource of found.resources) {
+    for (const reference of markdownLinks(resource.body).references) {
+      const resolved = resolveReference(model, reference.target, resource.project);
+      if (resolved.target === undefined) {
+        linkProblems.push({
+          source: 'resource',
+          code: resolved.ambiguous === undefined ? 'unresolved-link' : 'ambiguous-link',
+          severity: 'warning',
+          message:
+            resolved.ambiguous === undefined
+              ? `The reference "${reference.target}" does not resolve to a symbol, a module or a web address.`
+              : `The reference "${reference.target}" matches more than one symbol: ${resolved.ambiguous.join(', ')}. Add the import path, for example "${resolved.ambiguous[0]}".`,
+          ...(resource.project === undefined ? {} : { project: resource.project }),
+          file: resource.path,
+          line: resource.bodyLine + reference.line - 1,
+        });
+      }
+    }
+  }
+  return {
+    ...model,
+    resources: found.resources,
+    assets: found.assets,
+    diagnostics: [...model.diagnostics, ...found.diagnostics, ...linkProblems],
+  };
 }

@@ -38,7 +38,7 @@
 // The functions that run in the page use the DOM types.
 /// <reference lib="dom" />
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -142,7 +142,7 @@ const DECK_SLIDES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * @summary Picks the pages to check: the overview, a package page, a symbol page with members, and the index.
+ * @summary Picks the pages to check: the overview, a package page, a symbol page with members, the index, and the resources.
  * @description
  * The pages come from the first locale of the site. For each other locale, such as a
  * right-to-left one, the check adds its overview and its symbol page (M7).
@@ -181,6 +181,12 @@ function pickPages(site: string): string[] {
   const index = html.find(
     (path) => path.startsWith(`${first}/`) && path.endsWith('/index-all.html'),
   );
+  // The list of resources and the largest resource page, which has the most Markdown (M8).
+  const resources = html.filter((path) => path.startsWith(`${first}/resources/`));
+  const resource = resources
+    .map((path) => [path, statSync(join(site, path)).size] as const)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const resourceList = html.find((path) => path === `${first}/resources.html`);
   const start = `${first}/index.html`;
   const others = html
     .filter((path) => /^[^/]+\/[^/]+\/index\.html$/.test(path) && path !== start)
@@ -190,7 +196,7 @@ function pickPages(site: string): string[] {
         symbol === undefined ? undefined : `${locale}/${symbol.slice((first ?? '').length + 1)}`;
       return other !== undefined && html.includes(other) ? [path, other] : [path];
     });
-  return [start, project, symbol, index, ...others].filter(
+  return [start, project, symbol, index, resourceList, resource, ...others].filter(
     (path): path is string => path !== undefined && html.includes(path),
   );
 }

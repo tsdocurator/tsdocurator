@@ -141,6 +141,16 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   modules: 'folder',
   /** The overview of a module or a package. */
   overview: 'article',
+  /** A resource: a Markdown document. */
+  resource: 'file-text',
+  /** The resources of the site, and guides and tutorials. */
+  resources: 'quick-guide',
+  /** A section of a resource, in search results. */
+  section: 'bookmark',
+  /** A plan, a roadmap or milestones. */
+  milestone: 'flag',
+  /** A changelog. */
+  changelog: 'history',
   /** Symbol search. */
   search: 'search',
   /** A filter field. */

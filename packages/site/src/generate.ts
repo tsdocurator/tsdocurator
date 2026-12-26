@@ -57,6 +57,7 @@ import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { findRelations } from './relations.ts';
 import { summaryText } from './render-doc.ts';
+import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
 import { vendorFiles } from './vendor.ts';
 
@@ -141,6 +142,8 @@ export interface IGeneratedSite {
   readonly plans: ReadonlyMap<string, ISitePlan>;
   /** The content of every file, by its path in the output folder, with `/` separators. */
   readonly files: ReadonlyMap<string, string>;
+  /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. */
+  readonly copies: ReadonlyMap<string, string>;
   /** The warnings for the user, for example the notice of the default icons (R-25). */
   readonly warnings: readonly string[];
 }
@@ -298,6 +301,8 @@ const RUNTIME_MESSAGES: readonly string[] = [
     'object',
     'union',
     'page',
+    'resource',
+    'section',
   ].map((kind) => `kind.${kind}`),
 ];
 
@@ -533,6 +538,12 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     for (const page of plan.symbols.values()) {
       files.set(page.path, symbolPage(site, page));
     }
+    for (const page of plan.resources.values()) {
+      files.set(page.path, resourcePage(site, page));
+    }
+    if (plan.resourceIndex !== undefined) {
+      files.set(plan.resourceIndex, resourceIndexPage(site));
+    }
     files.set(plan.tree, treePage(site));
     files.set(plan.deprecated, deprecatedPage(site));
     files.set(plan.index, indexPage(site));
@@ -559,5 +570,9 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     'index.html',
     redirectPage(plans, translators, options.title ?? sourceI18n.text('site.defaultTitle')),
   );
-  return { plan: sourcePlan, plans, files, warnings: theme.warnings };
+  // The assets of the resources: one copy for every locale, in the version folder.
+  const copies = new Map<string, string>(
+    (model.assets ?? []).map((asset) => [sourcePlan.assetPath(asset), asset]),
+  );
+  return { plan: sourcePlan, plans, files, copies, warnings: theme.warnings };
 }

@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 /**
@@ -39,6 +39,8 @@ export const OUTPUT_MARKER = '.altjsdoc-output';
 export interface IWriteOptions {
   /** The folders to remove before the write, relative to the output folder. Default: none. */
   readonly replace?: readonly string[];
+  /** The files to copy as they are: by path in the folder, the absolute path of the source. */
+  readonly copies?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -56,14 +58,14 @@ export interface IWriteOptions {
  * ```
  *
  * @example
- * Example 2: Write a version and keep the others
+ * Example 2: Write a version and keep the others, with the images of the resources
  * ```ts
- * writeSite(files, 'docs-out', { replace: ['1.1.0'] });
+ * writeSite(files, 'docs-out', { replace: ['1.1.0'], copies: new Map([['1.1.0/assets/docs/logo.png', '/repo/docs/logo.png']]) });
  * ```
  *
  * @param {ReadonlyMap<string, string>} files The files, by path in the folder.
  * @param {string} folder The output folder.
- * @param {IWriteOptions} [options] The folders to remove before the write.
+ * @param {IWriteOptions} [options] The folders to remove before the write, and the files to copy.
  * @returns {number} The number of files written.
  *
  * @throws {Error} When the folder has files and no marker, or a path goes out of the folder.
@@ -84,7 +86,8 @@ export function writeSite(
       );
     }
   }
-  for (const path of [...files.keys(), ...(options.replace ?? [])]) {
+  const copies = options.copies ?? new Map<string, string>();
+  for (const path of [...files.keys(), ...copies.keys(), ...(options.replace ?? [])]) {
     const inside = relative(root, resolve(root, path));
     if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
       throw new Error(`The path ${path} is outside the output folder.`);
@@ -103,5 +106,10 @@ export function writeSite(
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   }
-  return files.size;
+  for (const [path, source] of copies) {
+    const target = join(root, path);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target);
+  }
+  return files.size + copies.size;
 }

@@ -183,6 +183,12 @@ describe('the lint rules and diagnostics', () => {
         'packages/lib-links/src/format.ts:26 missing-param',
         'packages/lib-links/src/format.ts:26 unknown-param',
         'packages/lib-links/src/format.ts:30 missing-doc',
+        // The resources of the fixture link to a missing file, a secret, a file out of the
+        // workspace and a symbol that does not exist, on purpose (M8).
+        'docs/notes/LINKS.md:11 broken-link',
+        'docs/notes/LINKS.md:11 outside-workspace',
+        'docs/notes/LINKS.md:11 secret-file',
+        'docs/notes/LINKS.md:13 unresolved-link',
       ].sort(),
     );
   });
@@ -199,7 +205,8 @@ describe('the CLI', () => {
     const output = capture();
     expect(await run(['lint', fixture.dir, ...ts], output)).toBe(1);
     expect(output.out()).toContain('packages/lib-broken/src/index.ts:4:9 error TS2322');
-    expect(output.err()).toMatch(/^1 errors, 4 warnings, 2 suggestions\.$/m);
+    // The compile error and the secret file of docs/notes/LINKS.md are the errors.
+    expect(output.err()).toMatch(/^2 errors, 7 warnings, 2 suggestions\.$/m);
   }, 180_000);
 
   it('json writes the model to a file', async () => {

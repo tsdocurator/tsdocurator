@@ -1,0 +1,489 @@
+/**
+ * @fileoverview
+ * @summary Finds the resources of a workspace: the READMEs, the Markdown files of the resource folders, the Markdown files they link to, and the local files they embed.
+ * @description
+ * Discovery starts from three sources and follows the local links of each document:
+ *
+ * ```text
+ *   README.md of the root and of each project  --+
+ *   *.md under the resource folders (docs/)    --+--> resources --> links --> *.md: more resources
+ *                                                                        +--> other files: assets
+ * ```
+ *
+ * - A file of a target locale, `NAME.<locale>.md` or `<locale>/NAME.md` beside `NAME.md`,
+ *   is the translation of `NAME.md`, not a resource of its own (M8.3).
+ * - An asset must be in the workspace and must not be a secret: `.env` files, keys and
+ *   certificates are never copied (R-06). Such a link is a diagnostic.
+ * - A local link to a file that does not exist is a diagnostic too.
+ *
+ * Every path in the result is relative to the workspace root, with `/` separators.
+ *
+ * @example
+ * The resources of a workspace
+ * ```ts
+ * const { resources, assets, diagnostics } = discoverResources('/repo', { projects });
+ * ```
+ * @author MathAid
+ */
+
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, posix } from 'node:path';
+
+import type { IModelDiagnostic, IResource, JsonValue, ResourceType } from '@altjsdoc/core/model';
+import { globToRegExp } from '@altjsdoc/workspace';
+
+import { splitFrontMatter } from './front-matter.ts';
+import { markdownLinks } from './markdown.ts';
+
+/**
+ * @summary A project, as far as discovery needs it.
+ * @public
+ */
+export interface IResourceProject {
+  /** The name of the project. */
+  readonly name: string;
+  /** The folder of the project, relative to the workspace root. Empty for the root. */
+  readonly dir: string;
+}
+
+/**
+ * @summary The options of {@linkcode discoverResources}.
+ * @public
+ */
+export interface IDiscoverResourcesOptions {
+  /** The resource folders, relative to the workspace root. Default: `["docs"]`. A missing folder is a diagnostic only when it is configured. */
+  readonly folders?: readonly string[];
+  /** Adds the README of the root and of each project. Default: `true`. */
+  readonly readme?: boolean;
+  /** Globs of files to leave out, relative to the workspace root, such as `docs/drafts/**`. */
+  readonly exclude?: readonly string[];
+  /** The projects, for their READMEs and to know which project a file belongs to. */
+  readonly projects?: readonly IResourceProject[];
+  /** The target locales, to find the translations of whole files. */
+  readonly locales?: readonly string[];
+}
+
+/**
+ * @summary What {@linkcode discoverResources} found.
+ * @public
+ */
+export interface IResourceDiscovery {
+  /** The resources, in path order. */
+  readonly resources: readonly IResource[];
+  /** The local files that the resources embed or link to, in path order. */
+  readonly assets: readonly string[];
+  /** The problems: broken links, links out of the workspace, secret files, bad front matter. */
+  readonly diagnostics: readonly IModelDiagnostic[];
+}
+
+/**
+ * @summary The layouts that front matter can name.
+ * @type {ReadonlySet<ResourceType>}
+ */
+const TYPES: ReadonlySet<ResourceType> = new Set<ResourceType>([
+  'document',
+  'architecture',
+  'plan',
+  'roadmap',
+  'milestones',
+  'conventions',
+  'tutorial',
+  'changelog',
+  'guide',
+]);
+
+/**
+ * @summary The layout of a file with no `type` in its front matter, by its name in capitals.
+ * @type {Readonly<Record<string, ResourceType>>}
+ */
+const TYPE_BY_NAME: Readonly<Record<string, ResourceType>> = {
+  /** `ARCHITECTURE.md`. */
+  ARCHITECTURE: 'architecture',
+  /** `PLAN.md`. */
+  PLAN: 'plan',
+  /** `ROADMAP.md`. */
+  ROADMAP: 'roadmap',
+  /** `MILESTONES.md`. */
+  MILESTONES: 'milestones',
+  /** `CONVENTIONS.md`. */
+  CONVENTIONS: 'conventions',
+  /** `TUTORIAL.md`. */
+  TUTORIAL: 'tutorial',
+  /** `CHANGELOG.md`. */
+  CHANGELOG: 'changelog',
+  /** `CHANGES.md`. */
+  CHANGES: 'changelog',
+  /** `HISTORY.md`. */
+  HISTORY: 'changelog',
+};
+
+/**
+ * @summary Files that are never copied, because they can hold secrets (R-06).
+ * @type {readonly RegExp[]}
+ */
+const SECRET_FILES: readonly RegExp[] = [
+  /^\.env(\..*)?$/i,
+  /\.(pem|key|p12|pfx|jks|keystore|kdbx)$/i,
+  /^id_(rsa|dsa|ecdsa|ed25519)(\.pub)?$/i,
+  /^\.npmrc$/i,
+  /^\.netrc$/i,
+];
+
+/**
+ * @summary Source files of JavaScript and TypeScript, which are pages of the site, not assets.
+ * @type {RegExp}
+ */
+const CODE_FILE = /\.[cm]?[jt]sx?$/i;
+
+/**
+ * @summary Folders that discovery never walks.
+ * @type {ReadonlySet<string>}
+ */
+const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', '.git']);
+
+/**
+ * @summary Tells if a path names a Markdown file.
+ * @param {string} path The path.
+ * @returns {boolean} `true` for `.md` and `.markdown`.
+ */
+function isMarkdown(path: string): boolean {
+  return /\.(md|markdown)$/i.test(path);
+}
+
+/**
+ * @summary Tells if a file can hold a secret, by its name.
+ *
+ * @description
+ * The names are `.env` and `.env.*`, keys and certificates (`.pem`, `.key`, `.p12`,
+ * `.pfx`, `.jks`, `.keystore`, `.kdbx`), SSH keys (`id_rsa`, `id_ed25519` and the others,
+ * with or without `.pub`), and `.npmrc` and `.netrc`, which can hold tokens.
+ *
+ * @example
+ * Example 1: A key is a secret
+ * ```ts
+ * isSecretFile('certs/server.key'); // true
+ * ```
+ *
+ * @example
+ * Example 2: An image is not
+ * ```ts
+ * isSecretFile('docs/logo.png'); // false
+ * ```
+ *
+ * @param {string} path The path of the file.
+ * @returns {boolean} `true` when the file must not be copied.
+ *
+ * @public
+ */
+export function isSecretFile(path: string): boolean {
+  const name = posix.basename(path);
+  return SECRET_FILES.some((pattern) => pattern.test(name));
+}
+
+/**
+ * @summary Lists the Markdown files under a folder, with paths relative to the root.
+ * @param {string} root The workspace root.
+ * @param {string} folder The folder, relative to the root.
+ * @returns {string[]} The files, sorted.
+ */
+function markdownFiles(root: string, folder: string): string[] {
+  const out: string[] = [];
+  const walk = (relative: string): void => {
+    for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
+      const path = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_FOLDERS.has(entry.name)) {
+          walk(path);
+        }
+      } else if (entry.isFile() && isMarkdown(entry.name)) {
+        out.push(path);
+      }
+    }
+  };
+  walk(folder);
+  return out.sort();
+}
+
+/**
+ * @summary Turns a local address of a document into a path relative to the workspace root.
+ *
+ * @description
+ * The anchor and the query are removed, and `%` escapes are decoded. An address that
+ * starts with `/` is relative to the root, as on GitHub. A remote address (with a scheme
+ * or `//`) and an anchor alone give `undefined`. A path that leaves the root gives `..`.
+ *
+ * @example
+ * Example 1: A relative link
+ * ```ts
+ * resolveLocalLink('docs/GUIDE.md', '../README.md#install'); // 'README.md'
+ * ```
+ *
+ * @example
+ * Example 2: Remote addresses and anchors
+ * ```ts
+ * resolveLocalLink('docs/GUIDE.md', 'https://example.com'); // undefined
+ * resolveLocalLink('docs/GUIDE.md', '#install'); // undefined
+ * ```
+ *
+ * @param {string} from The document, relative to the root.
+ * @param {string} href The address.
+ * @returns {string | undefined} The path, `..` when it leaves the root, or `undefined`.
+ *
+ * @public
+ */
+export function resolveLocalLink(from: string, href: string): string | undefined {
+  const address = href.trim();
+  if (address === '' || address.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(address)) {
+    return undefined;
+  }
+  if (address.startsWith('//')) {
+    return undefined;
+  }
+  let path = address.split('#')[0]?.split('?')[0] ?? '';
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // A malformed escape: keep the address as written.
+  }
+  if (path === '') {
+    return undefined;
+  }
+  const joined = path.startsWith('/')
+    ? posix.normalize(path.slice(1))
+    : posix.normalize(posix.join(posix.dirname(from), path));
+  return joined.startsWith('../') || joined === '..' ? '..' : joined.replace(/\/$/, '');
+}
+
+/**
+ * @summary Finds the deepest project whose folder has a file.
+ * @param {readonly IResourceProject[]} projects The projects.
+ * @param {string} path The file, relative to the root.
+ * @returns {string | undefined} The name of the project.
+ */
+function projectOf(projects: readonly IResourceProject[], path: string): string | undefined {
+  let best: IResourceProject | undefined;
+  for (const project of projects) {
+    if (project.dir === '' || path.startsWith(`${project.dir}/`)) {
+      if (best === undefined || project.dir.length > best.dir.length) {
+        best = project;
+      }
+    }
+  }
+  return best?.name;
+}
+
+/**
+ * @summary Finds the resources of a workspace and the files they link to.
+ *
+ * @description
+ * The function reads the READMEs, then every Markdown file of the resource folders, then
+ * every Markdown file that one of them links to, until no new file is found. For each
+ * file it keeps the front matter, the body, the title and the layout:
+ *
+ * - The title is `title` in the front matter, else the first `#` heading, else the file name.
+ * - The layout is `type` in the front matter, else it comes from the file name
+ *   (`CHANGELOG.md` is a changelog, `ARCHITECTURE.md` an architecture), else `document`.
+ *
+ * Links to other files that exist in the workspace become assets, except files that can
+ * hold secrets. Links to files that do not exist, to files out of the workspace, and to
+ * secret files are diagnostics with the source `resource`.
+ *
+ * @example
+ * Example 1: The default sources
+ * ```ts
+ * discoverResources(root, { projects: model.projects.map((project) => project.info) });
+ * ```
+ *
+ * @example
+ * Example 2: Other folders, no READMEs, French translations
+ * ```ts
+ * discoverResources(root, { folders: ['guides'], readme: false, locales: ['fr'] });
+ * ```
+ *
+ * @param {string} root The absolute path of the workspace root.
+ * @param {IDiscoverResourcesOptions} [options] The sources and the target locales.
+ * @returns {IResourceDiscovery} The resources, the assets and the problems.
+ *
+ * @public
+ */
+export function discoverResources(
+  root: string,
+  options: IDiscoverResourcesOptions = {},
+): IResourceDiscovery {
+  const projects = options.projects ?? [];
+  const locales = options.locales ?? [];
+  const excluded = (options.exclude ?? []).map(globToRegExp);
+  const diagnostics: IModelDiagnostic[] = [];
+  const exists = (path: string): boolean => existsSync(join(root, path));
+  const isFile = (path: string): boolean => exists(path) && statSync(join(root, path)).isFile();
+  const queue: Array<[path: string, origin: IResource['origin']]> = [];
+
+  if (options.readme !== false) {
+    const dirs = [...new Set(['', ...projects.map((project) => project.dir)])];
+    for (const dir of dirs) {
+      const path = dir === '' ? 'README.md' : `${dir}/README.md`;
+      if (isFile(path)) {
+        queue.push([path, 'readme']);
+      }
+    }
+  }
+  for (const folder of options.folders ?? ['docs']) {
+    const clean = folder.replace(/^\.\//, '').replace(/\/+$/, '');
+    if (exists(clean) && statSync(join(root, clean)).isDirectory()) {
+      for (const path of markdownFiles(root, clean)) {
+        queue.push([path, 'folder']);
+      }
+    } else if (options.folders !== undefined) {
+      diagnostics.push({
+        source: 'resource',
+        code: 'missing-folder',
+        severity: 'warning',
+        message: `The resource folder "${folder}" does not exist.`,
+      });
+    }
+  }
+
+  // A translation of a whole file is NAME.<locale>.md, or <locale>/NAME.md beside NAME.md.
+  const translationOf = (path: string): [source: string, locale: string] | undefined => {
+    for (const locale of locales) {
+      const suffix = new RegExp(
+        `\\.${locale.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\.(?:md|markdown))$`,
+        'i',
+      );
+      if (suffix.test(path)) {
+        const source = path.replace(suffix, '$1');
+        if (isFile(source)) {
+          return [source, locale];
+        }
+      }
+      const parts = path.split('/');
+      const folder = parts.at(-2);
+      if (folder !== undefined && folder.toLowerCase() === locale.toLowerCase()) {
+        const source = [...parts.slice(0, -2), parts.at(-1) as string].join('/');
+        if (isFile(source)) {
+          return [source, locale];
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const resources = new Map<string, IResource>();
+  const translations = new Map<string, Record<string, string>>();
+  const assets = new Set<string>();
+  while (queue.length > 0) {
+    const [path, origin] = queue.shift() as [string, IResource['origin']];
+    if (resources.has(path) || excluded.some((pattern) => pattern.test(path))) {
+      continue;
+    }
+    const translation = translationOf(path);
+    if (translation !== undefined) {
+      const [source, locale] = translation;
+      const map = translations.get(source) ?? {};
+      map[locale] = path;
+      translations.set(source, map);
+      queue.push([source, 'link']);
+      continue;
+    }
+    const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
+    if (front.problem !== undefined) {
+      diagnostics.push({
+        source: 'resource',
+        code: 'front-matter',
+        severity: 'warning',
+        message: `The front matter cannot be read: ${front.problem}`,
+        file: path,
+        line: 1,
+      });
+    }
+    const named = front.meta['type'];
+    let type: ResourceType =
+      TYPE_BY_NAME[
+        posix
+          .basename(path)
+          .replace(/\.(md|markdown)$/i, '')
+          .toUpperCase()
+      ] ?? 'document';
+    if (typeof named === 'string' && TYPES.has(named as ResourceType)) {
+      type = named as ResourceType;
+    } else if (named !== undefined) {
+      diagnostics.push({
+        source: 'resource',
+        code: 'unknown-type',
+        severity: 'warning',
+        message: `The type ${JSON.stringify(named)} is not a layout. Use one of: ${[...TYPES].join(', ')}.`,
+        file: path,
+        line: 1,
+      });
+    }
+    const scan = markdownLinks(front.body);
+    const title =
+      typeof front.meta['title'] === 'string'
+        ? front.meta['title']
+        : (scan.title ?? posix.basename(path).replace(/\.(md|markdown)$/i, ''));
+    const project = projectOf(projects, path);
+    resources.set(path, {
+      path,
+      origin,
+      ...(project === undefined ? {} : { project }),
+      title,
+      type,
+      meta: front.meta as Readonly<Record<string, JsonValue>>,
+      body: front.body,
+      bodyLine: front.bodyLine,
+      translations: {},
+    });
+
+    for (const link of scan.links) {
+      const target = resolveLocalLink(path, link.href);
+      if (target === undefined) {
+        continue;
+      }
+      const line = front.bodyLine + link.line - 1;
+      if (target === '..') {
+        diagnostics.push({
+          source: 'resource',
+          code: 'outside-workspace',
+          severity: 'warning',
+          message: `The link "${link.href}" leaves the workspace, so the site cannot have it.`,
+          file: path,
+          line,
+        });
+      } else if (!exists(target)) {
+        diagnostics.push({
+          source: 'resource',
+          code: 'broken-link',
+          severity: 'warning',
+          message: `The link "${link.href}" goes to a file that does not exist.`,
+          file: path,
+          line,
+        });
+      } else if (!isFile(target)) {
+        // A folder: the site has no page for it, so the link stays as written.
+      } else if (isMarkdown(target)) {
+        queue.push([target, 'link']);
+      } else if (link.kind === 'link' && CODE_FILE.test(target)) {
+        // A link to source code: the site links to the page of its module, so it is no asset.
+      } else if (isSecretFile(target)) {
+        diagnostics.push({
+          source: 'resource',
+          code: 'secret-file',
+          severity: 'error',
+          message: `The link "${link.href}" goes to a file that can hold secrets. altjsdoc does not copy it.`,
+          file: path,
+          line,
+        });
+      } else {
+        assets.add(target);
+      }
+    }
+  }
+  const list = [...resources.values()]
+    .map((resource) =>
+      translations.has(resource.path)
+        ? { ...resource, translations: translations.get(resource.path) as Record<string, string> }
+        : resource,
+    )
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return { resources: list, assets: [...assets].sort(), diagnostics };
+}

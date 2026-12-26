@@ -25,6 +25,7 @@
 
 import { shownSymbols } from './javadoc-pages.ts';
 import type { ISiteContext } from './pages.ts';
+import { renderResource } from './resource-pages.ts';
 
 /**
  * @summary One row of the search index: name, owner, kind, page, anchor and place.
@@ -144,13 +145,24 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
     }
   }
   const sitePages: ReadonlyArray<readonly [string, string]> = [
-    ['Hierarchy', plan.tree],
-    ['Deprecated', plan.deprecated],
-    ['Index', plan.index],
-    ['Open the docs with a local server', plan.guide],
+    ['tree.title', plan.tree],
+    ['deprecated.title', plan.deprecated],
+    ['index.title', plan.index],
+    ['guide.title', plan.guide],
+    ...(plan.resourceIndex === undefined ? [] : [['resources.title', plan.resourceIndex] as const]),
   ];
-  for (const [name, path] of sitePages) {
-    add(name, '', 'page', path, site.title);
+  for (const [key, path] of sitePages) {
+    add(site.i18n.text(key), '', 'page', path, site.title);
+  }
+  // A resource is found by its title, and each of its sections by its heading.
+  for (const page of plan.resources.values()) {
+    const { resource } = page;
+    add(resource.title, '', 'resource', page.path, resource.path);
+    for (const heading of renderResource(site, page).headings) {
+      if (heading.level === 2 || heading.level === 3) {
+        add(heading.text, resource.title, 'section', `${page.path}#${heading.id}`, resource.path);
+      }
+    }
   }
   for (const entry of shownSymbols(site)) {
     const member = entry.symbol !== entry.top;

@@ -1,0 +1,40 @@
+# @altjsdoc/resources
+
+> **Status: milestone M8.1.** `altjsdoc` is a placeholder name.
+
+This package finds the resources of a workspace and renders their Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
+
+## Find the resources
+
+```ts
+import { discoverResources } from '@altjsdoc/resources';
+
+const { resources, assets, diagnostics } = discoverResources('/repo', {
+  projects: [{ name: '@strata/core', dir: 'packages/core' }],
+});
+```
+
+Discovery reads the README of the root and of each project and every Markdown file under the resource folders (default `docs`). Then it follows the local links of each document:
+
+- A link to another Markdown file adds that file.
+- A link or an image to another file of the workspace adds an asset, which the site copies.
+- A link to source code adds nothing: the site links to the page of its module.
+- A file that can hold secrets (`.env`, keys, certificates, `.npmrc`) is never copied. The link is an error.
+- A link to a missing file, or to a file out of the workspace, is a warning.
+
+The title comes from `title` in the front matter, else the first `#` heading, else the file name. The layout comes from `type` in the front matter, else the file name (`CHANGELOG.md` is a changelog), else `document`.
+
+## Render Markdown
+
+```ts
+import { renderMarkdown } from '@altjsdoc/resources';
+
+const page = renderMarkdown(resource.body, {
+  dropTitle: true,
+  href: (href) => (href.endsWith('.md') ? href.replace(/\.md$/, '.html') : undefined),
+  reference: (target) => `api/${target}.html`,
+});
+// page.html, page.headings (with GitHub ids), page.title, page.unresolved
+```
+
+The renderer is markdown-it with CommonMark, tables and strikethrough. It adds GitHub heading ids, `{@link}` tags, the code and table markup of the site, and an `href` hook that can rewrite a link, keep it, or turn it into text (`null`). Repository HTML is kept (A-09); pass `html: false` for text from outside the repository.
