@@ -34,3 +34,6 @@ coverage/
 /packages/*/start.ts
 /packages/site/model.json
 /packages/site/site/
+
+# Generated docs
+.docs/
