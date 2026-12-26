@@ -2,98 +2,24 @@
  * @fileoverview
  * @summary The adapter of the Design System of `@webkrnl/branding`: the token types and the three functions that the theme uses.
  * @description
- * The type declarations of `@webkrnl/branding` re-export with paths that
- * have no extension, so TypeScript with `nodenext` sees no exports (B-001). The JavaScript
- * is correct. This file imports the module as a namespace and gives it the types of the
- * WebKrnl source, so the rest of the package has normal types.
+ * The rest of the package imports WebKrnl only from here, so a change of WebKrnl touches one
+ * file (A-37).
  *
  * ```text
- *   tokens.ts, build.ts --> webkrnl.ts --> @webkrnl/branding (runtime)
+ *   tokens.ts, build.ts --> webkrnl.ts --> @webkrnl/branding
  * ```
- *
- * Remove the cast when WebKrnl fixes its declarations. The types here are copies of the
- * types of the canary build of the catalog (A-36).
  *
  * @example
  * Write the CSS of a token set
  * ```ts
  * renderThemeCss({ base: { 'color.text': '#000' } });
  * ```
- * @see docs/BUGS.md B-001
  * @author MathAid
  */
 
-import * as designSystem from '@webkrnl/branding';
+import { renderThemeScript, type ITokenSet } from '@webkrnl/branding';
 
-/**
- * @summary The values of the token modes over the base: dark, high contrast and density.
- * @public
- */
-export interface ITokenModes {
-  /** The values of the dark color scheme. */
-  readonly dark?: Readonly<Record<string, string>>;
-  /** The values of high contrast in the light color scheme. */
-  readonly contrast?: Readonly<Record<string, string>>;
-  /** The values of high contrast in the dark color scheme. */
-  readonly darkContrast?: Readonly<Record<string, string>>;
-  /** The values of the compact and the spacious density. */
-  readonly density?: Readonly<
-    Partial<Record<'compact' | 'spacious', Readonly<Record<string, string>>>>
-  >;
-}
-
-/**
- * @summary A WebKrnl token set: the base values, and the values of each mode.
- * @public
- */
-export interface ITokenSet {
-  /** The base values, by token name such as `color.text`. */
-  readonly base: Readonly<Record<string, string>>;
-  /** The values of the modes. A mode value needs a base value of the same name. */
-  readonly modes?: ITokenModes;
-}
-
-/**
- * @summary The functions of `@webkrnl/branding` that the theme uses.
- */
-interface IDesignSystemApi {
-  /** Throws a `RangeError` when a token name breaks the naming rule, or a mode value has no base value. */
-  readonly checkTokens: (tokens: ITokenSet) => void;
-  /** Writes the CSS of a token set, with the rules of the modes and the system preferences. */
-  readonly renderThemeCss: (tokens: ITokenSet) => string;
-  /** Writes the `<script>` element that applies the saved theme before the first paint. */
-  readonly renderThemeScript: (
-    tokens?: ITokenSet,
-    options?: { /** The CSP nonce of the script. */ readonly nonce?: string },
-  ) => string;
-}
-
-/**
- * @summary The functions of the module, with their types (B-001).
- * @type {IDesignSystemApi}
- */
-const api = designSystem as unknown as IDesignSystemApi;
-
-/**
- * @summary Checks a token set with the WebKrnl rules.
- * @param {ITokenSet} tokens The token set.
- * @returns {void}
- * @throws {RangeError} When a name breaks the naming rule, or a mode value has no base value.
- * @public
- */
-export function checkTokens(tokens: ITokenSet): void {
-  api.checkTokens(tokens);
-}
-
-/**
- * @summary Writes the CSS of a token set with the WebKrnl rules for modes and system preferences.
- * @param {ITokenSet} tokens The token set.
- * @returns {string} The CSS.
- * @public
- */
-export function renderThemeCss(tokens: ITokenSet): string {
-  return api.renderThemeCss(tokens);
-}
+export { checkTokens, renderThemeCss, type ITokenModes, type ITokenSet } from '@webkrnl/branding';
 
 /**
  * @summary Writes the WebKrnl script that applies the saved theme before the first paint.
@@ -102,8 +28,7 @@ export function renderThemeCss(tokens: ITokenSet): string {
  * @public
  */
 export function renderThemeScriptBody(tokens: ITokenSet): string {
-  return api
-    .renderThemeScript(tokens)
+  return renderThemeScript(tokens)
     .replace(/^<script[^>]*>/, '')
     .replace(/<\/script>$/, '');
 }

@@ -11,13 +11,13 @@ packages:
 # https://github.com/tonyoruovo/WebKrnl/releases/download/canary/manifest.json
 catalogs:
   webkrnl:
-    '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
-    '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz
-    '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz
-    '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz
-    '@webkrnl/diagnostics': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz
-    '@webkrnl/branding': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz
-    '@webkrnl/platform': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz
+    '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
+    '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz
+    '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz
+    '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz
+    '@webkrnl/diagnostics': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz
+    '@webkrnl/branding': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz
+    '@webkrnl/platform': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz
 
 minimumReleaseAgeExclude:
   - prettier@3.9.10

@@ -50,7 +50,7 @@ import {
   formatMessage,
   parseMessage,
   textDirection,
-  type CompiledMessage,
+  type TCompiledMessage,
 } from './webkrnl-i18n.ts';
 
 /**
@@ -117,7 +117,7 @@ export interface ITranslator {
   /** Formats a UI message as plain text, for a value that the caller escapes. */
   readonly text: (key: string, params?: Readonly<Record<string, string | number>>) => string;
   /** Returns the compiled UI messages of some keys, for the scripts of the page. */
-  readonly compiled: (keys: readonly string[]) => Record<string, CompiledMessage>;
+  readonly compiled: (keys: readonly string[]) => Record<string, TCompiledMessage>;
   /** Returns a comment with its parts translated, by the base of its keys, such as `sym:@fx/lib:Queue`. */
   readonly doc: (comment: IDocComment | undefined, base: string) => IDocComment | undefined;
   /**
@@ -403,7 +403,7 @@ function parseTranslation(text: string, source: readonly IInlineNode[]): IInline
 export function createTranslator(options: ITranslatorOptions): ITranslator {
   const { locale, source } = options;
   const chain = chainOf(locale, source);
-  const compiledCache = new Map<string, CompiledMessage>();
+  const compiledCache = new Map<string, TCompiledMessage>();
   const context = createFormatContext(locale);
   const untranslatedNodes = new WeakSet<readonly IInlineNode[]>();
   const lookup = (key: string): string => {
@@ -419,7 +419,7 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
     }
     return key;
   };
-  const compile = (key: string): CompiledMessage => {
+  const compile = (key: string): TCompiledMessage => {
     let message = compiledCache.get(key);
     if (message === undefined) {
       try {

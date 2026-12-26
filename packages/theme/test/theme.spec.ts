@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import * as designSystem from '@webkrnl/branding';
+import { contrastRatio } from '@webkrnl/branding';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -22,17 +22,6 @@ import {
   type IIconEntry,
 } from '../src/index.ts';
 import { checkTokens } from '../src/webkrnl.ts';
-
-/**
- * @summary The contrast function of WebKrnl, with its type (see B-001).
- * @type {(a: string, b: string) => number}
- */
-const contrastRatio = (
-  designSystem as unknown as {
-    /** Returns the WCAG contrast ratio of two hex colors. */
-    readonly contrastRatio: (a: string, b: string) => number;
-  }
-).contrastRatio;
 
 /**
  * @summary Returns a color as a hex color: a translucent `rgba()` color is mixed over a background.

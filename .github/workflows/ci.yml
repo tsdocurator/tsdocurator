@@ -53,7 +53,7 @@ jobs:
       - name: Check out and install WebKrnl
         run: |
           git init "$RUNNER_TEMP/WebKrnl"
-          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 1127f74597c9dfa30ffc5e8fa612eb8e8725ab80
+          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git f502ac21042e3dcc2d0def9318b997b329b928c5
           git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
           pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
       - name: Extract WebKrnl, compare its module trees and run its examples

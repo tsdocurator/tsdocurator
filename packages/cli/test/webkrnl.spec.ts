@@ -1,14 +1,10 @@
 /**
  * @fileoverview
- * @summary The exit tests of milestones M4, M5.1, M6 and M8.2 for WebKrnl: the model validates, every unresolved link is a real broken link, the site has no broken link, the search is fast, and every example is on a page.
+ * @summary The exit tests of milestones M4, M5.1, M6 and M8.2 for WebKrnl: the model validates, every link resolves, the site has no broken link, the search is fast, and every example is on a page.
  * @description
  * Set `WEBKRNL_DIR` to a WebKrnl checkout at the commit of the CI job `webkrnl`, which is the
  * commit of the canary release that altjsdoc uses (A-36). The test makes the linked model of
  * WebKrnl with its own TypeScript and checks it against the model schema.
- *
- * At that commit, the comments of WebKrnl have nine references that name no symbol: four
- * name a type parameter (`{@linkcode K}`), and five have the name of a type before its
- * rename. The test fails when another reference does not resolve.
  * @author MathAid
  */
 
@@ -42,7 +38,7 @@ const READY =
 let model: IDocModel | undefined;
 
 describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
-  it('validates, and its only unresolved links are the known broken ones', async () => {
+  it('validates, and every link of its comments resolves', async () => {
     model = await createModel(WEBKRNL_DIR as string);
     expect(schemaErrors(JSON.parse(JSON.stringify(model)))).toEqual([]);
     expect(Object.keys(model.symbols).length).toBeGreaterThan(2000);
@@ -50,17 +46,7 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     const unresolved = model.diagnostics
       .filter((entry) => entry.code === 'unresolved-link' || entry.code === 'ambiguous-link')
       .map((entry) => `${entry.file}:${entry.line} ${/"([^"]+)"/.exec(entry.message)?.[1]}`);
-    expect(unresolved.sort()).toEqual([
-      'packages/core/src/scope/scope.const.ts:8 Scope',
-      'packages/core/src/scope/scope.schema.ts:175 PacketEnvelope',
-      'packages/core/src/scope/scope.types.ts:237 PacketEnvelope',
-      'packages/core/src/shared/shared.utils.ts:337 K',
-      'packages/core/src/shared/shared.utils.ts:337 T',
-      'packages/core/src/shared/shared.utils.ts:368 K',
-      'packages/core/src/shared/shared.utils.ts:368 T',
-      'packages/core/src/state/state.error.ts:7 StateCell.update',
-      'packages/core/src/transport/transport.ts:5 Transport',
-    ]);
+    expect(unresolved).toEqual([]);
   }, 300_000);
 
   it('makes a site with no broken link or anchor', async () => {
@@ -116,10 +102,6 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     expect(shown.sort()).toEqual(ids.map((id) => id.replace(/[^\w]+/g, '-').toLowerCase()).sort());
     const examples = (model.examples ?? []).flatMap((file) => file.examples);
     expect(examples.filter((example) => example.files[0]?.name !== 'main.ts')).toEqual([]);
-    expect(
-      model.diagnostics.filter(
-        (entry) => entry.source === 'example' && entry.code !== 'broken-link',
-      ),
-    ).toEqual([]);
+    expect(model.diagnostics.filter((entry) => entry.source === 'example')).toEqual([]);
   }, 300_000);
 });

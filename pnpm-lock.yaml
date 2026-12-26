@@ -196,26 +196,26 @@ settings:
 catalogs:
   webkrnl:
     '@webkrnl/branding':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/core':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/diagnostics':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/platform':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/security':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/state':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz
+      version: 0.1.0-canary.20261226104914
     '@webkrnl/transport':
-      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz
-      version: 0.1.0-canary.20261225215828
+      specifier: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz
+      version: 0.1.0-canary.20261226104914
 
 importers:
 
@@ -308,25 +308,25 @@ importers:
     devDependencies:
       '@webkrnl/branding':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)))
       '@webkrnl/core':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
       '@webkrnl/diagnostics':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
       '@webkrnl/platform':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz(a02f4814963cf122bef30b9b2e9f5eeb)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz(7d3bbde97f75950ed576f990438f0b23)
       '@webkrnl/security':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
       '@webkrnl/state':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))
       '@webkrnl/transport':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -413,19 +413,19 @@ importers:
         version: link:../workspace
       '@webkrnl/branding':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)))
       '@webkrnl/core':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
       '@webkrnl/security':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
       '@webkrnl/state':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))
       '@webkrnl/transport':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
     devDependencies:
       '@altjsdoc/runner':
         specifier: workspace:*
@@ -438,19 +438,19 @@ importers:
         version: 5.23.4
       '@webkrnl/branding':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)))
       '@webkrnl/core':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
       '@webkrnl/security':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
       '@webkrnl/state':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))
       '@webkrnl/transport':
         specifier: catalog:webkrnl
-        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+        version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
 
   packages/workspace:
     dependencies:
@@ -896,53 +896,53 @@ packages:
   '@vitest/spy@5.0.3':
     resolution: {integrity: sha512-XhFysQTB8AZ+P4gMi+Lpo99vg2AZi0qKpaB9yXQl37+CaMEAPO3iH/wGVnSyL5MPERiLezpqTVtrR6UZH5GCXg==}
 
-  '@webkrnl/branding@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz':
-    resolution: {integrity: sha512-heLzh4x6bPaJ+fDBCPxKINqQF3Aw5q6/W884fQ1JeEiHddrv8eU8kcxkBXoT4O5K6ak1pcehXRKAaQ8LZZfKhQ==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/branding@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz':
+    resolution: {integrity: sha512-iITgdw+vANbPoo87q0m1lrQOOXA/xrLJft90rME/odveXAiIzhgi9qKj6MCGx8dX795wdXWM4UEHA9V+hwPTfA==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/core': 0.1.0-canary.20261225215828
-      '@webkrnl/state': 0.1.0-canary.20261225215828
+      '@webkrnl/core': 0.1.0-canary.20261226104914
+      '@webkrnl/state': 0.1.0-canary.20261226104914
 
-  '@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz':
-    resolution: {integrity: sha512-F2CjfQnsCQDiTlPW1i7wF4g2hUzLSr2k1AHM5yYRd2MFlDKyYV8hOeU0/GymQoNebo2LQGExP1TgtvFpTkd2Vg==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz':
+    resolution: {integrity: sha512-uQVpyEk9oHhPf0JXFAZHI3Yg1ZjVkXnGuIBFXc5b7hSp6jnggAbik50D4tqjzEgCehCylc4VIszwE6dahoahxQ==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz}
+    version: 0.1.0-canary.20261226104914
 
-  '@webkrnl/diagnostics@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz':
-    resolution: {integrity: sha512-O7D9XB1C/0tYeyZCmax+0aQRzEfFBlUxZjvyWmf0BeiX9cIXxRxEq0F3nVvaxho0A5t+fGW8sU2Ora97XTPJTg==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/diagnostics@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz':
+    resolution: {integrity: sha512-Rl5Ku+EUaNZNqBhvaLFTeo5WV7JUUXc9HN/PFrigLKl5PQ9dwTtHQhuWXVIyThw+LtQQXcu5IU4roVQwHFkaDA==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/core': 0.1.0-canary.20261225215828
+      '@webkrnl/core': 0.1.0-canary.20261226104914
 
-  '@webkrnl/platform@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz':
-    resolution: {integrity: sha512-CmOKjLCq0vFpoLWnhHdKYi9ncLOCZDcLdOgi44E2DsQSATi3FaR45WsD4RWX0X2NGC5ljide6cTf6PpZdopajg==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/platform@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz':
+    resolution: {integrity: sha512-HmrXh7LX3nHfXIe+5ndjfluIU0vpDYC1riegX0v+TxbNPxCP8FiyBGZp8uqIKHV+WHOhsInN/Zj0Ke0AEyTsIA==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/branding': 0.1.0-canary.20261225215828
-      '@webkrnl/core': 0.1.0-canary.20261225215828
-      '@webkrnl/diagnostics': 0.1.0-canary.20261225215828
-      '@webkrnl/security': 0.1.0-canary.20261225215828
-      '@webkrnl/state': 0.1.0-canary.20261225215828
-      '@webkrnl/transport': 0.1.0-canary.20261225215828
+      '@webkrnl/branding': 0.1.0-canary.20261226104914
+      '@webkrnl/core': 0.1.0-canary.20261226104914
+      '@webkrnl/diagnostics': 0.1.0-canary.20261226104914
+      '@webkrnl/security': 0.1.0-canary.20261226104914
+      '@webkrnl/state': 0.1.0-canary.20261226104914
+      '@webkrnl/transport': 0.1.0-canary.20261226104914
 
-  '@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz':
-    resolution: {integrity: sha512-RkgdKryFrttw7IzUXNePCExYI3fDfSN56B+7el1mUc/WAkrIF9RUJKxclpCc73lYI42pBJ8WmKwhYE+g0pWafw==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz':
+    resolution: {integrity: sha512-nJ9xlGcR5avaO/FvUBaOVK2FqQnpmNBXdllhzqO/7LP/xa7FGcks44Z2PPKy3n4IXm/wjPfEe1zv0Fr9TTHGHw==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/core': 0.1.0-canary.20261225215828
+      '@webkrnl/core': 0.1.0-canary.20261226104914
 
-  '@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz':
-    resolution: {integrity: sha512-Ea/JVD00UGUAdIAvuPeNsLJd6BaESfVFfI+Qwc5EyRT/JtMDjGHdrNWDcJIXmXTjlOlN04NDPpUzkoXEJFdswA==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz':
+    resolution: {integrity: sha512-0Ra50Ww/5d26zClIJsAsvrqdvhdta1FhFpiHoBoSeies3NIrZffBF3T8tGLP+R8eOeHCz7GZz8IoeS8bu2ZZyQ==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/core': 0.1.0-canary.20261225215828
-      '@webkrnl/security': 0.1.0-canary.20261225215828
-      '@webkrnl/transport': 0.1.0-canary.20261225215828
+      '@webkrnl/core': 0.1.0-canary.20261226104914
+      '@webkrnl/security': 0.1.0-canary.20261226104914
+      '@webkrnl/transport': 0.1.0-canary.20261226104914
 
-  '@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz':
-    resolution: {integrity: sha512-60kMSgNSeLRFzIxFiTCHfzLy9w1MNqAQRh6hkglAByY21xBgqA5pGIL+ZK3pfwoE8fDR5nwvp7tKMVxGDjDsAg==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz}
-    version: 0.1.0-canary.20261225215828
+  '@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz':
+    resolution: {integrity: sha512-G+oyJudjcBQwaG+13hI0U4leBal8ceQjhbiTclKz1+E9tprVuWbIMDAiUt/XzxDsxsf/U+6HOP5BUmRJYF8w1g==, tarball: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz}
+    version: 0.1.0-canary.20261226104914
     peerDependencies:
-      '@webkrnl/core': 0.1.0-canary.20261225215828
+      '@webkrnl/core': 0.1.0-canary.20261226104914
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -1917,39 +1917,39 @@ snapshots:
 
   '@vitest/spy@5.0.3': {}
 
-  '@webkrnl/branding@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))':
+  '@webkrnl/branding@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)))':
     dependencies:
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
-      '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
+      '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))
 
-  '@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz': {}
+  '@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz': {}
 
-  '@webkrnl/diagnostics@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)':
+  '@webkrnl/diagnostics@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)':
     dependencies:
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
 
-  '@webkrnl/platform@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz(a02f4814963cf122bef30b9b2e9f5eeb)':
+  '@webkrnl/platform@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-platform.tgz(7d3bbde97f75950ed576f990438f0b23)':
     dependencies:
-      '@webkrnl/branding': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
-      '@webkrnl/diagnostics': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
-      '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
-      '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))
-      '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+      '@webkrnl/branding': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)))
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
+      '@webkrnl/diagnostics': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-diagnostics.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
+      '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
+      '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))
+      '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
 
-  '@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)':
+  '@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)':
     dependencies:
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
 
-  '@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))':
+  '@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz))':
     dependencies:
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
-      '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
-      '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
+      '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
+      '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)
 
-  '@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)':
+  '@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz)':
     dependencies:
-      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+      '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261226-104914/webkrnl-core.tgz
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:

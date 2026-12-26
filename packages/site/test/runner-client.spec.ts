@@ -145,10 +145,9 @@ async function webkrnl(): Promise<IWebkrnlParts> {
   const realtime = (await import(
     pathToFileURL(join(dist, path.slice('transport/'.length))).href
   )) as IWebkrnlParts;
-  // The type files of the canary build have no file extensions, so TypeScript finds no `Kernel`.
-  const core = (await import('@webkrnl/core')) as unknown as IWebkrnlParts;
+  const { Kernel } = await import('@webkrnl/core');
   return {
-    Kernel: core.Kernel,
+    Kernel,
     createRealtime: realtime.createRealtime,
     REALTIME_ID: realtime.REALTIME_ID,
   };
