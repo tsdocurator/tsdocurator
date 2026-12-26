@@ -14,6 +14,7 @@
  * | `runDoctor`           | Check projects and explain each problem             |
  * | `loadTypeScript`      | Load the TypeScript of a project                    |
  * | `createProjectProgram`| Make the program of a project and collect errors    |
+ * | `readProjectTags`     | The tags of the `tsdoc.json` of a project           |
  *
  * @example
  * Extract the projects of a workspace
@@ -29,6 +30,12 @@ export { runDoctor, type DoctorCode, type IDoctorFinding } from './doctor.ts';
 export { extractProject, type IProjectRequest } from './extract-project.ts';
 export { extractProjects, type IPoolOptions } from './pool.ts';
 export { createProjectProgram, type IProjectProgram } from './program.ts';
+export {
+  findTsdocFile,
+  readProjectTags,
+  type IProjectTags,
+  type IProjectTagsOptions,
+} from './tsdoc.ts';
 export {
   TypeScriptLoadError,
   loadTypeScript,

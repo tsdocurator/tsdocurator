@@ -197,7 +197,9 @@ export interface ICreateRegistryOptions {
  * @description
  * The registry starts with {@linkcode STANDARD_TAGS}, unless the `tsdoc.json` file sets
  * `noStandardTags`. Then it adds the `tsdoc.json` definitions, then the definitions of the
- * `tag` hook of each plugin. A later definition replaces an earlier one with the same name.
+ * `tag` hook of each plugin. The definition of a plugin replaces an earlier one with the
+ * same name. A `tsdoc.json` definition of a standard tag does not: TSDoc needs these
+ * definitions, but its three kinds do not say that a tag has a name, a type or a link.
  *
  * tsdocurator calls this function once for each build and gives the registry to each call of
  * the parser.
@@ -222,9 +224,12 @@ export interface ICreateRegistryOptions {
  * @public
  */
 export function createTagRegistry(options: ICreateRegistryOptions = {}): TagRegistry {
+  const standard = new TagRegistry();
   const registry = new TagRegistry(options.tsdoc?.noStandardTags === true ? [] : STANDARD_TAGS);
   for (const definition of options.tsdoc?.definitions ?? []) {
-    registry.define(definition);
+    // TSDoc needs a definition for tags such as `@template` and `@linkcode`, and it can only say
+    // "block", "inline" or "modifier". The own definition of such a tag knows more, so it stays.
+    registry.define(standard.get(definition.name) ?? definition);
   }
   for (const plugin of options.plugins ?? []) {
     for (const definition of plugin.hooks.tag?.definitions ?? []) {

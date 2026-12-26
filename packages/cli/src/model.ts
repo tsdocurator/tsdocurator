@@ -52,7 +52,7 @@ export interface ICreateModelOptions {
   readonly roles?: Readonly<Record<string, ProjectRole>>;
   /** Project folder to tsconfig or jsconfig, both relative to the root, for projects whose config is not found. */
   readonly configs?: Readonly<Record<string, string>>;
-  /** Plugins with workspace hooks. */
+  /** Plugins with workspace hooks or tag hooks. */
   readonly plugins?: readonly IPlugin[];
   /** The resources to find, or `false` for none. Default: the READMEs and `docs/`. */
   readonly resources?: false | ICreateModelResources;
@@ -125,11 +125,14 @@ export async function createModel(
     (project) => project.role !== 'ignored' && project.config !== undefined,
   );
   const configs = [...new Set(documented.map((project) => project.config as string))];
+  const tags = (options.plugins ?? []).flatMap((plugin) => plugin.hooks.tag?.definitions ?? []);
   const requests: IProjectRequest[] = configs.map((config) => ({
     config: join(workspace.root, config),
     includeNonExported: documented.some(
       (project) => project.config === config && project.role !== 'library',
     ),
+    root: workspace.root,
+    ...(tags.length === 0 ? {} : { tags }),
     ...(options.typescript === undefined
       ? {}
       : {

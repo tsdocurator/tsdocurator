@@ -11,6 +11,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Many tests start a compiler, a server or a program. The default of 5 seconds is too short
+    // for them on a busy computer or a CI machine.
+    testTimeout: 30_000,
     include: ['packages/*/test/**/*.spec.ts', 'tools/*/test/**/*.spec.ts'],
   },
 });

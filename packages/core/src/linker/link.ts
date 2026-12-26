@@ -155,6 +155,24 @@ function join(folder: string, path: string): string {
 }
 
 /**
+ * @summary Joins a config folder and a path that can go up, for example `../../tsdoc.json`.
+ * @param {string} folder The folder, relative to the workspace root.
+ * @param {string} path The path, relative to the folder.
+ * @returns {string} The path relative to the workspace root, without `..` where that is possible.
+ */
+function joinUp(folder: string, path: string): string {
+  const parts: string[] = [];
+  for (const part of join(folder, path).split('/')) {
+    if (part === '..' && parts.length > 0 && parts.at(-1) !== '..') {
+      parts.pop();
+    } else if (part !== '.') {
+      parts.push(part);
+    }
+  }
+  return parts.join('/');
+}
+
+/**
  * @summary Writes one name of a reference: as it is when it is an identifier or a computed key, else quoted.
  * @param {string} name The name.
  * @returns {string} The name in the Javadoc form.
@@ -917,6 +935,8 @@ export function linkModel(input: ILinkInput): IDocModel {
     ...(entry.file === undefined ? {} : { file: entry.file }),
   }));
   const seenConfigs = new Set<string>();
+  // Many projects share one tsdoc.json. Its problems are reported one time.
+  const seenTagProblems = new Set<string>();
   const projects: IProjectModel[] = input.projects.map((project) => {
     const configDir = folderOf(project.info.config ?? '');
     const extraction = project.extraction;
@@ -940,6 +960,20 @@ export function linkModel(input: ILinkInput): IDocModel {
                 column: problem.source.column,
               }),
         });
+      }
+      for (const problem of extraction.tagProblems ?? []) {
+        const file = joinUp(configDir, problem.file);
+        const key = `${file}\n${problem.message}`;
+        if (!seenTagProblems.has(key)) {
+          seenTagProblems.add(key);
+          diagnostics.push({
+            source: 'doc',
+            code: 'tsdoc-config',
+            severity: 'warning',
+            message: problem.message,
+            file,
+          });
+        }
       }
       for (const problem of extraction.docProblems) {
         diagnostics.push({

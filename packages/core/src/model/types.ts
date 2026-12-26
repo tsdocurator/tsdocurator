@@ -405,6 +405,17 @@ export interface IProgramDiagnostic {
 }
 
 /**
+ * @summary A problem in a `tsdoc.json` file, for example a tag with no valid `tagName`.
+ * @public
+ */
+export interface ITagFileProblem {
+  /** The path of the file, relative to the folder of the project config. It can start with `../`. */
+  readonly file: string;
+  /** The text for the user. */
+  readonly message: string;
+}
+
+/**
  * @summary A doc comment problem, with the file that has the comment.
  * @public
  */
@@ -454,6 +465,8 @@ export interface IProjectExtraction {
   readonly diagnostics: readonly IProgramDiagnostic[];
   /** The problems in doc comments. */
   readonly docProblems: readonly IDocProblem[];
+  /** The problems in the `tsdoc.json` of the project, when there are any. */
+  readonly tagProblems?: readonly ITagFileProblem[];
   /** The source files of the project, in the order of the program. */
   readonly modules: readonly IModuleExtraction[];
   /** The symbols, by id. */

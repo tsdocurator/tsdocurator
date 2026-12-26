@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/tsdoc/v0/tsdoc.schema.json",
+  // The tags that scripts/build-schemas.ts reads from the types of the config, the model and the
+  // runner messages. They become rules of the JSON Schema.
+  "tagDefinitions": [
+    { "tagName": "@asType", "syntaxKind": "block" },
+    { "tagName": "@minimum", "syntaxKind": "block" },
+    { "tagName": "@minItems", "syntaxKind": "block" },
+    { "tagName": "@pattern", "syntaxKind": "block" }
+  ]
+}

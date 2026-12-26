@@ -4,11 +4,13 @@
  * @author MathAid
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { lintModel } from '@tsdocurator/core/linker';
 import type { IDocModel, IDocSymbol } from '@tsdocurator/core/model';
+import { MODEL_SCHEMA_VERSION, type IPlugin } from '@tsdocurator/core/plugin';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -198,6 +200,68 @@ describe('the lint rules and diagnostics', () => {
       ].sort(),
     );
   });
+});
+
+describe('the tags of a workspace (B-002)', () => {
+  /**
+   * @summary A workspace with two packages that share one `tsdoc.json`.
+   * @type {string}
+   */
+  let folder: string;
+
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'tsdocurator-tags-'));
+    const files: Readonly<Record<string, string>> = {
+      'package.json': '{ "private": true, "workspaces": ["packages/*"] }',
+      'package-lock.json': '{}',
+      'tsdoc.json': '{ "tagDefinitions": [{ "tagName": "@route", "syntaxKind": "block" }, {}] }',
+      ...Object.fromEntries(
+        ['a', 'b'].flatMap((name) => [
+          [`packages/${name}/package.json`, `{ "name": "${name}", "main": "./index.ts" }`],
+          [
+            `packages/${name}/tsconfig.json`,
+            '{ "compilerOptions": { "noEmit": true, "types": [] }, "files": ["index.ts"] }',
+          ],
+          [
+            `packages/${name}/index.ts`,
+            '/**\n * One route.\n * @route GET /\n * @owner api\n */\nexport const a = 1;\n',
+          ],
+        ]),
+      ),
+    };
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(folder, path)), { recursive: true });
+      writeFileSync(join(folder, path), content);
+    }
+  });
+
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('come from tsdoc.json and from plugins, and a problem in the file is reported one time', async () => {
+    const options = { workers: 0, typescript: 'typescript', typescriptFrom: TYPESCRIPT_FROM };
+    const lines = (model: IDocModel): string[] =>
+      model.diagnostics.map((each) => `${each.file ?? ''} ${each.code} ${each.message}`);
+    const own = await createModel(folder, options);
+    expect(lines(own)).toEqual([
+      expect.stringMatching(/^tsdoc\.json tsdoc-config A tag in .* has no valid "tagName"/),
+      expect.stringMatching(/^packages\/a\/index\.ts unknown-tag The tag "@owner"/),
+      expect.stringMatching(/^packages\/b\/index\.ts unknown-tag The tag "@owner"/),
+    ]);
+    const plugin: IPlugin = {
+      name: 'owners',
+      schemaVersion: MODEL_SCHEMA_VERSION,
+      hooks: {
+        tag: {
+          definitions: [
+            { name: 'owner', syntax: 'text', placements: ['block'], standards: ['custom'] },
+          ],
+        },
+      },
+    };
+    // One worker thread, so the definitions also pass between threads.
+    const withPlugin = await createModel(folder, { ...options, workers: 1, plugins: [plugin] });
+    expect(withPlugin.diagnostics.map((each) => each.code)).toEqual(['tsdoc-config']);
+  }, 60_000);
 });
 
 describe('the CLI', () => {

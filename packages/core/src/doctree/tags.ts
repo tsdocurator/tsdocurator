@@ -14,7 +14,8 @@
  * ```
  *
  * Names are matched with no regard to case, as in TSDoc. A later definition of the same
- * name replaces an earlier one, so a project or a plugin can change a standard tag.
+ * name replaces an earlier one, so a plugin can change a standard tag. A `tsdoc.json` file
+ * cannot: see {@linkcode createTagRegistry}.
  *
  * @example
  * Make a registry with one more tag

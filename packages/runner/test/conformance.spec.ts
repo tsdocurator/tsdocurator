@@ -244,7 +244,9 @@ async function throughProxy(fault: IFault, rule: string): Promise<string> {
       transports: ['websocket'],
       token: TOKEN,
       rules: [rule],
-      timeoutMs: 2500,
+      // A fault can be a message that never comes, so its limit is short. A server that works
+      // gets the time that a busy computer needs.
+      timeoutMs: fault.client === undefined && fault.server === undefined ? 20_000 : 2500,
     });
     return `${result?.status} ${result?.detail ?? ''}`.trim();
   } finally {

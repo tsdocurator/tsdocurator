@@ -85,6 +85,22 @@ describe('createTagRegistry', () => {
     expect(registry.get('route')?.syntax).toBe('reference');
   });
 
+  it('keeps the definition of a standard tag that tsdoc.json defines again', () => {
+    const tagDefinitions = [
+      { tagName: '@template', syntaxKind: 'block', allowMultiple: true },
+      { tagName: '@linkcode', syntaxKind: 'inline', allowMultiple: true },
+    ];
+    const standard = createTagRegistry();
+    for (const noStandardTags of [false, true]) {
+      const registry = createTagRegistry({
+        tsdoc: readTsdocConfig({ noStandardTags, tagDefinitions }),
+      });
+      expect(registry.get('template')).toEqual(standard.get('template'));
+      expect(registry.get('linkcode')).toEqual(standard.get('linkcode'));
+      expect(registry.has('param')).toBe(!noStandardTags);
+    }
+  });
+
   it('has no standard tags when tsdoc.json sets noStandardTags', () => {
     const tsdoc = readTsdocConfig({
       noStandardTags: true,

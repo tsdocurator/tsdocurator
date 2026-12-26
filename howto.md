@@ -99,7 +99,11 @@ tsdocurator reads TSDoc and JSDoc. Write the comment above the code:
 
 - The text before the first tag is the summary. Lists show its first paragraph.
 - `{@link Queue}` goes to a class, `{@link Queue#size}` to a member, and `{@link @strata/core!Queue}` to a class of another package.
-- `lint` gives a warning for a tag that tsdocurator does not know.
+- `lint` gives a warning for a tag that tsdocurator does not know. To add a tag of your own, define it in a `tsdoc.json` file beside the `tsconfig.json` of the project, or in a folder above it:
+
+  ```json
+  { "tagDefinitions": [{ "tagName": "@route", "syntaxKind": "block" }] }
+  ```
 
 ## Add guides and other documents
 
