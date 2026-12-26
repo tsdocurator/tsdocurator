@@ -839,6 +839,8 @@
     ) {
       return;
     }
+    // The enhanced layer shows UI messages too.
+    (window.__AJD__ = window.__AJD__ || {}).message = message;
     var vendor = base + 'assets/js/vendor/webkrnl/';
     // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
     var imports = {
@@ -846,6 +848,8 @@
       '@webkrnl/security/consent': vendor + 'security/consent/index.js',
       '@webkrnl/state/settings': vendor + 'state/settings/index.js',
       '@webkrnl/branding/design-system': vendor + 'branding/design-system/index.js',
+      // Only the playground loads this one, and only a site with a runner server has it.
+      '@webkrnl/transport/realtime': vendor + 'transport/realtime/index.js',
     };
     var map = document.createElement('script');
     map.type = 'importmap';

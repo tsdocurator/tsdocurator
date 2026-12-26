@@ -1,0 +1,805 @@
+{
+  "$id": "https://altjsdoc.invalid/schema/runner-messages.schema.json",
+  "title": "altjsdoc Runner Protocol, version 1 (placeholder name)",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "RequestId": {
+      "type": [
+        "string",
+        "number"
+      ]
+    },
+    "RuntimeKind": {
+      "type": "string",
+      "enum": [
+        "server",
+        "web"
+      ]
+    },
+    "OutputStream": {
+      "type": "string",
+      "enum": [
+        "stdout",
+        "stderr"
+      ]
+    },
+    "ExitReason": {
+      "type": "string",
+      "enum": [
+        "exit",
+        "stopped",
+        "timeout",
+        "output-limit",
+        "failed"
+      ],
+      "description": "`exit`: the program ended by itself. `stopped`: the client sent `run/stop`. `timeout` and\n`output-limit`: the server ended it. `failed`: the server could not start it."
+    },
+    "IPeerInfo": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name, for example `altjsdoc-site`."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version of the client or the server."
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "IRuntime": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id, for example `node` or `web`. It is the `runtime` of `run/start`."
+        },
+        "kind": {
+          "$ref": "#/definitions/RuntimeKind",
+          "description": "Where the program runs."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version for the reader, for example `24.16.0`."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The languages of the source files, by file extension, for example `[\"ts\", \"js\"]`."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "version",
+        "languages"
+      ]
+    },
+    "ILimits": {
+      "type": "object",
+      "properties": {
+        "timeoutMs": {
+          "type": "number",
+          "description": "The longest time of a run. `run/start` can ask for less.",
+          "minimum": 1
+        },
+        "outputBytes": {
+          "type": "number",
+          "description": "The largest output of a run, in bytes of UTF-8, over both streams.",
+          "minimum": 1
+        },
+        "sourceBytes": {
+          "type": "number",
+          "description": "The largest source of a run, in bytes of UTF-8, over all files.",
+          "minimum": 1
+        },
+        "runs": {
+          "type": "number",
+          "description": "The number of runs at the same time for one client.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "timeoutMs",
+        "outputBytes",
+        "sourceBytes",
+        "runs"
+      ]
+    },
+    "IInitializeParams": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "type": "integer",
+          "description": "The version that the client speaks."
+        },
+        "client": {
+          "$ref": "#/definitions/IPeerInfo",
+          "description": "The client."
+        },
+        "token": {
+          "type": "string",
+          "description": "The token of the reader, when the server needs one. It is never in an address."
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "client"
+      ]
+    },
+    "IInitializeResult": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "type": "integer",
+          "description": "The version that the server speaks with this client."
+        },
+        "server": {
+          "$ref": "#/definitions/IPeerInfo",
+          "description": "The server."
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IRuntime"
+          },
+          "description": "The runtimes, the preferred one first."
+        },
+        "limits": {
+          "$ref": "#/definitions/ILimits",
+          "description": "The limits."
+        },
+        "stdin": {
+          "type": "boolean",
+          "description": "Whether a program can read input from `run/stdin`."
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentHash"
+          },
+          "description": "The hashes of the environments that are ready, so the client does not have to prepare them."
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "server",
+        "runtimes",
+        "limits",
+        "stdin",
+        "environments"
+      ]
+    },
+    "EnvironmentHash": {
+      "type": "string",
+      "pattern": "^sha256-[0-9a-f]{64}$"
+    },
+    "IPrepareParams": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "$ref": "#/definitions/EnvironmentHash",
+          "description": "The hash of `manifest`. The server computes it again and refuses another value."
+        },
+        "manifest": {
+          "type": "string",
+          "description": "The text of the `package.json`, or of the manifest of another language. It is text, so that every language gets the same hash."
+        }
+      },
+      "required": [
+        "hash",
+        "manifest"
+      ]
+    },
+    "IPrepareResult": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "$ref": "#/definitions/EnvironmentHash",
+          "description": "The hash, for `run/start`."
+        },
+        "cached": {
+          "type": "boolean",
+          "description": "Whether the environment was ready before the request."
+        }
+      },
+      "required": [
+        "hash",
+        "cached"
+      ]
+    },
+    "ISourceFile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name, such as `main.ts` or `lib/queue.ts`: a relative path with `/`, with no `..` and no drive."
+        },
+        "code": {
+          "type": "string",
+          "description": "The text."
+        }
+      },
+      "required": [
+        "name",
+        "code"
+      ]
+    },
+    "IRunStartParams": {
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "description": "The id of a runtime of the server."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ISourceFile"
+          },
+          "description": "The source files.",
+          "minItems": 1
+        },
+        "entry": {
+          "type": "string",
+          "description": "The name of the file to run."
+        },
+        "environment": {
+          "$ref": "#/definitions/EnvironmentHash",
+          "description": "The hash of a prepared environment. With none, the server uses its own packages."
+        },
+        "timeoutMs": {
+          "type": "number",
+          "description": "The longest time of this run. The server uses its own limit when this is larger.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "runtime",
+        "files",
+        "entry"
+      ]
+    },
+    "IWebModule": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "One ES module with no imports. The page runs it in a sandboxed frame."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "IRunStartResult": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "The id of the run. It is unique for the server and hard to guess."
+        },
+        "module": {
+          "$ref": "#/definitions/IWebModule",
+          "description": "The compiled program, only for a `web` runtime."
+        }
+      },
+      "required": [
+        "runId"
+      ],
+      "description": "For a `server` runtime, `run/output` and `run/exit` follow. For a `web` runtime, `module`\nis there and the run ends for the server: no other message follows."
+    },
+    "IRunStdinParams": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "The run."
+        },
+        "data": {
+          "type": "string",
+          "description": "The text to add."
+        },
+        "end": {
+          "type": "boolean",
+          "description": "Ends the input."
+        }
+      },
+      "required": [
+        "runId"
+      ]
+    },
+    "IRunStopParams": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "The run. The server ignores a run that ended."
+        }
+      },
+      "required": [
+        "runId"
+      ]
+    },
+    "IRunOutputParams": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "The run."
+        },
+        "seq": {
+          "type": "integer",
+          "description": "The number of the message: 0 for the first, then one more for each, over both streams.",
+          "minimum": 0
+        },
+        "stream": {
+          "$ref": "#/definitions/OutputStream",
+          "description": "The stream."
+        },
+        "data": {
+          "type": "string",
+          "description": "The text. The server does not cut a character in two."
+        }
+      },
+      "required": [
+        "runId",
+        "seq",
+        "stream",
+        "data"
+      ]
+    },
+    "IRunExitParams": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "The run."
+        },
+        "reason": {
+          "$ref": "#/definitions/ExitReason",
+          "description": "Why the run ended."
+        },
+        "code": {
+          "type": "integer",
+          "description": "The exit code, when `reason` is `exit` and the program has one."
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "The time of the run, with no compile time.",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string",
+          "description": "What went wrong, when `reason` is `failed`."
+        }
+      },
+      "required": [
+        "runId",
+        "reason",
+        "durationMs"
+      ]
+    },
+    "ICancelParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id of a request with no response yet. The server still answers it."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "IDiagnostic": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "The problem."
+        },
+        "file": {
+          "type": "string",
+          "description": "The name of the source file."
+        },
+        "line": {
+          "type": "integer",
+          "description": "The line, from 1.",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "description": "The column, from 1.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "IErrorData": {
+      "type": "object",
+      "properties": {
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IDiagnostic"
+          },
+          "description": "The problems of the source, for `COMPILE_FAILED`."
+        },
+        "supported": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The versions of the server, for `UNSUPPORTED_VERSION`."
+        },
+        "retryAfterMs": {
+          "type": "number",
+          "description": "When to try again, for `RATE_LIMITED`.",
+          "minimum": 0
+        }
+      }
+    },
+    "IRpcError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "description": "The code, one of `ERROR_CODE`."
+        },
+        "message": {
+          "type": "string",
+          "description": "One sentence for a person."
+        },
+        "data": {
+          "$ref": "#/definitions/IErrorData",
+          "description": "The details."
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "IInitializeRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id. The response has the same."
+        },
+        "method": {
+          "type": "string",
+          "const": "initialize",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IInitializeParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "method",
+        "params"
+      ]
+    },
+    "IPrepareRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id. The response has the same."
+        },
+        "method": {
+          "type": "string",
+          "const": "environment/prepare",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IPrepareParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "method",
+        "params"
+      ]
+    },
+    "IRunStartRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id. The response has the same."
+        },
+        "method": {
+          "type": "string",
+          "const": "run/start",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IRunStartParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "method",
+        "params"
+      ]
+    },
+    "IRunStdinNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "method": {
+          "type": "string",
+          "const": "run/stdin",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IRunStdinParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ]
+    },
+    "IRunStopNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "method": {
+          "type": "string",
+          "const": "run/stop",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IRunStopParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ]
+    },
+    "ICancelNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "method": {
+          "type": "string",
+          "const": "$/cancelRequest",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/ICancelParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ]
+    },
+    "IRunOutputNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "method": {
+          "type": "string",
+          "const": "run/output",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IRunOutputParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ]
+    },
+    "IRunExitNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "method": {
+          "type": "string",
+          "const": "run/exit",
+          "description": "The method."
+        },
+        "params": {
+          "$ref": "#/definitions/IRunExitParams",
+          "description": "The parameters."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ]
+    },
+    "IPingRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id."
+        },
+        "method": {
+          "type": "string",
+          "const": "ping",
+          "description": "The method."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "method"
+      ]
+    },
+    "IResultResponse": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "$ref": "#/definitions/RequestId",
+          "description": "The id of the request."
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "The result."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "result"
+      ]
+    },
+    "IErrorResponse": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "type": "string",
+          "const": "2.0",
+          "description": "The version of JSON-RPC."
+        },
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id of the request, or `null` when the server could not read it."
+        },
+        "error": {
+          "$ref": "#/definitions/IRpcError",
+          "description": "The error."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "error"
+      ]
+    },
+    "IClientMessage": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/IInitializeRequest"
+        },
+        {
+          "$ref": "#/definitions/IPrepareRequest"
+        },
+        {
+          "$ref": "#/definitions/IRunStartRequest"
+        },
+        {
+          "$ref": "#/definitions/IPingRequest"
+        },
+        {
+          "$ref": "#/definitions/IRunStdinNotification"
+        },
+        {
+          "$ref": "#/definitions/IRunStopNotification"
+        },
+        {
+          "$ref": "#/definitions/ICancelNotification"
+        },
+        {
+          "$ref": "#/definitions/IResultResponse"
+        }
+      ]
+    },
+    "IServerMessage": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/IRunOutputNotification"
+        },
+        {
+          "$ref": "#/definitions/IRunExitNotification"
+        },
+        {
+          "$ref": "#/definitions/IPingRequest"
+        },
+        {
+          "$ref": "#/definitions/IResultResponse"
+        },
+        {
+          "$ref": "#/definitions/IErrorResponse"
+        }
+      ]
+    }
+  }
+}

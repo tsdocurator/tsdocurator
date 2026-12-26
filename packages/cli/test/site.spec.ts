@@ -553,7 +553,13 @@ describe('altjsdoc build', () => {
       process.chdir(TYPESCRIPT_FROM);
       try {
         expect(await run(args, output)).toBe(0);
-        expect(output.err()).toMatch(/^Wrote \d+ files to /);
+        // The fixture has a package that does not compile, and a link to a secret file.
+        const lines = output.err().split('\n');
+        expect(lines.filter((line) => line.startsWith('error: '))).toEqual([
+          "error: packages/lib-broken/src/index.ts: Type 'string' is not assignable to type 'number'.",
+          'error: docs/notes/LINKS.md: The link "../secrets/server.key" goes to a file that can hold secrets. altjsdoc does not copy it.',
+        ]);
+        expect(lines[2]).toMatch(/^Wrote \d+ files to /);
         // The version folder and the title come from the root package.json of the fixture.
         const overview = readFileSync(join(out, '0.0.0', 'en', 'index.html'), 'utf8');
         expect(overview).toContain('<title>Overview · fx-pnpm-workspace</title>');

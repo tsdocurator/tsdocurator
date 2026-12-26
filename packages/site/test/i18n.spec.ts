@@ -382,5 +382,11 @@ describe('the message keys', () => {
     }
     expect(count).toBeGreaterThan(100);
     expect(missing).toEqual([]);
+    // The playground has its keys in the script, also as the values of a table.
+    const script = readFileSync(new URL('../assets/js/playground.js', import.meta.url), 'utf8');
+    const used = new Set([...script.matchAll(/'(playground\.\w+)'/g)].map((match) => match[1]));
+    expect([...used].sort()).toEqual(
+      [...english].filter((key) => key.startsWith('playground.')).sort(),
+    );
   });
 });

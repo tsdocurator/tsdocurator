@@ -52,9 +52,10 @@ import {
   type ISiteContext,
 } from './pages.ts';
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
-import { createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
+import { builtInMessages, createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
 import type { INewsItem } from './news.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
+import { PLAYGROUND_SCRIPTS, planPlayground, type IPlaygroundOptions } from './playground.ts';
 import { findRelations } from './relations.ts';
 import { summaryText } from './render-doc.ts';
 import { resourceIndexPage, resourcePage } from './resource-pages.ts';
@@ -86,6 +87,8 @@ export interface IGenerateOptions {
   readonly social?: ISocialLinks;
   /** The news feed: its address, for the enhanced layer, and the entries that the build loaded with `loadNews`. Default: no news. */
   readonly news?: INewsOptions;
+  /** The runner server that runs the examples. Default: none, and the examples are source code only. */
+  readonly playground?: IPlaygroundOptions;
 }
 
 /**
@@ -308,17 +311,26 @@ const RUNTIME_MESSAGES: readonly string[] = [
 ];
 
 /**
+ * @summary The UI messages of the playground, only for a site with a runner server.
+ * @type {readonly string[]}
+ */
+const PLAYGROUND_MESSAGES: readonly string[] = Object.keys(builtInMessages('en') ?? {}).filter(
+  (key) => key.startsWith('playground.'),
+);
+
+/**
  * @summary Makes the classic script with the compiled UI messages that the scripts of a page show.
  * @description
  * The messages are compiled ICU (plain JSON), so the base script formats them with a small
  * renderer, also from `file://` where WebKrnl does not run.
  * @param {ITranslator} i18n The translations of the locale.
+ * @param {readonly string[]} keys The keys of the messages.
  * @returns {string} The script.
  */
-function messagesScript(i18n: ITranslator): string {
+function messagesScript(i18n: ITranslator, keys: readonly string[]): string {
   const json = JSON.stringify({
     locale: i18n.locale,
-    messages: i18n.compiled(RUNTIME_MESSAGES),
+    messages: i18n.compiled(keys),
   }).replace(/</g, '\\u003c');
   return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).i18n = ${json};\n`;
 }
@@ -486,12 +498,18 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   for (const [path, content] of theme.files) {
     files.set(path, content);
   }
-  for (const [path, content] of vendorFiles()) {
+  const playground =
+    options.playground === undefined ? undefined : planPlayground(options.playground, version);
+  for (const environment of playground?.environments ?? []) {
+    files.set(environment.path, environment.text);
+  }
+  for (const [path, content] of vendorFiles({ playground: playground !== undefined })) {
     files.set(path, content);
   }
   // The type declarations of the shared scripts are for the build, not for the site.
   for (const [path, content] of readTree(ASSETS, ASSETS).filter(
-    ([each]) => !each.endsWith('.d.ts'),
+    ([each]) =>
+      !each.endsWith('.d.ts') && (playground !== undefined || !PLAYGROUND_SCRIPTS.has(each)),
   )) {
     files.set(`assets/${path}`, content);
   }
@@ -525,6 +543,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       headerLinks: options.headerLinks ?? [],
       social: options.social ?? {},
       ...(options.news === undefined ? {} : { news: options.news }),
+      ...(playground === undefined ? {} : { playground }),
     };
     const searchScript = searchIndexScript(context);
     const site: ISiteContext = {
@@ -557,7 +576,13 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     }
     files.set(`${version}/data/cards/${locale}.js`, cardsScript(site));
     files.set(`${version}/data/search/${locale}.js`, searchScript);
-    files.set(`${version}/data/i18n/${locale}.js`, messagesScript(i18n));
+    files.set(
+      `${version}/data/i18n/${locale}.js`,
+      messagesScript(
+        i18n,
+        playground === undefined ? RUNTIME_MESSAGES : [...RUNTIME_MESSAGES, ...PLAYGROUND_MESSAGES],
+      ),
+    );
   }
   const sourcePlan = plans.get(source) as ISitePlan;
   for (const project of documented) {

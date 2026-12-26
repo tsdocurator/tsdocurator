@@ -60,6 +60,10 @@
           ],
           "description": "The example files beside the code, or `false` for none."
         },
+        "playground": {
+          "$ref": "#/definitions/IPlaygroundConfig",
+          "description": "The runner server that runs the examples. With none, the examples are source code only."
+        },
         "theme": {
           "$ref": "#/definitions/IThemeConfig",
           "description": "The options of the design system."
@@ -157,6 +161,55 @@
           "description": "Globs of example files to leave out, relative to the workspace root, for example `packages/lab/**`."
         }
       },
+      "additionalProperties": false
+    },
+    "IPlaygroundConfig": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "The address of the runner server, for example `wss://run.example.com`. Use `ws://127.0.0.1:4280` for a server that each reader starts on their computer.",
+          "pattern": "^(wss?|https?)://[^/?#@]+([/?#]|$)"
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The runtimes that a reader can choose, the first one selected. `web` runs in the page. Default: `[\"node\", \"web\"]`.",
+          "minItems": 1
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IEnvironmentConfig"
+          },
+          "description": "The packages of the examples. The first one that matches a file is used. Default: the packages of the server."
+        }
+      },
+      "required": [
+        "server"
+      ],
+      "additionalProperties": false
+    },
+    "IEnvironmentConfig": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "description": "The `package.json` of the environment, relative to the config file. The site has a copy of it, so it is public."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of the example files that use it, relative to the workspace root. Default: every example file."
+        }
+      },
+      "required": [
+        "manifest"
+      ],
       "additionalProperties": false
     },
     "IThemeConfig": {

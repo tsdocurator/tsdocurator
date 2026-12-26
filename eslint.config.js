@@ -55,11 +55,42 @@ export default tseslint.config(
     },
   },
   {
-    // The news reader and the enhanced layer are ES modules: the build and the browser load them.
-    files: ['packages/site/assets/js/news.js', 'packages/site/assets/js/enhanced.js'],
+    // The news reader, the enhanced layer and the playground are ES modules: the build and the browser load them.
+    files: [
+      'packages/site/assets/js/news.js',
+      'packages/site/assets/js/enhanced.js',
+      'packages/site/assets/js/playground.js',
+      'packages/site/assets/js/runner-client.js',
+    ],
     languageOptions: {
       sourceType: 'module',
-      globals: { localStorage: 'readonly', console: 'readonly', Worker: 'readonly' },
+      globals: {
+        localStorage: 'readonly',
+        console: 'readonly',
+        Worker: 'readonly',
+        navigator: 'readonly',
+        AbortController: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+      },
+    },
+  },
+  {
+    // The scripts of the sandboxed frame. The frame has no other script of altjsdoc.
+    files: [
+      'packages/site/assets/js/console-format.js',
+      'packages/site/assets/js/playground-frame.js',
+    ],
+    languageOptions: {
+      globals: {
+        console: 'writable',
+        performance: 'readonly',
+        Blob: 'readonly',
+        Document: 'readonly',
+        Element: 'readonly',
+        History: 'readonly',
+        ResizeObserver: 'readonly',
+      },
     },
   },
   {

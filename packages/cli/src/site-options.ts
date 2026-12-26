@@ -13,6 +13,7 @@
  * | `theme.icons`, `iconOverrides`, `css` | paths from the config folder; `css` is read |
  * | `site.header.links`, `site.social` | `headerLinks`, `social`                         |
  * | `site.news.feed`            | `news`: the entries that `loadNews` reads now          |
+ * | `playground`                | `playground`, with the text of each `package.json`     |
  *
  * @example
  * Make the generator options of a config
@@ -24,11 +25,11 @@
 
 import { readFileSync } from 'node:fs';
 
-import { loadNews, type IGenerateOptions } from '@altjsdoc/site';
+import { loadNews, type IGenerateOptions, type IPlaygroundOptions } from '@altjsdoc/site';
 import { DOCS_TOKENS, type ITokenSet, type IThemeOptions } from '@altjsdoc/theme';
 
 import { readCatalogs } from './catalogs.ts';
-import { ConfigError, configPath, type ILoadedConfig } from './config.ts';
+import { ConfigError, configPath, type ILoadedConfig, type IPlaygroundConfig } from './config.ts';
 
 /**
  * @summary The generator options of a config, and the warnings for the user.
@@ -137,6 +138,53 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
 }
 
 /**
+ * @summary Makes the options of the playground, with the text of each manifest.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @param {IPlaygroundConfig} playground The options of the config.
+ * @param {string[]} warnings Gets a warning about an address that a published page cannot use.
+ * @returns {IPlaygroundOptions} The options.
+ * @throws {ConfigError} When a manifest cannot be read, or is not a JSON object.
+ */
+function playgroundOf(
+  loaded: ILoadedConfig,
+  playground: IPlaygroundConfig,
+  warnings: string[],
+): IPlaygroundOptions {
+  const { protocol, hostname } = new URL(playground.server);
+  if (
+    /^(?:ws|http):$/.test(protocol) &&
+    !/^(?:localhost|127(?:\.\d+){3}|\[::1\])$/.test(hostname)
+  ) {
+    warnings.push(
+      `playground.server: a page on https cannot connect to ${playground.server}. Use wss: or https:.`,
+    );
+  }
+  const environments = (playground.environments ?? []).map((environment, index) => {
+    const path = configPath(loaded, environment.manifest);
+    try {
+      const manifest = readFileSync(path, 'utf8');
+      const value: unknown = JSON.parse(manifest.replace(/^\uFEFF/, ''));
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        throw new TypeError('it is not a JSON object');
+      }
+      return {
+        manifest,
+        ...(environment.files === undefined ? {} : { files: environment.files }),
+      };
+    } catch (error) {
+      throw new ConfigError(loaded.file ?? loaded.dir, [
+        `/playground/environments/${index}/manifest: the file ${path} cannot be used: ${(error as Error).message}`,
+      ]);
+    }
+  });
+  return {
+    server: playground.server,
+    ...(playground.runtimes === undefined ? {} : { runtimes: playground.runtimes }),
+    environments,
+  };
+}
+
+/**
  * @summary Makes the options of `generateSite` from a loaded config.
  *
  * @description
@@ -197,6 +245,9 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
       ...(site.header?.links === undefined ? {} : { headerLinks: site.header.links }),
       ...(site.social === undefined ? {} : { social: site.social }),
       ...(news === undefined ? {} : { news }),
+      ...(config.playground === undefined
+        ? {}
+        : { playground: playgroundOf(loaded, config.playground, warnings) }),
     },
     warnings,
   };

@@ -42,6 +42,7 @@ import type {
 import { resolveLocalLink } from '@altjsdoc/resources';
 
 import { examplesSection } from './examples.ts';
+import type { IPlaygroundPlan } from './playground.ts';
 import { escapeHtml, escapeUrl } from './html.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
 import type { IHeritageLink, IRelations } from './relations.ts';
@@ -97,6 +98,8 @@ export interface ISiteContext {
   readonly social: ISocialLinks;
   /** The news, when the site has a feed. */
   readonly news?: INewsOptions;
+  /** The playground, when the config has a runner server. */
+  readonly playground?: IPlaygroundPlan;
 }
 
 /**

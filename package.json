@@ -19,6 +19,7 @@
     "check:schemas": "node scripts/build-schemas.ts --check",
     "altjsdoc": "node packages/cli/src/bin.ts",
     "check:site": "node scripts/check-site.ts",
+    "check:playground": "node scripts/check-playground.ts",
     "webkrnl:canary": "node scripts/webkrnl-canary.ts"
   },
   "devEngines": {
@@ -37,6 +38,7 @@
   "license": "UNLICENSED",
   "devDependencies": {
     "@altjsdoc/eslint-plugin-internal": "workspace:*",
+    "@altjsdoc/runner": "workspace:*",
     "@altjsdoc/site": "workspace:*",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",

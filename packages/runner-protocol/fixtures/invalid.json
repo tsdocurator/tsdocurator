@@ -1,0 +1,289 @@
+[
+  {
+    "name": "no version of JSON-RPC",
+    "definition": "IClientMessage",
+    "value": {
+      "id": 1,
+      "method": "ping"
+    }
+  },
+  {
+    "name": "a batch",
+    "definition": "IClientMessage",
+    "value": [
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "ping"
+      }
+    ]
+  },
+  {
+    "name": "a protocol version that is text",
+    "definition": "IInitializeParams",
+    "value": {
+      "protocolVersion": "1",
+      "client": {
+        "name": "a",
+        "version": "1"
+      }
+    }
+  },
+  {
+    "name": "a protocol version that is not an integer",
+    "definition": "IInitializeParams",
+    "value": {
+      "protocolVersion": 1.5,
+      "client": {
+        "name": "a",
+        "version": "1"
+      }
+    }
+  },
+  {
+    "name": "a client with no name",
+    "definition": "IInitializeParams",
+    "value": {
+      "protocolVersion": 1,
+      "client": {
+        "version": "1"
+      }
+    }
+  },
+  {
+    "name": "a runtime of an unknown kind",
+    "definition": "IInitializeResult",
+    "value": {
+      "protocolVersion": 1,
+      "server": {
+        "name": "altjsdoc-runner",
+        "version": "0.0.0"
+      },
+      "runtimes": [
+        {
+          "id": "node",
+          "kind": "cloud",
+          "version": "1",
+          "languages": []
+        }
+      ],
+      "limits": {
+        "timeoutMs": 10000,
+        "outputBytes": 262144,
+        "sourceBytes": 262144,
+        "runs": 2
+      },
+      "stdin": true,
+      "environments": ["sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    }
+  },
+  {
+    "name": "no limits",
+    "definition": "IInitializeResult",
+    "value": {
+      "protocolVersion": 1,
+      "server": {
+        "name": "altjsdoc-runner",
+        "version": "0.0.0"
+      },
+      "runtimes": [
+        {
+          "id": "node",
+          "kind": "server",
+          "version": "24.16.0",
+          "languages": ["ts", "js"]
+        },
+        {
+          "id": "web",
+          "kind": "web",
+          "version": "es-module",
+          "languages": ["ts", "js"]
+        }
+      ],
+      "stdin": true,
+      "environments": ["sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    }
+  },
+  {
+    "name": "a hash with no name of the algorithm",
+    "definition": "IPrepareParams",
+    "value": {
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest": "{}"
+    }
+  },
+  {
+    "name": "a hash in upper case",
+    "definition": "IPrepareParams",
+    "value": {
+      "hash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "manifest": "{}"
+    }
+  },
+  {
+    "name": "a manifest that is an object, not text",
+    "definition": "IPrepareParams",
+    "value": {
+      "hash": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest": {}
+    }
+  },
+  {
+    "name": "a result with no hash",
+    "definition": "IPrepareResult",
+    "value": {
+      "cached": true
+    }
+  },
+  {
+    "name": "a run with no files",
+    "definition": "IRunStartParams",
+    "value": {
+      "runtime": "node",
+      "files": [],
+      "entry": "main.ts"
+    }
+  },
+  {
+    "name": "a run with no entry",
+    "definition": "IRunStartParams",
+    "value": {
+      "runtime": "node",
+      "files": [
+        {
+          "name": "main.ts",
+          "code": "console.log('hello');\n"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a file with no code",
+    "definition": "IRunStartParams",
+    "value": {
+      "runtime": "node",
+      "files": [
+        {
+          "name": "main.ts"
+        }
+      ],
+      "entry": "main.ts"
+    }
+  },
+  {
+    "name": "a time of zero",
+    "definition": "IRunStartParams",
+    "value": {
+      "runtime": "node",
+      "files": [
+        {
+          "name": "main.ts",
+          "code": "console.log('hello');\n"
+        }
+      ],
+      "entry": "main.ts",
+      "timeoutMs": 0
+    }
+  },
+  {
+    "name": "a run id that is a number",
+    "definition": "IRunStartResult",
+    "value": {
+      "runId": 7
+    }
+  },
+  {
+    "name": "a module that is text",
+    "definition": "IRunStartResult",
+    "value": {
+      "runId": "0b7d",
+      "module": "console.log(1);"
+    }
+  },
+  {
+    "name": "input with no run",
+    "definition": "IRunStdinParams",
+    "value": {
+      "data": "one\n"
+    }
+  },
+  {
+    "name": "a stop with no run",
+    "definition": "IRunStopParams",
+    "value": {}
+  },
+  {
+    "name": "a cancel with no id",
+    "definition": "ICancelParams",
+    "value": {}
+  },
+  {
+    "name": "output with no number",
+    "definition": "IRunOutputParams",
+    "value": {
+      "runId": "0b7c",
+      "stream": "stdout",
+      "data": "hello\n"
+    }
+  },
+  {
+    "name": "output with a negative number",
+    "definition": "IRunOutputParams",
+    "value": {
+      "runId": "0b7c",
+      "seq": -1,
+      "stream": "stdout",
+      "data": "hello\n"
+    }
+  },
+  {
+    "name": "output on an unknown stream",
+    "definition": "IRunOutputParams",
+    "value": {
+      "runId": "0b7c",
+      "seq": 0,
+      "stream": "stdlog",
+      "data": "hello\n"
+    }
+  },
+  {
+    "name": "an exit with an unknown reason",
+    "definition": "IRunExitParams",
+    "value": {
+      "runId": "0b7c",
+      "reason": "crash",
+      "durationMs": 1
+    }
+  },
+  {
+    "name": "an exit with no time",
+    "definition": "IRunExitParams",
+    "value": {
+      "runId": "0b7c",
+      "reason": "exit",
+      "code": 0
+    }
+  },
+  {
+    "name": "an error with no message",
+    "definition": "IErrorResponse",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32603
+      }
+    }
+  },
+  {
+    "name": "an error with no id field",
+    "definition": "IErrorResponse",
+    "value": {
+      "jsonrpc": "2.0",
+      "error": {
+        "code": -32603,
+        "message": "The server failed."
+      }
+    }
+  }
+]

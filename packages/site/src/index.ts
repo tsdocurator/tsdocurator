@@ -66,6 +66,7 @@ export {
   type PackedEntry,
   type SearchEntry,
 } from './search.ts';
+export type { IPlaygroundEnvironment, IPlaygroundOptions } from './playground.ts';
 export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';
 export { anchorFor, fileNameFor, moduleFolder, relativeUrl } from './urls.ts';
 export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';

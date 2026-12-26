@@ -1732,13 +1732,17 @@
     transform: scaleX(-1);
   }
 
-  [dir='rtl'] .ajd-branch > details > summary::before,
-  [dir='rtl'] .ajd-accordion > summary::after {
+  /*
+   * The corner of these arrows follows the direction of the summary, not of the page: a text
+   * with no translation goes from left to right on a page in Arabic.
+   */
+  .ajd-branch > details > summary:dir(rtl)::before,
+  .ajd-accordion > summary:dir(rtl)::after {
     transform: rotate(45deg);
   }
 
-  [dir='rtl'] .ajd-branch > details[open] > summary::before,
-  [dir='rtl'] .ajd-accordion[open] > summary::after {
+  .ajd-branch > details[open] > summary:dir(rtl)::before,
+  .ajd-accordion[open] > summary:dir(rtl)::after {
     transform: rotate(-45deg);
   }
 
@@ -1982,8 +1986,10 @@
     font-size: var(--ds-font-size-code-tiny);
   }
 
+  /* Not `margin: 0`: that would also remove the space between the blocks. */
   .ajd-example-block {
-    margin: 0;
+    margin-inline: 0;
+    margin-block-end: 0;
   }
 
   .ajd-example-block > figcaption {
@@ -1994,6 +2000,108 @@
 
   .ajd-example-output > .ajd-code {
     border-style: dashed;
+  }
+
+  /*
+   * The playground (M9.2): the controls that its script adds to an example.
+   *
+   *   .ajd-play-bar       runtimes, Run or Stop, Edit or Reset, and the status
+   *   .ajd-play-editor    the source as a text field
+   *   .ajd-play-output    what the program wrote
+   *   .ajd-play-frame     the page of a web program, in a sandbox
+   */
+  .ajd-play > * + *:not([hidden]) {
+    margin-block-start: 0.875rem;
+  }
+
+  .ajd-play-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2) var(--ds-space-3);
+  }
+
+  .ajd-play-runtimes {
+    padding-inline-start: 0;
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+  }
+
+  .ajd-play-runtimes label {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+  }
+
+  .ajd-play-runtimes label:has(input:disabled) {
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .ajd-play-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: 2rem;
+    padding: var(--ds-space-1) var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: var(--ds-color-text);
+    font: inherit;
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    cursor: pointer;
+  }
+
+  .ajd-play-run {
+    border-color: transparent;
+    background: var(--ds-color-primary);
+    color: var(--ds-color-on-primary);
+  }
+
+  .ajd-play-button[hidden] {
+    display: none;
+  }
+
+  .ajd-play-status {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    overflow-wrap: anywhere;
+  }
+
+  .ajd-play-editor {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 4lh;
+    max-block-size: 36rem;
+    field-sizing: content;
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code);
+    resize: vertical;
+  }
+
+  .ajd-play-output > .ajd-code {
+    max-block-size: 24rem;
+    overflow: auto;
+  }
+
+  .ajd-play-stderr {
+    color: var(--ds-color-danger);
+  }
+
+  .ajd-play-frame {
+    display: block;
+    inline-size: 100%;
+    border: 0;
+    border-radius: var(--ds-radius-code);
+    background: #fff;
+    color-scheme: light;
   }
 
   /* The titles of documents in the sidebar are text, not code. */
@@ -2434,6 +2542,7 @@
     .ajd-kind,
     .ajd-signature,
     .ajd-code,
+    .ajd-play,
     .ajd-params,
     .ajd-block-title,
     .ajd-block-list,
@@ -2498,6 +2607,7 @@
     .ajd-bar,
     .ajd-sidebar,
     .ajd-rail,
+    .ajd-play-bar,
     .ajd-banner {
       display: none;
     }

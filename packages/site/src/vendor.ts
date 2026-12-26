@@ -45,7 +45,24 @@ export const VENDORED_MODULES: Readonly<Record<string, string>> = {
   '@webkrnl/security/consent': 'security/consent/index.js',
   '@webkrnl/state/settings': 'state/settings/index.js',
   '@webkrnl/branding/design-system': 'branding/design-system/index.js',
+  '@webkrnl/transport/realtime': 'transport/realtime/index.js',
 };
+
+/**
+ * @summary The modules that only the playground loads, by import specifier. A site with no runner server does not have them.
+ * @type {ReadonlySet<string>}
+ * @internal
+ */
+export const PLAYGROUND_MODULES: ReadonlySet<string> = new Set(['@webkrnl/transport/realtime']);
+
+/**
+ * @summary The options of {@linkcode vendorFiles}.
+ * @internal
+ */
+export interface IVendorOptions {
+  /** Adds the modules of the playground. Default: `false`. */
+  readonly playground?: boolean;
+}
 
 /**
  * @summary The folder of the WebKrnl modules in the output folder.
@@ -97,9 +114,11 @@ function distOf(name: string): string {
  *
  * @public
  */
-export function vendorFiles(): Map<string, string> {
+export function vendorFiles(options: IVendorOptions = {}): Map<string, string> {
   const files = new Map<string, string>();
-  const queue = Object.values(VENDORED_MODULES);
+  const queue = Object.entries(VENDORED_MODULES)
+    .filter(([specifier]) => options.playground === true || !PLAYGROUND_MODULES.has(specifier))
+    .map(([, path]) => path);
   for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
     const target = `${VENDOR_FOLDER}/${path}`;
     if (files.has(target)) {

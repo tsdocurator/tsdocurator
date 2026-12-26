@@ -14,8 +14,10 @@
  *           Output       what the example prints
  * ```
  *
- * The examples are source code with no Run button: altjsdoc does not run them (P-032). The
- * accordions start closed on a page with many examples, and a link to an example opens it.
+ * The HTML is source code with no Run button: altjsdoc does not run examples (P-032). When the
+ * config has a runner server, `data-runner`, `data-environment` and `data-play` tell the script
+ * of the playground which examples can run (see `playground.ts`). The accordions start closed on
+ * a page with many examples, and a link to an example opens it.
  *
  * @example
  * Add the section to a page
@@ -30,7 +32,7 @@ import { resolveReference } from '@altjsdoc/core/linker';
 import type { IExample, IExampleFile, ModuleId } from '@altjsdoc/core/model';
 import { commentMarkdownText, renderCommentMarkdown, renderMarkdown } from '@altjsdoc/resources';
 
-import { escapeHtml } from './html.ts';
+import { escapeHtml, escapeUrl } from './html.ts';
 import { hrefOf, icon, localHrefOf, type ISiteContext, type ITocEntry } from './pages.ts';
 import { exampleAnchor, exampleFileAnchor } from './plan.ts';
 import {
@@ -42,6 +44,7 @@ import {
   markdownTranslation,
   type ILineText,
 } from './resource-i18n.ts';
+import { relativeUrl } from './urls.ts';
 
 /**
  * @summary The most examples of a page that start open.
@@ -173,20 +176,39 @@ export function examplesSection(
     className: string,
     language: string,
     code: string,
+    attributes = '',
   ): string =>
-    `<figure class="ajd-example-block${className}"><figcaption${own(file)}>${name}</figcaption><pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
+    `<figure class="ajd-example-block${className}"${attributes}><figcaption${own(file)}>${name}</figcaption><pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
   const count = files.reduce((sum, file) => sum + file.examples.length, 0);
   const open = count <= OPEN_EXAMPLES ? ' open' : '';
   const exampleHtml = (file: IExampleFile, example: IExample): string => {
     const anchor = exampleAnchor(example.id);
     const sources = example.files.map((source) =>
-      block(file, `<code>${escapeHtml(source.name)}</code>`, '', source.language, source.code),
+      block(
+        file,
+        `<code>${escapeHtml(source.name)}</code>`,
+        '',
+        source.language,
+        source.code,
+        ` data-file="${escapeHtml(source.name)}"`,
+      ),
     );
+    const runtimes = site.playground?.runtimesOf(example.runtime) ?? [];
+    const play =
+      runtimes.length === 0 || sources.length === 0
+        ? ''
+        : ` data-play="${escapeHtml(runtimes.join(' '))}"`;
     const output =
       example.output === undefined || example.output === ''
         ? ''
-        : block(file, i18n.t('example.output'), ' ajd-example-output', 'text', example.output);
-    return `<details class="ajd-accordion ajd-example-item" id="${escapeHtml(anchor)}"${open}><summary><h4 class="ajd-example-name">${icon('example', true)}<span>${line(file, example.title)}</span></h4><span class="ajd-example-runtime" data-runtime="${example.runtime}"${own(file)}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
+        : block(
+            file,
+            i18n.t(play === '' ? 'example.output' : 'example.expected'),
+            ' ajd-example-output',
+            'text',
+            example.output,
+          );
+    return `<details class="ajd-accordion ajd-example-item" id="${escapeHtml(anchor)}"${play}${open}><summary><h4 class="ajd-example-name">${icon('example', true)}<span>${line(file, example.title)}</span></h4><span class="ajd-example-runtime" data-runtime="${example.runtime}"${own(file)}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
 ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${text(file, example.notes ?? '', `${anchor}-notes-`)}</details>`;
   };
   const html = files
@@ -197,7 +219,16 @@ ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${te
         files.length === 1
           ? ''
           : `<h3 class="ajd-example-file-title">${line(file, exampleFileTitle(file))} <code class="ajd-example-place">${escapeHtml(placeOf(site, file))}</code></h3>`;
-      return `<section class="ajd-example-file" id="${escapeHtml(anchor)}"${foreign.has(file) ? fallbackAttributes(i18n) : ''}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
+      const environment = site.playground?.environmentOf(file.path);
+      const runner =
+        site.playground === undefined
+          ? ''
+          : ` data-runner="${escapeHtml(site.playground.server)}"${
+              environment === undefined
+                ? ''
+                : ` data-environment="${escapeUrl(relativeUrl(path, environment.path))}" data-environment-hash="${environment.hash}"`
+            }`;
+      return `<section class="ajd-example-file" id="${escapeHtml(anchor)}"${runner}${foreign.has(file) ? fallbackAttributes(i18n) : ''}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
     })
     .join('\n');
   const titles = files.map((file) => label(file, exampleFileTitle(file)));

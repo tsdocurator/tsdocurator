@@ -224,6 +224,9 @@ importers:
       '@altjsdoc/eslint-plugin-internal':
         specifier: workspace:*
         version: link:tools/eslint-plugin
+      '@altjsdoc/runner':
+        specifier: workspace:*
+        version: link:packages/runner
       '@altjsdoc/site':
         specifier: workspace:*
         version: link:packages/site
@@ -296,6 +299,10 @@ importers:
       yaml:
         specifier: 2.9.1
         version: 2.9.1
+    devDependencies:
+      '@altjsdoc/runner-protocol':
+        specifier: workspace:*
+        version: link:../runner-protocol
 
   packages/core:
     devDependencies:
@@ -359,6 +366,34 @@ importers:
         specifier: 14.1.2
         version: 14.1.2
 
+  packages/runner:
+    dependencies:
+      '@altjsdoc/runner-protocol':
+        specifier: workspace:*
+        version: link:../runner-protocol
+      '@altjsdoc/workspace':
+        specifier: workspace:*
+        version: link:../workspace
+      rolldown:
+        specifier: 1.2.13
+        version: 1.2.13
+      ws:
+        specifier: 8.23.4
+        version: 8.23.4
+    devDependencies:
+      '@altjsdoc/resources':
+        specifier: workspace:*
+        version: link:../resources
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
+
+  packages/runner-protocol:
+    dependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+
   packages/site:
     dependencies:
       '@altjsdoc/core':
@@ -367,9 +402,15 @@ importers:
       '@altjsdoc/resources':
         specifier: workspace:*
         version: link:../resources
+      '@altjsdoc/runner-protocol':
+        specifier: workspace:*
+        version: link:../runner-protocol
       '@altjsdoc/theme':
         specifier: workspace:*
         version: link:../theme
+      '@altjsdoc/workspace':
+        specifier: workspace:*
+        version: link:../workspace
       '@webkrnl/branding':
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/state@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)(@webkrnl/security@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz))(@webkrnl/transport@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)))
@@ -385,6 +426,10 @@ importers:
       '@webkrnl/transport':
         specifier: catalog:webkrnl
         version: https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz(@webkrnl/core@https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz)
+    devDependencies:
+      '@altjsdoc/runner':
+        specifier: workspace:*
+        version: link:../runner
 
   packages/theme:
     dependencies:
@@ -643,6 +688,9 @@ packages:
 
   '@types/node@24.19.2':
     resolution: {integrity: sha512-93d49wCWJkCyN87MxLpNN6KXPCwFw7bVUg79mGUV1OS40JGWwVCr8n61DXCSqz7CV6/VfPkb7xec7uP2M+QHWQ==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript-eslint/eslint-plugin@8.71.1':
     resolution: {integrity: sha512-nNlBf6HuotqMgZvSkWD5hNdemiBIxQ2NmrlgfcUIeZRs+BbakjscCQRq/Hb74EFVnFiSWWdL12JruqwBy3ERDw==}
@@ -1506,6 +1554,18 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -1672,6 +1732,10 @@ snapshots:
   '@types/node@24.19.2':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 24.19.2
 
   '@typescript-eslint/eslint-plugin@8.71.1(@typescript-eslint/parser@8.71.1(@typescript/typescript6@6.0.2)(eslint@10.12.0))(@typescript/typescript6@6.0.2)(eslint@10.12.0)':
     dependencies:
@@ -2399,6 +2463,8 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   word-wrap@1.2.5: {}
+
+  ws@8.23.4: {}
 
   yaml@2.9.1: {}
 

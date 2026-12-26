@@ -5,6 +5,7 @@
  */
 
 import type { IDocModel } from '@altjsdoc/core/model';
+import { environmentHash } from '@altjsdoc/runner-protocol';
 import { generateSite, type IGeneratedSite } from '@altjsdoc/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -214,4 +215,76 @@ describe('the example options', () => {
     expect(without.examples).toEqual([]);
     expect(without.diagnostics.filter((entry) => entry.source === 'example')).toEqual([]);
   }, 180_000);
+});
+
+describe('the playground', () => {
+  /** A manifest from Windows. */
+  const manifest = '{\r\n  "dependencies": {}\r\n}\r\n';
+
+  /** The options with one environment, for one of the example files. */
+  const playground = {
+    server: 'wss://run.example.com/?a=1&b=2',
+    environments: [{ manifest, files: [`${SRC}/collections/**`] }],
+  };
+
+  it('is not in a site with no server', () => {
+    expect(page('collections/index.html')).not.toMatch(/data-(?:runner|play|environment)/);
+    const extra = [...site.files.keys()].filter((path) =>
+      /js\/(?:playground|runner-client|console-format|vendor\/webkrnl\/transport)/.test(path),
+    );
+    expect(extra).toEqual([]);
+    expect(site.files.get('1.0.0/data/i18n/en.js')).not.toContain('playground.');
+  });
+
+  it('marks the examples that can run, and gives the environment', () => {
+    const { files } = generateSite(model, { version: '1.0.0', targets: ['fr'], playground });
+    const html = files.get('1.0.0/en/api/@fx/lib-barrels/collections/index.html') ?? '';
+    const [, path = '', hash = ''] =
+      /data-runner="wss:\/\/run\.example\.com\/\?a=1&amp;b=2" data-environment="([^"]+)" data-environment-hash="([^"]+)"/.exec(
+        html,
+      ) ?? [];
+    expect(path).toMatch(/^(?:\.\.\/)+data\/environments\/[0-9a-f]{16}\.json$/);
+    // The text of the site has the hash that the server computes again.
+    const text = files.get(`1.0.0/${path.replace(/^(?:\.\.\/)+/, '')}`) ?? '';
+    expect(text).toBe('{\n  "dependencies": {}\n}\n');
+    expect(environmentHash(text)).toBe(hash);
+    const marks = [...html.matchAll(/data-play="([^"]*)"[\s\S]*?data-runtime="(\w+)"/g)];
+    expect(marks.map((match) => [match[2], match[1]])).toEqual(
+      expect.arrayContaining([
+        ['any', 'node web'],
+        ['browser', 'web'],
+      ]),
+    );
+    expect(html).toContain('<figure class="ajd-example-block" data-file="rank.ts">');
+    expect(html).toContain('<figcaption>Expected output</figcaption>');
+    // Another example file uses the packages of the server.
+    const root = files.get('1.0.0/en/api/@fx/lib-barrels/index.html') ?? '';
+    expect(root).toContain('data-runner=');
+    expect(root).not.toContain('data-environment');
+    expect([...files.keys()].filter((each) => each.startsWith('assets/js/playground'))).toEqual([
+      'assets/js/playground-frame.js',
+      'assets/js/playground.js',
+    ]);
+    expect(files.get('1.0.0/data/i18n/fr.js')).toContain('"playground.run":["Exécuter"]');
+  });
+
+  it('has no mark for an example that never runs, or that has no runtime', () => {
+    const only = generateSite(model, {
+      version: '1.0.0',
+      playground: { server: playground.server, runtimes: ['node'] },
+    });
+    const html = [...only.files]
+      .filter(([path]) => path.endsWith('.html'))
+      .map(([, text]) => text)
+      .join('');
+    const marks = [
+      ...html.matchAll(
+        /<details class="ajd-accordion ajd-example-item"([^>]*)>.*?data-runtime="(\w+)"/g,
+      ),
+    ];
+    expect(marks.length).toBeGreaterThan(3);
+    for (const [, attributes = '', runtime] of marks) {
+      expect(attributes.includes('data-play="node"'), runtime).toBe(runtime === 'any');
+    }
+  });
 });

@@ -66,6 +66,9 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `resources.exclude`     | list of globs                 | none                                           | Markdown files to leave out, for example `docs/drafts/**`.               |
 | `examples.exclude`      | list of globs                 | none                                           | Example files to leave out (`EXAMPLES.md`, `*.example.md`), for example `packages/lab/**`. |
 | `examples`              | `false`                       | on                                             | `false` shows no example files.                                          |
+| `playground.server`     | web address                   | none                                           | The runner server that runs the examples (see [The playground](#the-playground)). |
+| `playground.runtimes`   | list of runtimes              | `["node", "web"]`                              | The runtimes that a reader can choose. The first one is selected.         |
+| `playground.environments` | list of `{ manifest, files? }` | none                                       | The packages of the examples: a `package.json`, and globs of the example files that use it. |
 | `theme.fonts`           | object, or `false`            | Google Fonts                                   | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the font link. |
 | `theme.tokens`          | `base`, `dark`, `contrast`, `darkContrast` | none                              | Token values over the default theme, for example `{ "base": { "color.primary": "#7a3db8" } }`. |
 | `theme.accents`         | name → `{ label, light, dark }` | six accents                                  | The accents that a reader can pick. Check their contrast (4.5:1 on the panels). |
@@ -169,4 +172,31 @@ A document has two ways to be translated:
 
 Code is never translated.
 
-The options of later milestones (versions, the playground and sign-in) come with those milestones, with their schema.
+## The playground
+
+With a runner server, a reader can edit and run the examples. With no `playground` in the config, the examples are source code with no Run button, and the site has no code for it.
+
+```yaml
+playground:
+  server: wss://run.example.com
+  runtimes: [node, web]
+  environments:
+    - manifest: docs/examples.package.json
+      files: ['packages/ui/**']
+```
+
+- `server` is the address of a server for the [Runner Protocol](../packages/runner-protocol/README.md). Use `wss:` or `https:`. A page on https cannot use `ws:` or `http:`, except for a server on the computer of the reader, such as `ws://127.0.0.1:4280`. The address is public: do not put a token in it.
+- `runtimes` are the runtimes that a reader can choose, the first one selected. Default: `node` and `web`. An example with the runtime `browser` gets only `web`, and an example with the runtime `none` gets no Run button.
+- `environments` give the packages of the examples. The first one that matches an example file is used. The site has a copy of each `package.json`, so each reader can see it. A file with no environment uses the packages of the server.
+
+The page connects only when the reader selects Run.
+
+To try it, start the [reference server](../packages/runner/README.md) in your workspace and build the docs with `server: ws://127.0.0.1:4280`:
+
+```bash
+altjsdoc-runner --workspace .
+```
+
+A `web` example runs in a sandbox of the page. The sandbox has no `localStorage`, no IndexedDB, no cookies, no Web Locks, no file system and no `history.pushState`. The page tells the reader when an example needs one of them.
+
+The options of later milestones (versions and sign-in) come with those milestones, with their schema.

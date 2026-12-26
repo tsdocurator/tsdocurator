@@ -189,6 +189,12 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   examples: 'experiment',
   /** Runs an example. */
   run: 'run',
+  /** Stops an example. */
+  stop: 'stop',
+  /** Edits the source of an example. */
+  edit: 'pencil',
+  /** Brings the source of an example back. */
+  reset: 'undo',
   /** The news feed. */
   news: 'bell',
   /** The source repository. */

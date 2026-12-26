@@ -42,52 +42,13 @@
 /// <reference lib="dom" />
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { serveSite } from '@altjsdoc/site';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import type { Browser } from 'playwright-core';
 
-/**
- * @summary One size of the check.
- */
-interface ISize {
-  /** The name of the size. */
-  readonly name: string;
-  /** The width of the viewport, in CSS pixels. */
-  readonly width: number;
-  /** The height of the viewport, in CSS pixels. */
-  readonly height: number;
-}
-
-/**
- * @summary One theme of the check: the WebKrnl appearance to save before the page loads.
- */
-interface ITheme {
-  /** The name of the theme. */
-  readonly name: string;
-  /** The saved color scheme. */
-  readonly colorScheme: 'light' | 'dark';
-  /** The saved contrast. */
-  readonly contrast: 'normal' | 'more';
-}
-
-/**
- * @summary One violation of an axe rule on one page.
- */
-interface IViolation {
-  /** The id of the axe rule, for example `color-contrast`. */
-  readonly rule: string;
-  /** The impact: minor, moderate, serious or critical. */
-  readonly impact: string;
-  /** The text of the rule. */
-  readonly help: string;
-  /** The number of elements that break the rule. */
-  readonly count: number;
-  /** The selectors of the first elements, to find them. */
-  readonly targets: readonly string[];
-}
+import { axeSource, launchChrome, runAxe, SIZES, THEMES, type IViolation } from './page-checks.ts';
 
 /**
  * @summary The result of one page at one size in one theme.
@@ -106,28 +67,6 @@ interface IResult {
   /** The screenshot, relative to the output folder. */
   readonly screenshot: string;
 }
-
-/**
- * @summary The sizes of the deck.
- * @type {readonly ISize[]}
- */
-const SIZES: readonly ISize[] = [
-  { name: 'desktop', width: 1920, height: 1080 },
-  { name: 'tablet', width: 1024, height: 768 },
-  { name: 'phone', width: 390, height: 844 },
-  { name: 'watch', width: 198, height: 242 },
-];
-
-/**
- * @summary The themes of the deck.
- * @type {readonly ITheme[]}
- */
-const THEMES: readonly ITheme[] = [
-  { name: 'light', colorScheme: 'light', contrast: 'normal' },
-  { name: 'dark', colorScheme: 'dark', contrast: 'normal' },
-  { name: 'hc-light', colorScheme: 'light', contrast: 'more' },
-  { name: 'hc-dark', colorScheme: 'dark', contrast: 'more' },
-];
 
 /**
  * @summary The slides of the deck for each size and theme, when they exist in the deck folder.
@@ -220,55 +159,6 @@ function pickPages(site: string): string[] {
   return [
     ...new Set([start, project, symbol, examples, index, resourceList, resource, ...others]),
   ].filter((path): path is string => path !== undefined && html.includes(path));
-}
-
-/**
- * @summary Runs axe-core on a page and returns its violations.
- * @param {Page} page The page.
- * @param {string} axe The source of axe-core.
- * @returns {Promise<IViolation[]>} The violations.
- */
-async function runAxe(page: Page, axe: string): Promise<IViolation[]> {
-  await page.addScriptTag({ content: axe });
-  return page.evaluate(async () => {
-    const run = (
-      window as unknown as {
-        /** The axe API that the script tag adds. */
-        readonly axe: {
-          /** Runs the rules on the document. */
-          readonly run: (
-            context: Document,
-            options: object,
-          ) => Promise<{
-            /** The broken rules. */
-            readonly violations: ReadonlyArray<{
-              /** The rule id. */
-              readonly id: string;
-              /** The impact. */
-              readonly impact: string | null;
-              /** The help text. */
-              readonly help: string;
-              /** The elements that break the rule. */
-              readonly nodes: ReadonlyArray<{
-                /** The selectors of the element. */
-                readonly target: readonly unknown[];
-              }>;
-            }>;
-          }>;
-        };
-      }
-    ).axe;
-    const result = await run.run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-    });
-    return result.violations.map((violation) => ({
-      rule: violation.id,
-      impact: violation.impact ?? 'unknown',
-      help: violation.help,
-      count: violation.nodes.length,
-      targets: violation.nodes.slice(0, 3).map((node) => node.target.map(String).join(' ')),
-    }));
-  });
 }
 
 /**
@@ -531,14 +421,10 @@ async function main(): Promise<number> {
   const out = resolve(values.out);
   mkdirSync(join(out, 'shots'), { recursive: true });
   mkdirSync(join(out, 'deck'), { recursive: true });
-  const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+  const axe = axeSource();
   const pages = values.pages === undefined ? pickPages(site) : values.pages.split(',');
   const server = await serveSite(site, { port: 0 });
-  const browser = await chromium.launch(
-    process.env['ALTJSDOC_CHROME'] === undefined
-      ? { channel: 'chrome' }
-      : { executablePath: process.env['ALTJSDOC_CHROME'] },
-  );
+  const browser = await launchChrome();
   const results: IResult[] = [];
   let search: ISearchTiming | undefined;
   try {

@@ -79,6 +79,36 @@ export interface IExamplesConfig {
 }
 
 /**
+ * @summary The packages of some example files (P-009).
+ * @public
+ */
+export interface IEnvironmentConfig {
+  /** The `package.json` of the environment, relative to the config file. The site has a copy of it, so it is public. */
+  readonly manifest: string;
+  /** Globs of the example files that use it, relative to the workspace root. Default: every example file. */
+  readonly files?: readonly string[];
+}
+
+/**
+ * @summary The options of the playground (P-009, P-017).
+ * @public
+ */
+export interface IPlaygroundConfig {
+  /**
+   * The address of the runner server, for example `wss://run.example.com`. Use `ws://127.0.0.1:4280` for a server that each reader starts on their computer.
+   * @pattern ^(wss?|https?)://[^/?#@]+([/?#]|$)
+   */
+  readonly server: string;
+  /**
+   * The runtimes that a reader can choose, the first one selected. `web` runs in the page. Default: `["node", "web"]`.
+   * @minItems 1
+   */
+  readonly runtimes?: readonly string[];
+  /** The packages of the examples. The first one that matches a file is used. Default: the packages of the server. */
+  readonly environments?: readonly IEnvironmentConfig[];
+}
+
+/**
  * @summary The fonts of the site: the style sheet that loads them, and the family of each role.
  * @public
  */
@@ -206,6 +236,8 @@ export interface IAltjsdocConfig {
   readonly resources?: IResourcesConfig;
   /** The example files beside the code, or `false` for none. */
   readonly examples?: IExamplesConfig | false;
+  /** The runner server that runs the examples. With none, the examples are source code only. */
+  readonly playground?: IPlaygroundConfig;
   /** The options of the design system. */
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */

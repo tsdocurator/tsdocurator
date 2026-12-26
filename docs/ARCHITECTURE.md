@@ -235,16 +235,17 @@ dist/docs/
     api/<project>/<module…>/~use/<Symbol>.html   "Use" page of a type (P-022)
     tree.html  deprecated.html  index-all.html   hierarchy, deprecated list, A–Z index
     resources/<path>.html
-    playground/index.html
   <version>/data/
     nav/<project>.js        sidebar tree (shared by every page, so it is not repeated in each file)
     cards.js                hover-card data: kind, name, module and summary by page path
     search/<locale>.js      search index
     examples/…
+    environments/<hash>.json  the packages of the examples, for a site with a playground (§15.2)
   <version>/assets/…        copied resource assets (images, icons, videos)
   assets/
     design/tokens.json  css/  icons/  fonts/   the design system (§10)
     js/theme.js  js/base.js  js/news.js  js/enhanced.js  js/vendor/webkrnl/<package>/…
+    js/playground.js  js/playground-frame.js  js/runner-client.js  js/console-format.js   only with a playground
 ```
 
 - Every page is complete HTML, readable without JavaScript. JavaScript adds search, the sidebar tree, the playground, hover cards and the Appearance panel.
@@ -390,14 +391,14 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Sources:** `@example` block tags in doc comments, and example files: `*.example.md` beside the code and `EXAMPLES.md` per folder in the WebKrnl format.
 - **Source, not compiled.** Examples are snippets of source code placed in the page. altjsdoc does **not** compile, run or check them.
 - **Runnable from the start.** Authors write every example so that it runs as it is, with the declared `runtime` and environment. This is an authoring rule; altjsdoc does not enforce it. An optional `text output` block shows the expected output.
-- **Editable** in the playground when a server is configured.
+- **Editable** in the playground when a server is configured (§15.2).
 
 ### 14.1 What M8.2 built
 
 - **Files.** `discoverExamples` of `@altjsdoc/resources` finds `EXAMPLES.md` and `*.example.md` in the folder of each project. It skips `node_modules`, `dist`, `coverage`, folders that start with a dot, and the resource folders, whose files are documents. The config option `examples` leaves files out, or turns the examples off. The model has `examples`: one entry for each file, with its title, its intro and its examples (id, title, runtime, description, source files, output, notes).
 - **Format.** The WebKrnl format, read with tolerance. An example with no marker gets an id from its file and its title. An example with no `file=` and only one block of code uses that block as its entry point. A `*.example.md` with no marked `##` heading is one example. Each deviation is a warning: `example-marker`, `example-id`, `example-runtime`, `example-code`.
 - **Place.** `NAME.example.md` is on the page of the module `NAME` beside it. `EXAMPLES.md` is on the page of the `index` module of its folder. When that module has no page, the examples go to the nearest entry point above it, and last to the page of the project. So `packages/core/src/state/EXAMPLES.md` is on the page of `@webkrnl/core`, and `packages/core/src/testing/EXAMPLES.md` on the page of `@webkrnl/core/testing`.
-- **Page.** The section **Examples** of a module page shows each file, and each example as an accordion with its runtime, its text, its source files and its output. The accordions start open on a page with four examples or fewer. A link to an example opens it. There is no Run button (P-032).
+- **Page.** The section **Examples** of a module page shows each file, and each example as an accordion with its runtime, its text, its source files and its output. The accordions start open on a page with four examples or fewer. A link to an example opens it. The HTML has no Run button (P-032). The playground adds one when the config has a server (§15.2).
 - **Links.** The links of an example file follow the rules of resources (§13.1). A link to an example file goes to the page that shows it.
 - **Search.** Each example is found by its title.
 - **Locales.** The titles and the texts of the examples are parts in the catalog, with the keys of resources (§13.2). The code and the output are never translated. There is no whole-file translation of an example file, because a copy of the code would become old.
@@ -414,23 +415,53 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 The protocol is language-neutral, so a runner can be written in Go, Python, Rust or anything else:
 
-- **Envelope: JSON-RPC 2.0**, with the conventions of the Language Server Protocol and the Model Context Protocol, which are both built on it: an `initialize` handshake that exchanges capabilities, `$/cancelRequest` for cancellation, and notifications for streamed output **(P-017, Q-27)**. A first draft of the methods:
+- **Envelope: JSON-RPC 2.0**, with the conventions of the Language Server Protocol and the Model Context Protocol, which are both built on it: an `initialize` handshake that exchanges capabilities, `$/cancelRequest` for cancellation, and notifications for streamed output **(P-017, Q-27)**. There are no batches, and a receiver ignores unknown fields.
 
   | Method                 | Kind                          | Purpose                                                        |
   | ---------------------- | ----------------------------- | -------------------------------------------------------------- |
-  | `initialize`           | request (client → server)     | Protocol version, client info → runtimes, limits, auth needed |
-  | `environment/prepare`  | request                       | Install an environment by hash (manifest)                     |
-  | `run/start`            | request                       | Runtime id, source files, entry, environment hash, limits → `runId` |
-  | `run/artifact`         | notification (server → client)| For `web`: the compiled module for the page to run            |
-  | `run/stdin`            | notification (client → server)| Input for a running program                                   |
-  | `run/output`           | notification (server → client)| `runId`, stream (`stdout` / `stderr`), sequence number, data  |
-  | `run/exit`             | notification (server → client)| `runId`, exit code, duration, runtime version                 |
-  | `$/cancelRequest`      | notification                  | Stop a request or a run                                        |
+  | `initialize`           | request (client → server)     | Protocol version, client info, token → runtimes, limits, ready environments |
+  | `environment/prepare`  | request                       | Install an environment: the text of its manifest and the hash of the text |
+  | `run/start`            | request                       | Runtime id, source files, entry, environment hash, time → `runId`, and `module.code` for a `web` runtime |
+  | `run/stdin`            | notification (client → server)| Input for a running program, or the end of the input           |
+  | `run/stop`             | notification (client → server)| Stop a run                                                     |
+  | `run/output`           | notification (server → client)| `runId`, stream (`stdout` / `stderr`), sequence number, data   |
+  | `run/exit`             | notification (server → client)| `runId`, reason (`exit`, `stopped`, `timeout`, `output-limit`, `failed`), exit code, duration |
+  | `$/cancelRequest`      | notification                  | Cancel a request that has no response yet                      |
+  | `ping`                 | request, both directions      | The heartbeat                                                  |
 
-- **Transports:** WebSocket by default, one JSON-RPC message per frame, through `@webkrnl/transport` (its pluggable `RealtimeProtocol` encoder, heartbeat, reconnect, worker hosting, and auth token in the first frame). HTTP as the fallback: requests by `POST`, notifications by server-sent events, as in MCP's HTTP transport. WebTransport as a later plugin. Webhooks only for batch runs; WebRTC is not used (it needs a signaling server anyway).
+- **Transports:** WebSocket by default, one JSON-RPC message per frame. HTTP as the fallback, on the same host and path: a `GET` opens a stream of server-sent events, whose first event gives the address for the `POST` of each client message. WebTransport as a later plugin. Webhooks only for batch runs. WebRTC is not used (it needs a signaling server anyway).
 - **Versions:** the user who runs the server decides which runtimes and versions it offers. It reports them in the `initialize` result.
 - **Shipped like WebKrnl's wire protocol:** a JSON Schema for the messages, valid and invalid fixtures, and a conformance runner in `@altjsdoc/runner-protocol`.
 - **Security is the server's job:** isolation (containers or micro-VMs), CPU, memory and time limits, no network by default, and rate limits. The client never sends secrets.
+
+### 15.1 What M9.1 built: the protocol and a reference server
+
+- **`@altjsdoc/runner-protocol`.** The types of the messages, the schema that `scripts/build-schemas.ts` makes from them, the fixtures, and `runConformance`: 29 rules on both transports. The tests put a proxy with 18 faults before the reference server, and each fault must break its rule.
+- **`@altjsdoc/runner`**, with the executable `altjsdoc-runner`. It has the runtimes `node` and `web`.
+  - **Compile.** Rolldown bundles the files of the example in memory. A file can import the other files, packages, and the modules of Node.js for `node`. An error has the file, the line and the column.
+  - **Packages.** With `--workspace`, the import paths of the workspace go to their source through `resolveEntryPoints`, so no build is needed. With `--environment`, the server installs a manifest one time with `npm install --ignore-scripts`. It accepts only the manifests that its operator gave.
+  - **Isolation.** A run is a Node.js process with `--permission`. It cannot read other files, write, start a program or see the variables of the server. Its output does not show the paths of the server. **The network is open.** The server is documented as not hardened (A-31).
+  - **Origins.** The server checks the `Host` and the `Origin` headers of both transports (R-61).
+- **Not in the reference server:** type checks, Vue, Svelte and Angular files, and a package whose `exports` do not lead back to `src` and that has no build.
+
+### 15.2 What M9.2 built: the playground of the page
+
+```text
+config: playground.server         build                         page
+  wss://run.example.com    -->    data-runner, data-play   -->  playground.js: Run, Edit, Stop, Reset
+  environments             -->    manifest file and hash        runner-client.js  <-- WebKrnl Realtime -->  server
+  (no server)              -->    no mark, no script            playground-frame.js: a `web` module in a sandbox
+```
+
+- **The build** (`packages/site/src/playground.ts`) marks the examples that can run. `any` gets every runtime of the config, `browser` gets only `web`, and `none` gets no mark. A site with no server has no mark, no script of the playground and no WebKrnl transport. So its examples are source only.
+- **The client** (`runner-client.js`) uses Realtime of `@webkrnl/transport`, which has a pluggable protocol. The encoder writes `publish` as a JSON-RPC message and the heartbeat as a `ping` request. The first try is a WebSocket and the second is HTTP. The page connects when the reader selects Run, not before, and it leaves after two minutes with no run. A lost connection ends the runs, because a session of the server ends with it. The next run connects again.
+- **The editor** is a text field for each source file. Tab moves the focus, as on the rest of the page, and Ctrl+Enter runs. The input of a program (`run/stdin`) has no field yet.
+- **The sandbox** (R-22). A `web` module runs in an `<iframe sandbox="allow-scripts">`, never with `allow-same-origin`. Its console goes to the page as messages, with values written as Node.js writes them. The page accepts a message only from the window of the frame. An endless loop does not stop the page, and Stop removes the frame.
+- **What the sandbox does not have:** `localStorage`, `sessionStorage`, IndexedDB, cookies, the cache, the file system, Web Locks and `history.pushState`. The frame tells the page when a program uses one of them, and the status shows the reason. P-034 is about these examples.
+- **A server on the computer of the reader.** Chrome asks the reader for permission when a public page connects to it. The page says so, and waits two minutes and not 15 seconds. When the reader refused, the status says how to allow it.
+- **Pages from disk** have no playground: the enhanced layer needs HTTP (section 9.5).
+- **The watch layout** has no code (the deck), so it has no playground.
+- `pnpm check:playground` checks a built site with the reference server in Chrome: a reader, the sandbox, the HTTP transport, every example on `web`, and axe at four sizes in four themes.
 
 ## 16. Versioned docs
 
@@ -467,7 +498,7 @@ WebKrnl groups its features into these packages since the canary of December 202
 
 The published packages (npm, JSR and GitHub Packages, Q-26) are for users who take WebKrnl on their own. altjsdoc does not use them now.
 
-The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor.ts`).
+The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor.ts`). A site with a playground has 11 more files, for Realtime. They load at the first run.
 
 altjsdoc is the official documentation tool of the WebKrnl project and will run in its CI (owner decision, 2026-12-26).
 
@@ -508,7 +539,7 @@ Formats **(P-018)**: `altjsdoc.config.json`, `altjsdoc.config.yaml` / `.yml`, an
 
 ```text
 docs/                   these documents; CONFIG.md is the guide to the config file
-packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ site/ theme/ cli/
+packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ runner/ site/ theme/ cli/
 packages/plugin-*/      built-in plugins
 packages/app-*/         framework project templates
 fixtures/               small monorepos for tests: pnpm, npm, yarn (node_modules and PnP), bun;

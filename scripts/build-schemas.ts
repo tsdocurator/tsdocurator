@@ -1,14 +1,15 @@
 /**
  * @fileoverview
- * @summary Makes the JSON Schemas of the documentation model and of the config file from their TypeScript types, or checks that they are up to date.
+ * @summary Makes the JSON Schemas of the documentation model, the config file and the runner protocol from their TypeScript types, or checks that they are up to date.
  * @description
  * Each schema is made from a TypeScript type, so the schema and the types cannot drift
  * apart (P-001, P-018):
  *
- * | Type              | Source                               | Schema                                   |
- * | ----------------- | ------------------------------------ | ---------------------------------------- |
- * | `IDocModel`       | `packages/core/src/model/index.ts`   | `packages/core/schema/model.schema.json` |
- * | `IAltjsdocConfig` | `packages/cli/src/config.ts`         | `packages/cli/schema/config.schema.json` |
+ * | Type              | Source                                     | Schema                                               |
+ * | ----------------- | ------------------------------------------ | ---------------------------------------------------- |
+ * | `IDocModel`       | `packages/core/src/model/index.ts`         | `packages/core/schema/model.schema.json`             |
+ * | `IAltjsdocConfig` | `packages/cli/src/config.ts`               | `packages/cli/schema/config.schema.json`             |
+ * | every type        | `packages/runner-protocol/src/messages.ts` | `packages/runner-protocol/schema/messages.schema.json` |
  *
  * With `--check`, the script writes nothing and exits with code 1 when a file is not what
  * the types give. `pnpm check` runs the check.
@@ -43,7 +44,7 @@ import { createGenerator } from 'ts-json-schema-generator';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * @summary One schema to make: the type, its file, the output file and the header of the schema.
+ * @summary One schema to make: the type (`*` for every type of the file), its file, the output file and the header of the schema.
  */
 interface ISchemaTarget {
   /** The name of the type. */
@@ -58,6 +59,8 @@ interface ISchemaTarget {
   readonly title: string;
   /** `extended` reads `@minimum` and other annotations of the doc comments. */
   readonly jsDoc: 'basic' | 'extended';
+  /** Accepts fields that the types do not have. A protocol does, so that a later version can add fields. */
+  readonly open?: boolean;
 }
 
 /**
@@ -81,6 +84,16 @@ const TARGETS: readonly ISchemaTarget[] = [
     title: 'altjsdoc config (placeholder name)',
     jsDoc: 'extended',
   },
+  {
+    // Every type is a definition: a response does not say which result it has.
+    type: '*',
+    source: join(ROOT, 'packages', 'runner-protocol', 'src', 'messages.ts'),
+    output: join(ROOT, 'packages', 'runner-protocol', 'schema', 'messages.schema.json'),
+    id: 'https://altjsdoc.invalid/schema/runner-messages.schema.json',
+    title: 'altjsdoc Runner Protocol, version 1 (placeholder name)',
+    jsDoc: 'extended',
+    open: true,
+  },
 ];
 
 for (const target of TARGETS) {
@@ -91,7 +104,7 @@ for (const target of TARGETS) {
     expose: 'export',
     topRef: true,
     jsDoc: target.jsDoc,
-    additionalProperties: false,
+    additionalProperties: target.open ?? false,
     skipTypeCheck: true,
   }).createSchema(target.type);
   const text = `${JSON.stringify({ $id: target.id, title: target.title, ...schema }, null, 2)}\n`;

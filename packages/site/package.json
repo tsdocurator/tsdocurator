@@ -27,12 +27,17 @@
   "dependencies": {
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/resources": "workspace:*",
+    "@altjsdoc/runner-protocol": "workspace:*",
     "@altjsdoc/theme": "workspace:*",
+    "@altjsdoc/workspace": "workspace:*",
     "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",
     "@webkrnl/security": "catalog:webkrnl",
     "@webkrnl/state": "catalog:webkrnl",
     "@webkrnl/transport": "catalog:webkrnl"
+  },
+  "devDependencies": {
+    "@altjsdoc/runner": "workspace:*"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

@@ -56,16 +56,20 @@ jobs:
           git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 1127f74597c9dfa30ffc5e8fa612eb8e8725ab80
           git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
           pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
-      - name: Extract WebKrnl and compare its module trees
-        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts packages/cli/test/webkrnl.spec.ts
+      - name: Extract WebKrnl, compare its module trees and run its examples
+        run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts packages/cli/test/webkrnl.spec.ts packages/runner/test/webkrnl.spec.ts
         env:
           WEBKRNL_DIR: ${{ runner.temp }}/WebKrnl
       # The exit check of M5: the WebKrnl site in Chrome (installed on the runner) at four
       # sizes in four themes, with axe. The review page goes up as an artifact.
       - name: Build the WebKrnl site and check it in Chrome
         run: |
-          pnpm altjsdoc build "$RUNNER_TEMP/WebKrnl" --out "$RUNNER_TEMP/site"
+          echo '{ "playground": { "server": "ws://127.0.0.1:4280" } }' > "$RUNNER_TEMP/WebKrnl/playground.config.json"
+          pnpm altjsdoc build "$RUNNER_TEMP/WebKrnl" --config "$RUNNER_TEMP/WebKrnl/playground.config.json" --out "$RUNNER_TEMP/site"
           pnpm check:site --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/site-check"
+      # The exit check of M9: a reader runs and edits the examples with the reference runner.
+      - name: Check the playground in Chrome
+        run: pnpm check:playground --site "$RUNNER_TEMP/site" --workspace "$RUNNER_TEMP/WebKrnl" --example example-core-views --out "$RUNNER_TEMP/site-check/playground"
       - name: Upload the review page of the site check
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,298 @@
+[
+  {
+    "name": "initialize",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": 1,
+        "client": {
+          "name": "altjsdoc-site",
+          "version": "0.0.0"
+        }
+      }
+    }
+  },
+  {
+    "name": "initialize with a token and a field of a later version",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": "a-1",
+      "method": "initialize",
+      "params": {
+        "protocolVersion": 1,
+        "client": {
+          "name": "altjsdoc-site",
+          "version": "0.0.0"
+        },
+        "token": "secret",
+        "future": {
+          "any": true
+        }
+      }
+    }
+  },
+  {
+    "name": "the result of initialize",
+    "definition": "IInitializeResult",
+    "value": {
+      "protocolVersion": 1,
+      "server": {
+        "name": "altjsdoc-runner",
+        "version": "0.0.0"
+      },
+      "runtimes": [
+        {
+          "id": "node",
+          "kind": "server",
+          "version": "24.16.0",
+          "languages": ["ts", "js"]
+        },
+        {
+          "id": "web",
+          "kind": "web",
+          "version": "es-module",
+          "languages": ["ts", "js"]
+        }
+      ],
+      "limits": {
+        "timeoutMs": 10000,
+        "outputBytes": 262144,
+        "sourceBytes": 262144,
+        "runs": 2
+      },
+      "stdin": true,
+      "environments": ["sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    }
+  },
+  {
+    "name": "environment/prepare",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "environment/prepare",
+      "params": {
+        "hash": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "manifest": "{\n  \"dependencies\": { \"react\": \"19.0.0\" }\n}\n"
+      }
+    }
+  },
+  {
+    "name": "the result of environment/prepare",
+    "definition": "IPrepareResult",
+    "value": {
+      "hash": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cached": false
+    }
+  },
+  {
+    "name": "run/start",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "run/start",
+      "params": {
+        "runtime": "node",
+        "files": [
+          {
+            "name": "main.ts",
+            "code": "console.log('hello');\n"
+          }
+        ],
+        "entry": "main.ts"
+      }
+    }
+  },
+  {
+    "name": "run/start with every field",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "run/start",
+      "params": {
+        "runtime": "node",
+        "files": [
+          {
+            "name": "main.ts",
+            "code": "console.log('hello');\n"
+          },
+          {
+            "name": "lib/queue.ts",
+            "code": ""
+          }
+        ],
+        "entry": "main.ts",
+        "environment": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "timeoutMs": 2000
+      }
+    }
+  },
+  {
+    "name": "the result of run/start for a server runtime",
+    "definition": "IRunStartResult",
+    "value": {
+      "runId": "0b7c"
+    }
+  },
+  {
+    "name": "the result of run/start for a web runtime",
+    "definition": "IRunStartResult",
+    "value": {
+      "runId": "0b7d",
+      "module": {
+        "code": "console.log('hello');\n"
+      }
+    }
+  },
+  {
+    "name": "run/stdin",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/stdin",
+      "params": {
+        "runId": "0b7c",
+        "data": "one\n"
+      }
+    }
+  },
+  {
+    "name": "the end of the input",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/stdin",
+      "params": {
+        "runId": "0b7c",
+        "end": true
+      }
+    }
+  },
+  {
+    "name": "run/stop",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/stop",
+      "params": {
+        "runId": "0b7c"
+      }
+    }
+  },
+  {
+    "name": "$/cancelRequest",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "$/cancelRequest",
+      "params": {
+        "id": 3
+      }
+    }
+  },
+  {
+    "name": "ping",
+    "definition": "IClientMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "ping"
+    }
+  },
+  {
+    "name": "run/output",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/output",
+      "params": {
+        "runId": "0b7c",
+        "seq": 0,
+        "stream": "stdout",
+        "data": "hello\n"
+      }
+    }
+  },
+  {
+    "name": "run/exit",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/exit",
+      "params": {
+        "runId": "0b7c",
+        "reason": "exit",
+        "code": 0,
+        "durationMs": 38
+      }
+    }
+  },
+  {
+    "name": "run/exit of a run that the server ended",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "method": "run/exit",
+      "params": {
+        "runId": "0b7c",
+        "reason": "timeout",
+        "durationMs": 10003
+      }
+    }
+  },
+  {
+    "name": "a compile error",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "error": {
+        "code": -32008,
+        "message": "The example does not compile.",
+        "data": {
+          "diagnostics": [
+            {
+              "message": "Unexpected token",
+              "file": "main.ts",
+              "line": 2,
+              "column": 15
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "an error with no id",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": null,
+      "error": {
+        "code": -32700,
+        "message": "The message is not JSON."
+      }
+    }
+  },
+  {
+    "name": "too many runs",
+    "definition": "IServerMessage",
+    "value": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "error": {
+        "code": -32004,
+        "message": "Too many programs run at the same time.",
+        "data": {
+          "retryAfterMs": 1000
+        }
+      }
+    }
+  }
+]

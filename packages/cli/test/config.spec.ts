@@ -6,7 +6,7 @@
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -62,6 +62,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
  */
 function write(name: string, text: string): string {
   const path = join(dir, name);
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
   return path;
 }
@@ -138,6 +139,11 @@ describe('the config schema', () => {
         version: '4.2.0',
         locales: { source: 'en', targets: ['fr', 'ar'], catalogs: 'i18n' },
         footer: '© 2026 Strata · MIT licence',
+        playground: {
+          server: 'wss://run.example.com/docs',
+          runtimes: ['node', 'web'],
+          environments: [{ manifest: 'docs/examples.package.json', files: ['packages/ui/**'] }],
+        },
         typescript: 'typescript',
         workers: 2,
         workspace: {
@@ -160,6 +166,17 @@ describe('the config schema', () => {
       }),
     ).toEqual([]);
     expect(configProblems({ theme: { fonts: false } })).toEqual([]);
+    // A runner has a web address, with no user name, password or token in it.
+    for (const server of [
+      'run.example.com',
+      'javascript:alert(1)',
+      'wss://me:secret@run.example.com',
+    ]) {
+      expect(configProblems({ playground: { server } }).join(), server).toContain(
+        '/playground/server',
+      );
+    }
+    expect(configProblems({ playground: {} })[0]).toContain('server');
     const schema = JSON.parse(
       readFileSync(new URL('../schema/config.schema.json', import.meta.url), 'utf8'),
     ) as ISchemaFile;
@@ -215,6 +232,39 @@ describe('siteOptions', () => {
     write('altjsdoc.config.yaml', 'site:\n  news:\n    feed: missing.md\n');
     expect((await siteOptions(await loadConfig(dir))).warnings[0]).toContain('cannot be read');
   });
+
+  it('reads the manifests of the playground, and refuses a file that is not one', async () => {
+    write('examples.json', '{ "dependencies": {} }');
+    write('.npmrc', '//registry.example.com/:_authToken=secret');
+    const playground = {
+      server: 'ws://127.0.0.1:4280',
+      environments: [{ manifest: 'examples.json' }],
+    };
+    write('altjsdoc.config.json', JSON.stringify({ playground }));
+    const { options, warnings } = await siteOptions(await loadConfig(dir));
+    expect(options.playground).toEqual({
+      server: 'ws://127.0.0.1:4280',
+      environments: [{ manifest: '{ "dependencies": {} }' }],
+    });
+    expect(warnings).toEqual([]);
+    for (const manifest of ['missing.json', '.npmrc']) {
+      write(
+        'altjsdoc.config.json',
+        JSON.stringify({ playground: { ...playground, environments: [{ manifest }] } }),
+      );
+      const failure = siteOptions(await loadConfig(dir));
+      await expect(failure, manifest).rejects.toThrow('/playground/environments/0/manifest');
+      // The problem names the file, not its text.
+      await expect(failure, manifest).rejects.not.toThrow(/secret/);
+    }
+  });
+
+  it('warns about a runner that a page on https cannot use', async () => {
+    write('altjsdoc.config.yaml', 'playground:\n  server: ws://run.example.com\n');
+    expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([
+      'playground.server: a page on https cannot connect to ws://run.example.com. Use wss: or https:.',
+    ]);
+  });
 });
 
 describe('altjsdoc build with a config', () => {
@@ -267,6 +317,19 @@ describe('altjsdoc build with a config', () => {
     expect(overview).toContain('<span>Store</span>');
     expect(overview).toContain('Core 4.2 ships');
   }, 180_000);
+
+  it('says why no package could be read, and keeps the site that is there', async () => {
+    write('package.json', '{ "name": "one", "version": "1.0.0", "exports": "./index.ts" }');
+    write('tsconfig.json', '{ "files": ["index.ts"] }');
+    write('index.ts', 'export const one = 1;');
+    write('site/1.0.0/index.html', 'the good site');
+    write('altjsdoc.config.json', '{ "typescript": "no-such-typescript", "out": "site" }');
+    const output = capture();
+    expect(await run(['build', dir], output)).toBe(1);
+    expect(output.err()).toMatch(/error: .*No TypeScript "no-such-typescript"/);
+    expect(output.err()).toContain('No package could be read');
+    expect(readFileSync(join(dir, 'site/1.0.0/index.html'), 'utf8')).toBe('the good site');
+  });
 
   it('stops with the problems of a broken config', async () => {
     write('altjsdoc.config.json', '{ "titel": "typo" }');

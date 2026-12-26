@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The enhanced layer of the site: WebKrnl's design system and settings, and the live news feed.
+ * @summary The enhanced layer of the site: WebKrnl's design system and settings, the live news feed, and the start of the playground.
  * @description
  * The base script loads this ES module only over HTTP, with an import map that points the
  * `@webkrnl/*` names at `assets/js/vendor/webkrnl/` (section 9.5 of `docs/ARCHITECTURE.md`).
@@ -299,3 +299,12 @@ startAppearance().catch((error) => {
   console.warn('altjsdoc: the enhanced layer did not start.', error);
 });
 refreshNews();
+// Only a page with examples that can run has the mark, and only a site with a runner server.
+if (document.querySelector('[data-runner] [data-play]')) {
+  import('./playground.js')
+    .then(({ startPlayground }) => startPlayground({ message: shared.message }))
+    .catch((error) => {
+      // The examples stay source code.
+      console.warn('altjsdoc: the playground did not start.', error);
+    });
+}

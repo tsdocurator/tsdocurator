@@ -367,6 +367,20 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         throw error;
       }
       const model = await createModel(root, options);
+      for (const problem of model.diagnostics.filter((each) => each.severity === 'error')) {
+        const place = problem.file ?? problem.project;
+        output.stderr.write(
+          `error: ${place === undefined ? '' : `${place}: `}${problem.message}\n`,
+        );
+      }
+      // A site with no symbol would replace a good one, for example when TypeScript is missing.
+      if (
+        model.projects.some((project) => project.status === 'failed') &&
+        !model.projects.some((project) => project.status === 'documented')
+      ) {
+        output.stderr.write('No package could be read, so the site stays as it is.\n');
+        return 1;
+      }
       const manifest = rootManifest(root);
       const version = values['version-name'] ?? config.version ?? manifest.version;
       const title = values.title ?? config.title ?? manifest.name;

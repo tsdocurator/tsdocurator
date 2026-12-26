@@ -1,0 +1,83 @@
+/**
+ * @fileoverview
+ * @summary The altjsdoc Runner Protocol: messages, checks, channels and the conformance runner.
+ * @description
+ * The package has no server and no user interface. The reference server is `@altjsdoc/runner`.
+ *
+ * ```text
+ *   messages.ts      the types, the version and the error codes
+ *   validate.ts      the checks against schema/messages.schema.json
+ *   channel.ts       WebSocket, and HTTP with server-sent events
+ *   conformance.ts   the rules that a server must keep
+ *   programs.ts      the programs that the rules run
+ *   environment.ts   the hash of a package.json
+ * ```
+ *
+ * @example
+ * Check your own server
+ * ```ts
+ * import { runConformance } from '@altjsdoc/runner-protocol';
+ *
+ * const results = await runConformance({ url: 'wss://run.example.com/' });
+ * console.table(results);
+ * ```
+ * @author MathAid
+ */
+
+export {
+  openChannel,
+  transportUrl,
+  type IChannel,
+  type IChannelOptions,
+  type RunnerTransport,
+} from './channel.ts';
+export {
+  CONFORMANCE_RULES,
+  runConformance,
+  type IConformanceOptions,
+  type IConformanceResult,
+} from './conformance.ts';
+export { environmentHash, manifestText } from './environment.ts';
+export {
+  ERROR_CODE,
+  PROTOCOL_VERSION,
+  type IClientMessage,
+  type EnvironmentHash,
+  type ExitReason,
+  type ICancelNotification,
+  type ICancelParams,
+  type IDiagnostic,
+  type IErrorData,
+  type IErrorResponse,
+  type IInitializeParams,
+  type IInitializeRequest,
+  type IInitializeResult,
+  type ILimits,
+  type IPeerInfo,
+  type IPingRequest,
+  type IPrepareParams,
+  type IPrepareRequest,
+  type IPrepareResult,
+  type IResultResponse,
+  type IRpcError,
+  type IRunExitNotification,
+  type IRunExitParams,
+  type IRunOutputNotification,
+  type IRunOutputParams,
+  type IRunStartParams,
+  type IRunStartRequest,
+  type IRunStartResult,
+  type IRunStdinNotification,
+  type IRunStdinParams,
+  type IRunStopNotification,
+  type IRunStopParams,
+  type IRuntime,
+  type ISourceFile,
+  type IWebModule,
+  type OutputStream,
+  type RequestId,
+  type RuntimeKind,
+  type IServerMessage,
+} from './messages.ts';
+export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
+export { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate.ts';
