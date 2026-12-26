@@ -26,8 +26,10 @@ export {
   type IHeaderConfig,
   type ILocalesConfig,
   type IResourcesConfig,
+  type IListedRelease,
   type ILoadedConfig,
   type INewsConfig,
+  type IReleasesConfig,
   type ISiteConfig,
   type IThemeConfig,
   type ITokenOverrides,
@@ -47,5 +49,16 @@ export {
   type ICreateModelOptions,
   type ICreateModelResources,
 } from './model.ts';
+export {
+  findReleases,
+  releaseStatuses,
+  type IFindReleasesOptions,
+  type IFoundRelease,
+  type IReleaseSearch,
+  type IReleaseStatus,
+  type ReleaseSource,
+  type ReleaseState,
+} from './releases.ts';
+export { NPM_REGISTRY, type INpmPackage } from './release-sources.ts';
 export { siteOptions, type ISiteOptions } from './site-options.ts';
 export { run, type IOutput, type IWritable } from './run.ts';

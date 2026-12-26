@@ -21,7 +21,11 @@
         },
         "version": {
           "type": "string",
-          "description": "The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option, or the site is \"current\"."
+          "description": "The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option or `versionPackage`, or the site is \"current\"."
+        },
+        "versionPackage": {
+          "type": "string",
+          "description": "The package whose version is the version of the site, for a workspace whose packages have their own versions. Default: the packages that are published, when they share one version."
         },
         "channel": {
           "type": "string",
@@ -76,6 +80,10 @@
         "site": {
           "$ref": "#/definitions/ISiteConfig",
           "description": "The options of the generated site."
+        },
+        "releases": {
+          "$ref": "#/definitions/IReleasesConfig",
+          "description": "The past releases, for `altjsdoc releases`."
         }
       },
       "additionalProperties": false
@@ -447,6 +455,110 @@
       },
       "required": [
         "feed"
+      ],
+      "additionalProperties": false
+    },
+    "IReleasesConfig": {
+      "type": "object",
+      "properties": {
+        "list": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IListedRelease"
+          },
+          "description": "Releases to build always, with their commits. Use it for a release that has no tag."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The forms of a release tag. `{version}` is the version, and `{name}` the name of a package. Default: `v{version}`, `{version}` and `{name}@{version}`."
+        },
+        "registry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ],
+          "description": "The npm registry, or `false` to not ask it. Default: `publishConfig.registry` of each package, else `https://registry.npmjs.org`."
+        },
+        "github": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ],
+          "description": "The GitHub repository, such as `owner/name`, or `false` to not ask GitHub. Default: `repository` in the root package.json, else the remote `origin`."
+        },
+        "newestOf": {
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch"
+          ],
+          "description": "Builds the newest release of each major, minor or patch version. `patch` is every release. Default: `minor`."
+        },
+        "prereleases": {
+          "type": "boolean",
+          "description": "Builds prereleases too, such as `2.0.0-rc.1`. Default: `false`."
+        },
+        "range": {
+          "type": "string",
+          "description": "The versions to build, as comparisons that must all be true, for example `>=1.2.0 <3.0.0`. Default: every version.",
+          "pattern": "^\\s*(>=|<=|>|<|=)\\s*v?\\d[^\\s<>=]*(\\s+(>=|<=|>|<|=)\\s*v?\\d[^\\s<>=]*)*\\s*$"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Versions to never build, such as a release that no longer installs."
+        },
+        "limit": {
+          "type": "number",
+          "description": "The most releases to have docs for, the newest first. Default: no limit.",
+          "minimum": 1
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The names of environment variables that the install of a release gets, such as the token of a private registry. Default: none."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IListedRelease": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The version, for example `1.0.0`. It is the folder of its docs."
+        },
+        "ref": {
+          "type": "string",
+          "description": "The tag, the branch or the hash of its commit."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the release, `YYYY-MM-DD`. Default: the date on npm, else the date of the tag.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "version",
+        "ref"
       ],
       "additionalProperties": false
     }

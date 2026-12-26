@@ -275,6 +275,12 @@
   "version.open": "Ouvrir cette page dans la {latest}",
   "version.openNearest": "Ouvrir la page la plus proche dans la {latest}",
   "version.missing": "{page} n’est pas dans cette version. Voici la page la plus proche.",
+  "release.title": "Versions publiées",
+  "release.open": "Versions publiées et leurs notes",
+  "release.noDocs": "Pas de documentation",
+  "release.npm": "Voir sur npm",
+  "release.github": "Voir sur GitHub",
+  "release.deprecated": "npm signale cette version comme obsolète.",
   "since.label": "Ajoutés depuis",
   "since.any": "N’importe quelle version",
   "since.count": "{shown, number} noms sur {total, number}"

@@ -212,6 +212,57 @@ export interface ISiteConfig {
 }
 
 /**
+ * @summary A past release that the config names, for a release with no tag.
+ * @public
+ */
+export interface IListedRelease {
+  /** The version, for example `1.0.0`. It is the folder of its docs. */
+  readonly version: string;
+  /** The tag, the branch or the hash of its commit. */
+  readonly ref: string;
+  /**
+   * The date of the release, `YYYY-MM-DD`. Default: the date on npm, else the date of the tag.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  readonly date?: string;
+}
+
+/**
+ * @summary The past releases that `altjsdoc releases` finds, and the ones whose docs it builds.
+ * @public
+ */
+export interface IReleasesConfig {
+  /** Releases to build always, with their commits. Use it for a release that has no tag. */
+  readonly list?: readonly IListedRelease[];
+  /**
+   * The forms of a release tag. `{version}` is the version, and `{name}` the name of a package. Default: `v{version}`, `{version}` and `{name}@{version}`.
+   */
+  readonly tags?: readonly string[];
+  /** The npm registry, or `false` to not ask it. Default: `publishConfig.registry` of each package, else `https://registry.npmjs.org`. */
+  readonly registry?: string | false;
+  /** The GitHub repository, such as `owner/name`, or `false` to not ask GitHub. Default: `repository` in the root package.json, else the remote `origin`. */
+  readonly github?: string | false;
+  /** Builds the newest release of each major, minor or patch version. `patch` is every release. Default: `minor`. */
+  readonly newestOf?: 'major' | 'minor' | 'patch';
+  /** Builds prereleases too, such as `2.0.0-rc.1`. Default: `false`. */
+  readonly prereleases?: boolean;
+  /**
+   * The versions to build, as comparisons that must all be true, for example `>=1.2.0 <3.0.0`. Default: every version.
+   * @pattern ^\s*(>=|<=|>|<|=)\s*v?\d[^\s<>=]*(\s+(>=|<=|>|<|=)\s*v?\d[^\s<>=]*)*\s*$
+   */
+  readonly range?: string;
+  /** Versions to never build, such as a release that no longer installs. */
+  readonly exclude?: readonly string[];
+  /**
+   * The most releases to have docs for, the newest first. Default: no limit.
+   * @minimum 1
+   */
+  readonly limit?: number;
+  /** The names of environment variables that the install of a release gets, such as the token of a private registry. Default: none. */
+  readonly env?: readonly string[];
+}
+
+/**
  * @summary The altjsdoc config of a workspace, in `altjsdoc.config.{ts,mts,mjs,js,json,yaml,yml}`.
  * @public
  */
@@ -222,8 +273,10 @@ export interface IAltjsdocConfig {
   readonly title?: string;
   /** The output folder of `altjsdoc build`. Default: `docs-out`. */
   readonly out?: string;
-  /** The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option, or the site is "current". */
+  /** The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option or `versionPackage`, or the site is "current". */
   readonly version?: string;
+  /** The package whose version is the version of the site, for a workspace whose packages have their own versions. Default: the packages that are published, when they share one version. */
+  readonly versionPackage?: string;
   /**
    * The channel of the build, such as `canary` or `next`: one folder that each build of the channel replaces. Default: none, and each version keeps its folder.
    * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
@@ -252,6 +305,8 @@ export interface IAltjsdocConfig {
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */
   readonly site?: ISiteConfig;
+  /** The past releases, for `altjsdoc releases`. */
+  readonly releases?: IReleasesConfig;
 }
 
 /**

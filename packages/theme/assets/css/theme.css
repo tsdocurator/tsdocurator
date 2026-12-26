@@ -57,6 +57,8 @@
     font-family: var(--ds-font-family-body);
     font-size: var(--ds-font-size-prose);
     line-height: var(--ds-line-height-prose);
+    /* A long name or address goes to the next line, and does not leave the screen. */
+    overflow-wrap: break-word;
   }
 
   /* Wire One is a hairline face, so the deck sets prose heavy, spaced and a little faded. */
@@ -1877,6 +1879,31 @@
   /* The list of every version is a page with no sidebar and no rail. */
   .ajd-layout-single {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The page of the past releases: a section for each one, with its facts in one row. */
+  .ajd-release > * + * {
+    margin-block-start: var(--ds-space-3);
+  }
+
+  /* The headings of the notes are smaller than the heading of the release. */
+  .ajd-release-notes :is(h3, h4, h5, h6) {
+    font-size: var(--ds-font-size-subheading);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-release-notes :is(h4, h5, h6) {
+    font-size: 1.125rem;
+  }
+
+  .ajd-release-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--ds-space-4);
+    padding: 0;
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-small);
+    list-style: none;
   }
 
   /* The filter of the A–Z index. */

@@ -275,6 +275,12 @@
   "version.open": "افتح هذه الصفحة في {latest}",
   "version.openNearest": "افتح أقرب صفحة في {latest}",
   "version.missing": "{page} غير موجودة في هذا الإصدار. هذه أقرب صفحة.",
+  "release.title": "الإصدارات المنشورة",
+  "release.open": "الإصدارات المنشورة وملاحظاتها",
+  "release.noDocs": "لا يوجد توثيق",
+  "release.npm": "عرض على npm",
+  "release.github": "عرض على GitHub",
+  "release.deprecated": "يصنّف npm هذا الإصدار على أنه مهمل.",
   "since.label": "أضيفت منذ",
   "since.any": "أي إصدار",
   "since.count": "{shown, number} من {total, number} أسماء"

@@ -53,6 +53,7 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `title`                 | string                        | the name in the root `package.json`            | The title of the site.                                                   |
 | `out`                   | path                          | `docs-out`                                     | The output folder of `altjsdoc build`.                                   |
 | `version`               | string                        | the version of the packages                    | The version of the code, and its folder in the site (see [Versions](#versions)). |
+| `versionPackage`        | package name                  | none                                           | The package whose version is the version of the site, for packages with their own versions. |
 | `channel`               | name                          | none                                           | One folder, such as `canary`, that each build replaces.                  |
 | `locales.source`        | locale                        | `en`                                           | The language of the code and the comments, and the first locale of the site. |
 | `locales.targets`       | list of locales               | none                                           | The other languages of the site, such as `["fr", "ar"]`. Each gets its own pages. |
@@ -80,6 +81,7 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `site.header.links`     | list of `{ label, href, description?, icon? }` | none                          | The links of the header, such as a store or a blog.                      |
 | `site.social`           | `{ repository?, chat?, video?, feed? }` | none                                 | The floating pill of social links.                                       |
 | `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. A web address is read again in the browser. |
+| `releases`              | object                        | see [Past releases](#past-releases)            | Where `altjsdoc releases` finds the past releases, and the ones whose docs it builds. |
 
 ## Example
 
@@ -233,12 +235,12 @@ altjsdoc build --version-name 2.0.0
 altjsdoc build --channel canary   # docs-out/canary/, replaced by each build
 ```
 
-- The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the site is `current`, and the build asks you to name one with `version` or `--version-name`.
+- The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the site is `current`, and the build asks you to name one. Use `versionPackage`, `version` or `--version-name`.
 - Use a **channel** for builds that come often, such as `canary`, `next` or `main`. The label shows the version of the code too: `canary (2.1.0-dev)`.
 - `latest` is the release with the highest version. The address `latest/en/…` always goes to it, so use that address for links from your README.
 - A page that moved or that is gone redirects to the nearest page, and says so.
 - To remove a version, delete its folder and build again. The list has the folders that are there.
-- A version name can have letters, numbers and `. - _ +`. The names `latest`, `index.html` and `versions.…` are for the site.
+- A version name can have letters, numbers and `. - _ +`. The names `latest`, `index.html`, `versions.…` and `releases.…` are for the site.
 
 ### Keep the old versions in CI
 
@@ -260,6 +262,77 @@ The first time, make the branch with two empty files: `.altjsdoc-output`, which 
 - **One build at a time.** Two builds that publish at the same time can lose a version from the list. The next build puts it back, because each folder describes itself.
 - **Publish all files together.** When your host copies file by file, copy `versions.json` last.
 - **Cache.** Scripts, styles and data have the hash of the build in their address (`?v=…`), so a host can cache them for a long time. Give the HTML files, `versions.json` and `versions.js` a short time, for example `Cache-Control: max-age=60`.
-- **Size.** Each version is a complete copy. A site from GitHub Pages can have at most 1 GB. WebKrnl needs about 110 MB for each version, so nine versions are the limit there.
+- **Size.** Each version is a complete copy. The option `releases.limit` sets the most past releases to have docs for. A site from GitHub Pages can have at most 1 GB. WebKrnl needs about 110 MB for each version, so nine versions are the limit there.
+
+## Past releases
+
+A project that starts to use altjsdoc has releases already. `altjsdoc releases` finds them, and builds their docs one time each.
+
+```bash
+altjsdoc releases                     # the list. It writes nothing.
+altjsdoc releases build               # builds the docs that the site does not have
+altjsdoc releases build 1.0.0 1.1.0   # builds these releases, whatever the options say
+```
+
+Run it in the root of the workspace, or name the root with `--root`. The list looks like this:
+
+```text
+VERSION     DATE        COMMIT   NPM         DOCS
+2.0.0       2026-05-10  8f562ef  latest      to build
+1.1.0       2026-04-10  f502ac2  deprecated  yes
+1.0.0       2026-02-10  -        yes         no commit [1]
+
+[1] No tag has this version, and npm does not name its commit. Add a tag, or name the commit in "releases.list".
+```
+
+**Where the releases come from:** the config, the git tags, the npm registry and the GitHub releases. Docs come from source code, so a release needs a **commit**. A tag gives it. For a release with no tag, name the commit in the config.
+
+```yaml
+releases:
+  tags: ['v{version}']
+  range: '>=1.0.0'
+  list:
+    - version: 0.9.0
+      ref: 4f1c2ab
+```
+
+| Option                 | Default                                              | Does                                                                   |
+| ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `releases.list`        | none                                                 | Releases to build always: `version`, `ref` (a tag, a branch or a hash) and `date`. |
+| `releases.tags`        | `v{version}`, `{version}`, `{name}@{version}`        | The forms of a release tag. `{name}` is the name of a package.         |
+| `releases.registry`    | `publishConfig.registry` of each package, else npm   | The npm registry, or `false` to not ask it.                            |
+| `releases.github`      | `repository` in the root `package.json`, else the remote `origin` | The GitHub repository, such as `owner/name`, or `false`.  |
+| `releases.newestOf`    | `minor`                                              | Builds the newest release of each `major`, `minor` or `patch` version. |
+| `releases.prereleases` | `false`                                              | Builds prereleases too, such as `2.0.0-rc.1`.                          |
+| `releases.range`       | every version                                        | Comparisons that must all be true, such as `>=1.2.0 <3.0.0`.           |
+| `releases.exclude`     | none                                                 | Versions to never build.                                               |
+| `releases.limit`       | no limit                                             | The most releases to have docs for, the newest first.                  |
+| `releases.env`         | none                                                 | The names of environment variables that the install of a release gets. |
+
+**How a release is built:**
+
+1. altjsdoc makes a git worktree of the commit in a temporary folder. Your working tree does not change.
+2. It installs the packages from the lockfile of the commit with pnpm, npm, Yarn or Bun. **No install script runs.** A commit with no lockfile has no install.
+3. It runs `altjsdoc build` on that folder, with your config of today, and adds the version to the site.
+
+A release that cannot be built is reported, and the next one still builds. The exit code is then 1. A release that needs a build step for its types cannot be documented.
+
+- **Secrets.** The install and the build get only plain variables, such as `PATH` and `HOME`. A token in the environment does not go to them. When an old release needs one for a private registry, name the variable in `releases.env`. Then the install gets it, and the build does not.
+- **The page of the releases.** `releases build` writes `releases.json` and the page `releases.html`: the date, the npm tags, the deprecation and the GitHub notes of each release. The page has a link from the list of all versions. HTML in the notes shows as text, and the page loads no image.
+- **GitHub without a token** answers 60 requests in an hour for one address. Set `GITHUB_TOKEN` to get more. altjsdoc sends it only to GitHub.
+- **A registry that needs a token**, such as GitHub Packages, does not answer altjsdoc. When the packages are on npm too, set `registry: https://registry.npmjs.org`. WebKrnl needs this line.
+- **Canaries.** A GitHub release whose tag is not a version is in the list, and it has no docs by default. Use a [channel](#versions) for canaries.
+
+In CI, get the full history, because the default checkout has one commit and no tags:
+
+```yaml
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- run: pnpm altjsdoc releases build --out docs-out
+  env: { GITHUB_TOKEN: '${{ github.token }}' }
+- run: pnpm altjsdoc build --out docs-out
+```
+
+A second run builds only the releases that are new, so the command can stay in the job.
 
 The options of sign-in come with its milestone, with their schema.

@@ -116,7 +116,7 @@ const VERSION = /^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
  * @summary The names in the output folder that are not versions: the redirects and the files of the root.
  * @type {RegExp}
  */
-const RESERVED = /^(?:latest|index\.html|versions\..*)$/i;
+const RESERVED = /^(?:latest|index\.html|(?:versions|releases)\..*)$/i;
 
 /**
  * @summary Checks the name of a version folder.

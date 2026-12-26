@@ -275,6 +275,12 @@
   "version.open": "Open this page in {latest}",
   "version.openNearest": "Open the nearest page in {latest}",
   "version.missing": "{page} is not in this version. This is the nearest page.",
+  "release.title": "Releases",
+  "release.open": "Releases and their notes",
+  "release.noDocs": "No docs",
+  "release.npm": "View on npm",
+  "release.github": "View on GitHub",
+  "release.deprecated": "npm marks this release as deprecated.",
   "since.label": "Added since",
   "since.any": "Any version",
   "since.count": "{shown, number} of {total, number} names"

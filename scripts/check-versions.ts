@@ -35,7 +35,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { serveSite, writeSite } from '@altjsdoc/site';
+import { readVersions, refreshRoot, serveSite, writeSite, type IRelease } from '@altjsdoc/site';
 import type { Browser, Page } from 'playwright-core';
 
 import { buildVersionedSite } from '../packages/cli/test/versioned-site.ts';
@@ -55,6 +55,43 @@ const GONE = 'api/@fx/lib-barrels/RingBuffer.html';
 
 /** The checks that failed. */
 const failures: string[] = [];
+
+/**
+ * @summary The past releases of the page of the releases: with docs and without, deprecated, and with notes that have a table, code and a long word.
+ * @type {readonly IRelease[]}
+ */
+const RELEASES: readonly IRelease[] = [
+  {
+    version: '1.1.0',
+    kind: 'release',
+    date: '2026-02-15',
+    npm: { url: 'https://www.npmjs.com/package/fx/v/1.1.0', tags: ['latest', 'next'] },
+    github: {
+      url: 'https://github.com/fx/fx/releases/tag/v1.1.0',
+      notes: `## What is new
+
+- \`limit\` keeps a number in its limits. See [the guide](https://example.com/).
+- Fixed a problem with ${'very'.repeat(40)}long names.
+
+### Table
+
+| Function | State | Reason |
+| --- | --- | --- |
+| \`limit\` | new | It was asked for many times by the people who use the package |
+
+\`\`\`ts
+const value = limit(numberFromAVeryLongExpression, otherOptionsThatMakeThisLineLong, andMore);
+\`\`\``,
+    },
+  },
+  {
+    version: '1.0.0',
+    kind: 'release',
+    date: '2026-01-15',
+    npm: { tags: [], deprecated: 'This version loses items of the queue. Use 1.1.0 or later.' },
+  },
+  { version: '1.0.0-rc.1', kind: 'prerelease', date: '2025-12-01' },
+];
 
 /**
  * @summary Records the result of a check, and prints it.
@@ -275,6 +312,14 @@ async function checkNoScript(browser: Browser, base: string): Promise<void> {
     placeOf(page, base),
     '1.1.0/fr/index.html',
   );
+  await page.goto(`${base}versions.fr.html`);
+  await page.locator('main a[href="releases.fr.html"]').click();
+  await page.waitForURL(/releases/);
+  same(
+    'no script: the page of the releases links the ones with docs',
+    await page.locator('main h2 a').allTextContents(),
+    ['1.1.0', '1.0.0'],
+  );
   await page.goto(`${base}latest/en/${MOVED}`);
   await page.waitForURL(/lib-flat/);
   record('no script: the redirects work', placeOf(page, base).startsWith(`1.1.0/en/${MOVED_TO}`));
@@ -340,6 +385,8 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
         { colorScheme: theme.colorScheme, contrast: theme.contrast },
       );
       context.setDefaultTimeout(5000);
+      // The page loads fonts from the web, so its address has more time than a click.
+      context.setDefaultNavigationTimeout(20_000);
       const page = await context.newPage();
       for (const size of SIZES) {
         await page.setViewportSize({ width: size.width, height: size.height });
@@ -362,7 +409,26 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
           const menu = document.querySelector('#ajd-version-menu:popover-open');
           const box = menu?.getBoundingClientRect();
           const root = document.documentElement;
+          // The page can clip a long word, and then its width says nothing about the word.
+          const cut: string[] = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode as Text;
+            const parent = node.parentElement as HTMLElement;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const text = range.getBoundingClientRect();
+            const isHidden =
+              !parent.checkVisibility({ opacityProperty: true }) ||
+              text.width <= 1 ||
+              text.height <= 1;
+            const scrolls = parent.closest('pre, .ajd-table-wrap, .ajd-code, .ajd-visually-hidden');
+            if (!isHidden && !scrolls && (text.left < -1 || text.right > root.clientWidth + 1)) {
+              cut.push(node.data.trim().slice(0, 60));
+            }
+          }
           return {
+            cut,
             wide: root.scrollWidth - root.clientWidth,
             outside:
               box !== undefined &&
@@ -371,7 +437,7 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
         });
         record(
           `${view}${open ? ', menu open' : ''}`,
-          violations.length === 0 && layout.wide <= 0 && !layout.outside,
+          violations.length === 0 && layout.cut.length === 0 && layout.wide <= 0 && !layout.outside,
           { violations, ...layout },
         );
         await page.screenshot({ path: join(out, `${view.replaceAll(' ', '-')}.png`) });
@@ -402,6 +468,8 @@ async function main(): Promise<number> {
     built.fixture.remove();
     same('the build of 1.1.0 changes nothing in the folder 1.0.0', built.after, built.before);
   }
+  const root = refreshRoot({ title: 'Fixture', versions: readVersions(site), releases: RELEASES });
+  writeSite(root, site);
   const server = await serveSite(site, { port: 0 });
   const file = `${pathToFileURL(site).href}/`;
   const [browser, withFonts] = await Promise.all([launchChrome([NO_FONTS]), launchChrome()]);
@@ -421,11 +489,21 @@ async function main(): Promise<number> {
       inPage((page) => checkSince(page, server.url)),
       checkNoScript(browser, server.url),
     ]);
-    await Promise.all([
-      checkViews(withFonts, 'old', `${server.url}1.0.0/en/${MOVED}`, out),
-      checkViews(withFonts, 'list', `${server.url}versions.html`, out),
-    ]);
-    await checkViews(withFonts, 'arabic', `${server.url}1.0.0/ar/${QUEUE}`, out);
+    const views: Array<readonly [name: string, path: string]> = [
+      ['old', `1.0.0/en/${MOVED}`],
+      ['list', 'versions.html'],
+      ['arabic', `1.0.0/ar/${QUEUE}`],
+      ['releases', 'releases.html'],
+      ['releases-arabic', 'releases.ar.html'],
+    ];
+    // Each view opens a page for each theme. Two views at a time do not wait for each other.
+    await Promise.all(
+      [1, 2].map(async () => {
+        for (let view = views.shift(); view !== undefined; view = views.shift()) {
+          await checkViews(withFonts, view[0], `${server.url}${view[1]}`, out);
+        }
+      }),
+    );
   } finally {
     await Promise.all([browser.close(), withFonts.close()]);
     await server.close();

@@ -491,7 +491,7 @@ https://docs.example.com                 https://docs-sandbox.example.net
 
 ## 16. Versioned docs
 
-Each build writes one version to `<base>/<version>/` and keeps the others (A-27). The version comes from `--version-name`, the config, or the version that the published packages share **(P-020, P-033)**. The version of a private root does not count. M10.2 adds the past releases from git tags, the npm registry and GitHub releases **(P-033)**.
+Each build writes one version to `<base>/<version>/` and keeps the others (A-27). The version comes from `--version-name`, the config, or the version that the published packages share **(P-020, P-033)**. The version of a private root does not count. A separate command builds the docs of past releases ([16.4](#164-what-m102-built-past-releases)).
 
 ### 16.1 What M10.1 built: the versions of a site
 
@@ -536,6 +536,44 @@ Nobody builds an old version again, so its scripts read a list that a newer altj
 3. A page address stays `<version>/<locale>/<page>`.
 
 `pnpm check:versions` builds a fixture two times with changed code, proves that the first version did not change, and uses the picker in Chrome over HTTP and from `file://`.
+
+### 16.4 What M10.2 built: past releases
+
+`altjsdoc releases` lists the releases that a project already had, and `altjsdoc releases build` builds their docs one time each **(P-033)**.
+
+```text
+ config (list)   git tags   npm registry   GitHub releases
+        \            |           |              /
+         +-----------+-----------+-------------+
+                     |  findReleases: one entry for each version
+                     v
+              releaseStatuses:  built | chosen | left-out | no-commit
+                     |                    |
+        releases.json (the facts)    for each chosen one, the newest first:
+                     |               git worktree -> install -> altjsdoc build (a new process)
+                     v                    |
+              releases.html          <version>/
+```
+
+**The sources.** Each source adds what it knows to the entry of a version. The commit comes from the config, then a tag, then `gitHead` on npm. The date comes from the config, then npm, then the tag. A source that does not answer gives a warning, and the other sources still count.
+
+**The choice.** The default is the newest release of each minor version, with no prereleases. When the newest release of a group has no commit, the next one is taken. A group that has docs of the newest release, or of a later one, needs nothing. So a second run builds nothing. A version on the command line wins over every option.
+
+**The build of a release** is careful, because an old release has old dependencies (R-60):
+
+| Danger                                           | Answer                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| An install script of an old dependency           | Every package manager runs with its option for no scripts, and only from the lockfile.      |
+| A git hook of the repository                     | The worktree is made with an empty folder of hooks.                                        |
+| A secret in the environment                      | A list of plain variables passes, and nothing else. Only the install can get more, by name (`releases.env`). |
+| A change of the working tree                     | The worktree is in a temporary folder. It goes away at the end, also after Ctrl+C.         |
+| An install or a build that does not end          | Each has 15 minutes. Then the program and the programs that it started are stopped.       |
+
+The build uses the config of today, not the config of the commit, so all versions look the same and one config is enough. The date of the release is the date of the version, through `SOURCE_DATE_EPOCH`. The releases build one after the other, because each build writes the list of the versions.
+
+**The facts stay in the site.** `releases.json` has the dates, the npm tags, the deprecations and the notes. `altjsdoc build` reads this file and makes `releases.html` again, so a normal build needs no network. When npm or GitHub does not answer, the facts from before stay. The page leaves out the canaries of GitHub, because a project can delete them.
+
+**The notes are text from outside.** Their HTML shows as text, only `http` and `https` links work, and images become their alternative text. So the page sends no request (R-21).
 
 ## 17. WebKrnl plumbing
 

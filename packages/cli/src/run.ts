@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The commands of the `altjsdoc` CLI: `json`, `lint`, `doctor`, `build` and `serve`.
+ * @summary The commands of the `altjsdoc` CLI: `json`, `lint`, `doctor`, `build`, `serve`, `i18n` and `releases`.
  * @description
  * {@linkcode run} reads the arguments, runs one command, writes to the given streams, and
  * returns the exit code. It does not call `process.exit`, so tests and other tools can
@@ -13,8 +13,8 @@
  * | `doctor` | Checks the workspace and each config before a build, and explains problems   |
  * | `build`  | Writes the static site to a folder (`--out`, default `docs-out`)              |
  * | `serve`  | Serves a built site on `127.0.0.1` (`--port`, default 4173)                    |
- *
- * Milestone M5.5 adds the config file.
+ * | `i18n extract` | Writes the translation catalog of each target locale                   |
+ * | `releases` | Lists the past releases, or builds their docs (see `releases-command.ts`)   |
  *
  * @example
  * Run the CLI from a script
@@ -39,6 +39,7 @@ import {
   extractCatalog,
   generateSite,
   LATEST,
+  readReleases,
   readVersions,
   serveSite,
   versionFolder,
@@ -50,7 +51,8 @@ import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
 import { isLoopback, siteOptions } from './site-options.ts';
-import { siteVersion } from './site-version.ts';
+import { releasesCommand } from './releases-command.ts';
+import { siteVersion, type ISiteVersion } from './site-version.ts';
 
 /**
  * @summary A stream that the CLI can write text to, such as `process.stdout`.
@@ -100,6 +102,10 @@ Commands:
   build                 Write the static documentation site.
   i18n extract          Write the translation catalog of each target locale:
                         new parts, changed parts (stale) and removed parts.
+  releases              List the past releases from git, npm and GitHub, and the ones
+                        that have docs. It writes nothing.
+  releases build [v...] Build the docs of past releases from their commits: the ones
+                        that the config chooses, or the versions that you name.
   serve [folder]        Serve a built site on 127.0.0.1. Default folder: docs-out.
 
 Options:
@@ -109,13 +115,14 @@ Options:
   --version-name <v>    build: the version, and its folder in the site. Default: the
                         version that the published packages share, else "current".
   --channel <name>      build: write to the folder of a channel, such as canary, and
-                        replace the build before it.
+                        replace the build before it. An empty name is no channel.
+  --root <folder>       releases: the workspace root. Default: the current folder.
   --title <text>        build: the title of the site. Default: the name in the
                         root package.json, else "Documentation".
   --port <n>            serve: the port. Default: 4173.
   --locale <locale>     i18n extract: only this target locale.
   --strict              lint: exit with code 1 also for warnings.
-  --format <text|json>  lint: the output format. Default: text.
+  --format <text|json>  lint, releases: the output format. Default: text.
   --workers <n>         The number of worker threads. 0 runs in one thread.
   --typescript <name>   A package name or path of the TypeScript to use. It resolves
                         from the current folder.
@@ -193,6 +200,20 @@ function rootManifest(root: string): IBuildDefaults {
 }
 
 /**
+ * @summary Returns the output folder of the site.
+ * @param {ILoadedConfig} loaded The config.
+ * @param {string} [named] The folder of the command line, relative to the current folder.
+ * @returns {string} The absolute path.
+ */
+function outFolder(loaded: ILoadedConfig, named?: string): string {
+  return named !== undefined
+    ? resolve(named)
+    : loaded.config.out !== undefined
+      ? resolve(loaded.dir, loaded.config.out)
+      : resolve('docs-out');
+}
+
+/**
  * @summary Returns the date of the code of a workspace, for the list of the versions.
  * @description
  * It is the date of the commit, so a second build of the same commit gives the same site. For
@@ -259,6 +280,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         typescript: { type: 'string' },
         'version-name': { type: 'string' },
         channel: { type: 'string' },
+        root: { type: 'string' },
         title: { type: 'string' },
         port: { type: 'string' },
         config: { type: 'string' },
@@ -272,8 +294,10 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
   }
   const { values, positionals } = parsed;
   const [command] = positionals;
-  // "i18n extract" has a subcommand, so its root is the third argument.
-  const rootArgument = command === 'i18n' ? positionals[2] : positionals[1];
+  // "i18n extract" has a subcommand, so its root is the third argument. The arguments of
+  // "releases build" are versions.
+  const rootArgument =
+    command === 'i18n' ? positionals[2] : command === 'releases' ? values.root : positionals[1];
   if (values.help || command === undefined) {
     output.stdout.write(HELP);
     return command === undefined && !values.help ? 2 : 0;
@@ -398,7 +422,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     case 'build': {
       const manifest = rootManifest(root);
       const named = values['version-name'] ?? config.version;
-      const channel = values.channel ?? config.channel;
+      const channel = (values.channel ?? config.channel) || undefined;
       let fromConfig;
       try {
         versionFolder(channel ?? named ?? 'current');
@@ -425,27 +449,31 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         output.stderr.write('No package could be read, so the site stays as it is.\n');
         return 1;
       }
-      const { version, warning } =
-        named === undefined ? siteVersion(model.projects, manifest.version) : { version: named };
+      let found: ISiteVersion;
       try {
-        versionFolder(channel ?? version);
+        found =
+          named === undefined
+            ? siteVersion(model.projects, {
+                ...(manifest.version === undefined ? {} : { root: manifest.version }),
+                ...(config.versionPackage === undefined ? {} : { package: config.versionPackage }),
+              })
+            : { version: named };
+        versionFolder(channel ?? found.version);
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);
         return 2;
       }
+      const { version, warning } = found;
+      const warn = (message: string): unknown => output.stderr.write(`warning: ${message}\n`);
       const title = values.title ?? config.title ?? manifest.name;
-      const out =
-        values.out !== undefined
-          ? resolve(values.out)
-          : config.out !== undefined
-            ? resolve(loaded.dir, config.out)
-            : resolve('docs-out');
+      const out = outFolder(loaded, values.out);
       const site = generateSite(model, {
         ...fromConfig.options,
         version,
         ...(channel === undefined ? {} : { channel }),
         date: codeDate(root),
-        versions: readVersions(out, (message) => output.stderr.write(`warning: ${message}\n`)),
+        versions: readVersions(out, warn),
+        releases: readReleases(out, warn),
         ...(title === undefined ? {} : { title }),
       });
       try {
@@ -467,7 +495,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
           ...fromConfig.warnings,
           ...site.warnings,
         ]) {
-          output.stderr.write(`warning: ${each}\n`);
+          warn(each);
         }
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);
@@ -517,6 +545,22 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         }
       }
       return 0;
+    }
+    case 'releases': {
+      const title = values.title ?? config.title ?? rootManifest(root).name;
+      return releasesCommand(positionals.slice(1), {
+        root,
+        loaded,
+        discovery,
+        out: outFolder(loaded, values.out),
+        ...(title === undefined ? {} : { title }),
+        isJson: values.format === 'json',
+        args: [
+          ...(values.typescript === undefined ? [] : ['--typescript', values.typescript]),
+          ...(values.workers === undefined ? [] : ['--workers', values.workers]),
+        ],
+        output,
+      });
     }
     case 'serve': {
       const port = values.port === undefined ? 4173 : Number(values.port);

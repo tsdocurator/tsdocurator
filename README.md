@@ -1,6 +1,6 @@
 # altjsdoc
 
-> **Status: in development.** The milestones up to M10.1 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M10.2 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
 **altjsdoc** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
@@ -29,7 +29,7 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 - Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
 - Internationalization and localization of all text, with ICU messages
 - Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: dark mode, high contrast, liquid glass, text size, accent and more
-- Search, versioned docs with a version picker, an optional landing page and optional sign-in
+- Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags. A landing page and sign-in come next
 - Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
 
 It can also create a **separate framework project** (Vite with Vue, React, Svelte, Astro, or Angular) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.

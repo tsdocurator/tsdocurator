@@ -68,9 +68,11 @@ import { summaryText } from './render-doc.ts';
 import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
 import { vendorFiles } from './vendor.ts';
+import type { IRelease } from './releases.ts';
 import { rootPages } from './version-pages.ts';
 import {
   latestFiles,
+  latestOf,
   movedFiles,
   movedPages,
   packPages,
@@ -93,6 +95,8 @@ export interface IGenerateOptions {
   readonly date?: string;
   /** The versions that the output folder has already, from `readVersions`. A record of the folder of this build gives the pages that moved. Default: none. */
   readonly versions?: readonly IVersionRecord[];
+  /** The past releases that the output folder knows, from `readReleases`. Default: none, and the site has no page of the releases. */
+  readonly releases?: readonly IRelease[];
   /** The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`. */
   readonly locale?: string;
   /** The other locales of the site, such as `['fr', 'ar']`. Each gets its own folder of pages. Default: none. */
@@ -457,6 +461,70 @@ function buildHash(files: ReadonlyMap<string, string>): string {
 }
 
 /**
+ * @summary Makes the files of the root that every version shares.
+ * @param {readonly IVersionRecord[]} records The versions of the site.
+ * @param {IVersionRecord} assets The version whose styles the root pages use.
+ * @param {IGenerateOptions} options The title, the footer and the releases.
+ * @param {string | undefined} fontsHref The font style sheet of the theme.
+ * @returns {Map<string, string>} The files. The list of the versions is last.
+ */
+function rootFiles(
+  records: readonly IVersionRecord[],
+  assets: IVersionRecord,
+  options: IGenerateOptions,
+  fontsHref: string | undefined,
+): Map<string, string> {
+  const list = versionList(records);
+  return new Map([
+    ...latestFiles(records),
+    ...rootPages({
+      list,
+      assets,
+      ...(options.releases === undefined ? {} : { releases: options.releases }),
+      ...(options.title === undefined ? {} : { title: options.title }),
+      footer: options.footer,
+      fontsHref: (locale) => localeFonts(fontsHref, locale),
+    }),
+    // The list is last: until then, the pages show the versions of the build before (R-18).
+    ['versions.js', dataScript('versions', list)] as const,
+    ['versions.json', `${JSON.stringify(list, null, 2)}\n`] as const,
+  ]);
+}
+
+/**
+ * @summary Makes the files of the root again, with no model: the redirects of `latest`, the pages of the versions and the releases, and the list.
+ *
+ * @description
+ * `altjsdoc releases build` uses it after new facts from npm or GitHub, when no version is
+ * built. The root pages use the styles of the newest version.
+ *
+ * @example
+ * Example 1: Show new release notes
+ * ```ts
+ * const options = { versions: readVersions(out), releases: readReleases(out) };
+ * writeSite(refreshRoot(options), out);
+ * ```
+ *
+ * @example
+ * Example 2: A site with no version has no root
+ * ```ts
+ * refreshRoot({ versions: [] }).size; // 0
+ * ```
+ *
+ * @param {IGenerateOptions} options The versions, the releases, the title, the footer and the theme.
+ * @returns {Map<string, string>} The files, by output path. Empty for a site with no version.
+ *
+ * @public
+ */
+export function refreshRoot(options: IGenerateOptions): Map<string, string> {
+  const records = options.versions ?? [];
+  const latest = latestOf(records);
+  return latest === undefined
+    ? new Map()
+    : rootFiles(records, latest, options, buildTheme(options.theme).fontsHref);
+}
+
+/**
  * @summary Makes every file of the static site from the linked model.
  *
  * @description
@@ -650,22 +718,10 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     `${dataScript('pages', {}).replace('= {};', '= __AJD__.pages || {};')}__AJD__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages })};\n`,
   );
   const records = [record, ...others.filter((each) => each.folder !== folder)];
-  const list = versionList(records);
-  const shared = [
+  for (const [path, content] of [
     ...movedFiles(record),
-    ...latestFiles(records),
-    ...rootPages({
-      list,
-      assets: { folder, build },
-      ...(options.title === undefined ? {} : { title: options.title }),
-      footer: options.footer,
-      fontsHref: (locale) => localeFonts(theme.fontsHref, locale),
-    }),
-    // The list is last: until then, the pages show the versions of the build before (R-18).
-    ['versions.js', dataScript('versions', list)] as const,
-    ['versions.json', `${JSON.stringify(list, null, 2)}\n`] as const,
-  ];
-  for (const [path, content] of shared) {
+    ...rootFiles(records, record, options, theme.fontsHref),
+  ]) {
     files.set(path, content);
   }
   // The assets of the resources: one copy for every locale, in the version folder.

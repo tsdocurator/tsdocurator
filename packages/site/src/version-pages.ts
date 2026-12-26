@@ -1,11 +1,13 @@
 /**
  * @fileoverview
- * @summary The root pages of the site: the redirect to the newest release, and the list of every version.
+ * @summary The root pages of the site: the redirect to the newest release, the list of every version, and the page of the past releases.
  * @description
  * ```text
  *   index.html             the newest release, in the language of the reader
  *   versions.html          every version, in the source language of the newest release
  *   versions.<locale>.html the same list in each language of the site
+ *   releases.html          every past release, when the site knows them (see releases.ts)
+ *   releases.<locale>.html the same page in each language of the site
  * ```
  *
  * The picker of the header reads `versions.json`. With no script, it is a link to one of these
@@ -23,6 +25,8 @@
 import { escapeHtml, escapeUrl } from './html.ts';
 import { createTranslator, type ITranslator } from './i18n.ts';
 import { languageName } from './languages.ts';
+import { releaseSections } from './release-pages.ts';
+import type { IRelease } from './releases.ts';
 import type { IVersionEntry, IVersionList } from './versions.ts';
 
 /**
@@ -32,6 +36,8 @@ import type { IVersionEntry, IVersionList } from './versions.ts';
 export interface IRootOptions {
   /** The versions of the site. */
   readonly list: IVersionList;
+  /** The past releases, the newest first. Default: none, and the site has no page of the releases. */
+  readonly releases?: readonly IRelease[];
   /** The version whose styles the pages use. */
   readonly assets: Pick<IVersionEntry, 'folder' | 'build'>;
   /** The title of the site. Default: "Documentation" in the language of each page. */
@@ -50,6 +56,16 @@ export interface IRootOptions {
  */
 export function versionsPath(locale?: string): string {
   return locale === undefined ? 'versions.html' : `versions.${locale}.html`;
+}
+
+/**
+ * @summary Returns the path of the page of the releases in a language.
+ * @param {string} [locale] The locale. Default: the page in the source language of the newest release.
+ * @returns {string} The output path.
+ * @internal
+ */
+export function releasesPath(locale?: string): string {
+  return locale === undefined ? 'releases.html' : `releases.${locale}.html`;
 }
 
 /**
@@ -125,27 +141,96 @@ function dateHtml(date: string | undefined, locale: string): string {
 }
 
 /**
- * @summary Makes the page with every version of the site, in one language.
+ * @summary One root page: its title, its content, and its path in each language.
+ */
+interface IRootPage {
+  /** The title. */
+  readonly title: string;
+  /** The HTML under the title. */
+  readonly body: string;
+  /** Returns the path of the page in a language. */
+  readonly pathOf: (locale: string) => string;
+}
+
+/**
+ * @summary Makes a page of the root, with the header, the styles and the footer of the site.
  * @param {IRootOptions} options The options.
- * @param {string} locale The locale of the page.
- * @param {readonly string[]} locales Every locale that has a list.
- * @param {ITranslator} i18n The translations of the locale.
+ * @param {readonly string[]} locales Every locale that has the page.
+ * @param {ITranslator} i18n The translations of the page.
+ * @param {IRootPage} page The page.
  * @returns {string} The HTML document.
  */
-function versionsPage(
+function rootPage(
   options: IRootOptions,
-  locale: string,
   locales: readonly string[],
   i18n: ITranslator,
+  page: IRootPage,
 ): string {
   const { list, assets } = options;
-  const { t } = i18n;
-  const newest = list.aliases['latest'];
-  const latest = list.versions.find((entry) => entry.folder === newest) as IVersionEntry;
+  const { t, locale } = i18n;
+  const latest = newestOf(list);
   const title = options.title ?? i18n.text('site.defaultTitle');
   const asset = (path: string): string =>
     escapeUrl(`${assets.folder}/assets/${path}?v=${assets.build}`);
   const fonts = options.fontsHref(locale);
+  const alternates = locales
+    .map(
+      (each) =>
+        `<link rel="alternate" hreflang="${escapeHtml(each)}" href="${escapeUrl(page.pathOf(each))}">`,
+    )
+    .join('\n');
+  const initial = [...title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
+  return `<!doctype html>
+<html lang="${escapeHtml(locale)}" dir="${i18n.direction}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t('site.pageTitle', { page: page.title, site: title })}</title>
+${alternates}
+<script src="${asset('js/theme.js')}"></script>
+${fonts === undefined ? '' : `<link rel="stylesheet" href="${escapeUrl(fonts)}">\n`}<link rel="stylesheet" href="${asset('css/site.css')}">
+</head>
+<body>
+<a class="ajd-skip" href="#main">${t('site.skip')}</a>
+<header class="ajd-header">
+<a class="ajd-brand" href="${overviewOf(latest, locale)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(title)}</span></a>
+</header>
+<div class="ajd-layout ajd-layout-single">
+<main id="main" class="ajd-main" tabindex="-1">
+<article class="ajd-overview"><div class="ajd-title"><h1 class="ajd-heading-text">${escapeHtml(page.title)}</h1></div>
+${page.body}</article>
+<footer class="ajd-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>
+</main>
+</div>
+</body>
+</html>
+`;
+}
+
+/**
+ * @summary Returns the version of the alias `latest` in a list.
+ * @param {IVersionList} list The list. It has a version.
+ * @returns {IVersionEntry} The version.
+ */
+function newestOf(list: IVersionList): IVersionEntry {
+  return list.versions.find((entry) => entry.folder === list.aliases['latest']) as IVersionEntry;
+}
+
+/**
+ * @summary Makes the page with every version of the site, in one language.
+ * @param {IRootOptions} options The options.
+ * @param {readonly string[]} locales Every locale that has a list.
+ * @param {ITranslator} i18n The translations of the page.
+ * @returns {string} The HTML document.
+ */
+function versionsPage(
+  options: IRootOptions,
+  locales: readonly string[],
+  i18n: ITranslator,
+): string {
+  const { list } = options;
+  const { t, locale } = i18n;
+  const newest = list.aliases['latest'];
   const rows = list.versions
     .map((entry) => {
       const label =
@@ -165,40 +250,50 @@ function versionsPage(
       return `<tr><th scope="row"><a href="${overviewOf(entry, locale)}"><bdi>${escapeHtml(label)}</bdi></a>${tag}</th><td>${t(`version.kind.${entry.kind}`)}</td><td>${dateHtml(entry.date, locale)}</td><td>${languages}</td></tr>`;
     })
     .join('\n');
-  const alternates = locales
-    .map(
-      (each) =>
-        `<link rel="alternate" hreflang="${escapeHtml(each)}" href="${escapeUrl(versionsPath(each))}">`,
-    )
-    .join('\n');
-  const initial = [...title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
-  return `<!doctype html>
-<html lang="${escapeHtml(locale)}" dir="${i18n.direction}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t('site.pageTitle', { page: i18n.text('version.title'), site: title })}</title>
-${alternates}
-<script src="${asset('js/theme.js')}"></script>
-${fonts === undefined ? '' : `<link rel="stylesheet" href="${escapeUrl(fonts)}">\n`}<link rel="stylesheet" href="${asset('css/site.css')}">
-</head>
-<body>
-<a class="ajd-skip" href="#main">${t('site.skip')}</a>
-<header class="ajd-header">
-<a class="ajd-brand" href="${overviewOf(latest, locale)}"><span class="ajd-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="ajd-brand-name">${escapeHtml(title)}</span></a>
-</header>
-<div class="ajd-layout ajd-layout-single">
-<main id="main" class="ajd-main" tabindex="-1">
-<article class="ajd-overview"><div class="ajd-title"><h1 class="ajd-heading-text">${t('version.title')}</h1></div>
-<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table"><thead><tr><th scope="col">${t('version.label')}</th><th scope="col">${t('version.kind')}</th><th scope="col">${t('version.date')}</th><th scope="col">${t('version.languages')}</th></tr></thead><tbody>
+  const releases =
+    (options.releases ?? []).length === 0
+      ? ''
+      : `<p><a href="${escapeUrl(releasesPath(locale))}">${t('release.open')}</a></p>\n`;
+  return rootPage(options, locales, i18n, {
+    title: i18n.text('version.title'),
+    pathOf: versionsPath,
+    body: `<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table"><thead><tr><th scope="col">${t('version.label')}</th><th scope="col">${t('version.kind')}</th><th scope="col">${t('version.date')}</th><th scope="col">${t('version.languages')}</th></tr></thead><tbody>
 ${rows}
-</tbody></table></div></article>
-<footer class="ajd-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>
-</main>
-</div>
-</body>
-</html>
-`;
+</tbody></table></div>
+${releases}`,
+  });
+}
+
+/**
+ * @summary Makes the page with every past release, in one language.
+ * @param {IRootOptions} options The options, with the releases.
+ * @param {readonly string[]} locales Every locale that has the page.
+ * @param {ITranslator} i18n The translations of the page.
+ * @returns {string} The HTML document.
+ */
+function releasesPage(
+  options: IRootOptions,
+  locales: readonly string[],
+  i18n: ITranslator,
+): string {
+  const { list, releases = [] } = options;
+  const { t, locale } = i18n;
+  const sections = releaseSections(releases, {
+    i18n,
+    source: newestOf(list).locales[0] as string,
+    docsOf: (version) => {
+      const entry = list.versions.find((each) => each.folder === version);
+      return entry === undefined ? undefined : overviewOf(entry, locale);
+    },
+    dateHtml: (date) => dateHtml(date, locale),
+  });
+  return rootPage(options, locales, i18n, {
+    title: i18n.text('release.title'),
+    pathOf: releasesPath,
+    body: `<p><a href="${escapeUrl(versionsPath(locale))}">${t('version.all')}</a></p>
+${sections}
+`,
+  });
 }
 
 /**
@@ -210,20 +305,26 @@ ${rows}
 export function rootPages(options: IRootOptions): Map<string, string> {
   const files = new Map<string, string>();
   const { list } = options;
-  const latest = list.versions.find((entry) => entry.folder === list.aliases['latest']);
-  if (latest === undefined) {
+  if (list.versions.length === 0) {
     return files;
   }
+  const latest = newestOf(list);
   const source = latest.locales[0] as string;
   const locales = [...new Set([source, ...list.versions.flatMap((entry) => entry.locales)])];
   const translators = new Map(
     locales.map((locale) => [locale, createTranslator({ locale, source })] as const),
   );
   const sourceTexts = translators.get(source) as ITranslator;
-  for (const [locale, i18n] of translators) {
-    files.set(versionsPath(locale), versionsPage(options, locale, locales, i18n));
+  const pages = [
+    [versionsPath, versionsPage] as const,
+    ...((options.releases ?? []).length === 0 ? [] : [[releasesPath, releasesPage] as const]),
+  ];
+  for (const [pathOf, pageOf] of pages) {
+    for (const [locale, i18n] of translators) {
+      files.set(pathOf(locale), pageOf(options, locales, i18n));
+    }
+    files.set(pathOf(), files.get(pathOf(source)) as string);
   }
-  files.set(versionsPath(), files.get(versionsPath(source)) as string);
   files.set(
     'index.html',
     redirectPage(latest, translators, options.title ?? sourceTexts.text('site.defaultTitle')),
