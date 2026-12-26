@@ -1,8 +1,8 @@
 # @altjsdoc/cli
 
-> **Status: milestone M4.** `altjsdoc` is a placeholder name.
+> **Status: milestone M10.1.** `altjsdoc` is a placeholder name.
 
-The `altjsdoc` command, and `createModel`, the library call that runs the whole pipeline: discovery, extraction, module trees and the linker.
+The `altjsdoc` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
 
 ## Commands
 
@@ -10,13 +10,19 @@ The `altjsdoc` command, and `createModel`, the library call that runs the whole 
 altjsdoc json [root] [--out model.json]
 altjsdoc lint [root] [--strict] [--format text|json]
 altjsdoc doctor [root]
+altjsdoc build [root] [--out docs-out] [--version-name 1.4.0 | --channel canary]
+altjsdoc i18n extract [root] [--locale fr]
+altjsdoc serve [folder] [--port 4173]
 ```
 
-| Command  | Does                                                                                                                                                                          |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `json`   | Writes the linked documentation model. It validates against `@altjsdoc/core/schema/model.schema.json`.                                                                        |
-| `lint`   | Prints every problem: compile errors, comment problems, workspace problems, unresolved links and the lint rules. Exits with 1 for an error, or for a warning with `--strict`. |
-| `doctor` | Checks the workspace and each config before a build, and says what to change.                                                                                                 |
+| Command        | Does                                                                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json`         | Writes the linked documentation model. It validates against `@altjsdoc/core/schema/model.schema.json`.                                                                        |
+| `lint`         | Prints every problem: compile errors, comment problems, workspace problems, unresolved links and the lint rules. Exits with 1 for an error, or for a warning with `--strict`. |
+| `doctor`       | Checks the workspace and each config before a build, and says what to change.                                                                                                 |
+| `build`        | Writes one version of the site, and keeps the versions that are in the output folder. See [Versions](../../docs/CONFIG.md#versions).                                          |
+| `i18n extract` | Writes the translation catalog of each target locale. See [Languages](../../docs/CONFIG.md#languages).                                                                        |
+| `serve`        | Serves a built site on this computer.                                                                                                                                         |
 
 Options for every command: `--workers <n>` (worker threads, `0` for one thread) and `--typescript <name>` (a TypeScript to use, resolved from the current folder).
 
@@ -31,4 +37,4 @@ const model = await createModel('/repo');
 model.symbols['@scope/pkg:PriorityQueue#peek']?.links;
 ```
 
-The configuration file and the `build` command come in milestone M5.
+The options of the config file are in [`CONFIG.md`](../../docs/CONFIG.md).

@@ -65,7 +65,7 @@ export interface IVendorOptions {
 }
 
 /**
- * @summary The folder of the WebKrnl modules in the output folder.
+ * @summary The folder of the WebKrnl modules, in the folder of the version.
  * @type {string}
  * @public
  */
@@ -107,7 +107,7 @@ function distOf(name: string): string {
  * [...vendorFiles().values()].reduce((sum, text) => sum + text.length, 0);
  * ```
  *
- * @returns {Map<string, string>} The files, by path in the output folder.
+ * @returns {Map<string, string>} The files, by path in the folder of the version.
  *
  * @throws {Error} When a WebKrnl package is not installed, when a module is not there, or
  * when a module imports a name that the import map does not have.

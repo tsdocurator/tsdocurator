@@ -266,7 +266,7 @@ export interface IIconOptions {
  * @public
  */
 export interface IBuiltIcons {
-  /** The files, by path in the output folder: the SVG files, `map.json`, `icons.css` and the license of the default set. */
+  /** The files, by path in the folder of the version: the SVG files, `map.json`, `icons.css` and the license of the default set. */
   readonly files: ReadonlyMap<string, string>;
   /** The map, by icon name. */
   readonly map: Readonly<Record<string, IIconEntry>>;

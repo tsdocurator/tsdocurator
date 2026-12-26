@@ -118,7 +118,7 @@ function button(name, label) {
  */
 function runInFrame(place, code, title, handlers) {
   const script = (name) =>
-    `<script src="${new URL(name, import.meta.url).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></script>`;
+    `<script src="${new URL(name + new URL(import.meta.url).search, import.meta.url).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></script>`;
   // Never add allow-same-origin: the program could then read the storage of the page (R-22).
   const frame = element('iframe', { class: 'ajd-play-frame', sandbox: 'allow-scripts', title });
   frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:12px;font:16px/1.5 system-ui}body:empty{padding:0}</style>${script('console-format.js')}${script('playground-frame.js')}<body></body>`;

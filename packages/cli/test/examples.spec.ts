@@ -261,10 +261,9 @@ describe('the playground', () => {
     const root = files.get('1.0.0/en/api/@fx/lib-barrels/index.html') ?? '';
     expect(root).toContain('data-runner=');
     expect(root).not.toContain('data-environment');
-    expect([...files.keys()].filter((each) => each.startsWith('assets/js/playground'))).toEqual([
-      'assets/js/playground-frame.js',
-      'assets/js/playground.js',
-    ]);
+    expect(
+      [...files.keys()].filter((each) => each.startsWith('1.0.0/assets/js/playground')),
+    ).toEqual(['1.0.0/assets/js/playground-frame.js', '1.0.0/assets/js/playground.js']);
     expect(files.get('1.0.0/data/i18n/fr.js')).toContain('"playground.run":["Exécuter"]');
   });
 

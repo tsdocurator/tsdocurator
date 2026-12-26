@@ -47,6 +47,9 @@ export default tseslint.config(
       globals: {
         window: 'readonly',
         document: 'readonly',
+        history: 'readonly',
+        HTMLElement: 'readonly',
+        URLSearchParams: 'readonly',
         location: 'readonly',
         fetch: 'readonly',
         URL: 'readonly',

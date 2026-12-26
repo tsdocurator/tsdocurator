@@ -8,15 +8,21 @@
  * tools can read the result. `writeSite` writes the map to a folder.
  *
  * ```text
- *   <out>/index.html                              redirect to the current version
- *   <out>/assets/css/site.css                     the theme: tokens, icons, components
- *   <out>/assets/js/theme.js, assets/js/base.js   theme before paint, base layer
- *   <out>/assets/icons/<name>.svg, map.json       the icons (P-029)
- *   <out>/<version>/data/nav/<project>.js         the module tree of the sidebar
- *   <out>/<version>/<locale>/index.html           overview
+ *   <out>/<version>/assets/css/site.css             the theme: tokens, icons, components
+ *   <out>/<version>/assets/js/theme.js, base.js     theme before paint, base layer
+ *   <out>/<version>/assets/icons/<name>.svg, map.json   the icons (P-029)
+ *   <out>/<version>/data/nav/<project>.js           the module tree of the sidebar
+ *   <out>/<version>/data/version.json, pages.js     the record of the version, and its pages
+ *   <out>/<version>/<locale>/index.html             overview
  *   <out>/<version>/<locale>/guide/local-server.html
- *   <out>/<version>/<locale>/api/<module>/...     module and symbol pages
+ *   <out>/<version>/<locale>/api/<module>/...       module and symbol pages
+ *   <out>/latest/...                                redirects to the newest release
+ *   <out>/index.html, versions.html                 the root pages
+ *   <out>/versions.js, versions.json                the list of the versions, written last
  * ```
+ *
+ * Each version folder has everything that its pages need, so a new build changes nothing in
+ * an old version.
  *
  * @example
  * Make the site and count its files
@@ -27,6 +33,7 @@
  * @author MathAid
  */
 
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +48,6 @@ import type {
 
 import { buildTheme, type IThemeOptions } from '@altjsdoc/theme';
 
-import { escapeHtml, escapeUrl } from './html.ts';
 import {
   docOf,
   guidePage,
@@ -61,14 +67,31 @@ import { summaryText } from './render-doc.ts';
 import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
 import { vendorFiles } from './vendor.ts';
+import { rootPages } from './version-pages.ts';
+import {
+  latestFiles,
+  movedFiles,
+  movedPages,
+  packPages,
+  versionFolder,
+  versionKind,
+  versionList,
+  type IVersionRecord,
+} from './versions.ts';
 
 /**
  * @summary The options of {@linkcode generateSite}.
  * @public
  */
 export interface IGenerateOptions {
-  /** The version folder, for example `1.0.0`. Default: `current`. */
+  /** The version of the documented code, for example `1.0.0`. It is the version folder too, when there is no channel. Default: `current`. */
   readonly version?: string;
+  /** The channel, such as `canary` or `next`: one version folder that each build of the channel replaces. Default: none. */
+  readonly channel?: string;
+  /** The date of the version, `YYYY-MM-DD`, for the list of the versions. Default: no date. */
+  readonly date?: string;
+  /** The versions that the output folder has already, from `readVersions`. A record of the folder of this build gives the pages that moved. Default: none. */
+  readonly versions?: readonly IVersionRecord[];
   /** The source locale: the language of the code and the comments, and the first locale of the site. Default: `en`. */
   readonly locale?: string;
   /** The other locales of the site, such as `['fr', 'ar']`. Each gets its own folder of pages. Default: none. */
@@ -143,7 +166,9 @@ export interface IGeneratedSite {
   readonly plan: ISitePlan;
   /** The plans of the pages, by locale, the source first. */
   readonly plans: ReadonlyMap<string, ISitePlan>;
-  /** The content of every file, by its path in the output folder, with `/` separators. */
+  /** The version folder of the site: the version, or its channel. */
+  readonly folder: string;
+  /** The content of every file, by its path in the output folder, with `/` separators. The list of the versions is last. */
   readonly files: ReadonlyMap<string, string>;
   /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. */
   readonly copies: ReadonlyMap<string, string>;
@@ -272,6 +297,18 @@ function cardsScript(site: ISiteContext): string {
  */
 const RUNTIME_MESSAGES: readonly string[] = [
   'notice.close',
+  'version.all',
+  'version.channels',
+  'version.is.channel',
+  'version.is.prerelease',
+  'version.is.release',
+  'version.missing',
+  'version.newest',
+  'version.open',
+  'version.openNearest',
+  'version.prereleases',
+  'version.releases',
+  'since.count',
   'notice.file',
   'notice.fileLink',
   'nav.showUnder',
@@ -336,49 +373,6 @@ function messagesScript(i18n: ITranslator, keys: readonly string[]): string {
 }
 
 /**
- * @summary Makes the root page: it sends the browser to the overview in the language of the reader, else in the source locale.
- * @description
- * A short script compares `navigator.languages` with the locales of the site. With no
- * script, the refresh goes to the source locale, and the page lists every language.
- * @param {ReadonlyMap<string, ISitePlan>} plans The plans, by locale, the source first.
- * @param {ReadonlyMap<string, ITranslator>} translators The translations, by locale.
- * @param {string} title The title of the site in the source locale.
- * @returns {string} The HTML document.
- */
-function redirectPage(
-  plans: ReadonlyMap<string, ISitePlan>,
-  translators: ReadonlyMap<string, ITranslator>,
-  title: string,
-): string {
-  const [source, sourcePlan] = [...plans][0] as [string, ISitePlan];
-  const url = escapeUrl(sourcePlan.overview);
-  const overviews = Object.fromEntries([...plans].map(([locale, plan]) => [locale, plan.overview]));
-  const links = [...plans]
-    .map(
-      ([locale, plan]) =>
-        `<li><a href="${escapeUrl(plan.overview)}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}">${translators.get(locale)?.t('site.redirect') ?? ''}</a></li>`,
-    )
-    .join('');
-  const pick =
-    plans.size < 2
-      ? ''
-      : `<script>(function(){var o=${JSON.stringify(overviews).replace(/</g, '\\u003c')},w=navigator.languages||[navigator.language||''];
-for(var i=0;i<w.length;i++){var t=String(w[i]).toLowerCase();for(var p=0;p<2;p++){for(var l in o){var k=l.toLowerCase();if(p?t.split('-')[0]===k.split('-')[0]:t===k){location.replace(o[l]);return;}}}}})();</script>\n`;
-  return `<!doctype html>
-<html lang="${escapeHtml(source)}">
-<head>
-<meta charset="utf-8">
-${pick}<meta http-equiv="refresh" content="0; url=${url}">
-<title>${escapeHtml(title)}</title>
-</head>
-<body>
-<ul>${links}</ul>
-</body>
-</html>
-`;
-}
-
-/**
  * @summary The size of a search index, in characters, above which the search runs in a worker.
  * @description
  * A worker keeps a slow query from blocking typing, but each query then waits for a message
@@ -439,13 +433,37 @@ function localeFonts(href: string | undefined, locale: string): string | undefin
 }
 
 /**
+ * @summary Makes a classic script that sets a value of `globalThis.__AJD__`.
+ * @param {string} name The name of the value.
+ * @param {unknown} value The value, as JSON.
+ * @returns {string} The script.
+ */
+function dataScript(name: string, value: unknown): string {
+  return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};\n`;
+}
+
+/**
+ * @summary Hashes the files that the pages load: the scripts, the styles, the icons and the data.
+ * @param {ReadonlyMap<string, string>} files The files.
+ * @returns {string} The first 8 hexadecimal digits of the SHA-256.
+ */
+function buildHash(files: ReadonlyMap<string, string>): string {
+  const hash = createHash('sha256');
+  for (const [path, content] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    hash.update(`${path}\0${content}\0`);
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+/**
  * @summary Makes every file of the static site from the linked model.
  *
  * @description
  * The function plans the pages with `planSite`, then writes the overview, the guide, one
  * page for each planned module and symbol, the sidebar data of each documented project,
- * the root redirect and the static assets. Links in comments use the resolved references
- * of the model, so the function does not resolve anything again.
+ * the static assets, and the files of the root for this version and `options.versions`.
+ * Links in comments use the resolved references of the model, so the function does not
+ * resolve anything again.
  *
  * The CLI `build` command calls this function and then `writeSite`. Other tools can call
  * it to check pages in memory, or to add their own files to the map before they write it.
@@ -471,6 +489,7 @@ function localeFonts(href: string | undefined, locale: string): string | undefin
  */
 export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
   const version = options.version ?? 'current';
+  const folder = versionFolder(options.channel ?? version);
   const source = options.locale ?? 'en';
   const locales = [source, ...(options.targets ?? []).filter((locale) => locale !== source)];
   const documented = model.projects.filter((project) => project.status === 'documented');
@@ -496,28 +515,28 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const theme = buildTheme(options.theme);
   const files = new Map<string, string>();
   for (const [path, content] of theme.files) {
-    files.set(path, content);
+    files.set(`${folder}/${path}`, content);
   }
   const playground =
-    options.playground === undefined ? undefined : planPlayground(options.playground, version);
+    options.playground === undefined ? undefined : planPlayground(options.playground, folder);
   for (const environment of playground?.environments ?? []) {
     files.set(environment.path, environment.text);
   }
   for (const [path, content] of vendorFiles({ playground: playground !== undefined })) {
-    files.set(path, content);
+    files.set(`${folder}/${path}`, content);
   }
   // The type declarations of the shared scripts are for the build, not for the site.
   for (const [path, content] of readTree(ASSETS, ASSETS).filter(
     ([each]) =>
       !each.endsWith('.d.ts') && (playground !== undefined || !PLAYGROUND_SCRIPTS.has(each)),
   )) {
-    files.set(`assets/${path}`, content);
+    files.set(`${folder}/assets/${path}`, content);
   }
 
   const plans = new Map<string, ISitePlan>();
-  const translators = new Map<string, ITranslator>();
+  const contexts: ISiteContext[] = [];
   for (const locale of locales) {
-    const plan = planSite(model, { version, locale });
+    const plan = planSite(model, { version: folder, locale });
     const catalog = options.catalogs?.[locale];
     const i18n = createTranslator({
       locale,
@@ -525,11 +544,13 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       ...(catalog === undefined ? {} : { catalog }),
     });
     plans.set(locale, plan);
-    translators.set(locale, i18n);
     const fontsHref = localeFonts(theme.fontsHref, locale);
     const context: ISiteContext = {
       model,
       plan,
+      version,
+      // The hash of the data comes after the data.
+      build: '',
       title: options.title ?? i18n.text('site.defaultTitle'),
       locale,
       i18n,
@@ -546,10 +567,30 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       ...(playground === undefined ? {} : { playground }),
     };
     const searchScript = searchIndexScript(context);
-    const site: ISiteContext = {
-      ...context,
-      searchWorker: searchScript.length > SEARCH_WORKER_SIZE,
-    };
+    contexts.push({ ...context, searchWorker: searchScript.length > SEARCH_WORKER_SIZE });
+    files.set(`${folder}/data/cards/${locale}.js`, cardsScript(context));
+    files.set(`${folder}/data/search/${locale}.js`, searchScript);
+    files.set(
+      `${folder}/data/i18n/${locale}.js`,
+      messagesScript(
+        i18n,
+        playground === undefined ? RUNTIME_MESSAGES : [...RUNTIME_MESSAGES, ...PLAYGROUND_MESSAGES],
+      ),
+    );
+  }
+  const sourcePlan = plans.get(source) as ISitePlan;
+  for (const project of documented) {
+    files.set(
+      `${folder}/data/nav/${navFileOf(project)}`,
+      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
+    );
+  }
+
+  // The pages name the hash in the addresses of these files, so a browser never uses a file
+  // of an earlier build of the same folder (R-18).
+  const build = buildHash(files);
+  for (const site of contexts.map((context) => ({ ...context, build }))) {
+    const { plan } = site;
     files.set(plan.overview, overviewPage(site));
     files.set(plan.guide, guidePage(site));
     for (const [id, page] of plan.modules) {
@@ -574,31 +615,56 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
         files.set(path, html);
       }
     }
-    files.set(`${version}/data/cards/${locale}.js`, cardsScript(site));
-    files.set(`${version}/data/search/${locale}.js`, searchScript);
-    files.set(
-      `${version}/data/i18n/${locale}.js`,
-      messagesScript(
-        i18n,
-        playground === undefined ? RUNTIME_MESSAGES : [...RUNTIME_MESSAGES, ...PLAYGROUND_MESSAGES],
-      ),
-    );
   }
-  const sourcePlan = plans.get(source) as ISitePlan;
-  for (const project of documented) {
-    files.set(
-      `${version}/data/nav/${navFileOf(project)}`,
-      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
-    );
-  }
-  const sourceI18n = translators.get(source) as ITranslator;
-  files.set(
-    'index.html',
-    redirectPage(plans, translators, options.title ?? sourceI18n.text('site.defaultTitle')),
+
+  const prefix = `${sourcePlan.prefix}/`;
+  const pages = packPages(
+    [...files.keys()]
+      .filter((path) => path.startsWith(prefix) && path.endsWith('.html'))
+      .map((path) => path.slice(prefix.length)),
   );
+  const others = options.versions ?? [];
+  const record: IVersionRecord = {
+    format: 1,
+    folder,
+    version,
+    kind: options.channel === undefined ? versionKind(version) : 'channel',
+    ...(options.date === undefined ? {} : { date: options.date }),
+    locales,
+    build,
+    pages,
+    moved: movedPages(
+      others.find((each) => each.folder === folder),
+      pages,
+    ),
+  };
+  files.set(`${folder}/data/version.json`, `${JSON.stringify(record)}\n`);
+  files.set(
+    `${folder}/data/pages.js`,
+    `${dataScript('pages', {}).replace('= {};', '= __AJD__.pages || {};')}__AJD__.pages[${JSON.stringify(folder)}] = ${JSON.stringify({ format: 1, pages })};\n`,
+  );
+  const records = [record, ...others.filter((each) => each.folder !== folder)];
+  const list = versionList(records);
+  const shared = [
+    ...movedFiles(record),
+    ...latestFiles(records),
+    ...rootPages({
+      list,
+      assets: { folder, build },
+      ...(options.title === undefined ? {} : { title: options.title }),
+      footer: options.footer,
+      fontsHref: (locale) => localeFonts(theme.fontsHref, locale),
+    }),
+    // The list is last: until then, the pages show the versions of the build before (R-18).
+    ['versions.js', dataScript('versions', list)] as const,
+    ['versions.json', `${JSON.stringify(list, null, 2)}\n`] as const,
+  ];
+  for (const [path, content] of shared) {
+    files.set(path, content);
+  }
   // The assets of the resources: one copy for every locale, in the version folder.
   const copies = new Map<string, string>(
     (model.assets ?? []).map((asset) => [sourcePlan.assetPath(asset), asset]),
   );
-  return { plan: sourcePlan, plans, files, copies, warnings: theme.warnings };
+  return { plan: sourcePlan, plans, folder, files, copies, warnings: theme.warnings };
 }

@@ -258,7 +258,9 @@ function startSearchWorker() {
   if (!form || !form.hasAttribute('data-search-worker') || typeof Worker !== 'function') {
     return;
   }
-  const worker = new Worker(new URL('search-worker.js', import.meta.url));
+  // The hash of the build is in the address of this module, and the same one is good for the others.
+  const { search } = new URL(import.meta.url);
+  const worker = new Worker(new URL(`search-worker.js${search}`, import.meta.url));
   const pending = new Map();
   let next = 0;
   worker.onmessage = (event) => {
@@ -276,7 +278,7 @@ function startSearchWorker() {
   };
   worker.postMessage({
     type: 'load',
-    core: new URL('search-core.js', import.meta.url).href,
+    core: new URL(`search-core.js${search}`, import.meta.url).href,
     index: new URL(form.getAttribute('data-search-index'), location.href).href,
     cards: root.getAttribute('data-cards')
       ? new URL(root.getAttribute('data-cards'), location.href).href

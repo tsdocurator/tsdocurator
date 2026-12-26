@@ -26,6 +26,12 @@
   /** The URL of the output folder, relative to the page. */
   var base = root.getAttribute('data-root') || './';
 
+  /** The version folder of the page, which has the scripts, the icons and the data. */
+  var folder = base + encodeURIComponent(root.getAttribute('data-version') || '') + '/';
+
+  /** The end of the address of each file that changes with the build, so an old copy is not used (R-18). */
+  var stamp = root.getAttribute('data-build') ? '?v=' + root.getAttribute('data-build') : '';
+
   /** The folder of the pages of this version and locale, for example `1.0.0/fr`. */
   var prefix = root.getAttribute('data-prefix') || '';
 
@@ -194,7 +200,7 @@
     if (location.protocol === 'file:' || typeof fetch !== 'function') {
       return;
     }
-    fetch(base + 'assets/icons/map.json')
+    fetch(folder + 'assets/icons/map.json')
       .then(function (response) {
         return response.ok ? response.json() : null;
       })
@@ -839,9 +845,8 @@
     ) {
       return;
     }
-    // The enhanced layer shows UI messages too.
-    (window.__AJD__ = window.__AJD__ || {}).message = message;
-    var vendor = base + 'assets/js/vendor/webkrnl/';
+    var scripts = folder + 'assets/js/';
+    var vendor = scripts + 'vendor/webkrnl/';
     // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
     var imports = {
       '@webkrnl/core': vendor + 'core/index.js',
@@ -851,13 +856,17 @@
       // Only the playground loads this one, and only a site with a runner server has it.
       '@webkrnl/transport/realtime': vendor + 'transport/realtime/index.js',
     };
+    // The scripts import each other with no hash in the address, so the map adds it.
+    ['news.js', 'playground.js', 'runner-client.js'].forEach(function (name) {
+      imports[scripts + name] = scripts + name + stamp;
+    });
     var map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({ imports: imports });
     document.head.appendChild(map);
     var module = document.createElement('script');
     module.type = 'module';
-    module.src = base + 'assets/js/enhanced.js';
+    module.src = scripts + 'enhanced.js' + stamp;
     document.head.appendChild(module);
   }
 
@@ -953,7 +962,7 @@
     var pageProvider = {
       query: function (text) {
         return new Promise(function (resolve) {
-          loadScript(base + 'assets/js/search-core.js', function () {
+          loadScript(folder + 'assets/js/search-core.js' + stamp, function () {
             loadScript(form.getAttribute('data-search-index'), function () {
               resolve(window.AJDSearch.query(shared.search, text, 20));
             });
@@ -1074,7 +1083,7 @@
       // Start the downloads early, so the first results come at once. The worker of the
       // enhanced layer has its own copy of the index, so the page loads it only without one.
       if (!shared.searchProvider) {
-        loadScript(base + 'assets/js/search-core.js', function () {});
+        loadScript(folder + 'assets/js/search-core.js' + stamp, function () {});
         loadScript(form.getAttribute('data-search-index'), function () {});
       }
       // From disk, the results take their summaries from the hover-card data of the page.
@@ -1142,33 +1151,83 @@
   }
 
   /**
-   * @summary Keeps the section of the page when the reader picks another language.
+   * @summary Returns the section of the address, for the same page in another language or version.
    * @description
    * A section has the same id in every language. The id of a translated heading is only on
-   * its own page, so the link takes the id of the heading instead. With no script, the links
-   * go to the start of the page.
+   * its own page, so the function returns the id of the heading instead.
+   * @returns {string} The fragment, with its `#`, or `''`.
+   */
+  function sectionHash() {
+    var hash = location.hash;
+    try {
+      var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (target && target.classList.contains('ajd-anchor') && target.parentElement) {
+        hash = '#' + encodeURIComponent(target.parentElement.id);
+      }
+    } catch {
+      // The address has a malformed escape: keep the hash as it is.
+    }
+    return hash;
+  }
+
+  /**
+   * @summary Keeps the section of the page when the reader picks another language.
+   * @description With no script, the links go to the start of the page.
    * @returns {void}
    */
   function keepSection() {
     document.querySelectorAll('.ajd-language a[hreflang]').forEach(function (link) {
       link.addEventListener('click', function () {
-        var hash = location.hash;
-        try {
-          var target = document.getElementById(decodeURIComponent(hash.slice(1)));
-          if (target && target.classList.contains('ajd-anchor') && target.parentElement) {
-            hash = '#' + encodeURIComponent(target.parentElement.id);
-          }
-        } catch {
-          // The address has a malformed escape: keep the hash as it is.
-        }
-        link.hash = hash;
+        link.hash = sectionHash();
       });
     });
   }
 
+  /**
+   * @summary Makes the `@since` filter of the A–Z index work: it hides the names that an older version had already.
+   * @description
+   * The build writes the filter hidden, because it needs this script. The value of an option
+   * and of `data-since` is the place of the version in the order of the versions, from 1.
+   * @returns {void}
+   */
+  function setUpSince() {
+    var filter = document.querySelector('.ajd-since');
+    if (!filter) {
+      return;
+    }
+    var select = filter.querySelector('select');
+    var status = filter.querySelector('[role="status"]');
+    var terms = Array.prototype.slice.call(document.querySelectorAll('.ajd-entries > dt'));
+    var apply = function () {
+      var from = Number(select.value);
+      var shown = 0;
+      terms.forEach(function (term) {
+        var hide = Number(term.getAttribute('data-since') || 0) < from;
+        term.hidden = hide;
+        term.nextElementSibling.hidden = hide;
+        shown += hide ? 0 : 1;
+      });
+      document.querySelectorAll('.ajd-index-page > section').forEach(function (section) {
+        section.hidden = section.querySelector('dt:not([hidden])') === null;
+      });
+      status.textContent =
+        from === 0 ? '' : message('since.count', { shown: shown, total: terms.length });
+    };
+    select.addEventListener('change', apply);
+    filter.hidden = false;
+    // The browser can bring back the choice of the reader when they come back to the page.
+    apply();
+  }
+
+  // The other scripts of the page show UI messages too.
+  window.__AJD__ = window.__AJD__ || {};
+  window.__AJD__.message = message;
+  window.__AJD__.sectionHash = sectionHash;
+
   document.addEventListener('DOMContentLoaded', function () {
     revealTarget();
     keepSection();
+    setUpSince();
     setUpSearch();
     window.addEventListener('hashchange', revealTarget);
     showFileBanner();

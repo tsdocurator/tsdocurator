@@ -24,5 +24,7 @@ Thumbs.db
 # Test output
 coverage/
 
-# Output of scripts/check-site.ts
+# Output of the browser checks in scripts/
 .site-check/
+.playground-check/
+.versions-check/

@@ -226,8 +226,9 @@ Because the model comes from source, decorators, parameter defaults, `async`, ge
 
 ```text
 dist/docs/
-  index.html                landing page (optional; default: the root README)
-  versions.json             §16
+  index.html                opens the newest release in the language of the reader (M10.3: an optional landing page)
+  versions.json  versions.js  versions.html  versions.<locale>.html   the list of the versions (§16)
+  latest/<locale>/<page>    a redirect to the page of the newest release, for every page of every version
   <version>/<locale>/
     index.html
     api/<project>/<module…>/index.html       module page
@@ -236,15 +237,16 @@ dist/docs/
     tree.html  deprecated.html  index-all.html   hierarchy, deprecated list, A–Z index
     resources/<path>.html
   <version>/data/
+    version.json  pages.js  the record of the version and the list of its pages (§16.2)
     nav/<project>.js        sidebar tree (shared by every page, so it is not repeated in each file)
     cards.js                hover-card data: kind, name, module and summary by page path
     search/<locale>.js      search index
     examples/…
     environments/<hash>.json  the packages of the examples, for a site with a playground (§15.2)
-  <version>/assets/…        copied resource assets (images, icons, videos)
-  assets/
+  <version>/files/…         the copied files of the resources (images, icons, videos)
+  <version>/assets/         each version has its own scripts and styles
     design/tokens.json  css/  icons/  fonts/   the design system (§10)
-    js/theme.js  js/base.js  js/news.js  js/enhanced.js  js/vendor/webkrnl/<package>/…
+    js/theme.js  js/base.js  js/versions.js  js/news.js  js/enhanced.js  js/vendor/webkrnl/<package>/…
     js/playground.js  js/playground-frame.js  js/runner-client.js  js/console-format.js   only with a playground
 ```
 
@@ -318,7 +320,7 @@ The extensions live in an altjsdoc layer over `@webkrnl/branding` (extra prefere
 **Icons.** Default: `@jetbrains/icons`, the only built-in set (there is no fallback set). Users are made aware that these icons belong to their owners and must not be used in licensed designs or claimed as IP: a dismissable banner on the site, a warning from `altjsdoc build`, and notices in the README and the theme docs. Users can change icons in two ways **(P-029)**:
 
 - **In the config:** `theme.icons` replaces the whole set; `theme.iconOverrides` replaces single icons by name.
-- **In the generated site, one by one, with no rebuild:** each icon is its own file (`assets/icons/<name>.svg`), and `assets/icons/map.json` maps every symbol kind, modifier and UI action to a file and records its `source`. Replacing a file and setting its `source` in the map is enough.
+- **In the generated site, one by one, with no rebuild:** each icon is its own file (`<version>/assets/icons/<name>.svg`), and `<version>/assets/icons/map.json` maps every symbol kind, modifier and UI action to a file and records its `source`. Replacing a file and setting its `source` in the map is enough.
 
 The banner and the build warning show while any entry in the map still has `"source": "@jetbrains/icons"`.
 
@@ -365,7 +367,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 ### 13.1 What M8.1 built
 
 - **`@altjsdoc/resources`.** `discoverResources` finds the READMEs and the Markdown files of the resource folders (config `resources`, default `docs/`), then follows their local links. `renderMarkdown` renders them with markdown-it (A-43). The model gets `resources` (the source text, the front matter, the title and the layout) and `assets` (the files to copy). Every path is relative to the workspace root (R-06).
-- **Links.** A link to another resource goes to its page, with its anchor: heading ids are the ids of GitHub, so links that work on GitHub work on the site. An image or another file goes to its copy in `<version>/assets/<path>`, one copy for every locale. A link to a source file goes to the page of its module. A `{@link}` tag resolves against the model with the rules of the linker (`resolveReference` of `@altjsdoc/core/linker`), and also by the name that an entry point exports. A link that the site cannot have is text, as an unresolved reference of a doc comment is, and a diagnostic: a missing file, a file out of the workspace, and a file that can hold secrets, which is never copied.
+- **Links.** A link to another resource goes to its page, with its anchor: heading ids are the ids of GitHub, so links that work on GitHub work on the site. An image or another file goes to its copy in `<version>/files/<path>`, one copy for every locale. A link to a source file goes to the page of its module. A `{@link}` tag resolves against the model with the rules of the linker (`resolveReference` of `@altjsdoc/core/linker`), and also by the name that an entry point exports. A link that the site cannot have is text, as an unresolved reference of a doc comment is, and a diagnostic: a missing file, a file out of the workspace, and a file that can hold secrets, which is never copied.
 - **Pages.** `resources/<path>.html` for each resource, and `resources.html`, the list of all, by folder. The header has a **Docs** link. On a resource page, the sidebar lists the resources by folder, and the rail lists the `##` and `###` headings.
 - **Layouts.** `type` in the front matter, else the file name (`CHANGELOG.md`, `MILESTONES.md`, `ARCHITECTURE.md` and others), else `document`. Architecture, conventions and guide number their sections when the headings have no numbers. Plan, roadmap and milestones show a table of the status of each section: the words after "Status" and a colon, with the state they mean (done, active, planned, blocked). A roadmap adds a timeline, a tutorial numbered steps and their list, and a changelog the list of its versions.
 - **Search.** Each resource is found by its title, and each `##` and `###` heading by its text.
@@ -465,14 +467,51 @@ config: playground.server         build                         page
 
 ## 16. Versioned docs
 
-Each build writes to `<base>/<version>/`. A root `versions.json` lists the versions and the `latest` alias, and the site has a version picker. The version comes from the config, a git tag or the package version **(P-020)**.
+Each build writes one version to `<base>/<version>/` and keeps the others (A-27). The version comes from `--version-name`, the config or the root `package.json` **(P-020)**. M10.2 adds the past releases from git tags, the npm registry and GitHub releases **(P-033)**.
 
-**Built today:** the version folder only. A build replaces the folder of its own version and keeps the others. There is no `versions.json`, no picker and no reading of git tags, npm or GitHub releases.
+### 16.1 What M10.1 built: the versions of a site
 
-**Planned:**
+**Three kinds of version:**
 
-- **M10.1** adds `versions.json`, the picker in the header and the `latest` alias.
-- **M10.2** adds past releases from git tags, the npm registry and GitHub releases **(P-033)**.
+| Kind         | Example                  | Folder                                                                   |
+| ------------ | ------------------------ | ------------------------------------------------------------------------ |
+| `release`    | `1.4.0`                  | One for each version.                                                    |
+| `prerelease` | `2.0.0-rc.1`             | One for each version.                                                    |
+| `channel`    | `--channel canary`, or a version that is not a number, such as `main` | One for the channel. Each build replaces it. |
+
+**`latest`** is the release with the highest version in the order of Semantic Versioning, not the last build. So a fix for an old line, such as `1.4.7` after `2.0.0`, does not become `latest`. A site with no release uses its newest prerelease, and then its newest channel.
+
+**What the reader gets:**
+
+- **The picker** in the header lists the newest 12 releases, the prereleases and the channels in groups, with their dates. It keeps the page, the section and the language. It is a button with a native popover. With no script, it is a link to `versions.<locale>.html`, a page with every version.
+- **The nearest page.** When the other version does not have the page, `nearestPage` looks for the same name in another module, and then for the module above. Two modules that are equally near give no guess. A note on the new page names the page that the reader wanted.
+- **A banner** on a page of an old release, a prerelease or a channel, with a link to the same page of the newest release. A closed banner stays closed until there is a newer release.
+- **Redirects.** `latest/<locale>/<page>` goes to the newest release for every page that any version has or had. So `latest/` is an address for links from other sites. A channel or a version that is built again has redirects for the pages that it had before.
+- **The `@since` filter** on the A–Z index shows the names that came with a version or later. A member with no tag has the version of its class.
+
+**Canonical addresses (R-31).** `versions.js` sets `<link rel="canonical">` to the same page of the newest release. It is not in the HTML, because an old page does not change and cannot know the newest release. A search engine that runs no script does not see it.
+
+### 16.2 The files of the versions
+
+- **A version folder is complete.** It has its own scripts, styles, icons and data, so a build never changes how an old version looks. The only thing outside that a page needs is the list.
+- **Each folder describes itself** in `data/version.json`: the version, its kind, date, locales, pages and moved pages. A build reads these files and makes the root list again from the folders that are there. So the list is right again after the next build when two builds wrote it at the same time, or when somebody deleted a folder.
+- **`versions.json` is the last file** of a build. `versions.js` has the same list for pages from disk.
+- **`data/pages.js`** has the pages of one version. The picker loads it only when the reader points at a version.
+- **`?v=<hash>`.** The addresses of scripts, styles and data have a hash of the build, so a page never uses the files of another build from a cache (R-18). The hash covers all of these files together.
+- **A build writes only the files that changed,** and removes the files that the new build does not have. The redirects of `latest/` rarely change, so most builds do not write them.
+- **The date** is the date of the commit, not of the build, so two builds of one commit are equal. `SOURCE_DATE_EPOCH` wins over it.
+
+The site of WebKrnl has about 2500 files and 110 MB for each version, and about 2300 small redirects (1.4 MB) in `latest/`.
+
+### 16.3 The contract between versions
+
+Nobody builds an old version again, so its scripts read a list that a newer altjsdoc wrote. Three rules keep that possible:
+
+1. The fields of format 1 of `versions.json`, `data/version.json` and `data/pages.js` never change their names or their meaning. New fields can come.
+2. A change that breaks rule 1 needs a new file name. The old file stays beside it.
+3. A page address stays `<version>/<locale>/<page>`.
+
+`pnpm check:versions` builds a fixture two times with changed code, proves that the first version did not change, and uses the picker in Chrome over HTTP and from `file://`.
 
 ## 17. WebKrnl plumbing
 

@@ -22,6 +22,15 @@ const FIXTURE = fileURLToPath(new URL('../../../fixtures/pnpm-workspace', import
 /** A folder for the files of the tests. */
 const work = mkdtempSync(join(tmpdir(), 'altjsdoc-runner-test-'));
 
+/** The folder of the runs. Other test files run programs at the same time, so the shared folder has their runs too. */
+const temporary = join(work, 'tmp');
+
+/** The variables that `os.tmpdir` reads. */
+const TEMPORARY_VARIABLES = ['TMPDIR', 'TEMP', 'TMP'] as const;
+
+/** The values of {@linkcode TEMPORARY_VARIABLES} before the tests. */
+const saved = TEMPORARY_VARIABLES.map((name) => [name, process.env[name]] as const);
+
 /** The manifest of the test environment, with one package from a folder and one of the workspace. */
 const manifest = `{\r\n  "dependencies": ${JSON.stringify({
   'fx-dependency': `file:${join(work, 'dependency').replaceAll('\\', '/')}`,
@@ -35,6 +44,10 @@ let runner: IRunningRunner;
 let client: ITestClient;
 
 beforeAll(async () => {
+  mkdirSync(temporary);
+  for (const name of TEMPORARY_VARIABLES) {
+    process.env[name] = temporary;
+  }
   mkdirSync(join(work, 'dependency'));
   writeFileSync(
     join(work, 'dependency', 'package.json'),
@@ -58,6 +71,13 @@ beforeAll(async () => {
 afterAll(async () => {
   client.close();
   await runner.close();
+  for (const [name, value] of saved) {
+    if (value === undefined) {
+      delete process.env[name];
+    } else {
+      process.env[name] = value;
+    }
+  }
   rmSync(work, { recursive: true, force: true });
 });
 
@@ -190,24 +210,18 @@ throw new TypeError(box.value);
   });
 
   it('leaves no folder of a run behind, and ends the runs of a client that goes away', async () => {
-    const before = readdirSync(tmpdir()).filter((name) => name.startsWith('altjsdoc-run-'));
+    const folders = (): string[] =>
+      readdirSync(temporary).filter((name) => name.startsWith('altjsdoc-run-'));
     const other = await connect(runner.url);
     const runs = Array.from({ length: 8 }, () =>
       other.run({ 'main.ts': 'setInterval(() => {}, 1000);' }),
     );
     void Promise.allSettled(runs);
     await other.request('ping', undefined);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    // Without a folder here, the test would look at the wrong place and always pass.
+    await expect.poll(() => folders().length, { timeout: 8000 }).toBeGreaterThan(0);
     other.close();
-    await expect
-      .poll(
-        () =>
-          readdirSync(tmpdir()).filter(
-            (name) => name.startsWith('altjsdoc-run-') && !before.includes(name),
-          ),
-        { timeout: 8000 },
-      )
-      .toEqual([]);
+    await expect.poll(folders, { timeout: 8000 }).toEqual([]);
   }, 15_000);
 });
 

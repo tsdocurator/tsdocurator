@@ -40,6 +40,7 @@ import { isPrivate } from './plan.ts';
 import type { UseKind } from './relations.ts';
 import { blocksOf, inlineHtml, shortSummaryHtml } from './render-doc.ts';
 import { anchorFor, relativeUrl } from './urls.ts';
+import { compareVersions } from './versions.ts';
 
 /**
  * @summary The sections of a "Use" page, in order: the kind of use and the message key of its title.
@@ -327,6 +328,69 @@ function letterOf(name: string): string {
 }
 
 /**
+ * @summary The versions of the `@since` tags of the site, in order.
+ */
+interface ISinceOrder {
+  /** The versions, the oldest first. */
+  readonly versions: readonly string[];
+  /** Returns the place of the version of a symbol, from 1, or 0 when the docs do not name one. */
+  readonly rankOf: (symbol: IDocSymbol) => number;
+}
+
+/**
+ * @summary Puts the versions of the `@since` tags in order, for the filter of the A–Z index.
+ * @description
+ * A member with no tag has the version of its parent, because it is not older. The function
+ * reads the version at the start of the text, so `1.2.0 for browsers` is `1.2.0`. A text with
+ * no version at its start is not in the filter.
+ * @param {ISiteContext} site The site.
+ * @param {readonly IShownSymbol[]} entries The names of the index.
+ * @returns {ISinceOrder} The versions, and the place of each symbol.
+ */
+function sinceOrder(site: ISiteContext, entries: readonly IShownSymbol[]): ISinceOrder {
+  const versionOf = (symbol: IDocSymbol): string | undefined => {
+    for (
+      let current: IDocSymbol | undefined = symbol;
+      current !== undefined;
+      current = current.parent === undefined ? undefined : site.model.symbols[current.parent]
+    ) {
+      if (current.since !== undefined) {
+        return /^v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?)(?=\s|$)/.exec(current.since.trim())?.[1];
+      }
+    }
+    return undefined;
+  };
+  const versions = [...new Set(entries.flatMap((entry) => versionOf(entry.symbol) ?? []))].sort(
+    compareVersions,
+  );
+  return {
+    versions,
+    rankOf: (symbol) => {
+      const version = versionOf(symbol);
+      return version === undefined ? 0 : versions.indexOf(version) + 1;
+    },
+  };
+}
+
+/**
+ * @summary Writes the `@since` filter of the A–Z index. It is hidden until the base script starts it.
+ * @param {ISiteContext} site The site.
+ * @param {readonly string[]} versions The versions, the oldest first.
+ * @returns {string} The HTML, or `''` when no name has a version.
+ */
+function sinceHtml(site: ISiteContext, versions: readonly string[]): string {
+  if (versions.length === 0) {
+    return '';
+  }
+  const options = versions
+    .map((version, index) => `<option value="${index + 1}">${escapeHtml(version)}</option>`)
+    .reverse()
+    .join('');
+  return `<p class="ajd-since" hidden><label for="ajd-since">${site.i18n.t('since.label')}</label> <select id="ajd-since"><option value="0">${site.i18n.t('since.any')}</option>${options}</select> <span class="ajd-muted" role="status"></span></p>
+`;
+}
+
+/**
  * @summary Writes the A–Z index: every symbol and member of the site, by name, with its kind, its place and its summary.
  *
  * @description
@@ -369,6 +433,7 @@ export function indexPage(site: ISiteContext): string {
   const letters = [...groups.keys()].sort((a, b) =>
     a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b),
   );
+  const since = sinceOrder(site, entries);
   const nav = letters
     .map(
       (letter) =>
@@ -395,7 +460,8 @@ export function indexPage(site: ISiteContext): string {
         docOf(site, entry.symbol),
         renderContext(site, path, docFileOf(site, entry.symbol)),
       );
-      return `<dt>${entryLink(path, entry)} <span class="ajd-muted">${place}</span></dt><dd>${summary}</dd>`;
+      const rank = since.rankOf(entry.symbol);
+      return `<dt${rank === 0 ? '' : ` data-since="${rank}"`}>${entryLink(path, entry)} <span class="ajd-muted">${place}</span></dt><dd>${summary}</dd>`;
     });
     const id = `letter-${letter === '#' ? 'other' : letter}`;
     return `<section id="${id}"><h2 class="ajd-section-title">${letter === '#' ? site.i18n.t('index.other') : escapeHtml(letter)}</h2><dl class="ajd-entries">${rows.join('')}</dl></section>`;
@@ -409,7 +475,7 @@ export function indexPage(site: ISiteContext): string {
     ],
     main: `<article class="ajd-index-page">${titleHtml(['index'], site.i18n.t('index.title'), '', false)}
 <nav class="ajd-letters" aria-label="${site.i18n.t('index.letters')}"><ul>${nav}</ul></nav>
-${sections.join('\n')}
+${sinceHtml(site, since.versions)}${sections.join('\n')}
 </article>`,
     toc: letters.map((letter) => ({
       id: `letter-${letter === '#' ? 'other' : letter}`,

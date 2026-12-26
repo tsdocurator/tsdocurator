@@ -49,6 +49,7 @@ import type { IHeritageLink, IRelations } from './relations.ts';
 import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
 import type { IAccent } from '@altjsdoc/theme';
 import type { ITranslator } from './i18n.ts';
+import { languageName } from './languages.ts';
 import { langAttributes } from './resource-i18n.ts';
 import {
   blocksOf,
@@ -60,6 +61,7 @@ import {
 } from './render-doc.ts';
 import { signaturesHtml } from './signature.ts';
 import { anchorFor, relativeUrl } from './urls.ts';
+import { versionsPath } from './version-pages.ts';
 
 /**
  * @summary Everything that the templates share: the model, the plan and the site options.
@@ -70,6 +72,10 @@ export interface ISiteContext {
   readonly model: IDocModel;
   /** The plan of the pages. */
   readonly plan: ISitePlan;
+  /** The version of the documented code. Its folder is `plan.version`, which is the channel when there is one. */
+  readonly version: string;
+  /** The hash of the scripts, the styles and the data, for their addresses (R-18). */
+  readonly build: string;
   /** The title of the site. */
   readonly title: string;
   /** The language of the pages, for the `lang` attribute. */
@@ -761,7 +767,7 @@ function socialHtml(site: ISiteContext): string {
  */
 function searchHtml(site: ISiteContext, url: (to: string) => string): string {
   const prompt = site.i18n.t('search.prompt');
-  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}"${site.searchWorker === true ? ' data-search-worker' : ''}>
+  return `<form class="ajd-search" role="search" action="${url(site.plan.index)}" method="get" data-search-index="${url(`${site.plan.version}/data/search/${site.locale}.js`)}?v=${site.build}"${site.searchWorker === true ? ' data-search-worker' : ''}>
 <label class="ajd-visually-hidden" for="ajd-search-input">${prompt}</label>
 ${icon('search')}
 <input class="ajd-search-input" id="ajd-search-input" type="search" name="q" placeholder="${prompt}" autocomplete="off" spellcheck="false" aria-controls="ajd-search-results" aria-describedby="ajd-search-status">
@@ -789,20 +795,6 @@ export function localePath(site: ISiteContext, path: string, locale: string): st
 }
 
 /**
- * @summary Returns the name of a locale in its own language, for example `Français` for `fr`.
- * @param {string} locale The locale.
- * @returns {string} The name.
- */
-function localeName(locale: string): string {
-  try {
-    const name = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
-    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
-  } catch {
-    return locale;
-  }
-}
-
-/**
  * @summary Writes the language picker of the header: the language of the page, and links to the same page in the other languages.
  * @description A site with one locale has no picker. The links work with no script.
  * @param {ISiteContext} site The site.
@@ -816,12 +808,25 @@ function languageHtml(site: ISiteContext, shell: IShell): string {
   const items = site.locales
     .map((locale) => {
       const current = locale === site.locale ? ' aria-current="true"' : '';
-      return `<li><a href="${escapeUrl(relativeUrl(shell.path, localePath(site, shell.path, locale)))}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}"${current}>${escapeHtml(localeName(locale))}</a></li>`;
+      return `<li><a href="${escapeUrl(relativeUrl(shell.path, localePath(site, shell.path, locale)))}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}"${current}>${escapeHtml(languageName(locale))}</a></li>`;
     })
     .join('');
-  return `<details class="ajd-more ajd-language"><summary>${icon('language')}<span class="ajd-language-name">${escapeHtml(localeName(site.locale))}</span><span class="ajd-visually-hidden">${site.i18n.t('nav.language')}</span></summary>
+  return `<details class="ajd-more ajd-language"><summary>${icon('language')}<span class="ajd-language-name">${escapeHtml(languageName(site.locale))}</span><span class="ajd-visually-hidden">${site.i18n.t('nav.language')}</span></summary>
 <div class="ajd-more-menu"><ul class="ajd-more-list">${items}</ul></div>
 </details>`;
+}
+
+/**
+ * @summary Writes the version of the page in the header: a link to the list of every version.
+ * @description
+ * `versions.js` puts a menu in its place. The link works with no script, in a browser with no
+ * popover, and when the list cannot load.
+ * @param {ISiteContext} site The site.
+ * @param {(to: string) => string} url Makes the relative URL of a site path from the page.
+ * @returns {string} The HTML.
+ */
+function versionHtml(site: ISiteContext, url: (to: string) => string): string {
+  return `<a class="ajd-version" href="${url(versionsPath(site.locale))}">${icon('since', true)}<span class="ajd-visually-hidden">${site.i18n.t('version.label')}</span> <bdi>${escapeHtml(site.plan.version)}</bdi></a>`;
 }
 
 /**
@@ -833,6 +838,8 @@ function languageHtml(site: ISiteContext, shell: IShell): string {
  */
 export function layout(site: ISiteContext, shell: IShell): string {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
+  // A file that changes with the build has the hash in its address (R-18).
+  const built = (to: string): string => `${url(`${site.plan.version}/${to}`)}?v=${site.build}`;
   const root = relativeUrl(shell.path, 'index.html').replace(/index\.html$/, '') || './';
   const crumbs = shell.crumbs
     .map((crumb, index) =>
@@ -844,7 +851,7 @@ export function layout(site: ISiteContext, shell: IShell): string {
   const navData =
     shell.project === undefined
       ? ''
-      : `<script src="${url(`${site.plan.version}/data/nav/${navFileOf(shell.project)}`)}" defer></script>\n`;
+      : `<script src="${built(`data/nav/${navFileOf(shell.project)}`)}" defer></script>\n`;
   const fonts =
     site.fontsHref === undefined
       ? ''
@@ -858,7 +865,7 @@ export function layout(site: ISiteContext, shell: IShell): string {
         {},
         {
           package: '<code>@jetbrains/icons</code>',
-          license: `<a href="${url('assets/icons/LICENSE-jetbrains-icons.txt')}">${t('notice.license')}</a>`,
+          license: `<a href="${url(`${site.plan.version}/assets/icons/LICENSE-jetbrains-icons.txt`)}">${t('notice.license')}</a>`,
         },
       )}</p><button type="button" class="ajd-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
     : '';
@@ -874,16 +881,17 @@ export function layout(site: ISiteContext, shell: IShell): string {
     )
     .join('\n');
   return `<!doctype html>
-<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-guide="${url(site.plan.guide)}" data-cards="${url(`${site.plan.version}/data/cards/${site.locale}.js`)}">
+<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-version="${escapeHtml(site.plan.version)}" data-build="${escapeHtml(site.build)}" data-page="${escapeHtml(shell.path.slice(site.plan.prefix.length + 1))}" data-guide="${url(site.plan.guide)}" data-cards="${built(`data/cards/${site.locale}.js`)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t('site.pageTitle', { page: shell.title, site: site.title })}</title>
 ${alternates}
-<script src="${url('assets/js/theme.js')}"></script>
-${fonts}<link rel="stylesheet" href="${url('assets/css/site.css')}">
-<script src="${url('assets/js/base.js')}"></script>
-<script src="${url(`${site.plan.version}/data/i18n/${site.locale}.js`)}" defer></script>
+<script src="${built('assets/js/theme.js')}"></script>
+${fonts}<link rel="stylesheet" href="${built('assets/css/site.css')}">
+<script src="${built('assets/js/base.js')}"></script>
+<script src="${built(`data/i18n/${site.locale}.js`)}" defer></script>
+<script src="${built('assets/js/versions.js')}" defer></script>
 ${navData}</head>
 <body>
 <a class="ajd-skip" href="#main">${t('site.skip')}</a>
@@ -900,6 +908,7 @@ ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourc
 <a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>${t('nav.deprecated')}</span></a>
 <a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>${t('nav.index')}</span></a>
 </nav>
+${versionHtml(site, url)}
 ${languageHtml(site, shell)}
 <a class="ajd-sheet-open" href="#ajd-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
 </header>

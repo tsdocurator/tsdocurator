@@ -21,7 +21,12 @@
         },
         "version": {
           "type": "string",
-          "description": "The version folder of the site. Default: the version in the root package.json, else \"current\"."
+          "description": "The version of the documented code, and its folder in the site. Default: the version in the root package.json, else \"current\"."
+        },
+        "channel": {
+          "type": "string",
+          "description": "The channel of the build, such as `canary` or `next`: one folder that each build of the channel replaces. Default: none, and each version keeps its folder.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
         },
         "locales": {
           "$ref": "#/definitions/ILocalesConfig",

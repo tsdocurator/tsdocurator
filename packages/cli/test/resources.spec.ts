@@ -119,7 +119,7 @@ describe('the resource pages', () => {
     const readme = page('README.html');
     expect(readme).toContain('<a href="docs/GUIDE.html#install">guide</a>');
     expect(readme).toContain(
-      '<img src="../../assets/docs/images/logo.svg" alt="Logo" loading="lazy">',
+      '<img src="../../files/docs/images/logo.svg" alt="Logo" loading="lazy">',
     );
     expect(readme).toMatch(
       /<a href="\.\.\/api\/@fx\/lib-barrels\/index\.html"><code>index\.ts<\/code><\/a>/,
@@ -127,7 +127,7 @@ describe('the resource pages', () => {
     expect(readme).toMatch(
       /<a href="\.\.\/api\/@fx\/lib-barrels\/PriorityQueue\.html"><bdi>PriorityQueue<\/bdi><\/a>/,
     );
-    expect(site.copies.get('1.0.0/assets/docs/images/logo.svg')).toBe('docs/images/logo.svg');
+    expect(site.copies.get('1.0.0/files/docs/images/logo.svg')).toBe('docs/images/logo.svg');
     expect(page('packages/lib-barrels/README.html')).toMatch(
       /<a href="[^"]*\/limit\.html"><code>The limit function<\/code><\/a>/,
     );
@@ -139,7 +139,7 @@ describe('the resource pages', () => {
     );
     expect(notes).not.toContain('server.key');
     expect(notes).toContain('See <span class="ajd-unlinked"><bdi>NoSuchSymbol</bdi></span>.');
-    expect(notes).toContain('<img src="../../../../assets/docs/images/logo.svg" alt="The logo">');
+    expect(notes).toContain('<img src="../../../../files/docs/images/logo.svg" alt="The logo">');
   });
 
   it('shows the parts of each layout', () => {
@@ -217,9 +217,9 @@ describe('altjsdoc build', () => {
     } finally {
       process.chdir(cwd);
     }
-    const logo = join(out, '0.0.0', 'assets', 'docs', 'images', 'logo.svg');
+    const logo = join(out, '0.0.0', 'files', 'docs', 'images', 'logo.svg');
     expect(existsSync(logo)).toBe(true);
     expect(readFileSync(logo, 'utf8')).toContain('<svg');
-    expect(existsSync(join(out, '0.0.0', 'assets', 'docs', 'secrets', 'server.key'))).toBe(false);
+    expect(existsSync(join(out, '0.0.0', 'files', 'docs', 'secrets', 'server.key'))).toBe(false);
   }, 180_000);
 });

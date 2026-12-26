@@ -52,7 +52,8 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | ----------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | `title`                 | string                        | the name in the root `package.json`            | The title of the site.                                                   |
 | `out`                   | path                          | `docs-out`                                     | The output folder of `altjsdoc build`.                                   |
-| `version`               | string                        | the version in the root `package.json`         | The version folder of the site.                                          |
+| `version`               | string                        | the version in the root `package.json`         | The version of the code, and its folder in the site (see [Versions](#versions)). |
+| `channel`               | name                          | none                                           | One folder, such as `canary`, that each build replaces.                  |
 | `locales.source`        | locale                        | `en`                                           | The language of the code and the comments, and the first locale of the site. |
 | `locales.targets`       | list of locales               | none                                           | The other languages of the site, such as `["fr", "ar"]`. Each gets its own pages. |
 | `locales.catalogs`      | folder                        | `i18n`                                         | The folder of the translation catalogs, one `<locale>.json` for each target. |
@@ -199,4 +200,42 @@ altjsdoc-runner --workspace .
 
 A `web` example runs in a sandbox of the page. The sandbox has no `localStorage`, no IndexedDB, no cookies, no Web Locks, no file system and no `history.pushState`. The page tells the reader when an example needs one of them.
 
-The options of later milestones (versions and sign-in) come with those milestones, with their schema.
+## Versions
+
+Each build writes one version to a folder of its own, and keeps the versions that are already in the output folder. The version picker of every page then lists them all, also on the pages of the old versions.
+
+```bash
+altjsdoc build                    # the version in the root package.json, for example docs-out/1.4.0/
+altjsdoc build --version-name 2.0.0
+altjsdoc build --channel canary   # docs-out/canary/, replaced by each build
+```
+
+- Use a **channel** for builds that come often, such as `canary`, `next` or `main`. The label shows the version of the code too: `canary (2.1.0-dev)`.
+- `latest` is the release with the highest version. The address `latest/en/…` always goes to it, so use that address for links from your README.
+- A page that moved or that is gone redirects to the nearest page, and says so.
+- To remove a version, delete its folder and build again. The list has the folders that are there.
+- A version name can have letters, numbers and `. - _ +`. The names `latest`, `index.html` and `versions.…` are for the site.
+
+### Keep the old versions in CI
+
+A CI job starts with an empty folder, so it must get the published site first. This example keeps the site in the branch `gh-pages` of GitHub:
+
+```yaml
+concurrency: docs # one build of the site at a time
+steps:
+  - uses: actions/checkout@v4
+  - uses: actions/checkout@v4
+    with: { ref: gh-pages, path: docs-out }
+  # Install your packages here.
+  - run: pnpm altjsdoc build --out docs-out
+  # Commit docs-out and push it to gh-pages here.
+```
+
+The first time, make the branch with two empty files: `.altjsdoc-output`, which lets altjsdoc write to a folder that is not empty, and `.nojekyll`, which stops GitHub Pages from leaving out names that start with `_`.
+
+- **One build at a time.** Two builds that publish at the same time can lose a version from the list. The next build puts it back, because each folder describes itself.
+- **Publish all files together.** When your host copies file by file, copy `versions.json` last.
+- **Cache.** Scripts, styles and data have the hash of the build in their address (`?v=…`), so a host can cache them for a long time. Give the HTML files, `versions.json` and `versions.js` a short time, for example `Cache-Control: max-age=60`.
+- **Size.** Each version is a complete copy. A site from GitHub Pages can have at most 1 GB. WebKrnl needs about 110 MB for each version, so nine versions are the limit there.
+
+The options of sign-in come with its milestone, with their schema.

@@ -217,8 +217,13 @@ export interface IAltjsdocConfig {
   readonly title?: string;
   /** The output folder of `altjsdoc build`. Default: `docs-out`. */
   readonly out?: string;
-  /** The version folder of the site. Default: the version in the root package.json, else "current". */
+  /** The version of the documented code, and its folder in the site. Default: the version in the root package.json, else "current". */
   readonly version?: string;
+  /**
+   * The channel of the build, such as `canary` or `next`: one folder that each build of the channel replaces. Default: none, and each version keeps its folder.
+   * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
+   */
+  readonly channel?: string;
   /** The languages of the site and the translation catalogs (P-019). */
   readonly locales?: ILocalesConfig;
   /** The text of the footer. Default: "Made with altjsdoc." */

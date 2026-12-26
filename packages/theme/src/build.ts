@@ -77,7 +77,7 @@ export interface IThemeOptions extends IIconOptions {
  * @public
  */
 export interface IBuiltTheme {
-  /** The files, by path in the output folder. */
+  /** The files, by path in the folder of the version. */
   readonly files: ReadonlyMap<string, string>;
   /** The URL of the font style sheet, or `undefined` for none. */
   readonly fontsHref?: string;
@@ -204,7 +204,7 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     icons.defaultNames.length === 0
       ? []
       : [
-          `${icons.defaultNames.length} icons come from @jetbrains/icons. The icons belong to their owners: do not use them in licensed designs or claim them as your IP. Replace them with the "icons" or "iconOverrides" option, or edit assets/icons/ in the site.`,
+          `${icons.defaultNames.length} icons come from @jetbrains/icons. The icons belong to their owners: do not use them in licensed designs or claim them as your IP. Replace them with the "icons" or "iconOverrides" option, or edit <version>/assets/icons/ in the site.`,
         ];
   return {
     files,

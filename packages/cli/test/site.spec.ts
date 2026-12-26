@@ -96,7 +96,7 @@ describe('the static site of the pnpm fixture', () => {
 
   it('writes complete pages with no absolute path of the workspace', () => {
     for (const [path, html] of site.files) {
-      if (!path.endsWith('.html') || path === 'index.html') {
+      if (!path.endsWith('.html') || !path.startsWith('1.0.0/')) {
         continue;
       }
       expect(html, path).toMatch(/^<!doctype html>\n<html lang="en"/);
@@ -147,7 +147,7 @@ describe('the static site of the pnpm fixture', () => {
   });
 
   it('uses only icons of the icon map, and every icon has its file', () => {
-    const map = JSON.parse(file('assets/icons/map.json')) as Record<string, IIconEntry>;
+    const map = JSON.parse(file('1.0.0/assets/icons/map.json')) as Record<string, IIconEntry>;
     const used = new Set<string>();
     for (const [path, html] of site.files) {
       if (path.endsWith('.html')) {
@@ -158,7 +158,7 @@ describe('the static site of the pnpm fixture', () => {
     }
     expect([...used].filter((name) => !Object.hasOwn(map, name))).toEqual([]);
     for (const entry of Object.values(map)) {
-      expect(site.files.has(`assets/icons/${entry.file}`), entry.file).toBe(true);
+      expect(site.files.has(`1.0.0/assets/icons/${entry.file}`), entry.file).toBe(true);
     }
   });
 
@@ -167,7 +167,7 @@ describe('the static site of the pnpm fixture', () => {
     expect(html.indexOf('assets/js/theme.js')).toBeLessThan(html.indexOf('assets/css/site.css'));
     expect(html).toContain('href="https://fonts.googleapis.com/css2?family=Instrument+Serif');
     expect(html).toContain('class="ajd-banner ajd-icons-notice"');
-    expect(html).toContain('href="../../../../../assets/icons/LICENSE-jetbrains-icons.txt"');
+    expect(html).toContain('href="../../../../assets/icons/LICENSE-jetbrains-icons.txt"');
     expect(site.warnings).toHaveLength(1);
   });
 
@@ -324,7 +324,9 @@ describe('the Javadoc pages of the pnpm fixture (M5.3)', () => {
       'PriorityQueue.peek',
     );
     expect(Object.keys(cards).some((key) => key.includes('heap'))).toBe(false);
-    expect(file('1.0.0/en/index.html')).toContain('data-cards="../data/cards/en.js"');
+    expect(file('1.0.0/en/index.html')).toMatch(
+      /data-cards="\.\.\/data\/cards\/en\.js\?v=[0-9a-f]{8}"/,
+    );
   });
 });
 
@@ -427,13 +429,13 @@ describe('the Appearance panel, header links, social links, news and the enhance
 
   it('ships the enhanced layer and the WebKrnl modules with their licenses, and no type declarations', () => {
     for (const path of [
-      'assets/js/enhanced.js',
-      'assets/js/news.js',
-      'assets/js/vendor/webkrnl/core/index.js',
-      'assets/js/vendor/webkrnl/security/consent/index.js',
-      'assets/js/vendor/webkrnl/state/settings/index.js',
-      'assets/js/vendor/webkrnl/branding/design-system/index.js',
-      'assets/js/vendor/webkrnl/core/LICENSE',
+      '1.0.0/assets/js/enhanced.js',
+      '1.0.0/assets/js/news.js',
+      '1.0.0/assets/js/vendor/webkrnl/core/index.js',
+      '1.0.0/assets/js/vendor/webkrnl/security/consent/index.js',
+      '1.0.0/assets/js/vendor/webkrnl/state/settings/index.js',
+      '1.0.0/assets/js/vendor/webkrnl/branding/design-system/index.js',
+      '1.0.0/assets/js/vendor/webkrnl/core/LICENSE',
     ]) {
       expect(site.files.has(path), path).toBe(true);
     }
@@ -476,13 +478,17 @@ describe('the review fixes after M5.4', () => {
   });
 
   it('gives the pop-ups the glass surface, and opens the menu of a full-width bar toward the start', () => {
-    const css = file('assets/css/site.css');
+    const css = file('1.0.0/assets/css/site.css');
     expect(css).toContain(
       '.ajd-bar-section:only-child .ajd-more-menu {\n    inset-inline: auto 0;',
     );
-    expect(css).toMatch(
-      /\.ajd-more-menu \{[^}]*background: var\(--ds-color-surface\);[^}]*saturate\(var\(--ds-glass-saturate\)\)/,
-    );
+    for (const menu of ['ajd-more-menu', 'ajd-version-menu']) {
+      expect(css, menu).toMatch(
+        new RegExp(
+          `\\.${menu} \\{[^}]*background: var\\(--ds-color-surface\\);[^}]*saturate\\(var\\(--ds-glass-saturate\\)\\)`,
+        ),
+      );
+    }
     expect(css).toContain('--ds-glass-saturate:180%');
   });
 });
@@ -515,8 +521,8 @@ describe('the symbol search (M6)', () => {
 
   it('has a search form in the header that works with no script, and a button for small screens', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
-    expect(html).toContain(
-      '<form class="ajd-search" role="search" action="../../../index-all.html" method="get" data-search-index="../../../../data/search/en.js">',
+    expect(html).toMatch(
+      /<form class="ajd-search" role="search" action="\.\.\/\.\.\/\.\.\/index-all\.html" method="get" data-search-index="\.\.\/\.\.\/\.\.\/\.\.\/data\/search\/en\.js\?v=[0-9a-f]{8}">/,
     );
     expect(html).toContain(
       '<label class="ajd-visually-hidden" for="ajd-search-input">Search symbols, packages and guides</label>',
@@ -527,7 +533,7 @@ describe('the symbol search (M6)', () => {
     expect(html).toContain(
       '<a class="ajd-search-open" href="../../../index-all.html" aria-label="Search">',
     );
-    for (const path of ['assets/js/search-core.js', 'assets/js/search-worker.js']) {
+    for (const path of ['1.0.0/assets/js/search-core.js', '1.0.0/assets/js/search-worker.js']) {
       expect(site.files.has(path), path).toBe(true);
     }
   });

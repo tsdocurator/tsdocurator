@@ -4,7 +4,17 @@
  * @author MathAid
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -60,6 +70,34 @@ describe('writeSite', () => {
     writeSite(FILES, out, { replace: ['1.0.0'] });
     expect(existsSync(join(out, '1.0.0', 'en', 'old.html'))).toBe(false);
     expect(existsSync(join(out, '0.9.0', 'en', 'index.html'))).toBe(true);
+  });
+
+  it('does not write a file again when its text is the same, and removes empty folders', () => {
+    const out = join(dir, 'same');
+    writeSite(
+      new Map([
+        ['1.0.0/a.html', 'a'],
+        ['1.0.0/b.html', 'b'],
+        ['1.0.0/old/c.html', 'c'],
+      ]),
+      out,
+    );
+    const past = new Date('2020-01-01T00:00:00Z');
+    for (const name of ['a.html', 'b.html']) {
+      utimesSync(join(out, '1.0.0', name), past, past);
+    }
+    writeSite(
+      new Map([
+        ['1.0.0/a.html', 'a'],
+        ['1.0.0/b.html', 'new'],
+      ]),
+      out,
+      { replace: ['1.0.0'] },
+    );
+    expect(statSync(join(out, '1.0.0/a.html')).mtime).toEqual(past);
+    expect(statSync(join(out, '1.0.0/b.html')).mtime).not.toEqual(past);
+    expect(readFileSync(join(out, '1.0.0/b.html'), 'utf8')).toBe('new');
+    expect(readdirSync(join(out, '1.0.0')).sort()).toEqual(['a.html', 'b.html']);
   });
 
   it('refuses paths outside the folder', () => {

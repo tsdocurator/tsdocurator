@@ -28,7 +28,7 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
 
 ## 3. Page anatomy (desktop)
 
-1. **Header:** logo and site name, symbol search ("Search symbols, packages and guides"), external links from the config (Store and Blog in the deck), language picker, and, only when sign-in is configured, account initials and Log out. Header items have hover descriptions.
+1. **Header:** logo and site name, symbol search ("Search symbols, packages and guides"), external links from the config (Store and Blog in the deck), version picker, language picker, and, only when sign-in is configured, account initials and Log out. Header items have hover descriptions.
 2. **Left sidebar:** *Packages* (one entry per workspace package) and *Modules* (the barrel modules of the selected package), then a filter and the selected module's symbols grouped by kind: Overview, Classes, Interfaces, Functions, Type aliases.
 3. **Main column:**
    - Breadcrumb: `package / module / Symbol`.
@@ -94,5 +94,7 @@ Owner decisions after the M5.4 review (2026-10-11):
 - **Glass on pop-ups.** The hover card and the dropdown menus use the glass surface (blur and saturation) when liquid glass is on. High contrast stays solid.
 - **Accordions.** The member groups of a symbol page and the sections of a module page fold. They start open, and a link into a folded section opens it.
 - **Sidebar order.** The symbols of each kind group in the left sidebar are in A–Z order.
+
+**Version picker (M10.1).** The deck has no version picker. It is a pill beside the language picker, with the version in the code font. On a phone, the header has no room for it, so it is at the end of the package bar. The watch has neither of the two pickers. The menu has the glass surface of the other dropdowns.
 
 The theme tests check the contrast of the text, link and code tokens in all four themes (M5.2).

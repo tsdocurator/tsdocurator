@@ -392,7 +392,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     resources,
     translations,
     ...(resources.size === 0 ? {} : { resourceIndex: `${prefix}/resources.html` }),
-    assetPath: (path) => `${options.version}/assets/${path}`,
+    assetPath: (path) => `${options.version}/files/${path}`,
     fileModule: (path) => files.get(path),
     overview: `${prefix}/index.html`,
     guide: `${prefix}/guide/local-server.html`,

@@ -70,6 +70,9 @@ jobs:
       # The exit check of M9: a reader runs and edits the examples with the reference runner.
       - name: Check the playground in Chrome
         run: pnpm check:playground --site "$RUNNER_TEMP/site" --workspace "$RUNNER_TEMP/WebKrnl" --example example-core-views --out "$RUNNER_TEMP/site-check/playground"
+      # The exit check of M10.1: two versions of a fixture, built one after the other, in the picker.
+      - name: Check the versions in Chrome
+        run: pnpm check:versions --out "$RUNNER_TEMP/versions-check"
       - name: Upload the review page of the site check
         if: always()
         uses: actions/upload-artifact@v4

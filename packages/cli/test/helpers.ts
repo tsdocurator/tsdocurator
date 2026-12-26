@@ -138,7 +138,7 @@ interface ISearchSandbox {
 export function loadSearch(site: IGeneratedSite, path: string): ILoadedSearch {
   const sandbox: ISearchSandbox = {};
   runInNewContext(
-    `${site.files.get('assets/js/search-core.js') ?? ''}\n${site.files.get(path) ?? ''}`,
+    `${site.files.get(`${site.folder}/assets/js/search-core.js`) ?? ''}\n${site.files.get(path) ?? ''}`,
     { globalThis: sandbox },
   );
   const engine = sandbox.AJDSearch;
@@ -197,7 +197,9 @@ export function siteProblems(
       if (/^[a-z]+:/i.test(href)) {
         continue;
       }
-      const [file = '', fragment] = href.split('#');
+      const [address = '', fragment] = href.split('#');
+      // `?v=` is the hash of the build, and `?was=` a page that moved.
+      const file = address.replace(/\?.*$/, '');
       const target =
         file === ''
           ? path

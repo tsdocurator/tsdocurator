@@ -24,6 +24,7 @@
  * @author MathAid
  */
 
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -32,7 +33,16 @@ import { lintModel } from '@altjsdoc/core/linker';
 import type { IModelDiagnostic, TranslationState } from '@altjsdoc/core/model';
 import { runDoctor } from '@altjsdoc/program';
 import { documentHash } from '@altjsdoc/resources';
-import { contentSources, extractCatalog, generateSite, serveSite, writeSite } from '@altjsdoc/site';
+import {
+  contentSources,
+  extractCatalog,
+  generateSite,
+  LATEST,
+  readVersions,
+  serveSite,
+  versionFolder,
+  writeSite,
+} from '@altjsdoc/site';
 import { discoverWorkspace } from '@altjsdoc/workspace';
 
 import { readCatalog, writeCatalog } from './catalogs.ts';
@@ -93,8 +103,10 @@ Commands:
 Options:
   --out <path>          json: write to this file instead of standard output.
                         build: the output folder. Default: docs-out.
-  --version-name <v>    build: the version folder. Default: the version in the
-                        root package.json, else "current".
+  --version-name <v>    build: the version, and its folder in the site. Default: the
+                        version in the root package.json, else "current".
+  --channel <name>      build: write to the folder of a channel, such as canary, and
+                        replace the build before it.
   --title <text>        build: the title of the site. Default: the name in the
                         root package.json, else "Documentation".
   --port <n>            serve: the port. Default: 4173.
@@ -179,6 +191,31 @@ function rootManifest(root: string): IBuildDefaults {
 }
 
 /**
+ * @summary Returns the date of the code of a workspace, for the list of the versions.
+ * @description
+ * It is the date of the commit, so a second build of the same commit gives the same site. For
+ * a workspace with no git, it is the date of the build. `SOURCE_DATE_EPOCH` wins over both, as
+ * in other build tools.
+ * @param {string} root The workspace root.
+ * @returns {string} The date, `YYYY-MM-DD`, in UTC.
+ */
+function codeDate(root: string): string {
+  const epoch = process.env['SOURCE_DATE_EPOCH'];
+  let time = epoch !== undefined && /^\d+$/.test(epoch) ? Number(epoch) : undefined;
+  if (time === undefined) {
+    // No signature check: it would start the program that the git config names.
+    const git = spawnSync(
+      'git',
+      ['--no-pager', '-c', 'log.showSignature=false', 'log', '-1', '--format=%ct'],
+      { cwd: root, encoding: 'utf8', windowsHide: true },
+    );
+    const seconds = git.status === 0 ? git.stdout.trim() : '';
+    time = /^\d+$/.test(seconds) ? Number(seconds) : Date.now() / 1000;
+  }
+  return new Date(time * 1000).toISOString().slice(0, 10);
+}
+
+/**
  * @summary Runs one command of the CLI.
  *
  * @description
@@ -219,6 +256,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         workers: { type: 'string' },
         typescript: { type: 'string' },
         'version-name': { type: 'string' },
+        channel: { type: 'string' },
         title: { type: 'string' },
         port: { type: 'string' },
         config: { type: 'string' },
@@ -356,11 +394,15 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       return failed ? 1 : 0;
     }
     case 'build': {
+      const manifest = rootManifest(root);
+      const version = values['version-name'] ?? config.version ?? manifest.version;
+      const channel = values.channel ?? config.channel;
       let fromConfig;
       try {
+        versionFolder(channel ?? version);
         fromConfig = await siteOptions(loaded);
       } catch (error) {
-        if (error instanceof ConfigError) {
+        if (error instanceof ConfigError || error instanceof RangeError) {
           output.stderr.write(`${error.message}\n`);
           return 2;
         }
@@ -381,25 +423,26 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         output.stderr.write('No package could be read, so the site stays as it is.\n');
         return 1;
       }
-      const manifest = rootManifest(root);
-      const version = values['version-name'] ?? config.version ?? manifest.version;
       const title = values.title ?? config.title ?? manifest.name;
-      const site = generateSite(model, {
-        ...fromConfig.options,
-        version,
-        ...(title === undefined ? {} : { title }),
-      });
       const out =
         values.out !== undefined
           ? resolve(values.out)
           : config.out !== undefined
             ? resolve(loaded.dir, config.out)
             : resolve('docs-out');
+      const site = generateSite(model, {
+        ...fromConfig.options,
+        version,
+        ...(channel === undefined ? {} : { channel }),
+        date: codeDate(root),
+        versions: readVersions(out, (message) => output.stderr.write(`warning: ${message}\n`)),
+        ...(title === undefined ? {} : { title }),
+      });
       try {
         const copies = new Map(
           [...site.copies].map(([path, source]) => [path, join(root, source)] as const),
         );
-        const count = writeSite(site.files, out, { replace: [version], copies });
+        const count = writeSite(site.files, out, { replace: [site.folder, LATEST], copies });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
         for (const warning of [...fromConfig.warnings, ...site.warnings]) {
           output.stderr.write(`warning: ${warning}\n`);

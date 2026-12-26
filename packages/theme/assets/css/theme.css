@@ -1750,20 +1750,163 @@
     transform: translateX(-1.125rem);
   }
 
+  /*
+   * The version of the page, in the header. It is a link to the list of the versions, and
+   * `versions.js` puts a button with a menu in its place.
+   */
+  .ajd-version {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    max-inline-size: 14rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    background: transparent;
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+    letter-spacing: normal;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ajd-version[hidden] {
+    display: none;
+  }
+
+  .ajd-version > bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ajd-version[aria-expanded='true'] {
+    border-color: var(--ds-color-accent-line);
+  }
+
+  .ajd-version-picker {
+    display: flex;
+    flex: none;
+  }
+
+  .ajd-version-menu {
+    position: fixed;
+    inset: auto;
+    inline-size: max-content;
+    min-inline-size: 14rem;
+    max-inline-size: calc(100vw - 1rem);
+    margin: 0;
+    padding: var(--ds-space-2);
+    overflow: auto;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-card);
+    background: var(--ds-color-surface);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    box-shadow: var(--ds-shadow-card);
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+    letter-spacing: normal;
+  }
+
+  .ajd-version-group {
+    padding: 0.375rem 0.5rem 0.125rem;
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-code-tiny);
+  }
+
+  .ajd-version-list {
+    list-style: none;
+  }
+
+  .ajd-version-list a,
+  .ajd-version-all {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--ds-radius-md);
+    color: var(--ds-color-text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  :is(.ajd-version-list a, .ajd-version-all):hover {
+    background: var(--ds-color-panel-solid);
+  }
+
+  .ajd-version-list a[aria-current] {
+    color: var(--ds-color-primary);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .ajd-version-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ajd-version-tag {
+    padding-inline: 0.375rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-pill);
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+
+  .ajd-version-date {
+    margin-inline-start: auto;
+    padding-inline-start: var(--ds-space-4);
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: 400;
+  }
+
+  .ajd-version-all {
+    margin-block-start: var(--ds-space-2);
+    border-block-start: 1px solid var(--ds-color-border);
+    border-radius: 0;
+  }
+
+  /* The list of every version is a page with no sidebar and no rail. */
+  .ajd-layout-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The filter of the A–Z index. */
+  .ajd-since select {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-badge);
+    background: var(--ds-color-surface-solid);
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-small);
+  }
+
   /* The language picker, at the end of the header. */
   .ajd-language .ajd-more-menu {
     inset-inline: auto 0;
     min-inline-size: 12rem;
   }
 
-  /* On a phone, the picker shows only its icon. A watch has no room for it: the root page picks the language. */
+  /* On a phone, the picker shows only its icon. */
   @media (max-width: 767px) {
     .ajd-language-name {
       display: none;
     }
   }
 
+  /* A watch has no room for the pickers: the root pages have the languages and the versions. */
   @media (max-width: 320px) {
+    .ajd-version,
+    .ajd-version-picker,
     .ajd-language {
       display: none;
     }
@@ -2411,6 +2554,30 @@
 
     .ajd-header .ajd-menu {
       display: inline-flex;
+    }
+
+    /*
+     * The header of a phone has no room for the version, so it is at the end of the bar
+     * below it, with no icon.
+     */
+    .ajd-header > :is(.ajd-version, .ajd-version-picker) {
+      position: absolute;
+      /* The bar is above the header. */
+      z-index: calc(var(--ds-z-dropdown) + 1);
+      inset-block-start: calc(100% + 0.375rem);
+      inset-inline-end: var(--ds-space-4);
+    }
+
+    .ajd-header:has(> .ajd-version) + .ajd-bar {
+      padding-inline-end: calc(var(--ds-space-4) + 6.25rem);
+    }
+
+    .ajd-version {
+      max-inline-size: 5.5rem;
+    }
+
+    .ajd-version > .ajd-icon {
+      display: none;
     }
 
     /* The header links keep only their icons. */
