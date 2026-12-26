@@ -59,7 +59,7 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
 | Liquid glass  | on/off; turns off high contrast | none: altjsdoc extension      |
 | Reduced motion| (not in the deck)           | `reducedMotion`                 |
 
-Options marked "none" are added in altjsdoc's layer over `@webkrnl/design-system`. The site owner decides which values a reader can pick (the runtime set).
+Options marked "none" are added in altjsdoc's layer over `@webkrnl/branding`. The site owner decides which values a reader can pick (the runtime set).
 
 ## 5. Symbol icons
 

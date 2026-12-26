@@ -432,9 +432,9 @@ describe('the Appearance panel, header links, social links, news and the enhance
       'assets/js/enhanced.js',
       'assets/js/news.js',
       'assets/js/vendor/webkrnl/core/index.js',
-      'assets/js/vendor/webkrnl/consent/index.js',
-      'assets/js/vendor/webkrnl/settings/index.js',
-      'assets/js/vendor/webkrnl/design-system/index.js',
+      'assets/js/vendor/webkrnl/security/consent/index.js',
+      'assets/js/vendor/webkrnl/state/settings/index.js',
+      'assets/js/vendor/webkrnl/branding/design-system/index.js',
       'assets/js/vendor/webkrnl/core/LICENSE',
     ]) {
       expect(site.files.has(path), path).toBe(true);

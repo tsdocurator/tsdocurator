@@ -40,9 +40,9 @@ describe.skipIf(!READY)('the WebKrnl monorepo (WEBKRNL_DIR)', () => {
     expect(result.modules.length).toBeGreaterThan(100);
     const ids = new Set(Object.keys(result.symbols));
     for (const id of [
-      'packages/core/src/backoff.ts:computeBackoff',
-      'packages/design-system/src/theme.ts:renderThemeScript',
-      'packages/design-system/src/theme.ts:AppearancePreferences',
+      'packages/core/src/shared/shared.utils.ts:computeBackoff',
+      'packages/branding/src/design-system/theme/theme.ts:renderThemeScript',
+      'packages/branding/src/design-system/design-system.types.ts:IAppearancePreferences',
     ]) {
       expect(ids.has(id), id).toBe(true);
     }

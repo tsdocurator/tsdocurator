@@ -28,11 +28,11 @@
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/resources": "workspace:*",
     "@altjsdoc/theme": "workspace:*",
-    "@webkrnl/consent": "catalog:webkrnl",
+    "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",
-    "@webkrnl/design-system": "catalog:webkrnl",
-    "@webkrnl/settings": "catalog:webkrnl",
-    "@webkrnl/translation": "catalog:webkrnl"
+    "@webkrnl/security": "catalog:webkrnl",
+    "@webkrnl/state": "catalog:webkrnl",
+    "@webkrnl/transport": "catalog:webkrnl"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

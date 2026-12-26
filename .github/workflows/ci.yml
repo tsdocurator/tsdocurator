@@ -38,7 +38,7 @@ jobs:
       - run: pnpm check
 
   webkrnl:
-    name: WebKrnl monorepo (M2 to M5 exit tests)
+    name: WebKrnl monorepo (exit tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,11 +48,12 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The M3 snapshots were reviewed at this commit. Update both together.
+      # The commit of the canary release in pnpm-workspace.yaml (A-36). `pnpm webkrnl:canary`
+      # moves both. The M3 snapshots were reviewed at this commit: update them together.
       - name: Check out and install WebKrnl
         run: |
           git init "$RUNNER_TEMP/WebKrnl"
-          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 8f562efef50a4763b8a47349d82d10446fdce5e9
+          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 1127f74597c9dfa30ffc5e8fa612eb8e8725ab80
           git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
           pnpm --dir "$RUNNER_TEMP/WebKrnl" install --frozen-lockfile
       - name: Extract WebKrnl and compare its module trees

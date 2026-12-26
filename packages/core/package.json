@@ -50,7 +50,13 @@
   "author": "MathAid",
   "license": "UNLICENSED",
   "devDependencies": {
+    "@webkrnl/branding": "catalog:webkrnl",
+    "@webkrnl/core": "catalog:webkrnl",
+    "@webkrnl/diagnostics": "catalog:webkrnl",
     "@webkrnl/platform": "catalog:webkrnl",
+    "@webkrnl/security": "catalog:webkrnl",
+    "@webkrnl/state": "catalog:webkrnl",
+    "@webkrnl/transport": "catalog:webkrnl",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "peerDependencies": {

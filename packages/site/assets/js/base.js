@@ -840,10 +840,13 @@
       return;
     }
     var vendor = base + 'assets/js/vendor/webkrnl/';
-    var imports = {};
-    ['core', 'consent', 'settings', 'design-system'].forEach(function (name) {
-      imports['@webkrnl/' + name] = vendor + name + '/index.js';
-    });
+    // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
+    var imports = {
+      '@webkrnl/core': vendor + 'core/index.js',
+      '@webkrnl/security/consent': vendor + 'security/consent/index.js',
+      '@webkrnl/state/settings': vendor + 'state/settings/index.js',
+      '@webkrnl/branding/design-system': vendor + 'branding/design-system/index.js',
+    };
     var map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({ imports: imports });

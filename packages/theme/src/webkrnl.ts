@@ -1,18 +1,18 @@
 /**
  * @fileoverview
- * @summary The adapter of `@webkrnl/design-system`: the token types and the three functions that the theme uses.
+ * @summary The adapter of the Design System of `@webkrnl/branding`: the token types and the three functions that the theme uses.
  * @description
- * The type declarations of `@webkrnl/design-system` 0.1.0-rc.2 re-export with paths that
+ * The type declarations of `@webkrnl/branding` re-export with paths that
  * have no extension, so TypeScript with `nodenext` sees no exports (B-001). The JavaScript
  * is correct. This file imports the module as a namespace and gives it the types of the
  * WebKrnl source, so the rest of the package has normal types.
  *
  * ```text
- *   tokens.ts, build.ts --> webkrnl.ts --> @webkrnl/design-system (runtime)
+ *   tokens.ts, build.ts --> webkrnl.ts --> @webkrnl/branding (runtime)
  * ```
  *
  * Remove the cast when WebKrnl fixes its declarations. The types here are copies of the
- * WebKrnl types at 0.1.0-rc.2, the exact version of the catalog (A-36).
+ * types of the canary build of the catalog (A-36).
  *
  * @example
  * Write the CSS of a token set
@@ -23,7 +23,7 @@
  * @author MathAid
  */
 
-import * as designSystem from '@webkrnl/design-system';
+import * as designSystem from '@webkrnl/branding';
 
 /**
  * @summary The values of the token modes over the base: dark, high contrast and density.
@@ -54,7 +54,7 @@ export interface ITokenSet {
 }
 
 /**
- * @summary The functions of `@webkrnl/design-system` that the theme uses.
+ * @summary The functions of `@webkrnl/branding` that the theme uses.
  */
 interface IDesignSystemApi {
   /** Throws a `RangeError` when a token name breaks the naming rule, or a mode value has no base value. */

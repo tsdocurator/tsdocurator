@@ -2,15 +2,15 @@
  * @fileoverview
  * @summary The exit test of milestone M1: every doc comment of WebKrnl parses with no unknown tag.
  * @description
- * The test reads the declaration files of the published `@webkrnl/*` packages, which keep
+ * The test reads the declaration files of the canary build of `@webkrnl/*`, which keep
  * the doc comments of the source. It parses every doc comment with the standard tags and
  * checks two things:
  *
  * 1. No comment has an `unknown-tag` diagnostic (the exit criterion in `docs/MILESTONES.md`).
  * 2. Each comment survives a round trip: parse, print, parse gives the same tree.
  *
- * The packages are dev dependencies of `@altjsdoc/core`, at the version of the `webkrnl`
- * catalog. When no package is installed, the test fails, so the corpus cannot vanish
+ * The packages are dev dependencies of `@altjsdoc/core`, at the canary of the `webkrnl`
+ * catalog: the core, the five groups and the platform. When no package is installed, the test fails, so the corpus cannot vanish
  * without notice.
  * @author MathAid
  */
@@ -85,7 +85,7 @@ const COMMENTS = DIST_FOLDERS.flatMap((folder) =>
 
 describe('the WebKrnl corpus', () => {
   it('has the packages and their comments', () => {
-    expect(DIST_FOLDERS.length).toBeGreaterThanOrEqual(15);
+    expect(DIST_FOLDERS.length).toBeGreaterThanOrEqual(7);
     expect(COMMENTS.length).toBeGreaterThan(1000);
   });
 

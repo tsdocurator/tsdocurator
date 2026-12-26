@@ -44,7 +44,7 @@ export {
   type ITranslator,
   type ITranslatorOptions,
 } from './i18n.ts';
-export { VENDORED_PACKAGES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
+export { VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
 export { navFileOf, type ISiteContext } from './pages.ts';
 export {

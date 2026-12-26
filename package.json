@@ -18,7 +18,8 @@
     "build:schemas": "node scripts/build-schemas.ts",
     "check:schemas": "node scripts/build-schemas.ts --check",
     "altjsdoc": "node packages/cli/src/bin.ts",
-    "check:site": "node scripts/check-site.ts"
+    "check:site": "node scripts/check-site.ts",
+    "webkrnl:canary": "node scripts/webkrnl-canary.ts"
   },
   "devEngines": {
     "packageManager": {

@@ -5,38 +5,19 @@ packages:
 # The fixtures in fixtures/ are test inputs with their own package managers.
 # They are not part of this workspace.
 
-# All @webkrnl/* packages use one exact version (docs/ASSUMPTIONS.md A-36).
-# Their peer dependencies pin the exact same version, so change them together.
+# All @webkrnl/* packages come from one canary build of WebKrnl (docs/ASSUMPTIONS.md A-36).
+# Their peer dependencies pin the exact same version, so change the tag of every URL together,
+# and the commit in .github/workflows/ci.yml with it. The newest tag and its commit are in
+# https://github.com/tonyoruovo/WebKrnl/releases/download/canary/manifest.json
 catalogs:
   webkrnl:
-    '@webkrnl/core': 0.1.0-rc.2
-    '@webkrnl/consent': 0.1.0-rc.2
-    '@webkrnl/design-system': 0.1.0-rc.2
-    '@webkrnl/settings': 0.1.0-rc.2
-    '@webkrnl/translation': 0.1.0-rc.2
-    '@webkrnl/storage': 0.1.0-rc.2
-    '@webkrnl/network': 0.1.0-rc.2
-    '@webkrnl/realtime': 0.1.0-rc.2
-    '@webkrnl/auth': 0.1.0-rc.2
-    '@webkrnl/platform': 0.1.0-rc.2
+    '@webkrnl/core': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-core.tgz
+    '@webkrnl/state': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-state.tgz
+    '@webkrnl/security': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-security.tgz
+    '@webkrnl/transport': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-transport.tgz
+    '@webkrnl/diagnostics': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-diagnostics.tgz
+    '@webkrnl/branding': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-branding.tgz
+    '@webkrnl/platform': https://github.com/tonyoruovo/WebKrnl/releases/download/canary-20261225-215828/webkrnl-platform.tgz
 
 minimumReleaseAgeExclude:
   - prettier@3.9.10
-  - '@webkrnl/analytics@0.1.0-rc.2'
-  - '@webkrnl/auth@0.1.0-rc.2'
-  - '@webkrnl/consent@0.1.0-rc.2'
-  - '@webkrnl/core@0.1.0-rc.2'
-  - '@webkrnl/crypto@0.1.0-rc.2'
-  - '@webkrnl/design-system@0.1.0-rc.2'
-  - '@webkrnl/global-state@0.1.0-rc.2'
-  - '@webkrnl/hub@0.1.0-rc.2'
-  - '@webkrnl/logger@0.1.0-rc.2'
-  - '@webkrnl/network@0.1.0-rc.2'
-  - '@webkrnl/notification@0.1.0-rc.2'
-  - '@webkrnl/platform@0.1.0-rc.2'
-  - '@webkrnl/queue@0.1.0-rc.2'
-  - '@webkrnl/realtime@0.1.0-rc.2'
-  - '@webkrnl/settings@0.1.0-rc.2'
-  - '@webkrnl/storage@0.1.0-rc.2'
-  - '@webkrnl/sync@0.1.0-rc.2'
-  - '@webkrnl/translation@0.1.0-rc.2'

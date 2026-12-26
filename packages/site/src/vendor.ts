@@ -1,18 +1,22 @@
 /**
  * @fileoverview
- * @summary Copies the WebKrnl packages of the enhanced layer into the site, with their licenses.
+ * @summary Copies the WebKrnl modules of the enhanced layer into the site, with their licenses.
  * @description
  * The enhanced layer runs WebKrnl in the browser. The site has no bundler, so the build
- * copies the ES modules of each package from its installed `dist` folder:
+ * copies the ES modules from the installed `dist` folders. A WebKrnl package is a group of
+ * features (`@webkrnl/state` has Device, Settings, Storage and Sync), and the layer needs one
+ * feature of each. So the build starts at the entry modules of {@linkcode VENDORED_MODULES}
+ * and copies only the files that they import:
  *
  * ```text
- *   node_modules/@webkrnl/<name>/dist/**\/*.js --> assets/js/vendor/webkrnl/<name>/
- *   node_modules/@webkrnl/<name>/LICENSE      --> assets/js/vendor/webkrnl/<name>/LICENSE
+ *   dist/settings/index.js --imports--> dist/settings/settings.js --> ... --> @webkrnl/core
+ *
+ *   @webkrnl/<name>/dist/<path>.js --> assets/js/vendor/webkrnl/<name>/<path>.js
+ *   @webkrnl/<name>/LICENSE        --> assets/js/vendor/webkrnl/<name>/LICENSE
  * ```
  *
- * The modules import each other by the bare name `@webkrnl/core`. The base script maps the
- * names to these folders with an import map. The version is the exact version of the
- * catalog (A-36).
+ * The base script maps the specifiers to these files with an import map. The version is the
+ * canary build of the catalog (A-36).
  *
  * @example
  * Add the WebKrnl files to a site
@@ -22,21 +26,26 @@
  * @author MathAid
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * @summary The WebKrnl packages of the enhanced layer, in import-map order.
- * @type {readonly string[]}
+ * @summary The entry modules of the enhanced layer: the specifier of the import map, and the file under the vendor folder.
+ * @description
+ * `@webkrnl/state/settings` and the two like it are names of the import map only. The
+ * packages do not export these paths, so an update of WebKrnl can move them. Then
+ * {@linkcode vendorFiles} throws, and the tests show it. `assets/js/base.js` has a copy of
+ * this table, and a test compares the two.
+ * @type {Readonly<Record<string, string>>}
  * @public
  */
-export const VENDORED_PACKAGES: readonly string[] = [
-  'core',
-  'consent',
-  'settings',
-  'design-system',
-];
+export const VENDORED_MODULES: Readonly<Record<string, string>> = {
+  '@webkrnl/core': 'core/index.js',
+  '@webkrnl/security/consent': 'security/consent/index.js',
+  '@webkrnl/state/settings': 'state/settings/index.js',
+  '@webkrnl/branding/design-system': 'branding/design-system/index.js',
+};
 
 /**
  * @summary The folder of the WebKrnl modules in the output folder.
@@ -46,28 +55,28 @@ export const VENDORED_PACKAGES: readonly string[] = [
 export const VENDOR_FOLDER = 'assets/js/vendor/webkrnl';
 
 /**
- * @summary Lists the JavaScript files under a folder, with paths relative to it.
- * @param {string} folder The folder.
- * @param {string} [base] The folder that the paths are relative to. Default: `folder`.
- * @returns {string[]} The paths, with `/` separators.
+ * @summary The specifier of each static import or re-export of an ES module of WebKrnl.
+ * @type {RegExp}
  */
-function scripts(folder: string, base = folder): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(folder, entry.name);
-    if (entry.isDirectory()) {
-      return scripts(path, base);
-    }
-    return entry.name.endsWith('.js') ? [relative(base, path).split('\\').join('/')] : [];
-  });
+const IMPORT = /^(?:import|export)\s+(?:[\w$*{}\s,]+\sfrom\s+)?["']([^"']+)["']/gm;
+
+/**
+ * @summary Returns the installed `dist` folder of a WebKrnl package.
+ * @param {string} name The name of the package, without its scope.
+ * @returns {string} The folder.
+ * @throws {Error} When the package is not installed.
+ */
+function distOf(name: string): string {
+  return dirname(fileURLToPath(import.meta.resolve(`@webkrnl/${name}`)));
 }
 
 /**
  * @summary Returns the files of the WebKrnl modules for the enhanced layer.
  *
  * @description
- * The function finds each package of {@linkcode VENDORED_PACKAGES} from this package, and
- * returns its `dist` JavaScript and its `LICENSE` (ISC requires the notice with copies). It
- * skips the type declarations.
+ * The function starts at the modules of {@linkcode VENDORED_MODULES} and follows their
+ * imports. It returns each module that it reaches, and the `LICENSE` of each package (ISC
+ * requires the notice with copies).
  *
  * @example
  * Example 1: The entry module of the core
@@ -83,22 +92,39 @@ function scripts(folder: string, base = folder): string[] {
  *
  * @returns {Map<string, string>} The files, by path in the output folder.
  *
- * @throws {Error} When a WebKrnl package is not installed.
+ * @throws {Error} When a WebKrnl package is not installed, when a module is not there, or
+ * when a module imports a name that the import map does not have.
  *
  * @public
  */
 export function vendorFiles(): Map<string, string> {
   const files = new Map<string, string>();
-  for (const name of VENDORED_PACKAGES) {
-    const entry = fileURLToPath(import.meta.resolve(`@webkrnl/${name}`));
-    const dist = dirname(entry);
-    // The testing helpers of the core are for tests, not for pages.
-    for (const path of scripts(dist).filter((each) => !each.startsWith('testing/'))) {
-      files.set(`${VENDOR_FOLDER}/${name}/${path}`, readFileSync(join(dist, path), 'utf8'));
+  const queue = Object.values(VENDORED_MODULES);
+  for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
+    const target = `${VENDOR_FOLDER}/${path}`;
+    if (files.has(target)) {
+      continue;
     }
+    const name = path.slice(0, path.indexOf('/'));
+    const dist = distOf(name);
+    const source = join(dist, path.slice(name.length + 1));
+    if (!existsSync(source)) {
+      throw new Error(`The WebKrnl module "${path}" is not in the installed packages.`);
+    }
+    const text = readFileSync(source, 'utf8');
+    files.set(target, text);
     const license = join(dist, '..', 'LICENSE');
     if (existsSync(license)) {
       files.set(`${VENDOR_FOLDER}/${name}/LICENSE`, readFileSync(license, 'utf8'));
+    }
+    for (const [, specifier = ''] of text.matchAll(IMPORT)) {
+      const next = specifier.startsWith('.')
+        ? posix.join(posix.dirname(path), specifier)
+        : VENDORED_MODULES[specifier];
+      if (next === undefined) {
+        throw new Error(`"${path}" imports "${specifier}", which the import map does not have.`);
+      }
+      queue.push(next);
     }
   }
   return files;

@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The design tokens of the default theme: the four themes of the design deck as one WebKrnl token set.
  * @description
- * The token set has the shape of `TokenSet` from `@webkrnl/design-system`, so WebKrnl
+ * The token set has the shape of `ITokenSet` from `@webkrnl/branding`, so WebKrnl
  * writes its CSS and its theme script, and the reader settings of milestone M5.4 change
  * the same attributes. Each token becomes a CSS custom property with the `--ds-` prefix,
  * for example `color.text` becomes `--ds-color-text`.

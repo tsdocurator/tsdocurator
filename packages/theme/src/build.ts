@@ -15,7 +15,7 @@
  * ```
  *
  * The theme script is the WebKrnl script, so the reader settings of milestone M5.4
- * (`@webkrnl/settings`, storage key `platform:theme`) set the same attributes. The
+ * (`@webkrnl/branding`, storage key `platform:theme`) set the same attributes. The
  * altjsdoc part marks pages that come from disk (`data-file`), reads the liquid-glass
  * choice and the closed icon notice.
  *

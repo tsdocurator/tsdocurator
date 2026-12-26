@@ -9,12 +9,17 @@
  *
  * ```text
  *   Kernel
- *   +-- Consent        required by Settings
- *   +-- Settings       appearance.* (WebKrnl) and altjsdoc.* (this layer), seeded from storage
- *   +-- Design System  writes the theme attributes through an adapter root
+ *   +-- security/consent        required by Settings
+ *   +-- state/settings          appearance.* (WebKrnl) and altjsdoc.* (this layer), seeded from storage
+ *   +-- branding/design-system  writes the theme attributes through an adapter root
  *
  *   window.__AJD__.appearance.set(changes)  <-- the Appearance panel of the base script
  * ```
+ *
+ * WebKrnl puts its features in groups, and a feature finds another one by its full id, such
+ * as `state/settings`. The ready-made groups (`createState`) load every feature of the group.
+ * This layer makes the same groups with `defineGroup` and one member each, so the page loads
+ * about a third of the code.
  *
  * The adapter root lets the Design System set the theme attributes and the font sizes, but
  * not the other tokens: the style sheet already has every mode, and the altjsdoc options
@@ -25,10 +30,10 @@
  * @author MathAid
  */
 
-import { Kernel } from '@webkrnl/core';
-import { createConsent } from '@webkrnl/consent';
-import { SETTINGS_ID, createSettings } from '@webkrnl/settings';
-import { APPEARANCE_SETTINGS, DESIGN_SYSTEM_ID, createDesignSystem } from '@webkrnl/design-system';
+import { Kernel, defineGroup } from '@webkrnl/core';
+import { createConsent } from '@webkrnl/security/consent';
+import { createSettings } from '@webkrnl/state/settings';
+import { APPEARANCE_SETTINGS, createDesignSystem } from '@webkrnl/branding/design-system';
 
 import { parseNews } from './news.js';
 
@@ -123,13 +128,16 @@ const themeRoot = {
 async function startAppearance() {
   const fontTokens = shared.fontTokens || {};
   const kernel = new Kernel([
-    createConsent(),
-    createSettings({ definitions: definitions() }),
-    createDesignSystem({ tokens: { base: fontTokens }, root: themeRoot }),
+    defineGroup({ id: 'security', members: [createConsent()] }),
+    defineGroup({ id: 'state', members: [createSettings({ definitions: definitions() })] }),
+    defineGroup({
+      id: 'branding',
+      members: [createDesignSystem({ tokens: { base: fontTokens }, root: themeRoot })],
+    }),
   ]);
   await kernel.start();
-  const settings = kernel.unit(SETTINGS_ID).control;
-  const designSystem = kernel.unit(DESIGN_SYSTEM_ID).control;
+  const settings = kernel.unit('state/settings').control;
+  const designSystem = kernel.unit('branding/design-system').control;
   if (!settings || !designSystem) {
     return;
   }

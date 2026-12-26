@@ -1,14 +1,14 @@
 /**
  * @fileoverview
- * @summary The adapter of `@webkrnl/translation`: the ICU engine and the locale functions that the site uses.
+ * @summary The adapter of the Translation of `@webkrnl/branding`: the ICU engine and the locale functions that the site uses.
  * @description
- * The type declarations of `@webkrnl/translation` 0.1.0-rc.2 re-export with paths that
+ * The type declarations of `@webkrnl/branding` re-export with paths that
  * have no extension, so TypeScript with `nodenext` sees no exports (B-001). The JavaScript
  * is correct. This file imports the module as a namespace and gives it the types of the
  * WebKrnl source, as `packages/theme/src/webkrnl.ts` does for the design system.
  *
  * ```text
- *   i18n.ts --> webkrnl-i18n.ts --> @webkrnl/translation (parseMessage, formatMessage, ...)
+ *   i18n.ts --> webkrnl-i18n.ts --> @webkrnl/branding (parseMessage, formatMessage, ...)
  * ```
  *
  * @example
@@ -20,7 +20,7 @@
  * @author MathAid
  */
 
-import * as translation from '@webkrnl/translation';
+import * as translation from '@webkrnl/branding';
 
 /**
  * @summary A compiled ICU message: text, and nodes for arguments, numbers, dates, plurals and selects. It is plain JSON.
@@ -38,7 +38,7 @@ export interface IFormatContext {
 }
 
 /**
- * @summary The functions of `@webkrnl/translation` that the site uses.
+ * @summary The functions of `@webkrnl/branding` that the site uses.
  */
 interface ITranslationApi {
   /** Compiles an ICU message, or throws a `MessageSyntaxError`. */

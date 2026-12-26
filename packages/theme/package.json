@@ -25,9 +25,11 @@
   },
   "dependencies": {
     "@jetbrains/icons": "5.23.4",
+    "@webkrnl/branding": "catalog:webkrnl",
     "@webkrnl/core": "catalog:webkrnl",
-    "@webkrnl/design-system": "catalog:webkrnl",
-    "@webkrnl/settings": "catalog:webkrnl"
+    "@webkrnl/security": "catalog:webkrnl",
+    "@webkrnl/state": "catalog:webkrnl",
+    "@webkrnl/transport": "catalog:webkrnl"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

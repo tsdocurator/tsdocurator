@@ -252,7 +252,7 @@ dist/docs/
   - *From disk* (`file://`, like Javadoc): pages, navigation, search and theming work, with fewer features. A banner says that some features are missing and the experience is not the best. The banner links to a guide page.
   - *Over HTTP* (any static host, `altjsdoc serve`, or another local server): all features.
 - **Landing page (optional).** By default the root README. The config can name a resource or an HTML file instead.
-- **Sign-in (optional).** Turned on in the config. It uses `@webkrnl/auth` with handlers the user supplies (for example OIDC), and can guard the whole site or some routes. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
+- **Sign-in (optional).** Turned on in the config. It uses `@webkrnl/security` with handlers the user supplies (for example OIDC), and can guard the whole site or some routes. A static host cannot keep files secret, so protected pages follow the protected-content contract (§9.4).
 - **Header links** (Store, Blog …) and their hover descriptions come from the config. Labels are translation keys.
 - **News feed.** A URL that returns JSON (altjsdoc's feed schema), HTML (a fragment) or Markdown (entries with front matter). The page fetches it at run time and falls back to the copy fetched at build time.
 - **Responsive** from watch size to 4K, in the four themes of the design deck ([`DESIGN.md`](DESIGN.md)).
@@ -267,7 +267,7 @@ Interactive parts are light-DOM custom elements (`ajd-*`) **(P-004)**: sidebar t
 Recommendation **(P-025)**: altjsdoc defines a small contract, and the user runs the server.
 
 - The build writes protected pages and data to a **separate folder** (`dist/docs-protected/`), never into the public output. The public output holds only a stub page for each protected route.
-- The stub signs the reader in through `@webkrnl/auth`, then requests `GET <protectedUrl>/<version>/<locale>/<path>` with `Authorization: Bearer <token>`. The server returns the file from `docs-protected/` or `401` / `403`.
+- The stub signs the reader in through `@webkrnl/security`, then requests `GET <protectedUrl>/<version>/<locale>/<path>` with `Authorization: Bearer <token>`. The server returns the file from `docs-protected/` or `401` / `403`.
 - The stub swaps the returned content into the page.
 - altjsdoc ships the contract (an OpenAPI document), a conformance test and a small reference middleware for Node. Checking the token (for example an OIDC JWT) is the server's job.
 
@@ -278,7 +278,7 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 | Layer        | Loaded as                                         | Works on `file://` | Gives                                                                  |
 | ------------ | ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------- |
 | Base         | Classic `<script>` files and data as `.js` files that register with a global (`window.__AJD__`), like Javadoc's search index | Yes | Sidebar tree, search on the main thread, theme before first paint, Appearance panel with best-effort saving, hover cards |
-| Enhanced     | ES modules, WebKrnl, workers                      | No (HTTP only)     | Search in a worker, settings through `@webkrnl/settings`, translation at run time, caching, the playground, sign-in |
+| Enhanced     | ES modules, WebKrnl, workers                      | No (HTTP only)     | Search in a worker, settings through `@webkrnl/state`, translation at run time, caching, the playground, sign-in |
 
 - The base layer checks `location.protocol`. On `file:` it shows the **limited-mode banner** and does not load the enhanced layer.
 - The banner is dismissable. It links to a **guide page** (a built-in resource that also works from disk) that shows how to start a local server: `npx altjsdoc serve`, `npx vite <folder>` (Vite's dev server; no Vite project needed), `npx http-server <folder>`, `python -m http.server`, and the VS Code Live Server extension.
@@ -289,7 +289,7 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 **Two levels** **(P-005)**:
 
 1. **Author level.** The site owner keeps the default design system (`@altjsdoc/theme`), extends it, or replaces it in the config. A design system is a folder: `tokens.json` (WebKrnl `TokenSet` shape, `--ds-*` properties), `faces` (fonts), `icons/map.json` and a sprite, `motion.css`, and component CSS that uses only tokens. The owner also fixes the **runtime set**: which accents, surfaces and other options a reader can pick.
-2. **Reader level.** The Appearance panel changes the theme within that runtime set. Choices are saved with `@webkrnl/settings` and applied before first paint with `renderThemeScript`.
+2. **Reader level.** The Appearance panel changes the theme within that runtime set. Choices are saved with `@webkrnl/state` and applied before first paint with `renderThemeScript`.
 
 | Reader option  | Source                                   | Note                                                        |
 | -------------- | ---------------------------------------- | ----------------------------------------------------------- |
@@ -304,7 +304,7 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 | Surfaces       | altjsdoc extension                       | flat, outlined, raised                                      |
 | Liquid glass   | altjsdoc extension                       | Independent toggle. It cannot be on with high contrast: turning one on turns the other off. |
 
-The extensions live in an altjsdoc layer over `@webkrnl/design-system` (extra preference keys and token modes), so they can be moved into WebKrnl later.
+The extensions live in an altjsdoc layer over `@webkrnl/branding` (extra preference keys and token modes), so they can be moved into WebKrnl later.
 
 **Tokens and CSS (built in M5.2).** `@altjsdoc/theme` keeps the four deck themes in `tokens.json` (WebKrnl `TokenSet`: `base` is light, then the `dark`, `contrast` and `darkContrast` modes). The build writes one style sheet, `assets/css/site.css`: the token CSS from WebKrnl's `renderThemeCss`, the liquid-glass extension, the icon classes and the component CSS, in the cascade layers `ajd.reset`, `ajd.tokens`, `ajd.base`, `ajd.layout`, `ajd.components` and `ajd.responsive`. A project style sheet with no layer wins over all of them. `assets/js/theme.js` is WebKrnl's `renderThemeScript` plus an altjsdoc part (the `data-file` mark for pages from disk, the glass choice, the closed icon notice). The theme reaches WebKrnl through an adapter (`src/webkrnl.ts`) because of B-001.
 
@@ -339,14 +339,14 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **All text is translatable:** UI, doc comments and resources **(P-019)**.
 - The source code and resources of a project are written in **one source language** (`locales.source`, can be overridden per path).
 - `altjsdoc i18n extract` writes one catalog per target locale with stable keys, such as `sym:<SymbolId>#summary`, `sym:<SymbolId>#param:<name>` and `res:<path>#<blockHash>`. Each entry keeps a hash of its source text so stale translations are found.
-- Catalogs use ICU MessageFormat and load through `@webkrnl/translation`. Other formats (XLIFF, PO) are plugins.
+- Catalogs use ICU MessageFormat and load through `@webkrnl/branding`. Other formats (XLIFF, PO) are plugins.
 - A resource can also be translated as a whole file (`ARCHITECTURE.fr.md` or `fr/ARCHITECTURE.md`).
 - Missing translations fall back to the source text with a "not translated" marker.
 - Locale formatting uses `Intl`. Right-to-left locales set `dir="rtl"`, and the CSS uses logical properties.
 
 ### 12.1 What M7 built
 
-- **UI text.** Every string of the pages and their scripts is an ICU message with a key, such as `nav.tree` or `search.results`. altjsdoc ships `en`, `fr` and `ar` catalogs (`packages/site/i18n/`). A project catalog can change any message in its `ui` section. The lookup order is the project catalog, the altjsdoc catalog of the locale, of its language, of the source locale, then English. `parseMessage` and `formatMessage` of `@webkrnl/translation` compile and format the messages. The scripts of the page get the compiled messages that they use in `<version>/data/i18n/<locale>.js`, and format them with a small ICU formatter (plural, select, `#`).
+- **UI text.** Every string of the pages and their scripts is an ICU message with a key, such as `nav.tree` or `search.results`. altjsdoc ships `en`, `fr` and `ar` catalogs (`packages/site/i18n/`). A project catalog can change any message in its `ui` section. The lookup order is the project catalog, the altjsdoc catalog of the locale, of its language, of the source locale, then English. `parseMessage` and `formatMessage` of `@webkrnl/branding` compile and format the messages. The scripts of the page get the compiled messages that they use in `<version>/data/i18n/<locale>.js`, and format them with a small ICU formatter (plural, select, `#`).
 - **Content.** `altjsdoc i18n extract` writes `<catalogs>/<locale>.json` with one entry for each part of each comment that the site shows: `{ source, hash, text, stale? }`. The hash is the first 12 hex digits of the SHA-256 of the source text.
   - **Deviation:** content entries are doc-comment text, not ICU. A doc comment has `{@link}` tags, code spans and Markdown, and ICU syntax (`{`, `}`, `'`) would clash with them. The translation is parsed as a comment. Each link gets the place of the source link with the same target, so links keep working.
   - An inherited comment has the keys of the symbol it comes from, so it is translated once. Private members are not in the catalog.
@@ -404,7 +404,7 @@ The protocol is language-neutral, so a runner can be written in Go, Python, Rust
   | `run/exit`             | notification (server → client)| `runId`, exit code, duration, runtime version                 |
   | `$/cancelRequest`      | notification                  | Stop a request or a run                                        |
 
-- **Transports:** WebSocket by default, one JSON-RPC message per frame, through `@webkrnl/realtime` (its pluggable `RealtimeProtocol` encoder, heartbeat, reconnect, worker hosting, and auth token in the first frame). HTTP as the fallback: requests by `POST`, notifications by server-sent events, as in MCP's HTTP transport. WebTransport as a later plugin. Webhooks only for batch runs; WebRTC is not used (it needs a signaling server anyway).
+- **Transports:** WebSocket by default, one JSON-RPC message per frame, through `@webkrnl/transport` (its pluggable `RealtimeProtocol` encoder, heartbeat, reconnect, worker hosting, and auth token in the first frame). HTTP as the fallback: requests by `POST`, notifications by server-sent events, as in MCP's HTTP transport. WebTransport as a later plugin. Webhooks only for batch runs; WebRTC is not used (it needs a signaling server anyway).
 - **Versions:** the user who runs the server decides which runtimes and versions it offers. It reports them in the `initialize` result.
 - **Shipped like WebKrnl's wire protocol:** a JSON Schema for the messages, valid and invalid fixtures, and a conformance runner in `@altjsdoc/runner-protocol`.
 - **Security is the server's job:** isolation (containers or micro-VMs), CPU, memory and time limits, no network by default, and rate limits. The client never sends secrets.
@@ -417,29 +417,29 @@ Each build writes to `<base>/<version>/`. A root `versions.json` lists the versi
 
 [WebKrnl](https://github.com/tonyoruovo/WebKrnl) is used wherever it fits:
 
-| WebKrnl                    | Use                                                                 | Where             |
-| -------------------------- | ------------------------------------------------------------------- | ----------------- |
-| `@webkrnl/platform`        | Boots the subsystems below in the site                              | Run time          |
-| `@webkrnl/design-system`   | Token model, `renderThemeCss`, `renderThemeScript`, `resolveTheme`, `contrastRatio` | Build and run time |
-| `@webkrnl/settings`        | Reader appearance, locale and version choices; banner dismissal     | Run time          |
-| `@webkrnl/translation`     | ICU catalogs (UI and content), locale negotiation                   | Build and run time |
-| `@webkrnl/storage`         | Playground drafts, cached search indexes and model slices           | Run time          |
-| `@webkrnl/network`         | News feed and data requests with retry and caching                  | Run time          |
-| `@webkrnl/realtime`        | Runner protocol transport                                           | Run time (lazy)   |
-| `@webkrnl/auth`            | Optional sign-in                                                    | Run time (lazy)   |
-| `EXAMPLES-FORMAT.md`       | Example file format                                                 | Build time        |
+| WebKrnl                  | Use                                                                              | Where              |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------ |
+| `@webkrnl/core`          | The kernel that boots the groups below in the site (`Kernel`, `defineGroup`)     | Run time           |
+| `@webkrnl/branding`      | Design System: token model, `renderThemeCss`, `renderThemeScript`, `resolveTheme`, `contrastRatio`. Translation: ICU catalogs (UI and content), locale negotiation | Build and run time |
+| `@webkrnl/state`         | Settings: reader appearance, locale and version choices, banner dismissal. Storage: playground drafts, cached search indexes and model slices | Run time |
+| `@webkrnl/transport`     | Network: news feed and data requests with retry and caching. Realtime: the transport of the runner protocol | Run time (Realtime: lazy) |
+| `@webkrnl/security`      | Consent, which Settings needs. Auth: optional sign-in                            | Run time (Auth: lazy) |
+| `EXAMPLES-FORMAT.md`     | Example file format                                                              | Build time         |
 
-**How altjsdoc gets WebKrnl (Q-26, decided):** from the published packages.
+WebKrnl groups its features into these packages since the canary of December 2026. Before that, each feature had a package of its own, such as `@webkrnl/design-system`. The id of a unit has its group: `state/settings`, `branding/design-system`.
 
-| Registry         | Address                                          | Used by                          |
-| ---------------- | ------------------------------------------------ | -------------------------------- |
-| npm              | `@webkrnl/*`                                     | altjsdoc (pnpm), Node and Bun users |
-| JSR              | `jsr:@webkrnl/*`                                 | Deno users                       |
-| GitHub Packages  | the `webkrnl` org                                | Alternative registry             |
+**How altjsdoc gets WebKrnl (A-36):** always from the **canary build** (owner decision, 2026-12-26). WebKrnl publishes each canary as a GitHub release with one tarball for each package and a `manifest.json`.
 
-On 2026-10-10 the npm packages are `0.1.0-rc.2`. They export `dist/` (ES modules and `.d.ts`), and their peer dependencies pin the **exact** same version (for example `@webkrnl/design-system` needs `@webkrnl/core` `0.1.0-rc.2`). So every `@webkrnl/*` package altjsdoc uses must have the same version, and altjsdoc pins it exactly until WebKrnl is stable.
+- The catalog `webkrnl` of `pnpm-workspace.yaml` names the tarballs of one **dated** release (`canary-<date>-<time>`), not the moving tag `canary`. So the lockfile stays valid, and all packages have the same version, which their peer dependencies need.
+- The CI job `webkrnl` checks out the commit of the same canary.
+- `pnpm webkrnl:canary` reads the manifest of the newest canary and writes the tag and the commit. `pnpm webkrnl:canary --check` only tells if a newer one is out.
+- WebKrnl keeps its newest 20 dated canaries. After that, the pinned tarballs are gone, so the pin must move often (R-14).
 
-The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline.
+The published packages (npm, JSR and GitHub Packages, Q-26) are for users who take WebKrnl on their own. altjsdoc does not use them now.
+
+The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor.ts`).
+
+altjsdoc is the official documentation tool of the WebKrnl project and will run in its CI (owner decision, 2026-12-26).
 
 altjsdoc may extend WebKrnl (for example the appearance options in §10).
 
