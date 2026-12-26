@@ -217,9 +217,9 @@ describe('altjsdoc build', () => {
     } finally {
       process.chdir(cwd);
     }
-    const logo = join(out, '0.0.0', 'files', 'docs', 'images', 'logo.svg');
+    const logo = join(out, 'current', 'files', 'docs', 'images', 'logo.svg');
     expect(existsSync(logo)).toBe(true);
     expect(readFileSync(logo, 'utf8')).toContain('<svg');
-    expect(existsSync(join(out, '0.0.0', 'files', 'docs', 'secrets', 'server.key'))).toBe(false);
+    expect(existsSync(join(out, 'current', 'files', 'docs', 'secrets', 'server.key'))).toBe(false);
   }, 180_000);
 });

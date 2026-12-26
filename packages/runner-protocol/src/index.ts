@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The altjsdoc Runner Protocol: messages, checks, channels and the conformance runner.
  * @description
- * The package has no server and no user interface. The reference server is `@altjsdoc/runner`.
+ * The package has no server. The reference server is `@altjsdoc/runner`.
  *
  * ```text
  *   messages.ts      the types, the version and the error codes
@@ -11,6 +11,7 @@
  *   conformance.ts   the rules that a server must keep
  *   programs.ts      the programs that the rules run
  *   environment.ts   the hash of a package.json
+ *   sandbox.ts       the page that runs `web` examples on an origin of its own
  * ```
  *
  * @example
@@ -80,4 +81,5 @@ export {
   type IServerMessage,
 } from './messages.ts';
 export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
+export { sandboxPage, sandboxScripts } from './sandbox.ts';
 export { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate.ts';

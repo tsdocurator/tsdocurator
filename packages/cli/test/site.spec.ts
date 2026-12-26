@@ -566,13 +566,17 @@ describe('altjsdoc build', () => {
           'error: docs/notes/LINKS.md: The link "../secrets/server.key" goes to a file that can hold secrets. altjsdoc does not copy it.',
         ]);
         expect(lines[2]).toMatch(/^Wrote \d+ files to /);
-        // The version folder and the title come from the root package.json of the fixture.
-        const overview = readFileSync(join(out, '0.0.0', 'en', 'index.html'), 'utf8');
+        // The packages of the fixture have their own versions, and the root is private. So no
+        // version is right. The title comes from the root.
+        expect(output.err()).toMatch(
+          /warning: The packages have more than one version \(.*1\.2\.0, .*2\.0\.0.*\), so the site has the version "current"/,
+        );
+        const overview = readFileSync(join(out, 'current', 'en', 'index.html'), 'utf8');
         expect(overview).toContain('<title>Overview · fx-pnpm-workspace</title>');
 
         writeFileSync(join(parent, 'keep.txt'), 'x');
         expect(await run([...args.slice(0, 3), parent, ...args.slice(4)], capture())).toBe(1);
-        expect(existsSync(join(parent, '0.0.0'))).toBe(false);
+        expect(existsSync(join(parent, 'current'))).toBe(false);
       } finally {
         process.chdir(cwd);
       }

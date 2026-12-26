@@ -458,16 +458,40 @@ config: playground.server         build                         page
 - **The build** (`packages/site/src/playground.ts`) marks the examples that can run. `any` gets every runtime of the config, `browser` gets only `web`, and `none` gets no mark. A site with no server has no mark, no script of the playground and no WebKrnl transport. So its examples are source only.
 - **The client** (`runner-client.js`) uses Realtime of `@webkrnl/transport`, which has a pluggable protocol. The encoder writes `publish` as a JSON-RPC message and the heartbeat as a `ping` request. The first try is a WebSocket and the second is HTTP. The page connects when the reader selects Run, not before, and it leaves after two minutes with no run. A lost connection ends the runs, because a session of the server ends with it. The next run connects again.
 - **The editor** is a text field for each source file. Tab moves the focus, as on the rest of the page, and Ctrl+Enter runs. The input of a program (`run/stdin`) has no field yet.
-- **The sandbox** (R-22). A `web` module runs in an `<iframe sandbox="allow-scripts">`, never with `allow-same-origin`. Its console goes to the page as messages, with values written as Node.js writes them. The page accepts a message only from the window of the frame. An endless loop does not stop the page, and Stop removes the frame.
-- **What the sandbox does not have:** `localStorage`, `sessionStorage`, IndexedDB, cookies, the cache, the file system, Web Locks and `history.pushState`. The frame tells the page when a program uses one of them, and the status shows the reason. P-034 is about these examples.
+- **The sandbox** (R-22). A `web` module runs in an `<iframe sandbox="allow-scripts">`. With no sandbox page (§15.3), the frame never has `allow-same-origin`. Its console goes to the page as messages, with values written as Node.js writes them. The page accepts a message only from the window of the frame. An endless loop does not stop the page, and Stop removes the frame.
+- **What this sandbox does not have:** `localStorage`, `sessionStorage`, IndexedDB, cookies, the cache, the file system, Web Locks and `history.pushState`. The frame tells the page when a program uses one of them, and the status shows the reason. Section 15.3 is about these examples.
 - **A server on the computer of the reader.** Chrome asks the reader for permission when a public page connects to it. The page says so, and waits two minutes and not 15 seconds. When the reader refused, the status says how to allow it.
 - **Pages from disk** have no playground: the enhanced layer needs HTTP (section 9.5).
 - **The watch layout** has no code (the deck), so it has no playground.
 - `pnpm check:playground` checks a built site with the reference server in Chrome: a reader, the sandbox, the HTTP transport, every example on `web`, and axe at four sizes in four themes.
 
+### 15.3 What M9.3 built: the sandbox page
+
+A `web` example that needs storage or its own address runs on a page of another origin (P-034).
+
+```text
+https://docs.example.com                 https://docs-sandbox.example.net
+  playground.js                            sandbox page (one HTML file)
+    is the origin another one? no --> nothing runs
+    <iframe src> ----------------------->  is this my origin, and is the parent on another one?
+                 <-- ready -------------
+                 --- start, code ------->  empty the storage, set the address to /, run
+                 <-- output, end -------
+                 <-- blocked, reason ---   the origin is wrong, or another tab holds the storage
+```
+
+- **One page, three ways to give it.** `sandboxPage(address)` of `@altjsdoc/runner-protocol` makes the HTML, with its scripts in it. The reference server gives it. `altjsdoc build` writes it. A server of your own can call the function.
+- **The build** writes the page to `<out>-sandbox`, beside the site and never in it. On the origin of the docs, a program could read the storage of the docs. For an address on this computer, the build writes nothing, because the reference server gives the page.
+- **Two checks of the origin.** The page of the docs compares the address with its own origin before it asks the server for the module. The sandbox page has its own origin in its HTML, and it runs a program only there, and only for a parent on another origin. So a copy on the wrong host runs nothing, also when another site shows it in a frame.
+- **The storage** is empty at the start of each run: `localStorage`, `sessionStorage`, IndexedDB, the cache, the files, the cookies and the service workers. The programs of one page share the storage, so a new run removes the frame of the run before it. When another tab holds a database open, the page says so.
+- **An endless loop.** Stop removes the frame. Chrome then puts the next frame of the same origin in the process where the loop still runs, and that frame never answers. So the page of the docs tries again with a new frame after two seconds, which works. Chrome ends the process with the loop some seconds later.
+- **The reference server** gives the page on its own port, with the host name `sandbox.localhost`. The name makes another origin, and such a name shares no cookies with `localhost` or `127.0.0.1`. The server refuses its own sandbox origin on both transports, so a program in the page cannot start a program on the server. `Content-Security-Policy: frame-ancestors` lets only the sites of the server show the page.
+- **Another site is better than another origin.** A subdomain of the docs gets the cookies of the parent domain. It can also share a process with the docs, and then an endless loop stops the page of the docs. The reference server sends `Origin-Agent-Cluster: ?1`, which asks the browser for a process of its own.
+- With no `playground.sandbox`, everything is as in section 15.2.
+
 ## 16. Versioned docs
 
-Each build writes one version to `<base>/<version>/` and keeps the others (A-27). The version comes from `--version-name`, the config or the root `package.json` **(P-020)**. M10.2 adds the past releases from git tags, the npm registry and GitHub releases **(P-033)**.
+Each build writes one version to `<base>/<version>/` and keeps the others (A-27). The version comes from `--version-name`, the config, or the version that the published packages share **(P-020, P-033)**. The version of a private root does not count. M10.2 adds the past releases from git tags, the npm registry and GitHub releases **(P-033)**.
 
 ### 16.1 What M10.1 built: the versions of a site
 

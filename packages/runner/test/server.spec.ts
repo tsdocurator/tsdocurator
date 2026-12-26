@@ -5,13 +5,20 @@
  */
 
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { request as httpRequest } from 'node:http';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { ERROR_CODE, environmentHash, manifestText, openChannel } from '@altjsdoc/runner-protocol';
+import {
+  ERROR_CODE,
+  environmentHash,
+  manifestText,
+  openChannel,
+  sandboxPage,
+} from '@altjsdoc/runner-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { WebSocket as WebSocketClient } from 'ws';
 
 import { serveRunner, type IRunningRunner } from '../src/index.ts';
 import { connect, type ITestClient } from './helpers.ts';
@@ -145,6 +152,81 @@ describe('who can use the server', () => {
 
   it('refuses a message for a session that is not there', async () => {
     expect(await status({}, 'POST', '/?session=none')).toBe('404 -');
+  });
+});
+
+describe('the sandbox page', () => {
+  /** The host name and the port of the page. */
+  const place = (): string => new URL(runner.sandbox ?? '').host;
+
+  it('has a host name of its own, and only the sites of the server can show it', async () => {
+    const { port } = new URL(runner.url);
+    expect(runner.sandbox).toBe(`http://sandbox.localhost:${port}/`);
+    const { response, text } = await new Promise<{
+      /** The response. */
+      readonly response: IncomingMessage;
+      /** The body. */
+      readonly text: string;
+    }>((resolve, reject) => {
+      httpRequest(
+        { hostname: '127.0.0.1', port, path: '/settings', headers: { host: place() } },
+        (response) => {
+          let text = '';
+          response.setEncoding('utf8');
+          response.on('data', (chunk: string) => (text += chunk));
+          response.on('end', () => resolve({ response, text }));
+        },
+      )
+        .on('error', reject)
+        .end();
+    });
+    expect(response.statusCode).toBe(200);
+    expect(text).toBe(sandboxPage(runner.sandbox ?? ''));
+    expect(response.headers).toMatchObject({
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy':
+        'frame-ancestors https://docs.example.com http://localhost:* http://127.0.0.1:* https://localhost:*',
+      'origin-agent-cluster': '?1',
+    });
+    expect(await status({ host: place() }, 'POST')).toBe('405 -');
+  });
+
+  it('cannot use the server: neither its origin nor its host name has a runner', async () => {
+    const origin = new URL(runner.sandbox ?? '').origin;
+    expect(await status({ origin })).toBe('403 -');
+    for (const transport of ['websocket', 'http'] as const) {
+      await expect(
+        openChannel(runner.url, { transport, origin, onMessage: () => {} }),
+      ).rejects.toThrow();
+    }
+    const socket = new WebSocketClient(runner.url, { headers: { host: place() } });
+    await expect(
+      new Promise((resolve, reject) => {
+        socket.on('open', resolve);
+        socket.on('error', reject);
+      }),
+    ).rejects.toThrow('403');
+  });
+
+  it('refuses the host name of the runner or of a site', async () => {
+    for (const options of [
+      { sandbox: 'http://localhost:4280/' },
+      { sandbox: 'https://run.example.com/', hosts: ['run.example.com'] },
+      { sandbox: 'https://docs.example.com:8443/', origins: ['https://docs.example.com'] },
+    ]) {
+      await expect(serveRunner({ ...options, port: 0 }), options.sandbox).rejects.toThrow(
+        'needs a host name of its own',
+      );
+    }
+  });
+
+  it('has the address of the options, behind a proxy', async () => {
+    const other = await serveRunner({ port: 0, sandbox: 'https://docs-sandbox.example.net' });
+    try {
+      expect(other.sandbox).toBe('https://docs-sandbox.example.net/');
+    } finally {
+      await other.close();
+    }
   });
 });
 

@@ -39,7 +39,7 @@ import { serveSite, writeSite } from '@altjsdoc/site';
 import type { Browser, Page } from 'playwright-core';
 
 import { buildVersionedSite } from '../packages/cli/test/versioned-site.ts';
-import { axeSource, launchChrome, runAxe, SIZES, THEMES } from './page-checks.ts';
+import { axeSource, launchChrome, NO_FONTS, runAxe, SIZES, THEMES } from './page-checks.ts';
 
 /** The page of a symbol that both versions have. */
 const QUEUE = 'api/@fx/lib-barrels/PriorityQueue.html';
@@ -134,8 +134,11 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    // Chrome asks each site for this icon once. The site has none.
-    if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) {
+    // Chrome asks each site for this icon once. The site has none. The fonts are off (NO_FONTS).
+    const isExpected = /\/favicon\.ico$|^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//.test(
+      message.location().url,
+    );
+    if (message.type() === 'error' && !isExpected) {
       errors.push(`${message.text()} ${message.location().url}`);
     }
   });
@@ -401,7 +404,7 @@ async function main(): Promise<number> {
   }
   const server = await serveSite(site, { port: 0 });
   const file = `${pathToFileURL(site).href}/`;
-  const browser = await launchChrome();
+  const [browser, withFonts] = await Promise.all([launchChrome([NO_FONTS]), launchChrome()]);
   const inPage = async (check: (page: Page) => Promise<void>): Promise<void> => {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     context.setDefaultTimeout(10_000);
@@ -419,12 +422,12 @@ async function main(): Promise<number> {
       checkNoScript(browser, server.url),
     ]);
     await Promise.all([
-      checkViews(browser, 'old', `${server.url}1.0.0/en/${MOVED}`, out),
-      checkViews(browser, 'list', `${server.url}versions.html`, out),
+      checkViews(withFonts, 'old', `${server.url}1.0.0/en/${MOVED}`, out),
+      checkViews(withFonts, 'list', `${server.url}versions.html`, out),
     ]);
-    await checkViews(browser, 'arabic', `${server.url}1.0.0/ar/${QUEUE}`, out);
+    await checkViews(withFonts, 'arabic', `${server.url}1.0.0/ar/${QUEUE}`, out);
   } finally {
-    await browser.close();
+    await Promise.all([browser.close(), withFonts.close()]);
     await server.close();
   }
   writeFileSync(join(out, 'report.json'), `${JSON.stringify({ failures }, null, 2)}\n`);

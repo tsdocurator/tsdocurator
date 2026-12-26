@@ -4,7 +4,7 @@
  * @author MathAid
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -141,6 +141,7 @@ describe('the config schema', () => {
         footer: '© 2026 Strata · MIT licence',
         playground: {
           server: 'wss://run.example.com/docs',
+          sandbox: 'https://docs-sandbox.example.net/',
           runtimes: ['node', 'web'],
           environments: [{ manifest: 'docs/examples.package.json', files: ['packages/ui/**'] }],
         },
@@ -175,6 +176,12 @@ describe('the config schema', () => {
       expect(configProblems({ playground: { server } }).join(), server).toContain(
         '/playground/server',
       );
+    }
+    for (const sandbox of ['/sandbox/', 'javascript:alert(1)', 'https://example.net/?a=1']) {
+      expect(
+        configProblems({ playground: { server: 'wss://run.example.com', sandbox } }).join(),
+        sandbox,
+      ).toContain('/playground/sandbox');
     }
     expect(configProblems({ playground: {} })[0]).toContain('server');
     const schema = JSON.parse(
@@ -264,6 +271,18 @@ describe('siteOptions', () => {
     expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([
       'playground.server: a page on https cannot connect to ws://run.example.com. Use wss: or https:.',
     ]);
+    write(
+      'altjsdoc.config.yaml',
+      'playground:\n  server: ws://127.0.0.1:4280\n  sandbox: http://sandbox.example.net/\n',
+    );
+    expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([
+      'playground.sandbox: a page on https cannot show http://sandbox.example.net/, and its programs do not get every kind of storage. Use https:.',
+    ]);
+    write(
+      'altjsdoc.config.yaml',
+      'playground:\n  server: ws://127.0.0.1:4280\n  sandbox: http://sandbox.localhost:4280/\n',
+    );
+    expect((await siteOptions(await loadConfig(dir))).warnings).toEqual([]);
   });
 });
 
@@ -317,6 +336,47 @@ describe('altjsdoc build with a config', () => {
     expect(overview).toContain('<span>Store</span>');
     expect(overview).toContain('Core 4.2 ships');
   }, 180_000);
+
+  it('writes the sandbox page beside the site, and never in it', async () => {
+    write('package.json', '{ "name": "one", "version": "1.0.0", "exports": "./index.ts" }');
+    write('tsconfig.json', '{ "files": ["index.ts"] }');
+    write('index.ts', 'export const one = 1;');
+    /** Builds the site with an address of the sandbox page. */
+    const build = async (
+      sandbox: string,
+    ): Promise<{
+      /** The exit code. */
+      readonly code: number;
+      /** The messages. */
+      readonly messages: string;
+    }> => {
+      write(
+        'altjsdoc.config.json',
+        JSON.stringify({ out: 'site', playground: { server: 'wss://run.example.com', sandbox } }),
+      );
+      const output = capture();
+      const args = ['build', dir, '--typescript', join(TYPESCRIPT_FROM, 'node_modules/typescript')];
+      return { code: await run([...args, '--workers', '0'], output), messages: output.err() };
+    };
+    const page = join(dir, 'site-sandbox', 'index.html');
+
+    const local = await build('http://sandbox.localhost:4280/');
+    expect(local.code, local.messages).toBe(0);
+    expect(existsSync(page)).toBe(false);
+
+    const remote = await build('https://docs-sandbox.example.net/');
+    expect(remote.code, remote.messages).toBe(0);
+    expect(remote.messages).toContain('Put it at https://docs-sandbox.example.net/');
+    expect(readFileSync(page, 'utf8')).toContain('data-origin="https://docs-sandbox.example.net"');
+
+    // A folder of somebody else stays as it is.
+    rmSync(join(dir, 'site-sandbox'), { recursive: true });
+    write('site-sandbox/index.html', 'my page');
+    const refused = await build('https://docs-sandbox.example.net/');
+    expect(refused.code).toBe(1);
+    expect(refused.messages).toContain('has files that altjsdoc did not make');
+    expect(readFileSync(page, 'utf8')).toBe('my page');
+  }, 60_000);
 
   it('says why no package could be read, and keeps the site that is there', async () => {
     write('package.json', '{ "name": "one", "version": "1.0.0", "exports": "./index.ts" }');

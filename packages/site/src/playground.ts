@@ -47,6 +47,8 @@ export interface IPlaygroundEnvironment {
 export interface IPlaygroundOptions {
   /** The address of the runner server: `wss:` or `https:`, or `ws:` or `http:` for a server on the computer of the reader. */
   readonly server: string;
+  /** The address of the sandbox page, on another origin than the site. Its `web` examples have storage. Default: none, and the browser gives them no storage. */
+  readonly sandbox?: string;
   /** The runtimes that a reader can choose, the first one selected. `web` runs in the page. Default: `["node", "web"]`. */
   readonly runtimes?: readonly string[];
   /** The packages of the examples. The first one that matches a file is used. A file with none uses the packages of the server. */
@@ -73,6 +75,8 @@ export interface IPlannedEnvironment {
 export interface IPlaygroundPlan {
   /** The address of the runner server. */
   readonly server: string;
+  /** The address of the sandbox page. */
+  readonly sandbox?: string;
   /** The environments, in the order of the options. */
   readonly environments: readonly IPlannedEnvironment[];
   /** Returns the runtimes for an example with a runtime of the model. Empty when it cannot run. */
@@ -94,14 +98,12 @@ const WEB_RUNTIME = 'web';
 const DEFAULT_RUNTIMES: readonly string[] = ['node', WEB_RUNTIME];
 
 /**
- * @summary The scripts of the playground, which a site with no server does not have.
+ * @summary The scripts of the playground in the assets of this package, which a site with no server does not have. `sandboxScripts` of the protocol gives the two of the frame.
  * @type {ReadonlySet<string>}
  * @internal
  */
 export const PLAYGROUND_SCRIPTS: ReadonlySet<string> = new Set([
   'js/playground.js',
-  'js/playground-frame.js',
-  'js/console-format.js',
   'js/runner-client.js',
 ]);
 
@@ -142,6 +144,7 @@ export function planPlayground(options: IPlaygroundOptions, version: string): IP
   });
   return {
     server: options.server,
+    ...(options.sandbox === undefined ? {} : { sandbox: options.sandbox }),
     environments: environments.map(({ planned }) => planned),
     runtimesOf: (runtime) =>
       runtime === 'none'

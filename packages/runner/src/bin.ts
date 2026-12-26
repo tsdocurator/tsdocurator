@@ -37,6 +37,9 @@ Options:
   --origin <origin>         A site that can use the server. Repeat it for more.
                             The sites of this computer always can, on the default address.
   --name <host>             A name of the server in its public address. Repeat it for more.
+  --sandbox <address>       The public address of the sandbox page, on a host name that has no
+                            other use. Default: http://sandbox.localhost:<port>/ on the default
+                            address.
   --help                    Show this text.
 
 Environment variables:
@@ -56,6 +59,7 @@ async function main(): Promise<void> {
       host: { type: 'string' },
       origin: { type: 'string', multiple: true },
       name: { type: 'string', multiple: true },
+      sandbox: { type: 'string' },
       help: { type: 'boolean' },
     },
   });
@@ -75,9 +79,13 @@ async function main(): Promise<void> {
     environments: values.environment ?? [],
     origins: values.origin ?? [],
     hosts: values.name ?? [],
+    ...(values.sandbox === undefined ? {} : { sandbox: values.sandbox }),
     ...(token === undefined || token === '' ? {} : { token }),
   });
   console.log(`The runner listens on ${runner.url}`);
+  if (runner.sandbox !== undefined) {
+    console.log(`The sandbox page for web examples is ${runner.sandbox}`);
+  }
   if (!/^ws:\/\/(?:127\.0\.0\.1|localhost|\[::1\])[:/]/.test(runner.url)) {
     console.warn(
       'warning: other computers can reach this server, and it runs the code that they send. It is not hardened for a public network.',

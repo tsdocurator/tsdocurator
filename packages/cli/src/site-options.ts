@@ -138,6 +138,25 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
 }
 
 /**
+ * @summary Returns whether an address leads to this computer: `localhost`, a name under it, or a loopback address.
+ * @param {string} address The address.
+ * @returns {boolean} `true` for this computer.
+ * @internal
+ */
+export function isLoopback(address: string): boolean {
+  return /^(?:(?:.+\.)?localhost|127(?:\.\d+){3}|\[::1\])$/.test(new URL(address).hostname);
+}
+
+/**
+ * @summary Returns whether an address has no encryption, and leads to another computer. A browser refuses it on a page with https.
+ * @param {string} address The address.
+ * @returns {boolean} `true` for `ws:` or `http:` to another computer.
+ */
+function isPlainAddress(address: string): boolean {
+  return /^(?:ws|http):$/.test(new URL(address).protocol) && !isLoopback(address);
+}
+
+/**
  * @summary Makes the options of the playground, with the text of each manifest.
  * @param {ILoadedConfig} loaded The loaded config.
  * @param {IPlaygroundConfig} playground The options of the config.
@@ -150,13 +169,14 @@ function playgroundOf(
   playground: IPlaygroundConfig,
   warnings: string[],
 ): IPlaygroundOptions {
-  const { protocol, hostname } = new URL(playground.server);
-  if (
-    /^(?:ws|http):$/.test(protocol) &&
-    !/^(?:localhost|127(?:\.\d+){3}|\[::1\])$/.test(hostname)
-  ) {
+  if (isPlainAddress(playground.server)) {
     warnings.push(
       `playground.server: a page on https cannot connect to ${playground.server}. Use wss: or https:.`,
+    );
+  }
+  if (playground.sandbox !== undefined && isPlainAddress(playground.sandbox)) {
+    warnings.push(
+      `playground.sandbox: a page on https cannot show ${playground.sandbox}, and its programs do not get every kind of storage. Use https:.`,
     );
   }
   const environments = (playground.environments ?? []).map((environment, index) => {
@@ -179,6 +199,7 @@ function playgroundOf(
   });
   return {
     server: playground.server,
+    ...(playground.sandbox === undefined ? {} : { sandbox: playground.sandbox }),
     ...(playground.runtimes === undefined ? {} : { runtimes: playground.runtimes }),
     environments,
   };

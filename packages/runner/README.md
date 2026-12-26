@@ -17,17 +17,21 @@ Then put its address in the config of the docs, and build the site again:
 ```yaml
 playground:
   server: ws://127.0.0.1:4280
+  sandbox: http://sandbox.localhost:4280/
 ```
 
-| Option                  | Purpose                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `--workspace <folder>`  | The examples import the packages of this workspace from their source, with no build.    |
-| `--environment <file>`  | A `package.json` with packages for the examples. Repeat it for more.                    |
-| `--port <number>`       | The port. Default: 4280.                                                                |
-| `--host <address>`      | The address to listen on. Default: `127.0.0.1`, this computer only.                     |
-| `--origin <origin>`     | A site that can use the server, such as `https://docs.example.com`. Repeat it for more. |
-| `--name <host>`         | A name of the server in its public address. Repeat it for more.                         |
-| `ALTJSDOC_RUNNER_TOKEN` | An environment variable: the token that each client must send.                          |
+The server also gives the page at `sandbox`. It runs the examples for a browser that need storage, on an origin of its own.
+
+| Option                  | Purpose                                                                                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--workspace <folder>`  | The examples import the packages of this workspace from their source, with no build.                                                                                         |
+| `--environment <file>`  | A `package.json` with packages for the examples. Repeat it for more.                                                                                                         |
+| `--port <number>`       | The port. Default: 4280.                                                                                                                                                     |
+| `--host <address>`      | The address to listen on. Default: `127.0.0.1`, this computer only.                                                                                                          |
+| `--origin <origin>`     | A site that can use the server, such as `https://docs.example.com`. Repeat it for more.                                                                                      |
+| `--name <host>`         | A name of the server in its public address. Repeat it for more.                                                                                                              |
+| `--sandbox <address>`   | The public address of the sandbox page, on a host name that leads to this server and has no other use. Default: `http://sandbox.localhost:<port>/`, on the default `--host`. |
+| `ALTJSDOC_RUNNER_TOKEN` | An environment variable: the token that each client must send.                                                                                                               |
 
 A site on this computer can always use a server on this computer. Every other site needs `--origin`.
 

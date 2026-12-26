@@ -25,7 +25,7 @@ interface IFormatterData {
 }
 
 // The script is a classic script of the browser, so the test runs it as one.
-runInThisContext(readFileSync(new URL('../assets/js/console-format.js', import.meta.url), 'utf8'));
+runInThisContext(readFileSync(new URL('../assets/console-format.js', import.meta.url), 'utf8'));
 
 /** The formatter of the script. */
 const formatLog = (globalThis as unknown as IFormatterData).__AJD__.formatLog;

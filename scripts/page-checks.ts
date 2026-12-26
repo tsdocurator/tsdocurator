@@ -130,6 +130,13 @@ export async function runAxe(page: Page, axe: string, part?: string): Promise<IV
 }
 
 /**
+ * @summary The argument of a Chrome that finds no Google Fonts. A page waits for their server, and only a check of the layout needs the fonts.
+ * @type {string}
+ */
+export const NO_FONTS =
+  '--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND';
+
+/**
  * @summary Starts the installed Chrome, or the browser of `ALTJSDOC_CHROME`.
  * @param {readonly string[]} [args] More command-line arguments.
  * @returns {Promise<Browser>} The browser.

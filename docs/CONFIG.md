@@ -52,7 +52,7 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | ----------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | `title`                 | string                        | the name in the root `package.json`            | The title of the site.                                                   |
 | `out`                   | path                          | `docs-out`                                     | The output folder of `altjsdoc build`.                                   |
-| `version`               | string                        | the version in the root `package.json`         | The version of the code, and its folder in the site (see [Versions](#versions)). |
+| `version`               | string                        | the version of the packages                    | The version of the code, and its folder in the site (see [Versions](#versions)). |
 | `channel`               | name                          | none                                           | One folder, such as `canary`, that each build replaces.                  |
 | `locales.source`        | locale                        | `en`                                           | The language of the code and the comments, and the first locale of the site. |
 | `locales.targets`       | list of locales               | none                                           | The other languages of the site, such as `["fr", "ar"]`. Each gets its own pages. |
@@ -68,6 +68,7 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `examples.exclude`      | list of globs                 | none                                           | Example files to leave out (`EXAMPLES.md`, `*.example.md`), for example `packages/lab/**`. |
 | `examples`              | `false`                       | on                                             | `false` shows no example files.                                          |
 | `playground.server`     | web address                   | none                                           | The runner server that runs the examples (see [The playground](#the-playground)). |
+| `playground.sandbox`    | web address                   | none                                           | The page on another origin that runs `web` examples with storage (see [Storage for web examples](#storage-for-web-examples)). |
 | `playground.runtimes`   | list of runtimes              | `["node", "web"]`                              | The runtimes that a reader can choose. The first one is selected.         |
 | `playground.environments` | list of `{ manifest, files? }` | none                                       | The packages of the examples: a `package.json`, and globs of the example files that use it. |
 | `theme.fonts`           | object, or `false`            | Google Fonts                                   | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the font link. |
@@ -198,18 +199,41 @@ To try it, start the [reference server](../packages/runner/README.md) in your wo
 altjsdoc-runner --workspace .
 ```
 
-A `web` example runs in a sandbox of the page. The sandbox has no `localStorage`, no IndexedDB, no cookies, no Web Locks, no file system and no `history.pushState`. The page tells the reader when an example needs one of them.
+### Storage for web examples
+
+A `web` example runs in a sandbox of the page. This sandbox has no `localStorage`, no IndexedDB, no cookies, no Web Locks, no file system and no `history.pushState`. The page tells the reader when an example needs one of them.
+
+To run these examples too, give the address of a **sandbox page** on another origin:
+
+```yaml
+playground:
+  server: wss://run.example.com
+  sandbox: https://docs-sandbox.example.net/
+```
+
+- **For the reference server** on the computer of the reader, use `http://sandbox.localhost:4280/`. The server gives the page, and you have nothing more to do. Chrome, Edge and Firefox know this name. Safari on a macOS before version 26 needs the line `127.0.0.1 sandbox.localhost` in `/etc/hosts`.
+- **For every other address,** `altjsdoc build` writes the page to `<out>-sandbox/index.html`, for example `docs-out-sandbox/index.html`. Put this file at the address. The page works only on the origin in the config, so build again when the address changes.
+
+Obey these rules for the origin:
+
+1. **Use a domain that has nothing else on it:** no sign-in, no other page and no cookies. Every reader can run any code there.
+2. **Do not put the page on the origin of the docs.** The examples do not run there, and the page shows a message.
+3. **Use another site, not a subdomain of the docs,** when you can. A subdomain gets the cookies of its parent domain, and an endless loop in an example can stop the page of the docs.
+4. If your host can send headers, send `Content-Security-Policy: frame-ancestors https://docs.example.com`. Other sites then cannot use your sandbox page.
+
+The storage is empty at the start of each run. One example at a time can use it.
 
 ## Versions
 
 Each build writes one version to a folder of its own, and keeps the versions that are already in the output folder. The version picker of every page then lists them all, also on the pages of the old versions.
 
 ```bash
-altjsdoc build                    # the version in the root package.json, for example docs-out/1.4.0/
+altjsdoc build                    # the version of the packages, for example docs-out/1.4.0/
 altjsdoc build --version-name 2.0.0
 altjsdoc build --channel canary   # docs-out/canary/, replaced by each build
 ```
 
+- The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the site is `current`, and the build asks you to name one with `version` or `--version-name`.
 - Use a **channel** for builds that come often, such as `canary`, `next` or `main`. The label shows the version of the code too: `canary (2.1.0-dev)`.
 - `latest` is the release with the highest version. The address `latest/en/…` always goes to it, so use that address for links from your README.
 - A page that moved or that is gone redirects to the nearest page, and says so.

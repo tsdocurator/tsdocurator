@@ -46,6 +46,7 @@ import type {
   IViewNode,
 } from '@altjsdoc/core/model';
 
+import { sandboxScripts } from '@altjsdoc/runner-protocol';
 import { buildTheme, type IThemeOptions } from '@altjsdoc/theme';
 
 import {
@@ -519,8 +520,13 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   }
   const playground =
     options.playground === undefined ? undefined : planPlayground(options.playground, folder);
-  for (const environment of playground?.environments ?? []) {
-    files.set(environment.path, environment.text);
+  if (playground !== undefined) {
+    for (const environment of playground.environments) {
+      files.set(environment.path, environment.text);
+    }
+    for (const [name, content] of sandboxScripts()) {
+      files.set(`${folder}/assets/js/${name}`, content);
+    }
   }
   for (const [path, content] of vendorFiles({ playground: playground !== undefined })) {
     files.set(`${folder}/${path}`, content);

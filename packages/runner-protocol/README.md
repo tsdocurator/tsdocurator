@@ -10,6 +10,7 @@ The package has:
 - `fixtures/valid.json` and `fixtures/invalid.json`: messages to test a schema or a parser with
 - `runConformance`: 29 rules that a server must follow, for both transports
 - TypeScript types and the error codes
+- `sandboxPage`: the page that runs `web` examples on an origin of its own
 
 ## Messages
 
@@ -37,6 +38,21 @@ Both have the same host and path.
 - **HTTP:** a `GET` with `Accept: text/event-stream` opens the session. The first event is `session`, with the data `{"post":"/?session=<id>"}`. Then each event is one message. The client sends each of its messages with a `POST` to that address, and the server answers `202`.
 
 A session ends with its connection, and its runs end with it.
+
+## The sandbox page
+
+A `web` example needs a real origin for storage, files, locks and `history.pushState`. The docs can show it on a page of another origin, with the config option `playground.sandbox`. `altjsdoc build` writes this page, and your server can give it too:
+
+```ts
+import { sandboxPage } from '@altjsdoc/runner-protocol';
+
+response.setHeader('content-type', 'text/html; charset=utf-8');
+response.setHeader('content-security-policy', 'frame-ancestors https://docs.example.com');
+response.setHeader('origin-agent-cluster', '?1');
+response.end(sandboxPage('https://docs-sandbox.example.net/'));
+```
+
+Give the page a host name that has no other use. Refuse its origin in your server, or a program in the page can start programs there.
 
 ## Security
 

@@ -81,13 +81,15 @@ export default tseslint.config(
   {
     // The scripts of the sandboxed frame. The frame has no other script of altjsdoc.
     files: [
-      'packages/site/assets/js/console-format.js',
-      'packages/site/assets/js/playground-frame.js',
+      'packages/runner-protocol/assets/console-format.js',
+      'packages/runner-protocol/assets/playground-frame.js',
     ],
     languageOptions: {
       globals: {
         console: 'writable',
+        navigator: 'readonly',
         performance: 'readonly',
+        setTimeout: 'readonly',
         Blob: 'readonly',
         Document: 'readonly',
         Element: 'readonly',

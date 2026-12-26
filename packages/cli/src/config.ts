@@ -100,6 +100,11 @@ export interface IPlaygroundConfig {
    */
   readonly server: string;
   /**
+   * The address of the sandbox page, for example `https://docs-sandbox.example.net/`. It must be on another origin than the docs, and that origin has no other use. `web` examples then have storage. Use `http://sandbox.localhost:4280/` for the reference server on the computer of the reader. Default: none.
+   * @pattern ^https?://[^/?#@]+(/[^?#]*)?$
+   */
+  readonly sandbox?: string;
+  /**
    * The runtimes that a reader can choose, the first one selected. `web` runs in the page. Default: `["node", "web"]`.
    * @minItems 1
    */
@@ -217,7 +222,7 @@ export interface IAltjsdocConfig {
   readonly title?: string;
   /** The output folder of `altjsdoc build`. Default: `docs-out`. */
   readonly out?: string;
-  /** The version of the documented code, and its folder in the site. Default: the version in the root package.json, else "current". */
+  /** The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option, or the site is "current". */
   readonly version?: string;
   /**
    * The channel of the build, such as `canary` or `next`: one folder that each build of the channel replaces. Default: none, and each version keeps its folder.

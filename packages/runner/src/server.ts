@@ -11,6 +11,15 @@
  *            "null" is never on the list           any site can make a sandboxed frame
  * ```
  *
+ * The server also gives the sandbox page for the `web` examples (P-034). The page has a host
+ * name of its own, so it has an origin of its own, and that origin is never on the list: a
+ * program in the page cannot start a program on the server.
+ *
+ * ```text
+ *   Host: 127.0.0.1:4280           the runner
+ *   Host: sandbox.localhost:4280   the sandbox page, and nothing else
+ * ```
+ *
  * A program with no browser sends no `Origin`. It can use the server when it reaches it, so a
  * server for other computers needs a token.
  *
@@ -30,7 +39,7 @@ import type { AddressInfo } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { PROTOCOL_VERSION, type ILimits } from '@altjsdoc/runner-protocol';
+import { PROTOCOL_VERSION, sandboxPage, type ILimits } from '@altjsdoc/runner-protocol';
 import { WebSocketServer } from 'ws';
 
 import { LANGUAGES } from './compile.ts';
@@ -61,6 +70,12 @@ const ALIVE_MS = 25_000;
  * @type {ReadonlySet<string>}
  */
 const LOOPBACK: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+/**
+ * @summary The host name of the sandbox page on a server for this computer. Browsers send every name under `localhost` to this computer, and such a name shares no cookies with `localhost` or `127.0.0.1`.
+ * @type {string}
+ */
+const SANDBOX_HOST = 'sandbox.localhost';
 
 /**
  * @summary The limits of a server when the options have none.
@@ -97,6 +112,8 @@ export interface IRunnerOptions {
   readonly origins?: readonly string[];
   /** More names of the server in the `Host` header, for example `run.example.com`. */
   readonly hosts?: readonly string[];
+  /** The public address of the sandbox page, for example `https://docs-sandbox.example.net/`. Its host name must lead to this server and have no other use. Default: `http://sandbox.localhost:<port>/` on a server for this computer, and none on others. */
+  readonly sandbox?: string;
   /** The token that each client must send. */
   readonly token?: string;
   /** The limits of each client. */
@@ -116,6 +133,8 @@ export interface IRunnerOptions {
 export interface IRunningRunner {
   /** The WebSocket address, for example `ws://127.0.0.1:4280/`. */
   readonly url: string;
+  /** The address of the sandbox page, for `playground.sandbox` in the config of the docs. */
+  readonly sandbox?: string;
   /** Ends every run and stops the server. */
   readonly close: () => Promise<void>;
 }
@@ -171,7 +190,7 @@ async function readBody(request: IncomingMessage, limit: number): Promise<string
  * @param {IRunnerOptions} [options] The options.
  * @returns {Promise<IRunningRunner>} The server, when it listens.
  *
- * @throws {TypeError} When an origin of the options is not an origin.
+ * @throws {TypeError} When an origin of the options is not an origin, or when the sandbox page has the host name of the runner or of a site.
  * @throws {Error} When the port is taken, or a manifest cannot be read.
  *
  * @public
@@ -226,6 +245,27 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
     ...(local ? LOOPBACK : []),
     ...(options.hosts ?? []).map((name) => hostName(name)),
   ]);
+  const sandboxHost =
+    options.sandbox === undefined
+      ? local
+        ? SANDBOX_HOST
+        : undefined
+      : new URL(options.sandbox).hostname;
+  if (
+    sandboxHost !== undefined &&
+    (hosts.has(sandboxHost) || [...origins].some((each) => new URL(each).hostname === sandboxHost))
+  ) {
+    throw new TypeError(
+      `The sandbox page needs a host name of its own, and "${sandboxHost}" is a name of the runner or of a site.`,
+    );
+  }
+  /** The sites that can show the sandbox page in a frame: those that can use the runner. */
+  const framers = [
+    ...origins,
+    ...(local ? ['http://localhost:*', 'http://127.0.0.1:*', 'https://localhost:*'] : []),
+  ];
+  /** The HTML of the sandbox page. It needs the port, so it comes when the server listens. */
+  let sandboxHtml = '';
   /** Whether a request comes to a name of the server, from a site on the list. */
   const isAllowed = (request: IncomingMessage): boolean => {
     if (!hosts.has(hostName(request.headers.host))) {
@@ -311,6 +351,23 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
 
   const server = createServer((request, response) => {
     void (async () => {
+      if (sandboxHost !== undefined && hostName(request.headers.host) === sandboxHost) {
+        const isGet = request.method === 'GET' || request.method === 'HEAD';
+        answer(
+          response,
+          isGet ? 200 : 405,
+          {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+            'content-security-policy': `frame-ancestors ${framers.join(' ') || "'none'"}`,
+            // An endless loop in a program must not stop the page of the docs.
+            'origin-agent-cluster': '?1',
+            'x-content-type-options': 'nosniff',
+          },
+          request.method === 'GET' ? sandboxHtml : '',
+        );
+        return;
+      }
       if (!isAllowed(request)) {
         answer(response, 403, {}, 'This server does not accept requests from this site.');
         return;
@@ -420,8 +477,16 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
     });
   });
   const { port } = server.address() as AddressInfo;
+  const sandbox =
+    sandboxHost === undefined
+      ? undefined
+      : new URL(options.sandbox ?? `http://${sandboxHost}:${port}/`).href;
+  if (sandbox !== undefined) {
+    sandboxHtml = sandboxPage(sandbox);
+  }
   return {
     url: `ws://${host.includes(':') ? `[${host}]` : host}:${port}/`,
+    ...(sandbox === undefined ? {} : { sandbox }),
     close: () =>
       new Promise((resolve) => {
         for (const client of sockets.clients) {

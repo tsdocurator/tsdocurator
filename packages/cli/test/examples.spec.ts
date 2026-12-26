@@ -224,11 +224,12 @@ describe('the playground', () => {
   /** The options with one environment, for one of the example files. */
   const playground = {
     server: 'wss://run.example.com/?a=1&b=2',
+    sandbox: 'https://docs-sandbox.example.net/?a=1&b=2',
     environments: [{ manifest, files: [`${SRC}/collections/**`] }],
   };
 
   it('is not in a site with no server', () => {
-    expect(page('collections/index.html')).not.toMatch(/data-(?:runner|play|environment)/);
+    expect(page('collections/index.html')).not.toMatch(/data-(?:runner|play|sandbox|environment)/);
     const extra = [...site.files.keys()].filter((path) =>
       /js\/(?:playground|runner-client|console-format|vendor\/webkrnl\/transport)/.test(path),
     );
@@ -240,7 +241,7 @@ describe('the playground', () => {
     const { files } = generateSite(model, { version: '1.0.0', targets: ['fr'], playground });
     const html = files.get('1.0.0/en/api/@fx/lib-barrels/collections/index.html') ?? '';
     const [, path = '', hash = ''] =
-      /data-runner="wss:\/\/run\.example\.com\/\?a=1&amp;b=2" data-environment="([^"]+)" data-environment-hash="([^"]+)"/.exec(
+      /data-runner="wss:\/\/run\.example\.com\/\?a=1&amp;b=2" data-sandbox="https:\/\/docs-sandbox\.example\.net\/\?a=1&amp;b=2" data-environment="([^"]+)" data-environment-hash="([^"]+)"/.exec(
         html,
       ) ?? [];
     expect(path).toMatch(/^(?:\.\.\/)+data\/environments\/[0-9a-f]{16}\.json$/);
@@ -257,6 +258,8 @@ describe('the playground', () => {
     );
     expect(html).toContain('<figure class="ajd-example-block" data-file="rank.ts">');
     expect(html).toContain('<figcaption>Expected output</figcaption>');
+    // The sandbox page is not in the site: on this origin, a program could read its storage (R-22).
+    expect([...files].filter(([, text]) => text.includes('data-origin='))).toEqual([]);
     // Another example file uses the packages of the server.
     const root = files.get('1.0.0/en/api/@fx/lib-barrels/index.html') ?? '';
     expect(root).toContain('data-runner=');
@@ -285,5 +288,6 @@ describe('the playground', () => {
     for (const [, attributes = '', runtime] of marks) {
       expect(attributes.includes('data-play="node"'), runtime).toBe(runtime === 'any');
     }
+    expect(html).not.toContain('data-sandbox');
   });
 });

@@ -18,7 +18,14 @@
  * sends nothing.
  *
  * A server runtime sends its output back. For `web`, the server sends the compiled module, and
- * the page runs it in a frame with an origin of its own (see `playground-frame.js`).
+ * the page runs it in a frame (see `playground-frame.js`). The origin of the frame is never the
+ * origin of the page:
+ *
+ * ```text
+ *   no data-sandbox               an opaque origin, with no storage
+ *   data-sandbox="https://..."    the origin of the sandbox page, with storage of its own
+ *                                 on the origin of the page: nothing runs
+ * ```
  * @author MathAid
  */
 
@@ -32,6 +39,13 @@ const FRAME_LIMIT = 480;
 
 /** The time to connect while the browser asks the reader for permission, in milliseconds. */
 const PERMISSION_MS = 120_000;
+
+/**
+ * The time that each try to load a sandbox page has, in milliseconds. After an endless loop,
+ * Chrome puts the next frame in the process where the loop still runs. The process ends with
+ * that frame, so another try works.
+ */
+const SANDBOX_TRIES = [2000, 4000, 9000];
 
 /** The host names of this computer. */
 const LOOPBACK = /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
@@ -49,6 +63,13 @@ const ERRORS = {
   '-32008': 'playground.compileFailed',
   '-32009': 'playground.tooLarge',
   '-32800': 'playground.stopped',
+};
+
+/** The text for each reason of a sandbox that does not run a program. */
+const SANDBOX_ERRORS = {
+  origin: 'playground.sandboxOrigin',
+  unreachable: 'playground.sandboxUnreachable',
+  storage: 'playground.sandboxBusy',
 };
 
 /**
@@ -109,33 +130,86 @@ function button(name, label) {
 }
 
 /**
+ * @summary Returns whether an address is on the origin of this page.
+ * @param {string} address The address.
+ * @returns {boolean} `true` for the same scheme, host and port.
+ */
+function isOwnOrigin(address) {
+  // A page with an opaque origin has the text "null", which is never the origin of an address.
+  return new URL(address).origin === window.origin;
+}
+
+/**
  * @summary Runs a module in a sandboxed frame.
  * @param {HTMLElement} place The element that gets the frame.
  * @param {string} code The code of the module.
  * @param {string} title The accessible name of the frame.
- * @param {{ onOutput: Function, onRefused: Function, onEnd: Function }} handlers What gets the output, the first use of something that the sandbox does not have, and the end.
+ * @param {{ address: string, tries: number[] } | undefined} sandbox The sandbox page and the time of each try to load it, or `undefined` for a frame with an opaque origin.
+ * @param {{ onOutput: Function, onRefused: Function, onBlocked: Function, onEnd: Function }} handlers What gets the output, the first use of something that the frame does not have, the reason why the program did not start, and the end.
  * @returns {() => void} Stops the program: it removes the frame.
  */
-function runInFrame(place, code, title, handlers) {
-  const script = (name) =>
-    `<script src="${new URL(name + new URL(import.meta.url).search, import.meta.url).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></script>`;
-  // Never add allow-same-origin: the program could then read the storage of the page (R-22).
-  const frame = element('iframe', { class: 'ajd-play-frame', sandbox: 'allow-scripts', title });
-  frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:12px;font:16px/1.5 system-ui}body:empty{padding:0}</style>${script('console-format.js')}${script('playground-frame.js')}<body></body>`;
-  frame.style.blockSize = '0';
+function runInFrame(place, code, title, sandbox, handlers) {
+  /** The origin of the sandbox page. An opaque origin has no name. */
+  const origin = sandbox && new URL(sandbox.address).origin;
+  // allow-same-origin is safe only on another origin: on the origin of the page, the program
+  // could read the storage of the page (R-22).
+  if (sandbox && isOwnOrigin(sandbox.address)) {
+    throw new Error('The sandbox has the origin of the page.');
+  }
+  let frame;
+  let timer;
   let size = 0;
+  let started = false;
+  const show = (tries) => {
+    frame = element('iframe', { class: 'ajd-play-frame', sandbox: 'allow-scripts', title });
+    if (sandbox) {
+      frame.sandbox.add('allow-same-origin');
+      frame.src = sandbox.address;
+      timer = setTimeout(() => {
+        if (tries.length > 1) {
+          frame.remove();
+          show(tries.slice(1));
+        } else {
+          stop();
+          handlers.onBlocked('unreachable');
+        }
+      }, tries[0]);
+    } else {
+      const script = (name) =>
+        `<script src="${new URL(name + new URL(import.meta.url).search, import.meta.url).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></script>`;
+      frame.srcdoc = `<!doctype html><meta charset="utf-8">${script('console-format.js')}${script('playground-frame.js')}<body></body>`;
+    }
+    frame.style.blockSize = '0';
+    place.append(frame);
+  };
   const stop = () => {
+    clearTimeout(timer);
     window.removeEventListener('message', receive);
     frame.remove();
   };
   function receive(event) {
-    // Every sandboxed frame has the origin "null", so only the source tells them apart.
-    if (event.source !== frame.contentWindow || !event.data) {
+    // Every opaque frame has the origin "null", so only the source tells them apart.
+    if (
+      event.source !== frame.contentWindow ||
+      !event.data ||
+      (sandbox && event.origin !== origin)
+    ) {
       return;
     }
     const { data } = event;
     if (data.altjsdoc === 'ready') {
-      frame.contentWindow.postMessage({ altjsdoc: 'start', code }, '*');
+      if (started) {
+        // The program loaded its page again. One click is one run.
+        stop();
+        handlers.onEnd({ reason: 'stopped' });
+        return;
+      }
+      started = true;
+      clearTimeout(timer);
+      frame.contentWindow.postMessage({ altjsdoc: 'start', code }, sandbox ? origin : '*');
+    } else if (data.altjsdoc === 'blocked') {
+      stop();
+      handlers.onBlocked(Object.hasOwn(SANDBOX_ERRORS, data.reason) ? data.reason : 'origin');
     } else if (data.altjsdoc === 'output') {
       const text = String(data.text);
       size += text.length;
@@ -158,7 +232,7 @@ function runInFrame(place, code, title, handlers) {
     }
   }
   window.addEventListener('message', receive);
-  place.append(frame);
+  show(sandbox?.tries);
   return stop;
 }
 
@@ -168,12 +242,14 @@ function runInFrame(place, code, title, handlers) {
  * @param {object} options What the examples of the page share.
  * @param {(key: string, params?: object) => string} options.message Returns a UI message.
  * @param {(address: string) => object} options.clientFor Returns the client of a server.
+ * @param {{ clear: () => void }} options.sandboxes Removes the frame of the program that has the storage of the sandbox page.
  * @param {number} options.index The number of the example, for the names of the inputs.
  * @returns {void}
  */
-function addPlayground(item, { message, clientFor, index }) {
+function addPlayground(item, { message, clientFor, sandboxes, index }) {
   const file = item.closest('[data-runner]');
   const address = file.getAttribute('data-runner');
+  const sandbox = file.getAttribute('data-sandbox');
   const environment = file.getAttribute('data-environment');
   const client = clientFor(address);
   const sources = Array.from(item.querySelectorAll('[data-file]'), (figure) => {
@@ -279,6 +355,8 @@ function addPlayground(item, { message, clientFor, index }) {
           address: new URL(address).host,
         }),
       );
+    } else if (error.kind === 'sandbox') {
+      setStatus(message(SANDBOX_ERRORS[error.reason], { address: new URL(sandbox).host }));
     } else if (error.kind === 'lost') {
       setStatus(message('playground.lost'));
     } else {
@@ -343,6 +421,10 @@ function addPlayground(item, { message, clientFor, index }) {
         showRunning(false);
         return;
       }
+      if (runtime.kind === 'web' && sandbox && isOwnOrigin(sandbox)) {
+        await showProblem({ kind: 'sandbox', reason: 'origin' });
+        return;
+      }
       const label =
         runtime.kind === 'web' ? runtime.id : `${runtime.id} ${/^\d*/.exec(runtime.version)[0]}`;
       if (environment) {
@@ -390,18 +472,47 @@ function addPlayground(item, { message, clientFor, index }) {
       if (started.module === undefined) {
         mine.stop = started.stop;
       } else {
-        const remove = runInFrame(play, started.module.code, message('playground.frame'), {
-          onOutput: handlers.onOutput,
-          onRefused: ifCurrent(() => {
-            note = message('playground.sandbox');
-            setStatus(message('playground.running'));
-          }),
-          onEnd: handlers.onExit,
-        });
+        const isPrompt = sandbox && (await networkPermission(sandbox)) === 'prompt';
+        if (controller.signal.aborted) {
+          return;
+        }
+        let ended = false;
+        // The programs of one sandbox page share its storage, so only one of them can be there.
+        sandboxes.clear();
+        const remove = runInFrame(
+          play,
+          started.module.code,
+          message('playground.frame'),
+          sandbox
+            ? // A new frame would close the question of the browser.
+              { address: sandbox, tries: isPrompt ? [PERMISSION_MS] : SANDBOX_TRIES }
+            : undefined,
+          {
+            onOutput: handlers.onOutput,
+            onRefused: ifCurrent(() => {
+              note = message('playground.sandbox');
+              setStatus(message('playground.running'));
+            }),
+            onBlocked: (reason) => {
+              ended = true;
+              ifCurrent(() => void showProblem({ kind: 'sandbox', reason }))();
+            },
+            onEnd: (exit) => {
+              ended = true;
+              handlers.onExit(exit);
+            },
+          },
+        );
         mine.stop = () => {
           remove();
-          handlers.onExit({ reason: 'stopped' });
+          if (!ended) {
+            ended = true;
+            handlers.onExit({ reason: 'stopped' });
+          }
         };
+        if (sandbox) {
+          sandboxes.clear = mine.stop;
+        }
       }
     } catch (error) {
       if (current === mine) {
@@ -486,8 +597,9 @@ export function startPlayground({ message }) {
     }
     return clients.get(url);
   };
+  const sandboxes = { clear: () => {} };
   document.querySelectorAll('[data-runner] [data-play]').forEach((item, index) => {
-    addPlayground(item, { message, clientFor, index });
+    addPlayground(item, { message, clientFor, sandboxes, index });
   });
   window.addEventListener('pagehide', () => {
     for (const client of clients.values()) {

@@ -227,6 +227,9 @@ importers:
       '@altjsdoc/runner':
         specifier: workspace:*
         version: link:packages/runner
+      '@altjsdoc/runner-protocol':
+        specifier: workspace:*
+        version: link:packages/runner-protocol
       '@altjsdoc/site':
         specifier: workspace:*
         version: link:packages/site
@@ -284,6 +287,9 @@ importers:
       '@altjsdoc/resources':
         specifier: workspace:*
         version: link:../resources
+      '@altjsdoc/runner-protocol':
+        specifier: workspace:*
+        version: link:../runner-protocol
       '@altjsdoc/site':
         specifier: workspace:*
         version: link:../site
@@ -299,10 +305,6 @@ importers:
       yaml:
         specifier: 2.9.1
         version: 2.9.1
-    devDependencies:
-      '@altjsdoc/runner-protocol':
-        specifier: workspace:*
-        version: link:../runner-protocol
 
   packages/core:
     devDependencies:

@@ -32,14 +32,12 @@
     "@altjsdoc/core": "workspace:*",
     "@altjsdoc/program": "workspace:*",
     "@altjsdoc/resources": "workspace:*",
+    "@altjsdoc/runner-protocol": "workspace:*",
     "@altjsdoc/site": "workspace:*",
     "@altjsdoc/theme": "workspace:*",
     "@altjsdoc/workspace": "workspace:*",
     "ajv": "8.20.0",
     "yaml": "2.9.1"
-  },
-  "devDependencies": {
-    "@altjsdoc/runner-protocol": "workspace:*"
   },
   "author": "MathAid",
   "license": "UNLICENSED"

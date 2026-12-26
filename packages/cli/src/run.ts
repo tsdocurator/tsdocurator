@@ -33,6 +33,7 @@ import { lintModel } from '@altjsdoc/core/linker';
 import type { IModelDiagnostic, TranslationState } from '@altjsdoc/core/model';
 import { runDoctor } from '@altjsdoc/program';
 import { documentHash } from '@altjsdoc/resources';
+import { sandboxPage } from '@altjsdoc/runner-protocol';
 import {
   contentSources,
   extractCatalog,
@@ -48,7 +49,8 @@ import { discoverWorkspace } from '@altjsdoc/workspace';
 import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
-import { siteOptions } from './site-options.ts';
+import { isLoopback, siteOptions } from './site-options.ts';
+import { siteVersion } from './site-version.ts';
 
 /**
  * @summary A stream that the CLI can write text to, such as `process.stdout`.
@@ -102,9 +104,10 @@ Commands:
 
 Options:
   --out <path>          json: write to this file instead of standard output.
-                        build: the output folder. Default: docs-out.
+                        build: the output folder. Default: docs-out. A sandbox page
+                        for web examples goes to <path>-sandbox.
   --version-name <v>    build: the version, and its folder in the site. Default: the
-                        version in the root package.json, else "current".
+                        version that the published packages share, else "current".
   --channel <name>      build: write to the folder of a channel, such as canary, and
                         replace the build before it.
   --title <text>        build: the title of the site. Default: the name in the
@@ -155,7 +158,7 @@ function formatDiagnostic(diagnostic: IModelDiagnostic): string {
 interface IRootManifest {
   /** The name of the workspace, for the title of the site. */
   readonly name?: unknown;
-  /** The version of the workspace, for the version folder. */
+  /** The version of the workspace, for a site whose packages have none. */
   readonly version?: unknown;
 }
 
@@ -165,8 +168,8 @@ interface IRootManifest {
 interface IBuildDefaults {
   /** The name of the workspace, when there is one. */
   readonly name?: string;
-  /** The version of the workspace, or `current` when there is none. */
-  readonly version: string;
+  /** The version of the workspace, when there is one. */
+  readonly version?: string;
 }
 
 /**
@@ -183,10 +186,9 @@ function rootManifest(root: string): IBuildDefaults {
   }
   return {
     ...(typeof manifest.name === 'string' && manifest.name !== '' ? { name: manifest.name } : {}),
-    version:
-      typeof manifest.version === 'string' && manifest.version !== ''
-        ? manifest.version
-        : 'current',
+    ...(typeof manifest.version === 'string' && manifest.version !== ''
+      ? { version: manifest.version }
+      : {}),
   };
 }
 
@@ -395,11 +397,11 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     }
     case 'build': {
       const manifest = rootManifest(root);
-      const version = values['version-name'] ?? config.version ?? manifest.version;
+      const named = values['version-name'] ?? config.version;
       const channel = values.channel ?? config.channel;
       let fromConfig;
       try {
-        versionFolder(channel ?? version);
+        versionFolder(channel ?? named ?? 'current');
         fromConfig = await siteOptions(loaded);
       } catch (error) {
         if (error instanceof ConfigError || error instanceof RangeError) {
@@ -423,6 +425,14 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         output.stderr.write('No package could be read, so the site stays as it is.\n');
         return 1;
       }
+      const { version, warning } =
+        named === undefined ? siteVersion(model.projects, manifest.version) : { version: named };
+      try {
+        versionFolder(channel ?? version);
+      } catch (error) {
+        output.stderr.write(`${(error as Error).message}\n`);
+        return 2;
+      }
       const title = values.title ?? config.title ?? manifest.name;
       const out =
         values.out !== undefined
@@ -444,8 +454,20 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         );
         const count = writeSite(site.files, out, { replace: [site.folder, LATEST], copies });
         output.stderr.write(`Wrote ${count} files to ${out}.\n`);
-        for (const warning of [...fromConfig.warnings, ...site.warnings]) {
-          output.stderr.write(`warning: ${warning}\n`);
+        const sandbox = fromConfig.options.playground?.sandbox;
+        // The runner gives the page on the computer of the reader.
+        if (sandbox !== undefined && !isLoopback(sandbox)) {
+          // Never in the site: on the origin of the docs, a program could read their storage (R-22).
+          const folder = `${out}-sandbox`;
+          writeSite(new Map([['index.html', sandboxPage(sandbox)]]), folder);
+          output.stderr.write(`Wrote the sandbox page to ${folder}. Put it at ${sandbox}\n`);
+        }
+        for (const each of [
+          ...(warning === undefined ? [] : [warning]),
+          ...fromConfig.warnings,
+          ...site.warnings,
+        ]) {
+          output.stderr.write(`warning: ${each}\n`);
         }
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);

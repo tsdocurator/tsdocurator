@@ -21,7 +21,7 @@
         },
         "version": {
           "type": "string",
-          "description": "The version of the documented code, and its folder in the site. Default: the version in the root package.json, else \"current\"."
+          "description": "The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option, or the site is \"current\"."
         },
         "channel": {
           "type": "string",
@@ -175,6 +175,11 @@
           "type": "string",
           "description": "The address of the runner server, for example `wss://run.example.com`. Use `ws://127.0.0.1:4280` for a server that each reader starts on their computer.",
           "pattern": "^(wss?|https?)://[^/?#@]+([/?#]|$)"
+        },
+        "sandbox": {
+          "type": "string",
+          "description": "The address of the sandbox page, for example `https://docs-sandbox.example.net/`. It must be on another origin than the docs, and that origin has no other use. `web` examples then have storage. Use `http://sandbox.localhost:4280/` for the reference server on the computer of the reader. Default: none.",
+          "pattern": "^https?://[^/?#@]+(/[^?#]*)?$"
         },
         "runtimes": {
           "type": "array",
