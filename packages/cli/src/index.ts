@@ -41,6 +41,11 @@ export {
   writeCatalog,
   type IReadCatalogs,
 } from './catalogs.ts';
-export { createModel, type ICreateModelOptions, type ICreateModelResources } from './model.ts';
+export {
+  createModel,
+  type ICreateModelExamples,
+  type ICreateModelOptions,
+  type ICreateModelResources,
+} from './model.ts';
 export { siteOptions, type ISiteOptions } from './site-options.ts';
 export { run, type IOutput, type IWritable } from './run.ts';

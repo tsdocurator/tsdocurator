@@ -64,6 +64,8 @@ altjsdoc checks every config against the schema. A key with a typo stops the bui
 | `resources.folders`     | list of folders               | `["docs"]`                                     | The folders of Markdown documents, relative to the workspace root.       |
 | `resources.readme`      | boolean                       | `true`                                         | Adds the README of the root and of each project.                         |
 | `resources.exclude`     | list of globs                 | none                                           | Markdown files to leave out, for example `docs/drafts/**`.               |
+| `examples.exclude`      | list of globs                 | none                                           | Example files to leave out (`EXAMPLES.md`, `*.example.md`), for example `packages/lab/**`. |
+| `examples`              | `false`                       | on                                             | `false` shows no example files.                                          |
 | `theme.fonts`           | object, or `false`            | Google Fonts                                   | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the font link. |
 | `theme.tokens`          | `base`, `dark`, `contrast`, `darkContrast` | none                              | Token values over the default theme, for example `{ "base": { "color.primary": "#7a3db8" } }`. |
 | `theme.accents`         | name → `{ label, light, dark }` | six accents                                  | The accents that a reader can pick. Check their contrast (4.5:1 on the panels). |
@@ -140,4 +142,4 @@ An entry looks like this:
 - The UI text of altjsdoc comes in English, French and Arabic. To change a UI message, or to add a language that altjsdoc does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@altjsdoc/site/i18n/en.json`.
 - Right-to-left locales (Arabic, Hebrew, Persian, Urdu) get `dir="rtl"`. Code and names stay left to right. The site loads a Noto font for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic text.
 
-The options of later milestones (versions, resources, examples, the playground and sign-in) come with those milestones, with their schema.
+The options of later milestones (versions, the playground and sign-in) come with those milestones, with their schema.

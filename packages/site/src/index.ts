@@ -57,8 +57,11 @@ export {
 } from './plan.ts';
 export {
   buildSearchIndex,
+  packSearchIndex,
   searchIndexScript,
+  type IPackedSearchIndex,
   type ISearchIndex,
+  type PackedEntry,
   type SearchEntry,
 } from './search.ts';
 export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';

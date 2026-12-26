@@ -329,7 +329,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 
 **Built in M6.**
 
-- **Index:** `<version>/data/search/<locale>.js`, a classic script with compact tables (kinds, pages, places) and one row for each package, module, site page, symbol and member: `[name, owner, kind, page, anchor, place]`. Private members are left out, as on the pages. Resources and their `##` and `###` headings join as the kinds `resource` and `section` (M8.1). Surfaces join when they are built.
+- **Index:** `<version>/data/search/<locale>.js`, a classic script with compact tables (kinds, folders, pages, places, owners) and one row for each package, module, site page, symbol and member: `[name, owner, kind, page, anchor, place]`. Private members are left out, as on the pages. Resources and their `##` and `###` headings join as the kinds `resource` and `section` (M8.1), and examples as `example` (M8.2). The script has a packed form: folders and owners are tables, and a row leaves out what it shares with the row before it. The engine unpacks it before the first query. Surfaces join when they are built.
 - **Engine:** `assets/js/search-core.js`, a small custom engine. A term matches the whole name, its start, the start of a word in it (camelCase, `_`, `.`), its initials (`pq` → `PriorityQueue`), a part of it, the owner of a member, or the module. Every term must match. Main kinds rank first, then shorter names.
 - **Where it runs:** from disk, on the page. Over HTTP, the enhanced layer runs it in a worker (`search-worker.js`) that also loads the hover-card data, so the summaries of the results come from the worker and the page parses nothing large while the reader types.
 - **Interface:** the search field of the deck header (a search landmark, a labelled field, a status line for screen readers, and the results as links; arrow keys, Escape, `/` and Ctrl+K). On tablets and phones a button opens it. With no script, the form opens the A–Z index.
@@ -368,6 +368,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Pages.** `resources/<path>.html` for each resource, and `resources.html`, the list of all, by folder. The header has a **Docs** link. On a resource page, the sidebar lists the resources by folder, and the rail lists the `##` and `###` headings.
 - **Layouts.** `type` in the front matter, else the file name (`CHANGELOG.md`, `MILESTONES.md`, `ARCHITECTURE.md` and others), else `document`. Architecture, conventions and guide number their sections when the headings have no numbers. Plan, roadmap and milestones show a table of the status of each section: the words after "Status" and a colon, with the state they mean (done, active, planned, blocked). A roadmap adds a timeline, a tutorial numbered steps and their list, and a changelog the list of its versions.
 - **Search.** Each resource is found by its title, and each `##` and `###` heading by its text.
+- **Doc comments** use the same renderer since M8.2 (`renderCommentMarkdown`): lists, tables, quotes, emphasis, links and headings. The comment tree has the tags, the code spans and the code blocks already apart, so the site writes the nodes as Markdown again, with a placeholder for each inline tag. Headings go three levels down. Formatting elements of HTML stay when each one is closed, and other tags are text, so `Promise<T>` keeps its `<T>`. The HTML of a translation is always text (R-21).
 - **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha. Translations of resources come in M8.3: in a target locale, a resource page shows the source with the "not translated" note.
 
 ## 14. Examples
@@ -378,6 +379,16 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Source, not compiled.** Examples are snippets of source code placed in the page. altjsdoc does **not** compile, run or check them.
 - **Runnable from the start.** Authors write every example so that it runs as it is, with the declared `runtime` and environment. This is an authoring rule; altjsdoc does not enforce it. An optional `text output` block shows the expected output.
 - **Editable** in the playground when a server is configured.
+
+### 14.1 What M8.2 built
+
+- **Files.** `discoverExamples` of `@altjsdoc/resources` finds `EXAMPLES.md` and `*.example.md` in the folder of each project. It skips `node_modules`, `dist`, `coverage`, folders that start with a dot, and the resource folders, whose files are documents. The config option `examples` leaves files out, or turns the examples off. The model has `examples`: one entry for each file, with its title, its intro and its examples (id, title, runtime, description, source files, output, notes).
+- **Format.** The WebKrnl format, read with tolerance. An example with no marker gets an id from its file and its title. An example with no `file=` and only one block of code uses that block as its entry point. A `*.example.md` with no marked `##` heading is one example. Each deviation is a warning: `example-marker`, `example-id`, `example-runtime`, `example-code`.
+- **Place.** `NAME.example.md` is on the page of the module `NAME` beside it. `EXAMPLES.md` is on the page of the `index` module of its folder. When that module has no page, the examples go to the nearest entry point above it, and last to the page of the project. So `packages/core/src/state/EXAMPLES.md` is on the page of `@webkrnl/core`, and `packages/core/src/testing/EXAMPLES.md` on the page of `@webkrnl/core/testing`.
+- **Page.** The section **Examples** of a module page shows each file, and each example as an accordion with its runtime, its text, its source files and its output. The accordions start open on a page with four examples or fewer. A link to an example opens it. There is no Run button (P-032).
+- **Links.** The links of an example file follow the rules of resources (§13.1). A link to an example file goes to the page that shows it.
+- **Search.** Each example is found by its title.
+- **Locales.** In a target locale, the text of the examples is the source with the "not translated" note until M8.3. The labels are translated.
 
 ## 15. Playground and the runner protocol
 

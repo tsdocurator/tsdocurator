@@ -34,7 +34,7 @@ import type {
 } from '@altjsdoc/core/model';
 import type { IPlugin } from '@altjsdoc/core/plugin';
 import { extractProjects, type IProjectRequest } from '@altjsdoc/program';
-import { discoverResources, markdownLinks } from '@altjsdoc/resources';
+import { discoverExamples, discoverResources } from '@altjsdoc/resources';
 import { buildModuleTree, discoverWorkspace } from '@altjsdoc/workspace';
 
 /**
@@ -56,6 +56,17 @@ export interface ICreateModelOptions {
   readonly plugins?: readonly IPlugin[];
   /** The resources to find, or `false` for none. Default: the READMEs and `docs/`. */
   readonly resources?: false | ICreateModelResources;
+  /** The example files to leave out, or `false` to read none. Default: every `EXAMPLES.md` and `*.example.md` of the projects. */
+  readonly examples?: false | ICreateModelExamples;
+}
+
+/**
+ * @summary The example options of {@linkcode createModel}.
+ * @public
+ */
+export interface ICreateModelExamples {
+  /** Globs of example files to leave out. */
+  readonly exclude?: readonly string[];
 }
 
 /**
@@ -151,38 +162,57 @@ export async function createModel(
     projects,
     diagnostics: workspace.diagnostics,
   });
-  if (options.resources === false) {
-    return model;
-  }
-  const found = discoverResources(workspace.root, {
-    ...options.resources,
-    projects: workspace.projects.map((project) => ({ name: project.name, dir: project.dir })),
-  });
-  // The {@link} tags of a resource resolve against the model, as the linker does for comments.
-  const linkProblems: IModelDiagnostic[] = [];
-  for (const resource of found.resources) {
-    for (const reference of markdownLinks(resource.body).references) {
-      const resolved = resolveReference(model, reference.target, resource.project);
-      if (resolved.target === undefined) {
-        linkProblems.push({
-          source: 'resource',
-          code: resolved.ambiguous === undefined ? 'unresolved-link' : 'ambiguous-link',
-          severity: 'warning',
-          message:
-            resolved.ambiguous === undefined
-              ? `The reference "${reference.target}" does not resolve to a symbol, a module or a web address.`
-              : `The reference "${reference.target}" matches more than one symbol: ${resolved.ambiguous.join(', ')}. Add the import path, for example "${resolved.ambiguous[0]}".`,
-          ...(resource.project === undefined ? {} : { project: resource.project }),
-          file: resource.path,
-          line: resource.bodyLine + reference.line - 1,
+  const folders = workspace.projects.map((project) => ({ name: project.name, dir: project.dir }));
+  const resourceOptions = options.resources === false ? undefined : (options.resources ?? {});
+  const ignored = new Set(
+    workspace.projects
+      .filter((project) => project.role === 'ignored')
+      .map((project) => project.name),
+  );
+  const examples =
+    options.examples === false
+      ? { files: [], diagnostics: [] }
+      : discoverExamples(workspace.root, {
+          projects: folders,
+          ...(options.examples?.exclude === undefined ? {} : { exclude: options.examples.exclude }),
+          skip: resourceOptions === undefined ? [] : (resourceOptions.folders ?? ['docs']),
         });
-      }
+  const exampleFiles = examples.files.filter((file) => !ignored.has(file.project));
+  const found = discoverResources(workspace.root, {
+    ...(resourceOptions ?? { folders: [], readme: false }),
+    projects: folders,
+    examples: exampleFiles.map((file) => file.path),
+  });
+  // The {@link} tags of resources and examples resolve against the model, as the linker does for comments.
+  const examplePaths = new Set(exampleFiles.map((file) => file.path));
+  const linkProblems: IModelDiagnostic[] = [];
+  for (const { target, file, line, project } of found.references) {
+    const resolved = resolveReference(model, target, project);
+    if (resolved.target === undefined) {
+      linkProblems.push({
+        source: examplePaths.has(file) ? 'example' : 'resource',
+        code: resolved.ambiguous === undefined ? 'unresolved-link' : 'ambiguous-link',
+        severity: 'warning',
+        message:
+          resolved.ambiguous === undefined
+            ? `The reference "${target}" does not resolve to a symbol, a module or a web address.`
+            : `The reference "${target}" matches more than one symbol: ${resolved.ambiguous.join(', ')}. Add the import path, for example "${resolved.ambiguous[0]}".`,
+        ...(project === undefined ? {} : { project }),
+        file,
+        line,
+      });
     }
   }
   return {
     ...model,
-    resources: found.resources,
+    ...(resourceOptions === undefined ? {} : { resources: found.resources }),
     assets: found.assets,
-    diagnostics: [...model.diagnostics, ...found.diagnostics, ...linkProblems],
+    examples: exampleFiles,
+    diagnostics: [
+      ...model.diagnostics,
+      ...examples.diagnostics.filter((entry) => !ignored.has(entry.project ?? '')),
+      ...found.diagnostics,
+      ...linkProblems,
+    ],
   };
 }

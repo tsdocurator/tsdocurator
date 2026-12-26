@@ -48,6 +48,18 @@
           "$ref": "#/definitions/IResourcesConfig",
           "description": "The resources: READMEs and Markdown documents."
         },
+        "examples": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/IExamplesConfig"
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ],
+          "description": "The example files beside the code, or `false` for none."
+        },
         "theme": {
           "$ref": "#/definitions/IThemeConfig",
           "description": "The options of the design system."
@@ -130,6 +142,19 @@
             "type": "string"
           },
           "description": "Globs of Markdown files to leave out, relative to the workspace root, for example `docs/drafts/**`."
+        }
+      },
+      "additionalProperties": false
+    },
+    "IExamplesConfig": {
+      "type": "object",
+      "properties": {
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of example files to leave out, relative to the workspace root, for example `packages/lab/**`."
         }
       },
       "additionalProperties": false

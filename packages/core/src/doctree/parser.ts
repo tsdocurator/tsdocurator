@@ -477,6 +477,7 @@ function parseInline(context: IContext, start: number, end: number): IInlineNode
           info,
           language: info.split(/\s+/)[0] ?? '',
           code: doc.slice(codeStart, codeEnd),
+          ...(fence[1] === '' ? {} : { indent: fence[1] as string }),
           range: rangeOf(context, index, nodeEnd),
         };
         nodes.push(node);

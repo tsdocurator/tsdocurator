@@ -56,6 +56,7 @@
   "section.news": "الأخبار",
   "section.entryPoints": "نقاط الدخول",
   "section.modules": "الوحدات",
+  "section.examples": "أمثلة",
   "section.packages": "الحزم",
   "doc.deprecated": "مهمل.",
   "doc.typeParameters": "معاملات النوع",
@@ -109,6 +110,7 @@
   "kind.page": "صفحة",
   "kind.resource": "مستند",
   "kind.section": "قسم",
+  "kind.example": "مثال",
   "kind.entry": "نقطة دخول",
   "kind.barrel": "وحدة إعادة تصدير",
   "kind.file": "ملف",
@@ -210,5 +212,9 @@
   "resource.type.conventions": "الأعراف",
   "resource.type.tutorial": "درس تعليمي",
   "resource.type.changelog": "سجل التغييرات",
-  "resource.type.guide": "دليل"
+  "resource.type.guide": "دليل",
+  "example.output": "الناتج",
+  "example.runtime.any": "أي بيئة تشغيل",
+  "example.runtime.browser": "المتصفح فقط",
+  "example.runtime.none": "لا يُشغَّل"
 }

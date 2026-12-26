@@ -1,8 +1,8 @@
 # @altjsdoc/resources
 
-> **Status: milestone M8.1.** `altjsdoc` is a placeholder name.
+> **Status: milestone M8.2.** `altjsdoc` is a placeholder name.
 
-This package finds the resources of a workspace and renders their Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
+This package finds the resources and the examples of a workspace, and renders Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
 
 ## Find the resources
 
@@ -38,3 +38,21 @@ const page = renderMarkdown(resource.body, {
 ```
 
 The renderer is markdown-it with CommonMark, tables and strikethrough. It adds GitHub heading ids, `{@link}` tags, the code and table markup of the site, and an `href` hook that can rewrite a link, keep it, or turn it into text (`null`). Repository HTML is kept (A-09); pass `html: false` for text from outside the repository.
+
+## Find the examples
+
+```ts
+import { discoverExamples } from '@altjsdoc/resources';
+
+const { files, diagnostics } = discoverExamples('/repo', {
+  projects: [{ name: '@strata/core', dir: 'packages/core' }],
+  skip: ['docs'],
+});
+// files[0].examples[0]: { id, title, runtime, description, files, output, line }
+```
+
+The function reads `EXAMPLES.md` and `*.example.md` in the folder of each project. The format is the format of WebKrnl: a `##` heading for each example, a marker (`<!-- example id="core/views" runtime="any" -->`), code blocks with `file=main.ts`, and a `text output` block. A missing marker, an unknown runtime, a repeated id and an example with no code are warnings. altjsdoc does not run the code.
+
+## Render the Markdown of a doc comment
+
+`renderCommentMarkdown` uses the same renderer with the rules of a comment: headings go three levels down, only closed formatting elements stay as HTML, and `Promise<T>` keeps its `<T>`. The caller puts `commentPlaceholder(n)` in the text for each part that is HTML already, such as a resolved `{@link}`.

@@ -37,6 +37,12 @@
             "type": "string"
           }
         },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IExampleFile"
+          }
+        },
         "diagnostics": {
           "type": "array",
           "items": {
@@ -462,6 +468,9 @@
           "type": "string"
         },
         "code": {
+          "type": "string"
+        },
+        "indent": {
           "type": "string"
         },
         "range": {
@@ -1302,6 +1311,107 @@
       ],
       "description": "`document` is the default. The others add to it: `architecture`, `conventions` and\n`guide` number their sections; `plan`, `roadmap` and `milestones` show the status of\neach section; `tutorial` shows numbered steps; `changelog` shows one entry for each\nversion."
     },
+    "IExampleFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "intro": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IExample"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "project",
+        "title",
+        "intro",
+        "examples"
+      ],
+      "additionalProperties": false
+    },
+    "IExample": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "runtime": {
+          "$ref": "#/definitions/ExampleRuntime"
+        },
+        "description": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IExampleSource"
+          }
+        },
+        "output": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "line": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "runtime",
+        "description",
+        "files",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "ExampleRuntime": {
+      "type": "string",
+      "enum": [
+        "any",
+        "browser",
+        "none"
+      ],
+      "description": "`any`: in a server runtime and in a browser. `browser`: it needs the DOM or another browser\nAPI. `none`: it is only for reading, for example because it needs a server."
+    },
+    "IExampleSource": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "language",
+        "code"
+      ],
+      "additionalProperties": false
+    },
     "IModelDiagnostic": {
       "type": "object",
       "properties": {
@@ -1351,9 +1461,10 @@
         "workspace",
         "link",
         "lint",
-        "resource"
+        "resource",
+        "example"
       ],
-      "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their\nlinks."
+      "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their\nlinks. `example`: the example files, their format and their links."
     }
   }
 }

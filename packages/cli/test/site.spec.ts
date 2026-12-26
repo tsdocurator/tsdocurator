@@ -17,6 +17,7 @@ import {
   TYPESCRIPT_FROM,
   capture,
   installedPnpmFixture,
+  loadSearch,
   siteProblems,
   type IInstalledFixture,
 } from './helpers.ts';
@@ -76,14 +77,11 @@ describe('the static site of the pnpm fixture', () => {
   });
 
   it('has no broken link or anchor, and only the known unresolved reference is plain text', () => {
-    // The copied assets are files of the site too.
-    const all = new Map(site.files);
-    for (const path of site.copies.keys()) {
-      all.set(path, '');
-    }
-    const problems = siteProblems(all);
+    const problems = siteProblems(site.files, site.copies);
     expect(problems.broken).toEqual([]);
     expect(problems.unlinked.sort()).toEqual([
+      // An example of the fixture has a reference that does not resolve, on purpose.
+      '1.0.0/en/api/@fx/lib-barrels/index.html: NoSuchExample',
       '1.0.0/en/api/@fx/lib-links/describe.html: <code>NoSuchThing</code>',
       '1.0.0/en/api/@fx/lib-links/index.html: <code>NoSuchThing</code>',
       // The index repeats the summary of describe().
@@ -495,13 +493,7 @@ describe('the symbol search (M6)', () => {
    * @returns {ISearchIndex} The index.
    */
   function searchIndex(): ISearchIndex {
-    const script = file('1.0.0/data/search/en.js');
-    return JSON.parse(
-      script
-        .slice(script.indexOf('.search = ') + '.search = '.length)
-        .trim()
-        .replace(/;$/, ''),
-    ) as ISearchIndex;
+    return loadSearch(site, '1.0.0/data/search/en.js').index;
   }
 
   it('indexes the packages, the modules, the site pages and every shown symbol and member', () => {

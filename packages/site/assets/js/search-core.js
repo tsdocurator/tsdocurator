@@ -12,9 +12,17 @@
  * ```text
  *   index.prefix  "1.0.0/en"                  the folder of the pages; result paths start with it
  *   index.kinds   [kind, ...]                 icon names, for example "class"
- *   index.pages   [path, ...]                 page paths, relative to the version folder
+ *   index.folders [folder, ...]               folders of the pages, relative to the prefix
+ *   index.pages   [[folder, file], ...]       the pages, with no ".html"
  *   index.places  [place, ...]                module ids and package names
- *   index.entries [[name, owner, kind, page, anchor, place], ...]
+ *   index.owners  [owner, ...]                owners of members and headings; the first is ""
+ *   index.entries [[name, kind, ...], ...]    packed rows (PackedEntry in packages/site/src/search.ts)
+ * ```
+ *
+ * `prepare` unpacks it: `pages` are paths, and each entry has all its fields:
+ *
+ * ```text
+ *   [name, owner, kind, page, anchor, place]
  *                  name   the name to show, for example "peek"
  *                  owner  the owner of a member, for example "PriorityQueue", or ""
  *                  kind, page, place  positions in the tables above
@@ -76,13 +84,56 @@
   }
 
   /**
-   * @summary Prepares an index for queries: the lower-case names, the word starts and the initials. It runs once for each index.
+   * @summary Makes the id of a heading, as the build does (`slugify` of `@altjsdoc/resources`).
+   * @param {string} text The heading.
+   * @returns {string} The id.
+   */
+  function slug(text) {
+    return text
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\p{M}\p{Pc}\- ]/gu, '')
+      .replace(/ /g, '-');
+  }
+
+  /**
+   * @summary Unpacks an index: the paths of the pages, and every field of each entry.
+   * @param {object} index The packed index. The function changes it.
+   * @returns {void}
+   */
+  function unpack(index) {
+    index.pages = index.pages.map(function (page) {
+      return index.folders[page[0]] + page[1] + '.html';
+    });
+    var last = [0, 0, 0];
+    index.entries = index.entries.map(function (row) {
+      if (row.length >= 5) {
+        last = [row[2], row[3], row[4]];
+      }
+      var name = row[0];
+      var owner = index.owners[last[0]];
+      var anchor = row.length === 3 ? row[2] : row[5];
+      if (anchor === undefined) {
+        anchor = owner ? name : '';
+      } else if (anchor === 1) {
+        anchor = slug(name);
+      }
+      return [name, owner, row[1], last[1], anchor, last[2]];
+    });
+    delete index.folders;
+  }
+
+  /**
+   * @summary Prepares an index for queries: it unpacks the index, and makes the lower-case names, the word starts and the initials. It runs once for each index.
    * @param {object} index The search index.
    * @returns {object} The same index.
    */
   function prepare(index) {
     if (index.prepared) {
       return index;
+    }
+    if (index.folders) {
+      unpack(index);
     }
     index.lower = [];
     index.starts = [];

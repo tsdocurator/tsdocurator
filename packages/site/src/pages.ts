@@ -39,6 +39,9 @@ import type {
   SymbolRef,
 } from '@altjsdoc/core/model';
 
+import { resolveLocalLink } from '@altjsdoc/resources';
+
+import { examplesSection } from './examples.ts';
 import { escapeHtml, escapeUrl } from './html.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
 import type { IHeritageLink, IRelations } from './relations.ts';
@@ -241,6 +244,8 @@ export function renderContext(site: ISiteContext, path: string, file: string): I
     file,
     linkAt: site.linkAt,
     href: (target) => hrefOf(site, path, target),
+    address: (href) => localHrefOf(site, path, file, href),
+    locale: site.locale,
     untranslated: site.i18n.untranslated,
     sourceLocale: site.i18n.source,
     untranslatedNote: site.i18n.text('doc.untranslated'),
@@ -287,6 +292,51 @@ export function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): s
 }
 
 /**
+ * @summary Returns the URL of a Markdown address: the page of a resource, of the examples or of a module, or the copy of an asset.
+ * @description
+ * The function serves resources, doc comments and examples, so a link works the same way in
+ * each of them. An address on the web, and an anchor of the same page, stay as written.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {string} from The file that has the link, relative to the workspace root.
+ * @param {string} href The address as written.
+ * @returns {string | null | undefined} The URL, `undefined` to keep the address, or `null` when the site does not have the target.
+ * @internal
+ */
+export function localHrefOf(
+  site: ISiteContext,
+  path: string,
+  from: string,
+  href: string,
+): string | null | undefined {
+  const target = resolveLocalLink(from, href);
+  if (target === undefined) {
+    return undefined;
+  }
+  const { plan } = site;
+  const url = (to: string): string => relativeUrl(path, to);
+  const hash = href.includes('#') ? `#${href.slice(href.indexOf('#') + 1)}` : '';
+  const resource = plan.resources.get(target);
+  if (resource !== undefined) {
+    if (resource.path === path) {
+      return hash === '' ? url(path) : hash;
+    }
+    return `${url(resource.path)}${hash}`;
+  }
+  const examples = plan.examplesPath(target);
+  if (examples !== undefined) {
+    return url(examples);
+  }
+  if (plan.assets.has(target)) {
+    return url(plan.assetPath(target));
+  }
+  const module = plan.fileModule(target);
+  const page = module === undefined ? undefined : plan.modules.get(module);
+  // A missing file, a secret, a folder or a file with no page: the site does not have it.
+  return page === undefined ? null : url(page.path);
+}
+
+/**
  * @summary Returns the file that the doc comment of a symbol comes from: the file of the source of an inherited comment.
  * @param {ISiteContext} site The site.
  * @param {IDocSymbol} symbol The symbol.
@@ -298,6 +348,15 @@ export function docFileOf(site: ISiteContext, symbol: IDocSymbol): string {
     symbol.inheritedFrom === undefined ? undefined : site.model.symbols[symbol.inheritedFrom];
   return (source ?? symbol).source.file;
 }
+
+/**
+ * @summary The order of names in the sidebar: alphabetical, with no difference of case.
+ * @description
+ * Each page sorts its sidebar. One shared collator is many times faster than
+ * `localeCompare` with options, which makes a collator for each call.
+ * @type {Intl.Collator}
+ */
+const NAME_ORDER: Intl.Collator = new Intl.Collator('en', { sensitivity: 'base' });
 
 /**
  * @summary Returns the label of an entry point in the module tabs: the subpath, or `.` for the root.
@@ -338,7 +397,7 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
     for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
       const group = page.symbols
         .filter((symbol) => kinds.includes(symbol.kind))
-        .sort((a, b) => a.page.name.localeCompare(b.page.name, 'en', { sensitivity: 'base' }));
+        .sort((a, b) => NAME_ORDER.compare(a.page.name, b.page.name));
       if (group.length === 0) {
         continue;
       }
@@ -1504,6 +1563,13 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
         `<ul class="ajd-exports">${rows.join('')}</ul>`,
       ),
     );
+  }
+  const examples = examplesSection(site, id, path);
+  if (examples !== undefined) {
+    parts.push(
+      accordionHtml('examples', `${icon('examples')}${t('section.examples')}`, examples.html),
+    );
+    toc.push(examples.toc);
   }
   const title = record?.importPath ?? record?.file ?? project.info.name;
   const kindIcon = isProjectPage

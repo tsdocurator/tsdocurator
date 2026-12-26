@@ -74,6 +74,18 @@
     opacity: var(--ds-text-opacity-prose);
   }
 
+  /*
+   * Items of a list have the tone of the paragraphs beside them. The alpha is in the color,
+   * not in `opacity`: nested items keep one tone, and code blocks in an item stay as they are.
+   */
+  .ajd-main :is(.ajd-md, .ajd-document) li {
+    color: rgb(from currentColor r g b / var(--ds-text-opacity-prose));
+  }
+
+  .ajd-main :is(.ajd-md, .ajd-document) li > p {
+    opacity: 1;
+  }
+
   /* Muted text has its own color; the prose opacity on top would fail contrast (WCAG 1.4.3). */
   .ajd-main :is(.ajd-kind, .ajd-source, .ajd-news-meta, .ajd-footer p, .ajd-muted) {
     opacity: 1;
@@ -884,6 +896,12 @@
     outline: 2px solid var(--ds-color-focus);
     outline-offset: 2px;
     border-radius: var(--ds-radius-md);
+  }
+
+  /* Space between the signature of a symbol and the text above and below it. */
+  .ajd-symbol > * + .ajd-signature,
+  .ajd-symbol > .ajd-signature + * {
+    margin-block-start: 0.875rem;
   }
 
   /* Members: the signature line, then the description. */
@@ -1795,16 +1813,20 @@
     font-size: 1.125rem;
   }
 
-  .ajd-document :is(ul, ol) {
+  .ajd-document :is(ul, ol),
+  .ajd-md:is(ul, ol) {
     padding-inline-start: var(--ds-space-5);
   }
 
   .ajd-document li + li,
-  .ajd-document li > :is(ul, ol, p) {
+  .ajd-document li > :is(ul, ol, p),
+  .ajd-md > li + li,
+  .ajd-md > li > :is(ul, ol, p, pre) {
     margin-block-start: 0.375rem;
   }
 
-  .ajd-document blockquote {
+  .ajd-document blockquote,
+  blockquote.ajd-md {
     margin-inline: 0;
     padding: var(--ds-space-3) var(--ds-space-4);
     border-inline-start: 4px solid var(--ds-color-accent-line);
@@ -1812,7 +1834,8 @@
     background: var(--ds-color-surface-raised);
   }
 
-  .ajd-document blockquote > * + * {
+  .ajd-document blockquote > * + *,
+  blockquote.ajd-md > * + * {
     margin-block-start: 0.75rem;
   }
 
@@ -1821,9 +1844,105 @@
     block-size: auto;
   }
 
-  .ajd-document hr {
+  .ajd-document hr,
+  hr.ajd-md {
     border: 0;
     border-block-start: 1px solid var(--ds-color-border);
+  }
+
+  /*
+   * The Markdown of doc comments (M8.2). A comment is in a summary, a table cell, a callout
+   * and more, so its lists, quotes, headings and rules have a class of their own.
+   */
+  .ajd-md {
+    max-inline-size: var(--ds-layout-content);
+    font-weight: var(--ds-font-weight-prose);
+  }
+
+  :is(p, .ajd-md, .ajd-code, .ajd-table-wrap) + :is(p, .ajd-md, .ajd-code, .ajd-table-wrap) {
+    margin-block-start: 0.75rem;
+  }
+
+  :is(h4, h5, h6).ajd-md {
+    font-size: 1.125rem;
+  }
+
+  /*
+   * Example files (M8.2): the examples of a module page.
+   *
+   *   .ajd-example-file      one EXAMPLES.md: its title, its intro and its examples
+   *   .ajd-example-item      one example, an accordion on a raised surface
+   *   .ajd-example-block     a source file or the output, with its name above the code
+   */
+  .ajd-example-file {
+    padding-block-start: var(--ds-space-4);
+    scroll-margin-block-start: var(--ds-space-5);
+  }
+
+  .ajd-example-file > * + *,
+  .ajd-example-item > * + * {
+    margin-block-start: 0.875rem;
+  }
+
+  .ajd-example-file-title {
+    font-size: var(--ds-font-size-subheading);
+  }
+
+  .ajd-example-place {
+    margin-inline-start: var(--ds-space-2);
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: var(--ds-font-weight-regular, 400);
+  }
+
+  .ajd-example-item {
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-color-surface-raised);
+    scroll-margin-block-start: var(--ds-space-5);
+  }
+
+  .ajd-accordion.ajd-example-item > summary {
+    min-block-size: 1.75rem;
+    flex-wrap: wrap;
+  }
+
+  .ajd-accordion.ajd-example-item > summary::after {
+    margin-block-start: 0;
+  }
+
+  .ajd-example-name {
+    display: flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+    font-size: 1.125rem;
+  }
+
+  .ajd-example-runtime {
+    flex: none;
+    padding: 0.125rem 0.625rem;
+    border: 1px solid var(--ds-color-border);
+    border-radius: 999px;
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+  }
+
+  .ajd-example-block {
+    margin: 0;
+  }
+
+  .ajd-example-block > figcaption {
+    margin-block-end: 0.375rem;
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-font-size-small);
+  }
+
+  .ajd-example-output > .ajd-code {
+    border-style: dashed;
   }
 
   /* The titles of documents in the sidebar are text, not code. */

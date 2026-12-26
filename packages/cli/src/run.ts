@@ -256,6 +256,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     ...(workerCount === undefined ? {} : { workers: workerCount }),
     ...typescript,
     ...discovery,
+    ...(config.examples === undefined ? {} : { examples: config.examples }),
     resources: {
       ...config.resources,
       ...(config.locales?.targets === undefined ? {} : { locales: config.locales.targets }),

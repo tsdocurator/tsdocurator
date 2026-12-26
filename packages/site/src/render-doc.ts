@@ -2,19 +2,26 @@
  * @fileoverview
  * @summary Writes doc comments, type texts and signatures as HTML, with links from the model.
  * @description
- * The renderer turns the comment tree of a symbol into escaped HTML:
+ * The renderer turns the comment tree of a symbol into HTML:
  *
  * | Node or tag                       | HTML                                                     |
  * | --------------------------------- | -------------------------------------------------------- |
- * | text                              | paragraphs (an empty line starts a new one)              |
+ * | text                              | Markdown: paragraphs, lists, tables, emphasis, quotes and links |
  * | code span, `{@code}`              | `<code>`                                                 |
  * | code fence                        | `<pre tabindex="0"><code>` with the language in `data-language`; focusable, so a keyboard can scroll it |
  * | `{@link}`, `{@linkplain}`, `{@linkcode}`, `{@value}` | `<a>` to the target of the model; plain text when unresolved |
  * | `{@literal}` and other text tags  | escaped text                                             |
  *
  * A comment in the jsdoc-writer style has no body and puts its text in `@summary` and
- * `@description`. The renderer reads both styles. Markdown other than paragraphs and code
- * is kept as text until milestone M8.
+ * `@description`. The renderer reads both styles.
+ *
+ * The comment tree has its tags and its code already apart, so the renderer writes the nodes
+ * as Markdown again, with a placeholder for each inline tag, and gives the text to
+ * `renderCommentMarkdown` of `@altjsdoc/resources`:
+ *
+ * ```text
+ *   nodes --> Markdown with placeholders --> markdown-it --> HTML with the links of the tags
+ * ```
  *
  * @example
  * Write the summary of a symbol
@@ -31,6 +38,11 @@ import type {
   IInlineTagNode,
 } from '@altjsdoc/core/doctree';
 import type { ILinkTarget, ITypeText } from '@altjsdoc/core/model';
+import {
+  commentMarkdownText,
+  commentPlaceholder,
+  renderCommentMarkdown,
+} from '@altjsdoc/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { textDirection } from './webkrnl-i18n.ts';
@@ -46,6 +58,10 @@ export interface IRenderContext {
   readonly linkAt: (file: string, at: number) => ILinkTarget | undefined;
   /** Returns the relative URL of a target from the current page, or `undefined` when it has no page. */
   readonly href: (target: ILinkTarget) => string | undefined;
+  /** Rewrites the address of a Markdown link or image, as in `renderMarkdown`. */
+  readonly address?: (href: string, kind: 'link' | 'image') => string | null | undefined;
+  /** The locale of the page. In another locale than `sourceLocale`, a comment with a translation comes from outside the repository, so its HTML is text (R-21). */
+  readonly locale?: string;
   /** Tells if inline nodes are a fallback to the source text of a translation. Not there in the source locale. */
   readonly untranslated?: (nodes: readonly IInlineNode[]) => boolean;
   /** The source locale, for the `lang` of a fallback. */
@@ -55,44 +71,117 @@ export interface IRenderContext {
 }
 
 /**
- * @summary Writes inline nodes as HTML, with paragraphs.
- * @param {readonly IInlineNode[]} nodes The nodes.
- * @param {IRenderContext} context The link context.
- * @returns {string} The HTML, in `<p>` elements and `<pre>` blocks.
- * @public
+ * @summary A line that starts a list item, in Markdown.
+ * @type {RegExp}
  */
-export function inlineHtml(nodes: readonly IInlineNode[], context: IRenderContext): string {
-  let html = '';
+const LIST_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]/m;
+
+/**
+ * @summary Writes a code span with enough backticks for the code in it.
+ * @param {string} code The code.
+ * @returns {string} The Markdown.
+ */
+function codeSpanMarkdown(code: string): string {
+  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
+  const ticks = '`'.repeat(longest + 1);
+  const pad = /^`|`$/.test(code) || (/^ .* $/s.test(code) && code.trim() !== '') ? ' ' : '';
+  return `${ticks}${pad}${code}${pad}${ticks}`;
+}
+
+/**
+ * @summary Writes inline nodes as Markdown, with a placeholder for each inline tag.
+ * @description
+ * The parser removed the backslash of `\{`, `\@` and `` \` ``, so a backtick or a `{@` in a
+ * text node is plain text. The function writes the backslash again.
+ * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {(tag: IInlineTagNode) => string} part Returns the content of the placeholder of a tag.
+ * @returns {[source: string, parts: string[]]} The Markdown, and the content of each placeholder.
+ */
+function markdownOf(
+  nodes: readonly IInlineNode[],
+  part: (tag: IInlineTagNode) => string,
+): [source: string, parts: string[]] {
+  let source = '';
+  const parts: string[] = [];
   for (const node of nodes) {
     switch (node.kind) {
       case 'text':
-        html += escapeHtml(node.text)
-          .replace(/\n[ \t]*\n\s*/g, '</p><p>')
-          .replace(/\n/g, ' ');
+        source += node.text.replace(/`/g, '\\`').replace(/\{@/g, '{\\@');
         break;
       case 'codeSpan':
-        html += `<code>${escapeHtml(node.code)}</code>`;
+        source += codeSpanMarkdown(node.code);
         break;
-      case 'codeFence':
-        html += `</p><pre class="ajd-code" tabindex="0"${node.language === '' ? '' : ` data-language="${escapeHtml(node.language)}"`}><code>${escapeHtml(node.code)}</code></pre><p>`;
+      case 'codeFence': {
+        const longest = Math.max(2, ...(node.code.match(/`{3,}/g) ?? []).map((run) => run.length));
+        // Outside a list, four spaces before a fence make it a plain text block.
+        const indent = LIST_ITEM.test(source) ? (node.indent ?? '') : '';
+        const fence = `${indent}${'`'.repeat(longest + 1)}`;
+        const start = source === '' || source.endsWith('\n') ? '' : '\n';
+        source += `${start}${fence}${node.language}\n${node.code}\n${fence}\n`;
         break;
+      }
       case 'inlineTag':
-        html += inlineTagHtml(node, context);
+        source += commentPlaceholder(parts.length);
+        parts.push(part(node));
         break;
     }
   }
-  const out = `<p>${html}</p>`.replace(/<p>\s*<\/p>/g, '');
-  if (context.untranslated?.(nodes) === true && context.sourceLocale !== undefined) {
-    // The fallback keeps the language and the direction of the source, for screen readers,
-    // fonts and layout, and a note.
-    const note = escapeHtml(context.untranslatedNote ?? '');
-    const dir = textDirection(context.sourceLocale);
-    return out.replace(
-      /<p>/g,
-      `<p lang="${escapeHtml(context.sourceLocale)}" dir="${dir}" data-untranslated="${note}">`,
-    );
+  return [source, parts];
+}
+
+/**
+ * @summary Writes inline nodes as HTML, with their Markdown.
+ *
+ * @description
+ * The result has one block element for each block of the text: `<p>`, `<ul>`, `<table>` and
+ * so on. When the nodes are the source text in place of a missing translation, each block
+ * has the language and the direction of the source, for screen readers, fonts and layout,
+ * and a note.
+ *
+ * @example
+ * Example 1: A comment with a list
+ * ```ts
+ * inlineHtml(doc.body, context); // '<p>The steps:</p><ul class="ajd-md"><li>One.</li></ul>'
+ * ```
+ *
+ * @example
+ * Example 2: Only the first block, for a row of a list
+ * ```ts
+ * inlineHtml(doc.body, context, true); // '<p>The steps:</p>'
+ * ```
+ *
+ * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {IRenderContext} context The link context.
+ * @param {boolean} [first] Writes only the first block. Default: `false`.
+ * @returns {string} The HTML, or `''` when there is no content.
+ *
+ * @public
+ */
+export function inlineHtml(
+  nodes: readonly IInlineNode[],
+  context: IRenderContext,
+  first = false,
+): string {
+  if (!hasContent(nodes)) {
+    return '';
   }
-  return out;
+  const [source, parts] = markdownOf(nodes, (tag) => inlineTagHtml(tag, context));
+  const fallback = context.untranslated?.(nodes) === true;
+  return renderCommentMarkdown(source, {
+    parts,
+    first,
+    html: fallback || context.locale === undefined || context.locale === context.sourceLocale,
+    ...(context.address === undefined ? {} : { href: context.address }),
+    ...(fallback && context.sourceLocale !== undefined
+      ? {
+          attributes: {
+            lang: context.sourceLocale,
+            dir: textDirection(context.sourceLocale),
+            'data-untranslated': context.untranslatedNote ?? '',
+          },
+        }
+      : {}),
+  });
 }
 
 /**
@@ -156,27 +245,30 @@ function hasContent(nodes: readonly IInlineNode[]): boolean {
  * @public
  */
 export function summaryHtml(doc: IDocComment | undefined, context: IRenderContext): string {
-  if (doc === undefined) {
-    return '';
-  }
-  if (hasContent(doc.body)) {
-    return inlineHtml(doc.body, context);
-  }
-  const summary = blocksOf(doc, 'summary')[0];
-  return summary === undefined ? '' : inlineHtml(summary.content, context);
+  return inlineHtml(summaryNodes(doc), context);
 }
 
 /**
- * @summary Writes the first paragraph of the summary, for a list entry.
+ * @summary Returns the nodes of the summary of a comment: the body, else the `@summary` block.
+ * @param {IDocComment | undefined} doc The comment.
+ * @returns {readonly IInlineNode[]} The nodes, or an empty array.
+ */
+function summaryNodes(doc: IDocComment | undefined): readonly IInlineNode[] {
+  if (doc === undefined) {
+    return [];
+  }
+  return hasContent(doc.body) ? doc.body : (blocksOf(doc, 'summary')[0]?.content ?? []);
+}
+
+/**
+ * @summary Writes the first paragraph or other block of the summary, for a list entry.
  * @param {IDocComment | undefined} doc The comment.
  * @param {IRenderContext} context The link context.
- * @returns {string} The HTML of one paragraph, or `''`.
+ * @returns {string} The HTML of one block, or `''`.
  * @public
  */
 export function shortSummaryHtml(doc: IDocComment | undefined, context: IRenderContext): string {
-  const html = summaryHtml(doc, context);
-  const end = html.indexOf('</p>');
-  return end < 0 ? html : html.slice(0, end + 4);
+  return inlineHtml(summaryNodes(doc), context, true);
 }
 
 /**
@@ -242,8 +334,9 @@ export function typeHtml(
  *
  * @description
  * The function reads the body, else the `@summary` block, like `summaryHtml`. It keeps
- * text, code spans and the labels of inline tags, leaves out code fences, joins the lines
- * and stops at the first empty line. A text longer than `limit` ends with `…`.
+ * text, code spans and the labels of inline tags, removes the marks of Markdown, leaves out
+ * code fences, joins the lines and stops at the first empty line. A text longer than `limit`
+ * ends with `…`.
  *
  * @example
  * Example 1: A summary with a link
@@ -264,30 +357,9 @@ export function typeHtml(
  * @public
  */
 export function summaryText(doc: IDocComment | undefined, limit = 240): string {
-  if (doc === undefined) {
-    return '';
-  }
-  const nodes = hasContent(doc.body) ? doc.body : (blocksOf(doc, 'summary')[0]?.content ?? []);
-  let text = '';
-  for (const node of nodes) {
-    switch (node.kind) {
-      case 'text':
-        text += node.text;
-        break;
-      case 'codeSpan':
-        text += node.code;
-        break;
-      case 'codeFence':
-        text += '\n\n';
-        break;
-      case 'inlineTag':
-        text +=
-          node.canonicalName === 'inheritDoc'
-            ? ''
-            : (node.label ?? node.reference?.text ?? node.content);
-        break;
-    }
-  }
-  const first = (text.trim().split(/\n[ \t]*\n/)[0] ?? '').replace(/\s+/g, ' ').trim();
+  const [source, parts] = markdownOf(summaryNodes(doc), (tag) =>
+    tag.canonicalName === 'inheritDoc' ? '' : (tag.label ?? tag.reference?.text ?? tag.content),
+  );
+  const first = commentMarkdownText(source, parts);
   return first.length <= limit ? first : `${first.slice(0, limit - 1).trimEnd()}…`;
 }

@@ -29,6 +29,7 @@
 import type {
   IDocModel,
   IDocSymbol,
+  IExampleFile,
   ILinkTarget,
   IModuleRecord,
   IProjectModel,
@@ -113,6 +114,12 @@ export interface ISitePlan {
   readonly resourceIndex?: string;
   /** Returns the output path of the copy of an asset, by its path in the workspace. */
   readonly assetPath: (path: string) => string;
+  /** The assets of the site, by their path in the workspace. */
+  readonly assets: ReadonlySet<string>;
+  /** The example files of each module page, by module id: the files of its folder first. */
+  readonly examples: ReadonlyMap<ModuleId, readonly IExampleFile[]>;
+  /** Returns the path and the anchor of the examples of an example file, or `undefined` when no page shows them. */
+  readonly examplesPath: (file: string) => string | undefined;
   /** Returns the module page of a source file, by its path in the workspace, when the file has one. */
   readonly fileModule: (path: string) => ModuleId | undefined;
 }
@@ -157,6 +164,91 @@ function topOf(model: IDocModel, symbol: IDocSymbol): IDocSymbol {
     current = next;
   }
   return current;
+}
+
+/**
+ * @summary Returns the anchor of an example file on its page.
+ * @param {IExampleFile} file The file.
+ * @returns {string} The anchor, for example `examples-packages-core-src-state`.
+ * @public
+ */
+export function exampleFileAnchor(file: IExampleFile): string {
+  return `examples-${exampleSlug(file.path.replace(/(?:^|\/)EXAMPLES\.\w+$|\.example\.\w+$/i, ''))}`;
+}
+
+/**
+ * @summary Returns the anchor of an example on its page.
+ * @param {string} id The id of the example.
+ * @returns {string} The anchor, for example `example-core-views`.
+ * @public
+ */
+export function exampleAnchor(id: string): string {
+  return `example-${exampleSlug(id)}`;
+}
+
+/**
+ * @summary Makes an id or a path safe for an anchor.
+ * @param {string} text The id or the path.
+ * @returns {string} The text with `-` in place of every other character than letters, numbers and `_`.
+ */
+function exampleSlug(text: string): string {
+  return text
+    .replace(/[^\p{L}\p{N}_]+/gu, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+}
+
+/**
+ * @summary Finds the module page that shows an example file.
+ * @description
+ * `NAME.example.md` belongs to the module `NAME` beside it, when that module has a page. Any
+ * other file belongs to the module of its folder. A folder whose `index` module has no page
+ * is part of the entry point above it, so the function goes up, one folder at a time:
+ *
+ * ```text
+ *   packages/core/src/testing/EXAMPLES.md --> src/testing/index.ts  @webkrnl/core/testing
+ *   packages/core/src/state/EXAMPLES.md   --> src/state/index.ts    no page
+ *                                         --> src/index.ts          @webkrnl/core
+ * ```
+ *
+ * At the folder of the project, the file belongs to the page of the project.
+ * @param {IExampleFile} file The file.
+ * @param {readonly IProjectModel[]} projects The projects.
+ * @param {ReadonlyMap<string, ModuleId>} files The module pages, by source file.
+ * @param {ReadonlyMap<ModuleId, IModulePage>} modules The module pages, by id.
+ * @returns {ModuleId | undefined} The module, or `undefined` when the project has no pages.
+ */
+function exampleModule(
+  file: IExampleFile,
+  projects: readonly IProjectModel[],
+  files: ReadonlyMap<string, ModuleId>,
+  modules: ReadonlyMap<ModuleId, IModulePage>,
+): ModuleId | undefined {
+  const find = (base: string): ModuleId | undefined => {
+    for (const extension of ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']) {
+      const id = files.get(`${base}.${extension}`);
+      if (id !== undefined) {
+        return id;
+      }
+    }
+    return undefined;
+  };
+  const beside = /\.example\.\w+$/i.test(file.path)
+    ? find(file.path.replace(/\.example\.\w+$/i, ''))
+    : undefined;
+  if (beside !== undefined) {
+    return beside;
+  }
+  const root = projects.find((project) => project.info.name === file.project)?.info.dir ?? '';
+  let folder = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
+  while (folder !== '' && (root === '' || folder.startsWith(root))) {
+    const id = find(`${folder}/index`);
+    if (id !== undefined) {
+      return id;
+    }
+    folder = folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '';
+  }
+  return modules.has(file.project) ? file.project : undefined;
 }
 
 /**
@@ -259,9 +351,23 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     ]),
   );
 
+  const examples = new Map<ModuleId, IExampleFile[]>();
+  const examplePages = new Map<string, string>();
+  for (const file of model.examples ?? []) {
+    const id = exampleModule(file, model.projects, files, modules);
+    const page = id === undefined ? undefined : modules.get(id);
+    if (id !== undefined && page !== undefined) {
+      examples.set(id, [...(examples.get(id) ?? []), file]);
+      examplePages.set(file.path, `${page.path}#${exampleFileAnchor(file)}`);
+    }
+  }
+
   return {
     prefix,
     version: options.version,
+    assets: new Set(model.assets ?? []),
+    examples,
+    examplesPath: (file) => examplePages.get(file),
     resources,
     ...(resources.size === 0 ? {} : { resourceIndex: `${prefix}/resources.html` }),
     assetPath: (path) => `${options.version}/assets/${path}`,

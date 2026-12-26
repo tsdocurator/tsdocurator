@@ -98,6 +98,8 @@ exports[`the static site of the pnpm fixture > has the reviewed list of files 1`
   "assets/icons/directory.svg",
   "assets/icons/enum-member.svg",
   "assets/icons/enum.svg",
+  "assets/icons/example.svg",
+  "assets/icons/examples.svg",
   "assets/icons/exported.svg",
   "assets/icons/external-link.svg",
   "assets/icons/feed.svg",

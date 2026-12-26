@@ -29,10 +29,17 @@
 
 import { resolveReference } from '@altjsdoc/core/linker';
 import type { IResource } from '@altjsdoc/core/model';
-import { renderMarkdown, resolveLocalLink, type IRenderedMarkdown } from '@altjsdoc/resources';
+import { renderMarkdown, type IRenderedMarkdown } from '@altjsdoc/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
-import { icon, layout, titleHtml, type ISiteContext, type ITocEntry } from './pages.ts';
+import {
+  icon,
+  layout,
+  localHrefOf,
+  titleHtml,
+  type ISiteContext,
+  type ITocEntry,
+} from './pages.ts';
 import type { IResourcePage } from './plan.ts';
 import { relativeUrl } from './urls.ts';
 import { textDirection } from './webkrnl-i18n.ts';
@@ -130,35 +137,10 @@ export function renderResource(site: ISiteContext, page: IResourcePage): IRender
     return known;
   }
   const { plan, model } = site;
-  const assets = new Set(model.assets ?? []);
-  const from = page.resource.path;
   const url = (to: string): string => relativeUrl(page.path, to);
   const out = renderMarkdown(page.resource.body, {
     dropTitle: true,
-    href: (href) => {
-      const target = resolveLocalLink(from, href);
-      if (target === undefined) {
-        return undefined;
-      }
-      if (target === '..') {
-        return null;
-      }
-      const hash = href.includes('#') ? `#${href.slice(href.indexOf('#') + 1)}` : '';
-      if (target === from) {
-        return hash === '' ? url(page.path) : hash;
-      }
-      const other = plan.resources.get(target);
-      if (other !== undefined) {
-        return `${url(other.path)}${hash}`;
-      }
-      if (assets.has(target)) {
-        return url(plan.assetPath(target));
-      }
-      const module = plan.fileModule(target);
-      const modulePage = module === undefined ? undefined : plan.modules.get(module);
-      // A missing file, a secret, a folder or a file with no page: the site does not have it.
-      return modulePage === undefined ? null : url(modulePage.path);
-    },
+    href: (href) => localHrefOf(site, page.path, page.resource.path, href),
     reference: (text) => {
       const target = resolveReference(model, text, page.resource.project).target;
       if (target?.url !== undefined) {

@@ -303,6 +303,7 @@ const RUNTIME_MESSAGES: readonly string[] = [
     'page',
     'resource',
     'section',
+    'example',
   ].map((kind) => `kind.${kind}`),
 ];
 

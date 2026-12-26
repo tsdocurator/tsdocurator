@@ -20,7 +20,8 @@
  *   |       +-- page, since, inheritedFrom, links (resolved)
  *   +-- resources: IResource[]         Markdown documents (M8)
  *   +-- assets: string[]                local files that the resources link to
- *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint | resource
+ *   +-- examples: IExampleFile[]        the examples of EXAMPLES.md and *.example.md (M8)
+ *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint | resource | example
  * ```
  *
  * The JSON Schema of this model is `packages/core/schema/model.schema.json`, made from
@@ -34,6 +35,7 @@
  * @author MathAid
  */
 
+import type { IExampleFile } from './examples.ts';
 import type { IResource } from './resources.ts';
 import type { IProjectExtraction, ITypeData } from './types.ts';
 import type { IModuleTree, IProjectInfo, ModuleId } from './workspace.ts';
@@ -156,10 +158,11 @@ export interface IProjectModel {
  * @description
  * `program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module
  * trees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their
- * links.
+ * links. `example`: the example files, their format and their links.
  * @public
  */
-export type DiagnosticSource = 'program' | 'doc' | 'workspace' | 'link' | 'lint' | 'resource';
+export type DiagnosticSource =
+  'program' | 'doc' | 'workspace' | 'link' | 'lint' | 'resource' | 'example';
 
 /**
  * @summary One problem of the whole build, in one shape for all sources.
@@ -201,6 +204,8 @@ export interface IDocModel {
   readonly resources?: readonly IResource[];
   /** The local files that the resources link to, such as images, relative to the workspace root. The site copies them. */
   readonly assets?: readonly string[];
+  /** The files of examples beside the code: `EXAMPLES.md` and `*.example.md`, in path order. */
+  readonly examples?: readonly IExampleFile[];
   /** The problems of the build, in the order they were found. */
   readonly diagnostics: readonly IModelDiagnostic[];
 }

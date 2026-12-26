@@ -16,6 +16,7 @@
  * @author MathAid
  */
 
+export type * from './examples.ts';
 export type * from './linked.ts';
 export type * from './resources.ts';
 export type * from './types.ts';

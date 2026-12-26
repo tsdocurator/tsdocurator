@@ -144,7 +144,7 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   /** A resource: a Markdown document. */
   resource: 'file-text',
   /** The resources of the site, and guides and tutorials. */
-  resources: 'quick-guide',
+  resources: 'learn',
   /** A section of a resource, in search results. */
   section: 'bookmark',
   /** A plan, a roadmap or milestones. */
@@ -183,6 +183,10 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   'log-out': 'exit',
   /** The playground. */
   playground: 'terminal',
+  /** An example, and the examples of a module. */
+  example: 'experiment',
+  /** The section of examples of a module page. */
+  examples: 'experiment',
   /** Runs an example. */
   run: 'run',
   /** The news feed. */

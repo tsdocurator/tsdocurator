@@ -70,6 +70,15 @@ export interface IResourcesConfig {
 }
 
 /**
+ * @summary The example files of the site: `EXAMPLES.md` and `*.example.md` beside the code (M8).
+ * @public
+ */
+export interface IExamplesConfig {
+  /** Globs of example files to leave out, relative to the workspace root, for example `packages/lab/**`. */
+  readonly exclude?: readonly string[];
+}
+
+/**
  * @summary The fonts of the site: the style sheet that loads them, and the family of each role.
  * @public
  */
@@ -195,6 +204,8 @@ export interface IAltjsdocConfig {
   readonly workspace?: IWorkspaceConfig;
   /** The resources: READMEs and Markdown documents. */
   readonly resources?: IResourcesConfig;
+  /** The example files beside the code, or `false` for none. */
+  readonly examples?: IExamplesConfig | false;
   /** The options of the design system. */
   readonly theme?: IThemeConfig;
   /** The options of the generated site. */

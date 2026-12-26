@@ -252,6 +252,8 @@ export interface ICodeFenceNode {
   readonly language: string;
   /** The lines of code, with no fence lines. */
   readonly code: string;
+  /** The white space before the opening fence, for a block in a list item. Not there when there is none. */
+  readonly indent?: string;
   /** The place of the block in the source, with its fence lines. */
   readonly range: ISourceRange;
 }

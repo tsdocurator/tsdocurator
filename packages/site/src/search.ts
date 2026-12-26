@@ -11,7 +11,8 @@
  * ```
  *
  * Kinds, pages and places are tables, and entries point into them, so a page path or a
- * module id is written once. The summaries are not in the index: the results read them
+ * module id is written once. The script has a packed form of the index (`packSearchIndex`),
+ * which `prepare` of `search-core.js` unpacks before the first query. The summaries are not in the index: the results read them
  * from the hover-card data, which the page loads anyway. Private members are not in the
  * index, as on the pages (P-008, R-20).
  *
@@ -23,8 +24,11 @@
  * @author MathAid
  */
 
+import { commentMarkdownText, slugify } from '@altjsdoc/resources';
+
 import { shownSymbols } from './javadoc-pages.ts';
 import type { ISiteContext } from './pages.ts';
+import { exampleAnchor } from './plan.ts';
 import { renderResource } from './resource-pages.ts';
 
 /**
@@ -164,6 +168,14 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
       }
     }
   }
+  // An example is found by its title, and belongs to the module of its page.
+  for (const [id, files] of plan.examples) {
+    const page = plan.modules.get(id);
+    for (const example of files.flatMap((file) => file.examples)) {
+      const path = `${page?.path ?? ''}#${exampleAnchor(example.id)}`;
+      add(commentMarkdownText(example.title, []), '', 'example', path, id);
+    }
+  }
   for (const entry of shownSymbols(site)) {
     const member = entry.symbol !== entry.top;
     add(
@@ -179,6 +191,96 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
     kinds: kinds.list,
     pages: pages.list,
     places: places.list,
+    entries,
+  };
+}
+
+/**
+ * @summary One row of a packed search index: `[name, kind]`, then what differs from the row before it.
+ * @description
+ * | Row                                      | Means                                             |
+ * | ---------------------------------------- | ------------------------------------------------- |
+ * | `[name, kind]`                           | the owner, the page and the place of the last row |
+ * | `[name, kind, anchor]`                   | the same, with an anchor that is not the usual one |
+ * | `[name, kind, owner, page, place]`       | all three are new                                 |
+ * | `[name, kind, owner, page, place, anchor]` | all three, and the anchor                       |
+ *
+ * The usual anchor of a row with an owner is its name, and a row with no owner has none. The
+ * anchor `1` means the slug of the name, for the headings of documents.
+ * @public
+ */
+export type PackedEntry = ReadonlyArray<string | number>;
+
+/**
+ * @summary The search index as the script has it, with no text twice.
+ * @public
+ */
+export interface IPackedSearchIndex {
+  /** The version and locale folder of the pages. */
+  readonly prefix: string;
+  /** The kinds of the entries. */
+  readonly kinds: readonly string[];
+  /** The folders of the pages, relative to `prefix`, each with a `/` at its end. */
+  readonly folders: readonly string[];
+  /** The pages: the position of the folder, and the file name with no `.html`. */
+  readonly pages: ReadonlyArray<readonly [folder: number, name: string]>;
+  /** The module ids and package names. */
+  readonly places: readonly string[];
+  /** The owners of members and headings. The first is the empty owner. */
+  readonly owners: readonly string[];
+  /** The rows. */
+  readonly entries: readonly PackedEntry[];
+}
+
+/**
+ * @summary Packs a search index: folders and owners become tables, and a row leaves out what it shares with the row before it.
+ *
+ * @description
+ * On the WebKrnl docs the packed index has less than half of the size. The function
+ * `prepare` of `assets/js/search-core.js` makes the full index again.
+ *
+ * @example
+ * Example 1: The members of one class
+ * ```ts
+ * packSearchIndex(index).entries; // [['Queue', 3, 0, 12, 4], ['peek', 5, 1, 12, 4], ['size', 6], ...]
+ * ```
+ *
+ * @example
+ * Example 2: The size of the script
+ * ```ts
+ * JSON.stringify(packSearchIndex(buildSearchIndex(site))).length;
+ * ```
+ *
+ * @param {ISearchIndex} index The index.
+ * @returns {IPackedSearchIndex} The packed index.
+ *
+ * @public
+ */
+export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
+  const folders = table();
+  const owners = table();
+  owners.at('');
+  let last: readonly [owner: number, page: number, place: number] = [-1, -1, -1];
+  const entries = index.entries.map(([name, owner, kind, page, anchor, place]): PackedEntry => {
+    const next = [owners.at(owner), page, place] as const;
+    const same = next.every((value, position) => value === last[position]);
+    last = next;
+    const row: Array<string | number> = same ? [name, kind] : [name, kind, ...next];
+    if (anchor !== (owner === '' ? '' : name)) {
+      row.push(anchor === slugify(name) ? 1 : anchor);
+    }
+    return row;
+  });
+  return {
+    prefix: index.prefix,
+    kinds: index.kinds,
+    folders: folders.list,
+    pages: index.pages.map((path) => {
+      const slash = path.lastIndexOf('/') + 1;
+      return [folders.at(path.slice(0, slash)), path.slice(slash).replace(/\.html$/, '')] as const;
+    }),
+    places: index.places,
+    owners: owners.list,
     entries,
   };
 }
@@ -209,6 +311,6 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
  * @public
  */
 export function searchIndexScript(site: ISiteContext): string {
-  const json = JSON.stringify(buildSearchIndex(site)).replace(/</g, '\\u003c');
+  const json = JSON.stringify(packSearchIndex(buildSearchIndex(site))).replace(/</g, '\\u003c');
   return `(globalThis.__AJD__ = globalThis.__AJD__ || {}).search = ${json};\n`;
 }

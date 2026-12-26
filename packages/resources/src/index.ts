@@ -1,10 +1,12 @@
 /**
  * @fileoverview
- * @summary The public API of `@altjsdoc/resources`: finds the resources of a workspace and renders their Markdown (milestone M8).
+ * @summary The public API of `@altjsdoc/resources`: finds the resources and the examples of a workspace, and renders Markdown (milestone M8).
  * @description
  * ```text
  *   discoverResources   READMEs + resource folders + their links --> resources, assets, diagnostics
+ *   discoverExamples    EXAMPLES.md + *.example.md --> the examples, diagnostics
  *   renderMarkdown      Markdown --> HTML, headings, title, unresolved {@link} tags
+ *   renderCommentMarkdown   the Markdown of a doc comment --> HTML
  *   markdownLinks       Markdown --> the addresses and {@link} tags in it
  *   splitFrontMatter    file text --> front matter, body
  * ```
@@ -21,13 +23,28 @@
  */
 
 export {
+  commentMarkdownText,
+  commentPlaceholder,
+  renderCommentMarkdown,
+  type ICommentMarkdownOptions,
+} from './comment-markdown.ts';
+export {
   discoverResources,
   isSecretFile,
   resolveLocalLink,
   type IDiscoverResourcesOptions,
   type IResourceDiscovery,
   type IResourceProject,
+  type IResourceReference,
 } from './discover.ts';
+export {
+  discoverExamples,
+  parseExamples,
+  type IDiscoverExamplesOptions,
+  type IExampleDiscovery,
+  type IExampleProblem,
+  type IParsedExamples,
+} from './examples.ts';
 export { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
 export {
   markdownLinks,

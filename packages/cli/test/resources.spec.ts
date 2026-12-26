@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { IDocModel } from '@altjsdoc/core/model';
-import { generateSite, type IGeneratedSite, type ISearchIndex } from '@altjsdoc/site';
+import { generateSite, type IGeneratedSite } from '@altjsdoc/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -16,6 +16,7 @@ import {
   TYPESCRIPT_FROM,
   capture,
   installedPnpmFixture,
+  loadSearch,
   schemaErrors,
   siteProblems,
   type IInstalledFixture,
@@ -105,11 +106,9 @@ describe('the resource pages', () => {
         resource.path,
       ).toBe(true);
     }
-    const all = new Map(site.files);
-    for (const path of site.copies.keys()) {
-      all.set(path, '');
-    }
-    const broken = siteProblems(all).broken.filter((link) => link.includes('/resources'));
+    const broken = siteProblems(site.files, site.copies).broken.filter((link) =>
+      link.includes('/resources'),
+    );
     expect(broken).toEqual([]);
     const list = file('1.0.0/en/resources.html');
     expect(list).toContain('<a href="resources/docs/GUIDE.html">Getting started</a>');
@@ -176,13 +175,7 @@ describe('the resource pages', () => {
   });
 
   it('finds resources by title and their sections by heading', () => {
-    const script = file('1.0.0/data/search/en.js');
-    const index = JSON.parse(
-      script
-        .slice(script.indexOf('.search = ') + '.search = '.length)
-        .trim()
-        .replace(/;$/, ''),
-    ) as ISearchIndex;
+    const { index } = loadSearch(site, '1.0.0/data/search/en.js');
     const rows = index.entries.map((entry) => [
       entry[0],
       entry[1],

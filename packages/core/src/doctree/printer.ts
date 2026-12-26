@@ -109,7 +109,7 @@ export function printInline(nodes: readonly IInlineNode[]): string {
           2,
           ...(node.code.match(/^[ \t]*(`{3,})/gm) ?? []).map((run) => run.trim().length),
         );
-        const fence = '`'.repeat(longest + 1);
+        const fence = `${node.indent ?? ''}${'`'.repeat(longest + 1)}`;
         if (out !== '' && !out.endsWith('\n')) {
           out += '\n';
         }

@@ -85,6 +85,8 @@ export interface IMarkdownOptions {
   readonly dropTitle?: boolean;
   /** Ids that the page uses already, so the heading ids do not repeat them. */
   readonly reservedIds?: readonly string[];
+  /** A text before each heading id, for a document that is only a part of a page. Default: none. */
+  readonly idPrefix?: string;
 }
 
 /**
@@ -104,8 +106,9 @@ export interface IRenderedMarkdown {
 
 /**
  * @summary The state of one render, which markdown-it passes to the rules as `env`.
+ * @internal
  */
-interface IRenderEnv {
+export interface IRenderEnv {
   /** The options of the render. */
   readonly options: IMarkdownOptions;
   /** The ids used so far, with the number of times. */
@@ -153,8 +156,9 @@ const HTML_ADDRESS = /\b(src|href)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
  * @summary Escapes text for HTML.
  * @param {string} text The text.
  * @returns {string} The escaped text.
+ * @internal
  */
-function escape(text: string): string {
+export function escape(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -199,8 +203,9 @@ export function slugify(text: string): string {
  * @summary Returns the plain text of inline tokens.
  * @param {readonly Token[]} tokens The children of an inline token.
  * @returns {string} The text.
+ * @internal
  */
-function plainText(tokens: readonly Token[]): string {
+export function plainText(tokens: readonly Token[]): string {
   return tokens
     .map((token) => {
       if (token.type === 'text' || token.type === 'code_inline') {
@@ -212,6 +217,9 @@ function plainText(tokens: readonly Token[]): string {
       }
       if (token.type === 'image') {
         return plainText(token.children ?? []);
+      }
+      if (token.type === 'softbreak' || token.type === 'hardbreak') {
+        return ' ';
       }
       return '';
     })
@@ -249,8 +257,9 @@ function referenceRule(state: StateInline, silent: boolean): boolean {
  * @summary Makes a markdown-it instance with the rules of altjsdoc.
  * @param {boolean} html Keeps raw HTML.
  * @returns {MarkdownIt} The instance.
+ * @internal
  */
-function createMarkdownIt(html: boolean): MarkdownIt {
+export function createMarkdownIt(html: boolean): MarkdownIt {
   const md = new MarkdownIt('default', { html, linkify: false, typographer: false });
   md.inline.ruler.after('backticks', 'ajd_reference', referenceRule);
   const rules = md.renderer.rules;
@@ -331,14 +340,14 @@ function createMarkdownIt(html: boolean): MarkdownIt {
   };
   rules['code_block'] = (tokens, index) => code(tokens[index]?.content ?? '', '');
 
-  rules['table_open'] = () =>
-    '<div class="ajd-table-wrap" tabindex="0"><table class="ajd-table">\n';
+  rules['table_open'] = (tokens, index, _options, _env, self) =>
+    `<div class="ajd-table-wrap" tabindex="0"${self.renderAttrs(tokens[index] as Token)}><table class="ajd-table">\n`;
   rules['table_close'] = () => '</table></div>\n';
 
   rules['heading_open'] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
     const text = plainText(tokens[index + 1]?.children ?? []);
-    const base = slugify(text) || 'section';
+    const base = `${env.options.idPrefix ?? ''}${slugify(text) || 'section'}`;
     // GitHub adds -1, -2 and so on to an id that the page has already.
     let id = base;
     if (env.ids.has(base)) {

@@ -16,6 +16,9 @@
  *   themes: light  dark (liquid glass)  high contrast  high contrast dark
  * ```
  *
+ * `--jobs` sets how many combinations of size and theme run together (default: 3). The search
+ * timing runs alone, after the others, so they do not make it slower.
+ *
  * It writes `report.json` and `index.html`, a review page with every screenshot. With
  * `--deck <folder>` (the slides of the design deck as HTML files), the review page shows
  * each slide next to the screenshots, for the comparison by eye that the exit criterion
@@ -142,7 +145,7 @@ const DECK_SLIDES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * @summary Picks the pages to check: the overview, a package page, a symbol page with members, the index, and the resources.
+ * @summary Picks the pages to check: the overview, a package page, a symbol page with members, the page with the most examples, the index, and the resources.
  * @description
  * The pages come from the first locale of the site. For each other locale, such as a
  * right-to-left one, the check adds its overview and its symbol page (M7).
@@ -187,6 +190,17 @@ function pickPages(site: string): string[] {
     .map((path) => [path, statSync(join(site, path)).size] as const)
     .sort((a, b) => b[1] - a[1])[0]?.[0];
   const resourceList = html.find((path) => path === `${first}/resources.html`);
+  // The module page with the most examples (M8.2).
+  const examples = api
+    .map(
+      (path) =>
+        [
+          path,
+          readFileSync(join(site, path), 'utf8').split('ajd-example-item').length - 1,
+        ] as const,
+    )
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
   const start = `${first}/index.html`;
   const others = html
     .filter((path) => /^[^/]+\/[^/]+\/index\.html$/.test(path) && path !== start)
@@ -196,9 +210,10 @@ function pickPages(site: string): string[] {
         symbol === undefined ? undefined : `${locale}/${symbol.slice((first ?? '').length + 1)}`;
       return other !== undefined && html.includes(other) ? [path, other] : [path];
     });
-  return [start, project, symbol, index, resourceList, resource, ...others].filter(
-    (path): path is string => path !== undefined && html.includes(path),
-  );
+  // A page can have more than one role, such as the project page with the most examples.
+  return [
+    ...new Set([start, project, symbol, examples, index, resourceList, resource, ...others]),
+  ].filter((path): path is string => path !== undefined && html.includes(path));
 }
 
 /**
@@ -496,11 +511,13 @@ async function main(): Promise<number> {
       out: { type: 'string', default: '.site-check' },
       deck: { type: 'string' },
       pages: { type: 'string' },
+      jobs: { type: 'string', default: '3' },
     },
   });
+  const jobs = Math.max(1, Math.floor(Number(values.jobs)) || 1);
   if (values.site === undefined) {
     console.error(
-      'Usage: node scripts/check-site.ts --site <built site> [--out <folder>] [--deck <slides folder>] [--pages a.html,b.html]',
+      'Usage: node scripts/check-site.ts --site <built site> [--out <folder>] [--deck <slides folder>] [--pages a.html,b.html] [--jobs 3]',
     );
     return 2;
   }
@@ -519,47 +536,55 @@ async function main(): Promise<number> {
   const results: IResult[] = [];
   let search: ISearchTiming | undefined;
   try {
-    for (const theme of THEMES) {
-      for (const size of SIZES) {
-        const context = await browser.newContext({
-          viewport: { width: size.width, height: size.height },
-          colorScheme: theme.colorScheme,
-          reducedMotion: 'reduce',
-        });
-        // The saved appearance applies before the first paint, as for a reader who chose it.
-        await context.addInitScript(
-          (saved) => {
-            localStorage.setItem('platform:theme', JSON.stringify(saved));
-          },
-          { colorScheme: theme.colorScheme, contrast: theme.contrast },
+    // Each size and theme has its own browser context, so a few of them can run together.
+    const views = THEMES.flatMap((theme) => SIZES.map((size) => ({ theme, size })));
+    const check = async ({ theme, size }: (typeof views)[number]): Promise<void> => {
+      const context = await browser.newContext({
+        viewport: { width: size.width, height: size.height },
+        colorScheme: theme.colorScheme,
+        reducedMotion: 'reduce',
+      });
+      // The saved appearance applies before the first paint, as for a reader who chose it.
+      await context.addInitScript(
+        (saved) => {
+          localStorage.setItem('platform:theme', JSON.stringify(saved));
+        },
+        { colorScheme: theme.colorScheme, contrast: theme.contrast },
+      );
+      const page = await context.newPage();
+      for (const path of pages) {
+        await page.goto(`${server.url}${path}`, { waitUntil: 'networkidle' });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
-        const page = await context.newPage();
-        for (const path of pages) {
-          await page.goto(`${server.url}${path}`, { waitUntil: 'networkidle' });
-          const overflow = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          );
-          const violations = await runAxe(page, axe);
-          const screenshot = `shots/${path.replace(/[^A-Za-z0-9.-]+/g, '_')}.${size.name}.${theme.name}.png`;
-          await page.screenshot({ path: join(out, screenshot) });
-          results.push({
-            page: path,
-            size: size.name,
-            theme: theme.name,
-            violations,
-            overflow,
-            screenshot,
-          });
-          const problems = violations
-            .map((violation) => `${violation.rule} (${violation.count})`)
-            .join(', ');
-          console.log(
-            `${violations.length === 0 && overflow === 0 ? 'ok  ' : 'FAIL'} ${size.name.padEnd(7)} ${theme.name.padEnd(8)} ${path}${overflow > 0 ? ` overflow ${overflow}px` : ''}${problems === '' ? '' : ` axe: ${problems}`}`,
-          );
-        }
-        await context.close();
+        const violations = await runAxe(page, axe);
+        const screenshot = `shots/${path.replace(/[^A-Za-z0-9.-]+/g, '_')}.${size.name}.${theme.name}.png`;
+        await page.screenshot({ path: join(out, screenshot) });
+        results.push({
+          page: path,
+          size: size.name,
+          theme: theme.name,
+          violations,
+          overflow,
+          screenshot,
+        });
+        const problems = violations
+          .map((violation) => `${violation.rule} (${violation.count})`)
+          .join(', ');
+        console.log(
+          `${violations.length === 0 && overflow === 0 ? 'ok  ' : 'FAIL'} ${size.name.padEnd(7)} ${theme.name.padEnd(8)} ${path}${overflow > 0 ? ` overflow ${overflow}px` : ''}${problems === '' ? '' : ` axe: ${problems}`}`,
+        );
       }
-    }
+      await context.close();
+    };
+    const queue = [...views];
+    await Promise.all(
+      Array.from({ length: jobs }, async () => {
+        for (let view = queue.shift(); view !== undefined; view = queue.shift()) {
+          await check(view);
+        }
+      }),
+    );
     const deck =
       values.deck === undefined
         ? new Map<string, string>()

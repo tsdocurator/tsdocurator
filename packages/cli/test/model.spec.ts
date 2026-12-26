@@ -189,6 +189,12 @@ describe('the lint rules and diagnostics', () => {
         'docs/notes/LINKS.md:11 outside-workspace',
         'docs/notes/LINKS.md:11 secret-file',
         'docs/notes/LINKS.md:13 unresolved-link',
+        // The example files have no marker, an unknown runtime, an id that is not unique and a
+        // reference that does not resolve, on purpose (M8.2).
+        'packages/lib-barrels/src/collections/EXAMPLES.md:42 example-marker',
+        'packages/lib-barrels/src/text/EXAMPLES.md:5 example-id',
+        'packages/lib-barrels/src/text/EXAMPLES.md:5 example-runtime',
+        'packages/lib-barrels/src/text/EXAMPLES.md:9 unresolved-link',
       ].sort(),
     );
   });
@@ -206,7 +212,7 @@ describe('the CLI', () => {
     expect(await run(['lint', fixture.dir, ...ts], output)).toBe(1);
     expect(output.out()).toContain('packages/lib-broken/src/index.ts:4:9 error TS2322');
     // The compile error and the secret file of docs/notes/LINKS.md are the errors.
-    expect(output.err()).toMatch(/^2 errors, 7 warnings, 2 suggestions\.$/m);
+    expect(output.err()).toMatch(/^2 errors, 11 warnings, 2 suggestions\.$/m);
   }, 180_000);
 
   it('json writes the model to a file', async () => {

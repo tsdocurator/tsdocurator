@@ -33,7 +33,7 @@ import type { IModelDiagnostic, IResource, JsonValue, ResourceType } from '@altj
 import { globToRegExp } from '@altjsdoc/workspace';
 
 import { splitFrontMatter } from './front-matter.ts';
-import { markdownLinks } from './markdown.ts';
+import { markdownLinks, type IMarkdownScan } from './markdown.ts';
 
 /**
  * @summary A project, as far as discovery needs it.
@@ -61,6 +61,23 @@ export interface IDiscoverResourcesOptions {
   readonly projects?: readonly IResourceProject[];
   /** The target locales, to find the translations of whole files. */
   readonly locales?: readonly string[];
+  /** The example files, relative to the workspace root. They are not resources, but their links are read too. */
+  readonly examples?: readonly string[];
+}
+
+/**
+ * @summary A `{@link}` tag of a resource or of an example file.
+ * @public
+ */
+export interface IResourceReference {
+  /** The reference, such as `Queue#peek`. */
+  readonly target: string;
+  /** The file that has the tag, relative to the workspace root. */
+  readonly file: string;
+  /** The line of the file, from 1. */
+  readonly line: number;
+  /** The project whose folder has the file. */
+  readonly project?: string;
 }
 
 /**
@@ -72,6 +89,8 @@ export interface IResourceDiscovery {
   readonly resources: readonly IResource[];
   /** The local files that the resources embed or link to, in path order. */
   readonly assets: readonly string[];
+  /** The `{@link}` tags of the resources and of the example files, to resolve against the model. */
+  readonly references: readonly IResourceReference[];
   /** The problems: broken links, links out of the workspace, secret files, bad front matter. */
   readonly diagnostics: readonly IModelDiagnostic[];
 }
@@ -285,7 +304,7 @@ function projectOf(projects: readonly IResourceProject[], path: string): string 
  *   (`CHANGELOG.md` is a changelog, `ARCHITECTURE.md` an architecture), else `document`.
  *
  * Links to other files that exist in the workspace become assets, except files that can
- * hold secrets. Links to files that do not exist, to files out of the workspace, and to
+ * hold secrets. The links of the `examples` files count too. Links to files that do not exist, to files out of the workspace, and to
  * secret files are diagnostics with the source `resource`.
  *
  * @example
@@ -371,9 +390,83 @@ export function discoverResources(
   const resources = new Map<string, IResource>();
   const translations = new Map<string, Record<string, string>>();
   const assets = new Set<string>();
+  const references: IResourceReference[] = [];
+  const examples = new Set(options.examples ?? []);
+
+  // Follows the addresses of a document: Markdown files become resources, others assets.
+  const follow = (
+    path: string,
+    bodyLine: number,
+    scan: IMarkdownScan,
+    project: string | undefined,
+  ): void => {
+    const source = examples.has(path) ? 'example' : 'resource';
+    for (const reference of scan.references) {
+      references.push({
+        target: reference.target,
+        file: path,
+        line: bodyLine + reference.line - 1,
+        ...(project === undefined ? {} : { project }),
+      });
+    }
+    for (const link of scan.links) {
+      const target = resolveLocalLink(path, link.href);
+      if (target === undefined) {
+        continue;
+      }
+      const line = bodyLine + link.line - 1;
+      if (target === '..') {
+        diagnostics.push({
+          source,
+          code: 'outside-workspace',
+          severity: 'warning',
+          message: `The link "${link.href}" leaves the workspace, so the site cannot have it.`,
+          file: path,
+          line,
+        });
+      } else if (!exists(target)) {
+        diagnostics.push({
+          source,
+          code: 'broken-link',
+          severity: 'warning',
+          message: `The link "${link.href}" goes to a file that does not exist.`,
+          file: path,
+          line,
+        });
+      } else if (!isFile(target)) {
+        // A folder: the site has no page for it, so the link stays as written.
+      } else if (examples.has(target)) {
+        // An example file: the site links to the page that shows its examples.
+      } else if (isMarkdown(target)) {
+        queue.push([target, 'link']);
+      } else if (link.kind === 'link' && CODE_FILE.test(target)) {
+        // A link to source code: the site links to the page of its module, so it is no asset.
+      } else if (isSecretFile(target)) {
+        diagnostics.push({
+          source,
+          code: 'secret-file',
+          severity: 'error',
+          message: `The link "${link.href}" goes to a file that can hold secrets. altjsdoc does not copy it.`,
+          file: path,
+          line,
+        });
+      } else {
+        assets.add(target);
+      }
+    }
+  };
+
+  for (const path of examples) {
+    const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
+    follow(path, front.bodyLine, markdownLinks(front.body), projectOf(projects, path));
+  }
   while (queue.length > 0) {
     const [path, origin] = queue.shift() as [string, IResource['origin']];
-    if (resources.has(path) || excluded.some((pattern) => pattern.test(path))) {
+    if (
+      resources.has(path) ||
+      examples.has(path) ||
+      excluded.some((pattern) => pattern.test(path))
+    ) {
       continue;
     }
     const translation = translationOf(path);
@@ -434,49 +527,7 @@ export function discoverResources(
       translations: {},
     });
 
-    for (const link of scan.links) {
-      const target = resolveLocalLink(path, link.href);
-      if (target === undefined) {
-        continue;
-      }
-      const line = front.bodyLine + link.line - 1;
-      if (target === '..') {
-        diagnostics.push({
-          source: 'resource',
-          code: 'outside-workspace',
-          severity: 'warning',
-          message: `The link "${link.href}" leaves the workspace, so the site cannot have it.`,
-          file: path,
-          line,
-        });
-      } else if (!exists(target)) {
-        diagnostics.push({
-          source: 'resource',
-          code: 'broken-link',
-          severity: 'warning',
-          message: `The link "${link.href}" goes to a file that does not exist.`,
-          file: path,
-          line,
-        });
-      } else if (!isFile(target)) {
-        // A folder: the site has no page for it, so the link stays as written.
-      } else if (isMarkdown(target)) {
-        queue.push([target, 'link']);
-      } else if (link.kind === 'link' && CODE_FILE.test(target)) {
-        // A link to source code: the site links to the page of its module, so it is no asset.
-      } else if (isSecretFile(target)) {
-        diagnostics.push({
-          source: 'resource',
-          code: 'secret-file',
-          severity: 'error',
-          message: `The link "${link.href}" goes to a file that can hold secrets. altjsdoc does not copy it.`,
-          file: path,
-          line,
-        });
-      } else {
-        assets.add(target);
-      }
-    }
+    follow(path, front.bodyLine, scan, project);
   }
   const list = [...resources.values()]
     .map((resource) =>
@@ -485,5 +536,5 @@ export function discoverResources(
         : resource,
     )
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  return { resources: list, assets: [...assets].sort(), diagnostics };
+  return { resources: list, assets: [...assets].sort(), references, diagnostics };
 }

@@ -56,6 +56,7 @@
   "section.news": "Actualités",
   "section.entryPoints": "Points d’entrée",
   "section.modules": "Modules",
+  "section.examples": "Exemples",
   "section.packages": "Paquets",
   "doc.deprecated": "Obsolète.",
   "doc.typeParameters": "Paramètres de type",
@@ -109,6 +110,7 @@
   "kind.page": "page",
   "kind.resource": "document",
   "kind.section": "section",
+  "kind.example": "exemple",
   "kind.entry": "point d’entrée",
   "kind.barrel": "module de réexport",
   "kind.file": "fichier",
@@ -210,5 +212,9 @@
   "resource.type.conventions": "Conventions",
   "resource.type.tutorial": "Tutoriel",
   "resource.type.changelog": "Journal des modifications",
-  "resource.type.guide": "Guide"
+  "resource.type.guide": "Guide",
+  "example.output": "Sortie",
+  "example.runtime.any": "Tout environnement",
+  "example.runtime.browser": "Navigateur uniquement",
+  "example.runtime.none": "Non exécuté"
 }

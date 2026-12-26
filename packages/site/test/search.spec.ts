@@ -9,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 
 import { describe, expect, it } from 'vitest';
 
-import type { ISearchIndex } from '../src/index.ts';
+import { packSearchIndex, type ISearchIndex } from '../src/index.ts';
 
 /**
  * @summary One result of a query, as the engine returns it.
@@ -33,6 +33,8 @@ interface IResult {
  * @summary The engine, as the classic script adds it to the global object.
  */
 interface IEngine {
+  /** Unpacks an index and prepares it for queries. */
+  readonly prepare: (index: ISearchIndex) => ISearchIndex;
   /** Finds the entries of an index that match a query, best first. */
   readonly query: (index: ISearchIndex, text: string, limit?: number) => IResult[];
   /** Returns the positions where the words of a name start. */
@@ -99,6 +101,27 @@ function names(text: string): string[] {
     .query(index(), text)
     .map((result) => (result.owner === '' ? result.name : `${result.owner}.${result.name}`));
 }
+
+describe('the packed index', () => {
+  it('gives the same index after the engine unpacks it', () => {
+    const full: ISearchIndex = {
+      ...index(),
+      entries: [
+        ...index().entries,
+        ['[Symbol.iterator]', 'Queue', 5, 3, 'symbol-iterator', 1],
+        ['Getting started: 1.', 'Guide', 5, 3, 'getting-started-1', 1],
+        ['Again', 'Guide', 5, 3, 'again-1', 1],
+        ['An example', '', 5, 3, 'example-one', 1],
+      ],
+    };
+    const packed = packSearchIndex(full);
+    expect(packed.entries[3]).toEqual(['peek', 5, 1, 2, 1]);
+    expect(packed.entries[9]).toEqual(['Getting started: 1.', 5, 3, 3, 1, 1]);
+    const unpacked = engine.prepare(JSON.parse(JSON.stringify(packed)) as ISearchIndex);
+    expect(unpacked.pages).toEqual(full.pages);
+    expect(unpacked.entries).toEqual(full.entries);
+  });
+});
 
 describe('the search engine', () => {
   it('splits names into words at case changes and separators', () => {

@@ -9,7 +9,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
+import type { IGeneratedSite, ISearchIndex } from '@altjsdoc/site';
 import Ajv from 'ajv';
 
 import type { IOutput } from '../src/index.ts';
@@ -92,6 +94,63 @@ export function capture(): ICapture {
 }
 
 /**
+ * @summary A result of the search engine, as far as the tests read it.
+ */
+export interface ISearchHit {
+  /** The name of the entry. */
+  readonly name: string;
+}
+
+/**
+ * @summary The search index of a site after the engine unpacked it, and the search engine.
+ */
+export interface ILoadedSearch {
+  /** The index. */
+  readonly index: ISearchIndex;
+  /** Finds the entries that match a query, best first. */
+  readonly query: (text: string) => readonly ISearchHit[];
+}
+
+/**
+ * @summary The global object of the sandbox that {@linkcode loadSearch} uses.
+ */
+interface ISearchSandbox {
+  /** The data of the site, with the index. */
+  readonly __AJD__?: {
+    /** The index. */
+    readonly search: ISearchIndex;
+  };
+  /** The engine. */
+  readonly AJDSearch?: {
+    /** Unpacks and prepares an index. */
+    readonly prepare: (index: ISearchIndex) => ISearchIndex;
+    /** Finds the entries that match a query. */
+    readonly query: (index: ISearchIndex, text: string) => readonly ISearchHit[];
+  };
+}
+
+/**
+ * @summary Loads the search of a site as a page loads it: the engine, then the index of a locale.
+ * @param {IGeneratedSite} site The site.
+ * @param {string} path The path of the index, for example `1.0.0/data/search/en.js`.
+ * @returns {ILoadedSearch} The index and the engine.
+ */
+export function loadSearch(site: IGeneratedSite, path: string): ILoadedSearch {
+  const sandbox: ISearchSandbox = {};
+  runInNewContext(
+    `${site.files.get('assets/js/search-core.js') ?? ''}\n${site.files.get(path) ?? ''}`,
+    { globalThis: sandbox },
+  );
+  const engine = sandbox.AJDSearch;
+  const data = sandbox.__AJD__;
+  if (engine === undefined || data === undefined) {
+    throw new Error(`The site has no search index at ${path}.`);
+  }
+  const index = engine.prepare(data.search);
+  return { index, query: (text) => engine.query(index, text) };
+}
+
+/**
  * @summary The problems that {@linkcode siteProblems} finds in the files of a site.
  */
 export interface ISiteProblems {
@@ -108,9 +167,13 @@ export interface ISiteProblems {
  * of the page, and checks that the file is in the map and that a fragment names an `id`
  * of the target page. It skips web addresses.
  * @param {ReadonlyMap<string, string>} files The files of the site, by path.
+ * @param {ReadonlyMap<string, string>} [copies] The files that the build copies, by path. A link to one is good.
  * @returns {ISiteProblems} The broken links and the unlinked references.
  */
-export function siteProblems(files: ReadonlyMap<string, string>): ISiteProblems {
+export function siteProblems(
+  files: ReadonlyMap<string, string>,
+  copies: ReadonlyMap<string, string> = new Map(),
+): ISiteProblems {
   const broken: string[] = [];
   const unlinked: string[] = [];
   const ids = new Map<string, Set<string>>();
@@ -139,7 +202,7 @@ export function siteProblems(files: ReadonlyMap<string, string>): ISiteProblems 
         file === ''
           ? path
           : posix.normalize(posix.join(posix.dirname(path), decodeURIComponent(file)));
-      const exists = files.has(target);
+      const exists = files.has(target) || copies.has(target);
       if (
         !exists ||
         (fragment !== undefined &&
