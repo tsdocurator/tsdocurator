@@ -35,6 +35,7 @@ export {
   commentParts,
   createTranslator,
   extractCatalog,
+  resourceKey,
   sourceHash,
   type ICatalog,
   type ICommentPart,
@@ -54,6 +55,7 @@ export {
   type IPlanOptions,
   type ISitePlan,
   type ISymbolPage,
+  type ITranslatedFile,
 } from './plan.ts';
 export {
   buildSearchIndex,

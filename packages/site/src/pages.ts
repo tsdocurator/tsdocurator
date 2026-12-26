@@ -48,6 +48,7 @@ import type { IHeritageLink, IRelations } from './relations.ts';
 import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
 import type { IAccent } from '@altjsdoc/theme';
 import type { ITranslator } from './i18n.ts';
+import { langAttributes } from './resource-i18n.ts';
 import {
   blocksOf,
   descriptionHtml,
@@ -122,6 +123,8 @@ export interface ITocEntry {
   readonly children?: readonly ITocEntry[];
   /** Shows the children in the text font, for the headings of a document. */
   readonly plain?: boolean;
+  /** The language of the text, when it is not the language of the page. */
+  readonly lang?: string;
 }
 
 /**
@@ -295,7 +298,9 @@ export function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): s
  * @summary Returns the URL of a Markdown address: the page of a resource, of the examples or of a module, or the copy of an asset.
  * @description
  * The function serves resources, doc comments and examples, so a link works the same way in
- * each of them. An address on the web, and an anchor of the same page, stay as written.
+ * each of them. An address on the web, and an anchor of the same page, stay as written. A
+ * link to a whole-file translation goes to the page of its locale, and a link from a
+ * translation to its own source goes to the source locale, so `[English](GUIDE.md)` works.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
  * @param {string} from The file that has the link, relative to the workspace root.
@@ -316,8 +321,15 @@ export function localHrefOf(
   const { plan } = site;
   const url = (to: string): string => relativeUrl(path, to);
   const hash = href.includes('#') ? `#${href.slice(href.indexOf('#') + 1)}` : '';
-  const resource = plan.resources.get(target);
+  const translation = plan.translations.get(target);
+  const resource = plan.resources.get(translation?.source ?? target);
   if (resource !== undefined) {
+    const locale =
+      translation?.locale ??
+      (plan.translations.get(from)?.source === target ? site.i18n.source : site.locale);
+    if (locale !== site.locale && site.locales.includes(locale)) {
+      return `${url(localePath(site, resource.path, locale))}${hash}`;
+    }
     if (resource.path === path) {
       return hash === '' ? url(path) : hash;
     }
@@ -563,13 +575,15 @@ ${modules}
  * @returns {string} The HTML of the list items.
  */
 function tocHtml(entries: readonly ITocEntry[]): string {
+  const link = (entry: ITocEntry): string =>
+    `<a href="#${escapeUrl(entry.id)}"${langAttributes(entry.lang)}>${escapeHtml(entry.label)}</a>`;
   return entries
     .map((entry) => {
       const children =
         entry.children === undefined || entry.children.length === 0
           ? ''
-          : `<ul${entry.plain === true ? ' class="ajd-toc-plain"' : ''}>${entry.children.map((child) => `<li><a href="#${escapeUrl(child.id)}">${escapeHtml(child.label)}</a></li>`).join('')}</ul>`;
-      return `<li><a href="#${escapeUrl(entry.id)}">${escapeHtml(entry.label)}</a>${children}</li>`;
+          : `<ul${entry.plain === true ? ' class="ajd-toc-plain"' : ''}>${entry.children.map((child) => `<li>${link(child)}</li>`).join('')}</ul>`;
+      return `<li>${link(entry)}${children}</li>`;
     })
     .join('');
 }

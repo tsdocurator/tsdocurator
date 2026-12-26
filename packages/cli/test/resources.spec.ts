@@ -125,7 +125,7 @@ describe('the resource pages', () => {
       /<a href="\.\.\/api\/@fx\/lib-barrels\/index\.html"><code>index\.ts<\/code><\/a>/,
     );
     expect(readme).toMatch(
-      /<a href="\.\.\/api\/@fx\/lib-barrels\/PriorityQueue\.html">PriorityQueue<\/a>/,
+      /<a href="\.\.\/api\/@fx\/lib-barrels\/PriorityQueue\.html"><bdi>PriorityQueue<\/bdi><\/a>/,
     );
     expect(site.copies.get('1.0.0/assets/docs/images/logo.svg')).toBe('docs/images/logo.svg');
     expect(page('packages/lib-barrels/README.html')).toMatch(
@@ -138,7 +138,7 @@ describe('the resource pages', () => {
       'A <span class="ajd-unlinked">missing page</span>, a <span class="ajd-unlinked">secret</span>',
     );
     expect(notes).not.toContain('server.key');
-    expect(notes).toContain('See <span class="ajd-unlinked">NoSuchSymbol</span>.');
+    expect(notes).toContain('See <span class="ajd-unlinked"><bdi>NoSuchSymbol</bdi></span>.');
     expect(notes).toContain('<img src="../../../../assets/docs/images/logo.svg" alt="The logo">');
   });
 

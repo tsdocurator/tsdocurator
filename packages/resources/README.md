@@ -1,6 +1,6 @@
 # @altjsdoc/resources
 
-> **Status: milestone M8.2.** `altjsdoc` is a placeholder name.
+> **Status: milestone M8.3.** `altjsdoc` is a placeholder name.
 
 This package finds the resources and the examples of a workspace, and renders Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
 
@@ -38,6 +38,35 @@ const page = renderMarkdown(resource.body, {
 ```
 
 The renderer is markdown-it with CommonMark, tables and strikethrough. It adds GitHub heading ids, `{@link}` tags, the code and table markup of the site, and an `href` hook that can rewrite a link, keep it, or turn it into text (`null`). Repository HTML is kept (A-09); pass `html: false` for text from outside the repository.
+
+## Translate a document
+
+A whole-file translation, such as `docs/GUIDE.fr.md`, is in `translations` of its source when `discoverResources` gets `locales: ['fr']`. Give the headings of the source to the renderer, so that both have the same section ids:
+
+```ts
+const source = renderMarkdown(resource.body, { dropTitle: true });
+const french = renderMarkdown(resource.translations['fr'].body, {
+  dropTitle: true,
+  sourceHeadings: source.headings,
+});
+```
+
+For a translation part by part, `documentParts` lists the texts, and the option `translation` puts their translations in place:
+
+```ts
+import { documentParts, renderMarkdown } from '@altjsdoc/resources';
+
+const texts = documentParts(resource.body, { dropTitle: true });
+const page = renderMarkdown(resource.body, {
+  dropTitle: true,
+  translation: {
+    of: (text) => french.get(text),
+    attributes: { lang: 'en', dir: 'ltr' },
+    note: 'Non traduit',
+  },
+});
+// page.parts: { translated, untranslated }
+```
 
 ## Find the examples
 

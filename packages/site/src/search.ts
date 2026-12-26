@@ -29,6 +29,7 @@ import { commentMarkdownText, slugify } from '@altjsdoc/resources';
 import { shownSymbols } from './javadoc-pages.ts';
 import type { ISiteContext } from './pages.ts';
 import { exampleAnchor } from './plan.ts';
+import { lineText, resourceTitle } from './resource-i18n.ts';
 import { renderResource } from './resource-pages.ts';
 
 /**
@@ -161,19 +162,23 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
   // A resource is found by its title, and each of its sections by its heading.
   for (const page of plan.resources.values()) {
     const { resource } = page;
-    add(resource.title, '', 'resource', page.path, resource.path);
+    const title = resourceTitle(site.i18n, resource).text;
+    add(title, '', 'resource', page.path, resource.path);
     for (const heading of renderResource(site, page).headings) {
       if (heading.level === 2 || heading.level === 3) {
-        add(heading.text, resource.title, 'section', `${page.path}#${heading.id}`, resource.path);
+        add(heading.text, title, 'section', `${page.path}#${heading.id}`, resource.path);
       }
     }
   }
   // An example is found by its title, and belongs to the module of its page.
   for (const [id, files] of plan.examples) {
     const page = plan.modules.get(id);
-    for (const example of files.flatMap((file) => file.examples)) {
-      const path = `${page?.path ?? ''}#${exampleAnchor(example.id)}`;
-      add(commentMarkdownText(example.title, []), '', 'example', path, id);
+    for (const file of files) {
+      for (const example of file.examples) {
+        const path = `${page?.path ?? ''}#${exampleAnchor(example.id)}`;
+        const title = lineText(site.i18n, file.path, example.title).markdown;
+        add(commentMarkdownText(title, []), '', 'example', path, id);
+      }
     }
   }
   for (const entry of shownSymbols(site)) {

@@ -17,8 +17,11 @@ import {
   commentParts,
   createTranslator,
   extractCatalog,
+  resourceKey,
   sourceHash,
   type ICatalog,
+  type IContentEntry,
+  type IContentSource,
 } from '../src/i18n.ts';
 import { inlineHtml } from '../src/render-doc.ts';
 import { parseMessage } from '../src/webkrnl-i18n.ts';
@@ -291,5 +294,93 @@ describe('extractCatalog', () => {
     expect(report.catalog.content?.['sym:gone#summary']?.text).toBe('G fr.');
     expect(report.translated).toBe(1);
     expect(report.catalog.ui).toEqual({ 'nav.tree': 'Arborescence' });
+  });
+
+  it('moves the translation of a changed part of a Markdown file to its new key, as stale', () => {
+    const part = (path: string, text: string): IContentSource => ({
+      key: resourceKey(path, text),
+      text,
+    });
+    const entry = (source: string, text: string): readonly [string, IContentEntry] => [
+      resourceKey('docs/A.md', source),
+      { source, hash: sourceHash(source), text },
+    ];
+    const before: ICatalog = {
+      locale: 'fr',
+      content: Object.fromEntries([
+        entry('Install the package now.', 'Installez le paquet maintenant.'),
+        entry('Use the queue.', 'Utilisez la file.'),
+        entry('A removed line.', 'Une ligne retirée.'),
+        entry('Never translated.', ''),
+      ]),
+    };
+    const now = [
+      part('docs/A.md', 'Install the packages now.'),
+      part('docs/A.md', 'Use the queue.'),
+      part('docs/A.md', 'Something else entirely.'),
+      // The same change in another file has nothing to do with this one.
+      part('docs/B.md', 'Install the packages now.'),
+    ];
+    const report = extractCatalog(before, 'fr', now);
+    expect(report.catalog.content?.[now[0]?.key as string]).toEqual({
+      source: 'Install the packages now.',
+      hash: sourceHash('Install the packages now.'),
+      text: 'Installez le paquet maintenant.',
+      stale: true,
+    });
+    expect(report.stale).toEqual([now[0]?.key]);
+    expect(report.added).toEqual([now[2]?.key, now[3]?.key]);
+    expect(report.translated).toBe(1);
+    // The entry with no translation is gone; the other one stays until a person removes it.
+    expect(report.obsolete).toEqual([resourceKey('docs/A.md', 'A removed line.')]);
+    expect(Object.keys(report.catalog.content ?? {})).toHaveLength(5);
+    // A second run changes nothing.
+    expect(extractCatalog(report.catalog, 'fr', now).catalog).toEqual(report.catalog);
+  });
+});
+
+describe('the translations of Markdown files', () => {
+  it('uses a current translation only', () => {
+    const entry = (source: string, more: object): readonly [string, IContentEntry] => [
+      resourceKey('README.md', source),
+      { source, hash: sourceHash(source), text: 'Texte', ...more },
+    ];
+    const i18n = createTranslator({
+      locale: 'fr',
+      source: 'en',
+      catalog: {
+        locale: 'fr',
+        content: Object.fromEntries([
+          entry('Current', {}),
+          entry('Stale', { stale: true }),
+          entry('Empty', { text: ' ' }),
+        ]),
+      },
+    });
+    expect(i18n.markdown('README.md', 'Current')).toBe('Texte');
+    expect(i18n.markdown('README.md', 'Stale')).toBeUndefined();
+    expect(i18n.markdown('README.md', 'Empty')).toBeUndefined();
+    expect(i18n.markdown('docs/README.md', 'Current')).toBeUndefined();
+  });
+});
+
+describe('the message keys', () => {
+  it('that the generator uses are all in the English catalog', () => {
+    // A key that is not there shows as the key itself, as `notice.untranslated` did in M8.1.
+    const folder = new URL('../src/', import.meta.url);
+    const english = new Set(Object.keys(builtInMessages('en') ?? {}));
+    const missing: string[] = [];
+    let count = 0;
+    for (const name of readdirSync(folder).filter((file) => file.endsWith('.ts'))) {
+      const code = readFileSync(new URL(name, folder), 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '');
+      for (const [, key = ''] of code.matchAll(/\b(?:t|text)\(\s*'([a-z]\w*(?:\.\w+)+)'/g)) {
+        count += 1;
+        if (!english.has(key)) {
+          missing.push(`${name}: ${key}`);
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(100);
+    expect(missing).toEqual([]);
   });
 });

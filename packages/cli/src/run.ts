@@ -29,8 +29,9 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { lintModel } from '@altjsdoc/core/linker';
-import type { IModelDiagnostic } from '@altjsdoc/core/model';
+import type { IModelDiagnostic, TranslationState } from '@altjsdoc/core/model';
 import { runDoctor } from '@altjsdoc/program';
+import { documentHash } from '@altjsdoc/resources';
 import { contentSources, extractCatalog, generateSite, serveSite, writeSite } from '@altjsdoc/site';
 import { discoverWorkspace } from '@altjsdoc/workspace';
 
@@ -58,6 +59,21 @@ export interface IOutput {
   /** Problems and progress. */
   readonly stderr: IWritable;
 }
+
+/**
+ * @summary What `i18n extract` says about a whole-file translation, by its state, with the hash of the source.
+ * @type {Readonly<Record<TranslationState, (hash: string) => string>>}
+ */
+const WHOLE_FILE: Readonly<Record<TranslationState, (hash: string) => string>> = {
+  /** The source did not change. */
+  current: () => ' is up to date.',
+  /** The source changed. */
+  outdated: (hash) =>
+    ` is older than its source. Check it, then set sourceHash: "${hash}" in its front matter.`,
+  /** The front matter has no hash. */
+  unknown: (hash) =>
+    `. To know when its source changes, set sourceHash: "${hash}" in its front matter.`,
+};
 
 /**
  * @summary The text of `altjsdoc --help`.
@@ -259,7 +275,13 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     ...(config.examples === undefined ? {} : { examples: config.examples }),
     resources: {
       ...config.resources,
-      ...(config.locales?.targets === undefined ? {} : { locales: config.locales.targets }),
+      // i18n extract can name a locale that is not a target yet.
+      locales: [
+        ...new Set([
+          ...(config.locales?.targets ?? []),
+          ...(values.locale === undefined ? [] : [values.locale]),
+        ]),
+      ],
     },
   };
 
@@ -390,8 +412,8 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         return 2;
       }
       const model = await createModel(root, options);
-      const sources = contentSources(model);
       for (const locale of locales) {
+        const sources = contentSources(model, locale);
         let before;
         try {
           before = readCatalog(loaded, locale);
@@ -406,6 +428,13 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         );
         for (const key of report.obsolete) {
           output.stdout.write(`  obsolete: ${key} (the site no longer has it; the entry stays)\n`);
+        }
+        for (const resource of model.resources ?? []) {
+          const file = resource.translations[locale];
+          if (file !== undefined) {
+            const hash = documentHash(resource.title, resource.body);
+            output.stdout.write(`  whole file: ${file.path}${WHOLE_FILE[file.state](hash)}\n`);
+          }
         }
       }
       return 0;

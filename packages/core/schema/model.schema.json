@@ -1280,7 +1280,7 @@
         "translations": {
           "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "$ref": "#/definitions/IResourceTranslation"
           }
         }
       },
@@ -1310,6 +1310,43 @@
         "guide"
       ],
       "description": "`document` is the default. The others add to it: `architecture`, `conventions` and\n`guide` number their sections; `plan`, `roadmap` and `milestones` show the status of\neach section; `tutorial` shows numbered steps; `changelog` shows one entry for each\nversion."
+    },
+    "IResourceTranslation": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "bodyLine": {
+          "type": "number"
+        },
+        "state": {
+          "$ref": "#/definitions/TranslationState"
+        }
+      },
+      "required": [
+        "path",
+        "title",
+        "body",
+        "bodyLine",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "TranslationState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "outdated",
+        "unknown"
+      ],
+      "description": "`current`: the `sourceHash` of its front matter is the hash of the source. `outdated`: the\nsource changed after the translation. `unknown`: the front matter has no `sourceHash`."
     },
     "IExampleFile": {
       "type": "object",

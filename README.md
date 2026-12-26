@@ -1,6 +1,6 @@
 # altjsdoc
 
-> **Status: in development.** The milestones up to M8.2 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M8.3 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. `altjsdoc` is a **placeholder name**. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
 **altjsdoc** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 

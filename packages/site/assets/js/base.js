@@ -1137,8 +1137,34 @@
     });
   }
 
+  /**
+   * @summary Keeps the section of the page when the reader picks another language.
+   * @description
+   * A section has the same id in every language. The id of a translated heading is only on
+   * its own page, so the link takes the id of the heading instead. With no script, the links
+   * go to the start of the page.
+   * @returns {void}
+   */
+  function keepSection() {
+    document.querySelectorAll('.ajd-language a[hreflang]').forEach(function (link) {
+      link.addEventListener('click', function () {
+        var hash = location.hash;
+        try {
+          var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+          if (target && target.classList.contains('ajd-anchor') && target.parentElement) {
+            hash = '#' + encodeURIComponent(target.parentElement.id);
+          }
+        } catch {
+          // The address has a malformed escape: keep the hash as it is.
+        }
+        link.hash = hash;
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     revealTarget();
+    keepSection();
     setUpSearch();
     window.addEventListener('hashchange', revealTarget);
     showFileBanner();

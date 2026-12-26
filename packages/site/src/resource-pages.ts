@@ -15,6 +15,10 @@
  * | `changelog`                            | the list of the versions                                |
  * | `document`                             | nothing                                                 |
  *
+ * In a target locale, the page shows the translation of the whole file, or the document with
+ * the translations of its text parts from the catalog (`resource-i18n.ts`). A section has the
+ * same id in every locale. The status of a section comes from the source text.
+ *
  * Links in a document go to the pages of the site: another resource to its page, an image
  * to its copy, a source file to the page of its module, and a `{@link}` tag to the page of
  * the symbol.
@@ -29,26 +33,66 @@
 
 import { resolveReference } from '@altjsdoc/core/linker';
 import type { IResource } from '@altjsdoc/core/model';
-import { renderMarkdown, type IRenderedMarkdown } from '@altjsdoc/resources';
+import { renderMarkdown, type IMarkdownHeading, type IRenderedMarkdown } from '@altjsdoc/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
   icon,
   layout,
   localHrefOf,
+  localePath,
   titleHtml,
   type ISiteContext,
   type ITocEntry,
 } from './pages.ts';
 import type { IResourcePage } from './plan.ts';
+import {
+  fallbackAttributes,
+  langAttributes,
+  markdownTranslation,
+  resourceTitle,
+  titleTextHtml,
+} from './resource-i18n.ts';
 import { relativeUrl } from './urls.ts';
-import { textDirection } from './webkrnl-i18n.ts';
 
 /**
  * @summary The rendered documents, by plan and resource path: a page and the search index both need them.
  * @type {WeakMap<object, Map<string, IRenderedMarkdown>>}
  */
 const rendered = new WeakMap<object, Map<string, IRenderedMarkdown>>();
+
+/**
+ * @summary The rendered source of each document, with no links: its section ids and its statuses are the same in every locale.
+ * @type {WeakMap<IResource, IRenderedMarkdown>}
+ */
+const sources = new WeakMap<IResource, IRenderedMarkdown>();
+
+/**
+ * @summary The ids of the layout, which no heading of a document can take.
+ * @type {readonly string[]}
+ */
+const RESERVED_IDS: readonly string[] = [
+  'main',
+  'ajd-nav',
+  'ajd-rail',
+  'ajd-tree',
+  'ajd-search-input',
+  'resource',
+];
+
+/**
+ * @summary Renders the source of a document one time, for the locales.
+ * @param {IResource} resource The resource.
+ * @returns {IRenderedMarkdown} The HTML, with the addresses as written, and the headings.
+ */
+function renderSource(resource: IResource): IRenderedMarkdown {
+  let out = sources.get(resource);
+  if (out === undefined) {
+    out = renderMarkdown(resource.body, { dropTitle: true, reservedIds: RESERVED_IDS });
+    sources.set(resource, out);
+  }
+  return out;
+}
 
 /**
  * @summary The icon of each layout.
@@ -106,7 +150,9 @@ function textOf(html: string): string {
  *
  * @description
  * The function keeps the result, so the page and the search index render the document
- * only once. The `#` heading at the start is left out: the page shows the title.
+ * only once. The `#` heading at the start is left out: the page shows the title. In a target
+ * locale, the document is the translation of the whole file, else the source with the
+ * translations of its parts.
  *
  * @example
  * Example 1: The headings of a resource
@@ -138,18 +184,25 @@ export function renderResource(site: ISiteContext, page: IResourcePage): IRender
   }
   const { plan, model } = site;
   const url = (to: string): string => relativeUrl(page.path, to);
-  const out = renderMarkdown(page.resource.body, {
+  const { resource } = page;
+  const target = site.locale !== site.i18n.source;
+  const file = target ? resource.translations[site.locale] : undefined;
+  const translation =
+    file === undefined ? markdownTranslation(site.i18n, resource.path) : undefined;
+  const out = renderMarkdown(file?.body ?? resource.body, {
     dropTitle: true,
-    href: (href) => localHrefOf(site, page.path, page.resource.path, href),
+    ...(translation === undefined ? {} : { translation }),
+    ...(file === undefined ? {} : { sourceHeadings: renderSource(resource).headings }),
+    href: (href) => localHrefOf(site, page.path, file?.path ?? resource.path, href),
     reference: (text) => {
-      const target = resolveReference(model, text, page.resource.project).target;
-      if (target?.url !== undefined) {
-        return target.url;
+      const found = resolveReference(model, text, resource.project).target;
+      if (found?.url !== undefined) {
+        return found.url;
       }
-      const path = target === undefined ? undefined : plan.pathOf(target);
+      const path = found === undefined ? undefined : plan.pathOf(found);
       return path === undefined ? undefined : url(path);
     },
-    reservedIds: ['main', 'ajd-nav', 'ajd-rail', 'ajd-tree', 'ajd-search-input', 'resource'],
+    reservedIds: RESERVED_IDS,
   });
   cache.set(page.resource.path, out);
   return out;
@@ -184,6 +237,31 @@ function statusOf(html: string): [text: string, state: string] | undefined {
 }
 
 /**
+ * @summary Returns the language of a heading, when it is not the language of the page.
+ * @param {ISiteContext} site The site.
+ * @param {IRenderedMarkdown} out The rendered document.
+ * @param {IMarkdownHeading} heading The heading.
+ * @returns {string | undefined} The source language for a heading with no translation.
+ */
+function headingLang(
+  site: ISiteContext,
+  out: IRenderedMarkdown,
+  heading: IMarkdownHeading,
+): string | undefined {
+  // A document with no translation at all has no marks on its headings.
+  return heading.untranslated === true || isFallback(out) ? site.i18n.source : undefined;
+}
+
+/**
+ * @summary Tells if a whole document is in the source language, on a page in another language.
+ * @param {IRenderedMarkdown} out The rendered document.
+ * @returns {boolean} `true` when it has text, and no part of it has a translation.
+ */
+function isFallback(out: IRenderedMarkdown): boolean {
+  return out.parts !== undefined && out.parts.translated === 0 && out.parts.untranslated > 0;
+}
+
+/**
  * @summary Writes the parts that the layout of a resource adds before the document, and the class of the document.
  * @param {ISiteContext} site The site.
  * @param {IResource} resource The resource.
@@ -196,14 +274,13 @@ function layoutParts(
   out: IRenderedMarkdown,
 ): [before: string, className: string] {
   const t = site.i18n.t;
+  const target = site.locale !== site.i18n.source;
   const h2 = out.headings.filter((heading) => heading.level === 2);
+  const link = (heading: IMarkdownHeading): string =>
+    `<a href="#${escapeUrl(heading.id)}"${langAttributes(headingLang(site, out, heading))}>${escapeHtml(heading.text)}</a>`;
   const list = (title: string, ordered: boolean, className: string): string => {
     const tag = ordered ? 'ol' : 'ul';
-    const items = h2
-      .map(
-        (heading) => `<li><a href="#${escapeUrl(heading.id)}">${escapeHtml(heading.text)}</a></li>`,
-      )
-      .join('');
+    const items = h2.map((heading) => `<li>${link(heading)}</li>`).join('');
     return h2.length === 0
       ? ''
       : `<nav class="${className}" aria-label="${escapeHtml(site.i18n.text(title))}"><h2 class="ajd-panel-title">${t(title)}</h2><${tag}>${items}</${tag}></nav>`;
@@ -219,14 +296,19 @@ function layoutParts(
     case 'plan':
     case 'roadmap':
     case 'milestones': {
-      const rows = sectionsOf(out.html)
+      const rows = sectionsOf((target ? renderSource(resource) : out).html)
         .map(([id, html]) => {
           const heading = h2.find((each) => each.id === id);
           const status = statusOf(html);
           if (heading === undefined || status === undefined) {
             return '';
           }
-          return `<tr><th scope="row"><a href="#${escapeUrl(id)}">${escapeHtml(heading.text)}</a></th><td><span class="ajd-status" data-state="${status[1]}">${escapeHtml(status[0])}</span></td></tr>`;
+          // The status is found in the source text, so another locale shows the word for its state.
+          const [written, state] = status;
+          const text =
+            target && state !== 'other' ? t(`resource.state.${state}`) : escapeHtml(written);
+          const lang = langAttributes(target && state === 'other' ? site.i18n.source : undefined);
+          return `<tr><th scope="row">${link(heading)}</th><td><span class="ajd-status" data-state="${state}"${lang}>${text}</span></td></tr>`;
         })
         .filter((row) => row !== '')
         .join('');
@@ -277,7 +359,7 @@ function resourceSidebar(site: ISiteContext, path: string): string {
     const items = pages
       .map((page) => {
         const current = page.path === path ? ' aria-current="page"' : '';
-        return `<li><a href="${url(page.path)}"${current}>${icon('resource', true)}<span>${escapeHtml(page.resource.title)}</span></a></li>`;
+        return `<li><a href="${url(page.path)}"${current}>${icon('resource', true)}<span>${titleTextHtml(resourceTitle(site.i18n, page.resource))}</span></a></li>`;
       })
       .join('');
     const label =
@@ -292,9 +374,9 @@ function resourceSidebar(site: ISiteContext, path: string): string {
  *
  * @description
  * The page has the title of the resource with the icon of its layout, the parts of the
- * layout, the document and a line with its source file. In a target locale, the document
- * is in the source language until M8.3 translates resources, so it has the language, the
- * direction and the "not translated" note of a fallback.
+ * layout, the document and a line with its source file. In a target locale, a document with
+ * no translation has the language, the direction and the "not translated" note of a fallback.
+ * A whole-file translation that is older than its source has a notice with a link to it.
  *
  * @example
  * Example 1: One page
@@ -321,40 +403,50 @@ export function resourcePage(site: ISiteContext, page: IResourcePage): string {
   const [before, className] = layoutParts(site, resource, out);
   const toc: ITocEntry[] = [];
   for (const heading of out.headings) {
+    const lang = headingLang(site, out, heading);
+    const mark = lang === undefined ? {} : { lang };
     if (heading.level === 2) {
-      toc.push({ id: heading.id, label: heading.text, children: [], plain: true });
+      toc.push({ id: heading.id, label: heading.text, children: [], plain: true, ...mark });
     } else if (heading.level === 3 && toc.length > 0) {
       const last = toc[toc.length - 1] as ITocEntry;
       toc[toc.length - 1] = {
         ...last,
-        children: [...(last.children ?? []), { id: heading.id, label: heading.text }],
+        children: [...(last.children ?? []), { id: heading.id, label: heading.text, ...mark }],
       };
     }
   }
-  const source = site.i18n.source;
-  const fallback =
-    site.locale === source
-      ? ''
-      : ` lang="${escapeHtml(source)}" dir="${textDirection(source)}" data-untranslated="${escapeHtml(site.i18n.text('notice.untranslated'))}"`;
+  const { source } = site.i18n;
+  const title = resourceTitle(site.i18n, resource);
+  const file = site.locale === source ? undefined : resource.translations[site.locale];
+  const outdated =
+    file?.state === 'outdated'
+      ? `<div class="ajd-callout" data-callout="outdated"><p>${t(
+          'resource.outdated',
+          {},
+          {
+            link: `<a href="${escapeUrl(relativeUrl(page.path, localePath(site, page.path, source)))}" hreflang="${escapeHtml(source)}">${t('resource.readSource')}</a>`,
+          },
+        )}</p></div>\n`
+      : '';
   const kind = `<p class="ajd-kind">${t(`resource.type.${resource.type}`)}</p>`;
   const crumbs = [
     { label: site.i18n.text('nav.overview'), path: site.plan.overview },
     ...(site.plan.resourceIndex === undefined
       ? []
       : [{ label: site.i18n.text('resources.title'), path: site.plan.resourceIndex }]),
-    { label: resource.title },
+    { label: title.text },
   ];
   return layout(site, {
     path: page.path,
-    title: resource.title,
+    title: title.text,
     crumbs,
     resource: true,
     sidebar: resourceSidebar(site, page.path),
     main: `<article class="ajd-resource" id="resource">
-${kind}${titleHtml([TYPE_ICONS[resource.type] ?? 'resource'], escapeHtml(resource.title), '', false)}
-${before}<div class="ajd-document${className === '' ? '' : ` ${className}`}"${fallback}>
+${kind}${titleHtml([TYPE_ICONS[resource.type] ?? 'resource'], titleTextHtml(title), '', false)}
+${outdated}${before}<div class="ajd-document${className === '' ? '' : ` ${className}`}"${isFallback(out) ? fallbackAttributes(site.i18n) : ''}>
 ${out.html}</div>
-<p class="ajd-source-line">${t('resource.source', {}, { path: `<code>${escapeHtml(resource.path)}</code>` })}</p>
+<p class="ajd-source-line">${t('resource.source', {}, { path: `<code>${escapeHtml(file?.path ?? resource.path)}</code>` })}</p>
 </article>`,
     toc,
   });
@@ -398,7 +490,7 @@ export function resourceIndexPage(site: ISiteContext): string {
     const rows = pages
       .map(
         (page) =>
-          `<tr><th scope="row">${icon('resource', true)} <a href="${escapeUrl(relativeUrl(path, page.path))}">${escapeHtml(page.resource.title)}</a></th><td>${t(`resource.type.${page.resource.type}`)}</td><td><code>${escapeHtml(page.resource.path)}</code></td></tr>`,
+          `<tr><th scope="row">${icon('resource', true)} <a href="${escapeUrl(relativeUrl(path, page.path))}">${titleTextHtml(resourceTitle(site.i18n, page.resource))}</a></th><td>${t(`resource.type.${page.resource.type}`)}</td><td><code>${escapeHtml(page.resource.path)}</code></td></tr>`,
       )
       .join('');
     const heading = folder === '' ? t('resources.root') : `<code>${escapeHtml(folder)}</code>`;

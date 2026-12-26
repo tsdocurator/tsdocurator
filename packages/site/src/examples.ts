@@ -33,7 +33,15 @@ import { commentMarkdownText, renderCommentMarkdown, renderMarkdown } from '@alt
 import { escapeHtml } from './html.ts';
 import { hrefOf, icon, localHrefOf, type ISiteContext, type ITocEntry } from './pages.ts';
 import { exampleAnchor, exampleFileAnchor } from './plan.ts';
-import { textDirection } from './webkrnl-i18n.ts';
+import {
+  exampleFileTitle,
+  exampleParts,
+  fallbackAttributes,
+  langAttributes,
+  lineText,
+  markdownTranslation,
+  type ILineText,
+} from './resource-i18n.ts';
 
 /**
  * @summary The most examples of a page that start open.
@@ -54,20 +62,17 @@ export interface IExamplesSection {
 
 /**
  * @summary Writes a one-line Markdown text, such as a title, with no paragraph around it.
- * @param {string} text The Markdown.
+ * @param {ILineText} line The line.
+ * @param {string} source The source language, for a line with no translation.
+ * @param {boolean} html Keeps the formatting elements of the line: `false` for a translation (R-21).
  * @returns {string} The HTML.
  */
-function lineHtml(text: string): string {
-  return renderCommentMarkdown(text, { parts: [] }).replace(/^<p>|<\/p>$/g, '');
-}
-
-/**
- * @summary Returns the title of an example file, without the word "Examples" at its start: the section has that title.
- * @param {IExampleFile} file The file.
- * @returns {string} The title, in Markdown.
- */
-function fileTitle(file: IExampleFile): string {
-  return file.title.replace(/^examples?\s*(?::|of|for)?\s+/i, '');
+function lineHtml(line: ILineText, source: string, html: boolean): string {
+  const text = renderCommentMarkdown(line.markdown, { parts: [], html }).replace(
+    /^<p>|<\/p>$/g,
+    '',
+  );
+  return line.fallback ? `<span${langAttributes(source)}>${text}</span>` : text;
 }
 
 /**
@@ -87,9 +92,10 @@ function placeOf(site: ISiteContext, file: IExampleFile): string {
  * @summary Writes the "Examples" section of a module page.
  *
  * @description
- * In a target locale, the text of the examples is in the source language until M8.3, so each
- * file has the language, the direction and the "not translated" note of a fallback, and the
- * labels of altjsdoc in it have the language of the page.
+ * In a target locale, the titles and the texts come from the catalog, and the code stays as
+ * it is. A file with no translation at all has the language, the direction and the "not
+ * translated" note of a fallback one time, and the labels of altjsdoc in it have the language
+ * of the page. In a file with some translations, each part that has none is marked.
  *
  * @example
  * Example 1: A page with examples
@@ -120,41 +126,67 @@ export function examplesSection(
     return undefined;
   }
   const { i18n } = site;
-  const fallback = site.locale !== i18n.source;
-  // The labels of altjsdoc, inside a part that is in the source language.
-  const own = fallback
-    ? ` lang="${escapeHtml(site.locale)}" dir="${textDirection(site.locale)}"`
-    : '';
-  const foreign = fallback
-    ? ` lang="${escapeHtml(i18n.source)}" dir="${textDirection(i18n.source)}" data-untranslated="${escapeHtml(i18n.text('doc.untranslated'))}"`
-    : '';
-  const text = (file: IExampleFile, markdown: string, idPrefix: string): string =>
-    markdown === ''
-      ? ''
-      : `<div class="ajd-document ajd-example-text">${
-          renderMarkdown(markdown, {
-            href: (href) => localHrefOf(site, path, file.path, href),
-            reference: (target) => {
-              const found = resolveReference(site.model, target, file.project).target;
-              return found === undefined ? undefined : hrefOf(site, path, found);
-            },
-            idPrefix,
-          }).html
-        }</div>`;
-  const block = (label: string, className: string, language: string, code: string): string =>
-    `<figure class="ajd-example-block${className}"><figcaption${own}>${label}</figcaption><pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
+  const target = site.locale !== i18n.source;
+  // The files with text, none of which has a translation: the whole file is marked.
+  const foreign = new Set(
+    files.filter((file) => {
+      const parts = target ? exampleParts(file) : [];
+      return (
+        parts.length > 0 && parts.every((part) => i18n.markdown(file.path, part) === undefined)
+      );
+    }),
+  );
+  // The labels of altjsdoc, inside a file that is in the source language.
+  const own = (file: IExampleFile): string =>
+    foreign.has(file) ? langAttributes(site.locale) : '';
+  const line = (file: IExampleFile, markdown: string): string => {
+    const text = lineText(i18n, file.path, markdown);
+    // A file in the source language has the language already.
+    const fallback = text.fallback && !foreign.has(file);
+    return lineHtml({ ...text, fallback }, i18n.source, !target || text.fallback);
+  };
+  const label = (file: IExampleFile, markdown: string): string =>
+    commentMarkdownText(lineText(i18n, file.path, markdown).markdown, []);
+  const labelLang = (file: IExampleFile, markdown: string): Pick<ITocEntry, 'lang'> =>
+    lineText(i18n, file.path, markdown).fallback ? { lang: i18n.source } : {};
+  const text = (file: IExampleFile, markdown: string, idPrefix: string): string => {
+    if (markdown === '') {
+      return '';
+    }
+    const translation = foreign.has(file) ? undefined : markdownTranslation(i18n, file.path);
+    const out = renderMarkdown(markdown, {
+      href: (href) => localHrefOf(site, path, file.path, href),
+      reference: (reference) => {
+        const found = resolveReference(site.model, reference, file.project).target;
+        return found === undefined ? undefined : hrefOf(site, path, found);
+      },
+      idPrefix,
+      ...(translation === undefined ? {} : { translation }),
+    });
+    const mark =
+      out.parts?.translated === 0 && out.parts.untranslated > 0 ? fallbackAttributes(i18n) : '';
+    return `<div class="ajd-document ajd-example-text"${mark}>${out.html}</div>`;
+  };
+  const block = (
+    file: IExampleFile,
+    name: string,
+    className: string,
+    language: string,
+    code: string,
+  ): string =>
+    `<figure class="ajd-example-block${className}"><figcaption${own(file)}>${name}</figcaption><pre class="ajd-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
   const count = files.reduce((sum, file) => sum + file.examples.length, 0);
   const open = count <= OPEN_EXAMPLES ? ' open' : '';
   const exampleHtml = (file: IExampleFile, example: IExample): string => {
     const anchor = exampleAnchor(example.id);
     const sources = example.files.map((source) =>
-      block(`<code>${escapeHtml(source.name)}</code>`, '', source.language, source.code),
+      block(file, `<code>${escapeHtml(source.name)}</code>`, '', source.language, source.code),
     );
     const output =
       example.output === undefined || example.output === ''
         ? ''
-        : block(i18n.t('example.output'), ' ajd-example-output', 'text', example.output);
-    return `<details class="ajd-accordion ajd-example-item" id="${escapeHtml(anchor)}"${open}><summary><h4 class="ajd-example-name">${icon('example', true)}<span>${lineHtml(example.title)}</span></h4><span class="ajd-example-runtime" data-runtime="${example.runtime}"${own}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
+        : block(file, i18n.t('example.output'), ' ajd-example-output', 'text', example.output);
+    return `<details class="ajd-accordion ajd-example-item" id="${escapeHtml(anchor)}"${open}><summary><h4 class="ajd-example-name">${icon('example', true)}<span>${line(file, example.title)}</span></h4><span class="ajd-example-runtime" data-runtime="${example.runtime}"${own(file)}>${i18n.t(`example.runtime.${example.runtime}`)}</span></summary>
 ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${text(file, example.notes ?? '', `${anchor}-notes-`)}</details>`;
   };
   const html = files
@@ -164,25 +196,29 @@ ${text(file, example.description, `${anchor}-`)}${sources.join('')}${output}${te
       const title =
         files.length === 1
           ? ''
-          : `<h3 class="ajd-example-file-title">${lineHtml(fileTitle(file))} <code class="ajd-example-place">${escapeHtml(placeOf(site, file))}</code></h3>`;
-      return `<section class="ajd-example-file" id="${escapeHtml(anchor)}"${foreign}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
+          : `<h3 class="ajd-example-file-title">${line(file, exampleFileTitle(file))} <code class="ajd-example-place">${escapeHtml(placeOf(site, file))}</code></h3>`;
+      return `<section class="ajd-example-file" id="${escapeHtml(anchor)}"${foreign.has(file) ? fallbackAttributes(i18n) : ''}>${title}${text(file, file.intro, `${anchor}-`)}${file.examples.map((example) => exampleHtml(file, example)).join('')}</section>`;
     })
     .join('\n');
-  const titles = files.map((file) => commentMarkdownText(fileTitle(file), []));
+  const titles = files.map((file) => label(file, exampleFileTitle(file)));
   const children: ITocEntry[] =
     files.length > 1
       ? files.map((file, index) => {
-          const label = titles[index] ?? '';
-          const same = titles.filter((other) => other === label).length > 1;
+          const title = titles[index] ?? '';
+          const same = titles.filter((other) => other === title).length > 1;
           return {
             id: exampleFileAnchor(file),
-            label: same ? `${label} (${placeOf(site, file)})` : label,
+            label: same ? `${title} (${placeOf(site, file)})` : title,
+            ...labelLang(file, exampleFileTitle(file)),
           };
         })
-      : (files[0]?.examples ?? []).map((example) => ({
-          id: exampleAnchor(example.id),
-          label: commentMarkdownText(example.title, []),
-        }));
+      : files.flatMap((file) =>
+          file.examples.map((example) => ({
+            id: exampleAnchor(example.id),
+            label: label(file, example.title),
+            ...labelLang(file, example.title),
+          })),
+        );
   return {
     html,
     toc: { id: 'examples', label: i18n.text('section.examples'), children, plain: true },

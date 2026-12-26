@@ -57,3 +57,14 @@ export {
   type IMarkdownScan,
   type IRenderedMarkdown,
 } from './markdown.ts';
+export {
+  documentHash,
+  documentHeading,
+  documentParts,
+  hasPart,
+  inlineText,
+  partText,
+  type IMarkdownPartCount,
+  type IMarkdownTranslation,
+  type IPartOptions,
+} from './translate.ts';

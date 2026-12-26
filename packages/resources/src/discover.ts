@@ -29,11 +29,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
-import type { IModelDiagnostic, IResource, JsonValue, ResourceType } from '@altjsdoc/core/model';
+import type {
+  IModelDiagnostic,
+  IResource,
+  IResourceTranslation,
+  JsonValue,
+  ResourceType,
+} from '@altjsdoc/core/model';
 import { globToRegExp } from '@altjsdoc/workspace';
 
-import { splitFrontMatter } from './front-matter.ts';
-import { markdownLinks, type IMarkdownScan } from './markdown.ts';
+import { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
+import { markdownLinks, renderMarkdown, type IMarkdownScan } from './markdown.ts';
+import { documentHash } from './translate.ts';
 
 /**
  * @summary A project, as far as discovery needs it.
@@ -274,6 +281,21 @@ export function resolveLocalLink(from: string, href: string): string | undefined
 }
 
 /**
+ * @summary Lists the files that can be the translation of a whole file.
+ * @param {string} path The source, relative to the root, for example `docs/GUIDE.md`.
+ * @param {string} locale The locale, for example `pt-BR`.
+ * @returns {string[]} `docs/GUIDE.pt-BR.md` and `docs/pt-BR/GUIDE.md`.
+ */
+function translationFiles(path: string, locale: string): string[] {
+  const folder = posix.dirname(path);
+  const name = posix.basename(path);
+  return [
+    posix.join(folder, name.replace(/(\.(?:md|markdown))$/i, `.${locale}$1`)),
+    posix.join(folder, locale, name),
+  ];
+}
+
+/**
  * @summary Finds the deepest project whose folder has a file.
  * @param {readonly IResourceProject[]} projects The projects.
  * @param {string} path The file, relative to the root.
@@ -302,6 +324,11 @@ function projectOf(projects: readonly IResourceProject[], path: string): string 
  * - The title is `title` in the front matter, else the first `#` heading, else the file name.
  * - The layout is `type` in the front matter, else it comes from the file name
  *   (`CHANGELOG.md` is a changelog, `ARCHITECTURE.md` an architecture), else `document`.
+ *
+ * A file `NAME.<locale>.md`, or `<locale>/NAME.md`, beside `NAME.md` is a translation of the
+ * whole file, for each locale of `options.locales`. It is in `translations` of its source,
+ * and its links are read too. When its front matter has a `sourceHash` that is not the hash
+ * of the source, the translation is outdated, which is a diagnostic.
  *
  * Links to other files that exist in the workspace become assets, except files that can
  * hold secrets. The links of the `examples` files count too. Links to files that do not exist, to files out of the workspace, and to
@@ -362,33 +389,26 @@ export function discoverResources(
     }
   }
 
-  // A translation of a whole file is NAME.<locale>.md, or <locale>/NAME.md beside NAME.md.
-  const translationOf = (path: string): [source: string, locale: string] | undefined => {
+  // The source of a whole-file translation: `docs/GUIDE.md` for `docs/GUIDE.fr.md`.
+  const sourceOf = (path: string): string | undefined => {
+    const folder = posix.dirname(path);
+    const name = posix.basename(path);
     for (const locale of locales) {
-      const suffix = new RegExp(
-        `\\.${locale.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\.(?:md|markdown))$`,
-        'i',
+      const sources = [
+        posix.join(folder, name.replace(`.${locale}.`, '.')),
+        posix.join(posix.dirname(folder), name),
+      ];
+      const source = sources.find(
+        (each) => translationFiles(each, locale).includes(path) && isFile(each),
       );
-      if (suffix.test(path)) {
-        const source = path.replace(suffix, '$1');
-        if (isFile(source)) {
-          return [source, locale];
-        }
-      }
-      const parts = path.split('/');
-      const folder = parts.at(-2);
-      if (folder !== undefined && folder.toLowerCase() === locale.toLowerCase()) {
-        const source = [...parts.slice(0, -2), parts.at(-1) as string].join('/');
-        if (isFile(source)) {
-          return [source, locale];
-        }
+      if (source !== undefined) {
+        return source;
       }
     }
     return undefined;
   };
 
   const resources = new Map<string, IResource>();
-  const translations = new Map<string, Record<string, string>>();
   const assets = new Set<string>();
   const references: IResourceReference[] = [];
   const examples = new Set(options.examples ?? []);
@@ -456,6 +476,82 @@ export function discoverResources(
     }
   };
 
+  const readFront = (path: string): IFrontMatter => {
+    const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
+    if (front.problem !== undefined) {
+      diagnostics.push({
+        source: 'resource',
+        code: 'front-matter',
+        severity: 'warning',
+        message: `The front matter cannot be read: ${front.problem}`,
+        file: path,
+        line: 1,
+      });
+    }
+    return front;
+  };
+
+  // Reads the translations of a whole file, one for each locale, and reports their problems.
+  const translationsOf = (
+    path: string,
+    title: string,
+    body: string,
+    project: string | undefined,
+  ): Record<string, IResourceTranslation> => {
+    const out: Record<string, IResourceTranslation> = {};
+    for (const locale of locales) {
+      const files = translationFiles(path, locale).filter(
+        (file) => isFile(file) && !excluded.some((pattern) => pattern.test(file)),
+      );
+      const file = files[0];
+      if (file === undefined) {
+        continue;
+      }
+      const warn = (code: string, message: string): void => {
+        diagnostics.push({ source: 'resource', code, severity: 'warning', message, file, line: 1 });
+      };
+      if (files.length > 1) {
+        warn(
+          'duplicate-translation',
+          `"${path}" has more than one translation for ${locale}: ${files.join(', ')}. The site uses the first.`,
+        );
+      }
+      const front = readFront(file);
+      const scan = markdownLinks(front.body);
+      const hash = documentHash(title, body);
+      const known = front.meta['sourceHash'];
+      if (known !== undefined && typeof known !== 'string') {
+        // YAML reads `sourceHash: 12e4` as a number, so the value needs quotes.
+        warn('source-hash', `Put the "sourceHash" in quotes: sourceHash: "${hash}".`);
+      } else if (known !== undefined && known !== hash) {
+        warn(
+          'outdated-translation',
+          `"${path}" changed after this translation. Check the translation, then set sourceHash: "${hash}".`,
+        );
+      }
+      const levels = (text: string): string =>
+        renderMarkdown(text, { dropTitle: true })
+          .headings.map((heading) => heading.level)
+          .join();
+      if (levels(front.body) !== levels(body)) {
+        warn(
+          'translation-headings',
+          `The headings differ from the headings of "${path}", so links to its sections do not work in this translation.`,
+        );
+      }
+      out[locale] = {
+        path: file,
+        title:
+          typeof front.meta['title'] === 'string' ? front.meta['title'] : (scan.title ?? title),
+        body: front.body,
+        bodyLine: front.bodyLine,
+        state: typeof known !== 'string' ? 'unknown' : known === hash ? 'current' : 'outdated',
+      };
+      follow(file, front.bodyLine, scan, project);
+    }
+    return out;
+  };
+
   for (const path of examples) {
     const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
     follow(path, front.bodyLine, markdownLinks(front.body), projectOf(projects, path));
@@ -469,26 +565,13 @@ export function discoverResources(
     ) {
       continue;
     }
-    const translation = translationOf(path);
-    if (translation !== undefined) {
-      const [source, locale] = translation;
-      const map = translations.get(source) ?? {};
-      map[locale] = path;
-      translations.set(source, map);
+    // The source of a translation finds the translation itself, so only the source goes on.
+    const source = sourceOf(path);
+    if (source !== undefined) {
       queue.push([source, 'link']);
       continue;
     }
-    const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
-    if (front.problem !== undefined) {
-      diagnostics.push({
-        source: 'resource',
-        code: 'front-matter',
-        severity: 'warning',
-        message: `The front matter cannot be read: ${front.problem}`,
-        file: path,
-        line: 1,
-      });
-    }
+    const front = readFront(path);
     const named = front.meta['type'];
     let type: ResourceType =
       TYPE_BY_NAME[
@@ -524,17 +607,13 @@ export function discoverResources(
       meta: front.meta as Readonly<Record<string, JsonValue>>,
       body: front.body,
       bodyLine: front.bodyLine,
-      translations: {},
+      translations: translationsOf(path, title, front.body, project),
     });
 
     follow(path, front.bodyLine, scan, project);
   }
-  const list = [...resources.values()]
-    .map((resource) =>
-      translations.has(resource.path)
-        ? { ...resource, translations: translations.get(resource.path) as Record<string, string> }
-        : resource,
-    )
-    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const list = [...resources.values()].sort((a, b) =>
+    a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+  );
   return { resources: list, assets: [...assets].sort(), references, diagnostics };
 }

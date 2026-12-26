@@ -46,6 +46,32 @@ export type ResourceType =
   | 'guide';
 
 /**
+ * @summary Tells if a whole-file translation is up to date with its source.
+ * @description
+ * `current`: the `sourceHash` of its front matter is the hash of the source. `outdated`: the
+ * source changed after the translation. `unknown`: the front matter has no `sourceHash`.
+ * @public
+ */
+export type TranslationState = 'current' | 'outdated' | 'unknown';
+
+/**
+ * @summary A translation of a whole resource: `NAME.<locale>.md`, or `<locale>/NAME.md`.
+ * @public
+ */
+export interface IResourceTranslation {
+  /** The file, relative to the workspace root, for example `docs/GUIDE.fr.md`. */
+  readonly path: string;
+  /** The title: `title` in its front matter, else its first `#` heading, else the title of the source. */
+  readonly title: string;
+  /** The Markdown text after the front matter. */
+  readonly body: string;
+  /** The line of the file where the body starts, from 1. */
+  readonly bodyLine: number;
+  /** Tells if the source changed after the translation. */
+  readonly state: TranslationState;
+}
+
+/**
  * @summary One resource: a Markdown document of the workspace.
  * @public
  */
@@ -66,6 +92,6 @@ export interface IResource {
   readonly body: string;
   /** The line of the file where the body starts, from 1. */
   readonly bodyLine: number;
-  /** The translations of the whole file, by locale: the file, relative to the workspace root. */
-  readonly translations: Readonly<Record<string, string>>;
+  /** The translations of the whole file, by locale. */
+  readonly translations: Readonly<Record<string, IResourceTranslation>>;
 }

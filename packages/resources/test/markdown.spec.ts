@@ -78,10 +78,10 @@ describe('renderMarkdown', () => {
       'See {@link Queue}, {@linkcode Queue#peek | peek}, {@linkplain Stack the stack} and {@link Nope}. `{@link Code}`',
       { reference: (target) => (target === 'Nope' ? undefined : `api/${target}.html`) },
     );
-    expect(out.html).toContain('<a href="api/Queue.html">Queue</a>');
+    expect(out.html).toContain('<a href="api/Queue.html"><bdi>Queue</bdi></a>');
     expect(out.html).toContain('<a href="api/Queue#peek.html"><code>peek</code></a>');
     expect(out.html).toContain('<a href="api/Stack.html">the stack</a>');
-    expect(out.html).toContain(' and <span class="ajd-unlinked">Nope</span>.');
+    expect(out.html).toContain(' and <span class="ajd-unlinked"><bdi>Nope</bdi></span>.');
     expect(out.html).toContain('<code>{@link Code}</code>');
     expect(out.unresolved).toEqual(['Nope']);
   });

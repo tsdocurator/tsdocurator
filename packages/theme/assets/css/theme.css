@@ -996,6 +996,11 @@
     border-inline-start-color: var(--ds-color-danger);
   }
 
+  .ajd-callout[data-callout='outdated'] {
+    max-inline-size: var(--ds-layout-content);
+    border-inline-start-style: dashed;
+  }
+
   .ajd-unlinked {
     border-block-end: 1px dotted var(--ds-color-text-muted);
   }
@@ -1702,7 +1707,10 @@
   .ajd-more-current,
   .ajd-more-list a,
   .ajd-breadcrumbs li,
-  .ajd-toc a {
+  .ajd-toc a,
+  .ajd-heading-text,
+  .ajd-side-docs a > span,
+  .ajd-resources th a {
     unicode-bidi: plaintext;
   }
 
@@ -1790,6 +1798,10 @@
     max-inline-size: var(--ds-layout-content);
   }
 
+  .ajd-resource > .ajd-title ~ * {
+    margin-block-start: 1.25rem;
+  }
+
   .ajd-document > * + * {
     margin-block-start: 1rem;
   }
@@ -1848,6 +1860,45 @@
   hr.ajd-md {
     border: 0;
     border-block-start: 1px solid var(--ds-color-border);
+  }
+
+  /*
+   * Translated documents (M8.3). A document with some translations marks each part that has
+   * none. A heading has the note after its text, because the layouts put numbers before it.
+   */
+  [data-untranslated-heading]::after {
+    content: attr(data-untranslated-heading);
+    display: block;
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code-tiny);
+    font-weight: var(--ds-font-weight-regular, 400);
+    letter-spacing: normal;
+  }
+
+  /* One note for a run of parts: the parts after the first keep only the dashed line. */
+  .ajd-document
+    > :is([data-untranslated], [data-untranslated-heading])
+    + [data-untranslated]::before {
+    content: none;
+  }
+
+  .ajd-document span[data-untranslated] {
+    display: block;
+  }
+
+  /*
+   * The id of a translated heading, beside the id of its source. The heading is its box, or
+   * the main column, which scrolls, cannot scroll to it.
+   */
+  .ajd-document :has(> .ajd-anchor) {
+    position: relative;
+  }
+
+  .ajd-anchor {
+    position: absolute;
+    inset-block-start: 0;
+    scroll-margin-block-start: var(--ds-space-5);
   }
 
   /*

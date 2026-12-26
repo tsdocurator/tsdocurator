@@ -14,7 +14,8 @@
  * | a table                          | in a focusable box that scrolls sideways                   |
  *
  * Repository Markdown is trusted, so its HTML is kept (A-09). Pass `html: false` for text
- * from outside the repository, such as a translation.
+ * from outside the repository. The option `translation` puts the translations of a catalog in
+ * place, with their HTML as text (`translate.ts`).
  *
  * @example
  * Render a README with links to other pages
@@ -30,6 +31,14 @@ import MarkdownIt from 'markdown-it';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 
+import {
+  alignHeadings,
+  translateTokens,
+  type IHeadingMeta,
+  type IMarkdownPartCount,
+  type IMarkdownTranslation,
+} from './translate.ts';
+
 /**
  * @summary One heading of a rendered document, for the table of contents.
  * @public
@@ -41,6 +50,8 @@ export interface IMarkdownHeading {
   readonly id: string;
   /** The text of the heading, without Markdown. */
   readonly text: string;
+  /** `true` for a heading in the source language, in a document that has translations. */
+  readonly untranslated?: boolean;
 }
 
 /**
@@ -87,6 +98,10 @@ export interface IMarkdownOptions {
   readonly reservedIds?: readonly string[];
   /** A text before each heading id, for a document that is only a part of a page. Default: none. */
   readonly idPrefix?: string;
+  /** The translations of the text parts of the document (M8.3). Default: none. */
+  readonly translation?: IMarkdownTranslation;
+  /** The headings of the source, for a whole-file translation: the same headings get the same ids. */
+  readonly sourceHeadings?: readonly IMarkdownHeading[];
 }
 
 /**
@@ -102,6 +117,8 @@ export interface IRenderedMarkdown {
   readonly title?: string;
   /** The targets of the `{@link}` tags that did not resolve. */
   readonly unresolved: readonly string[];
+  /** The numbers of translated and other text parts, when the options have a translation. */
+  readonly parts?: IMarkdownPartCount;
 }
 
 /**
@@ -267,7 +284,9 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
   rules['ajd_reference'] = (tokens, index, _options, env: IRenderEnv) => {
     const meta = tokens[index]?.meta as IReferenceMeta;
     const text = escape(meta.label ?? meta.target);
-    const inner = meta.tag === 'linkcode' ? `<code>${text}</code>` : text;
+    // A symbol name keeps the order of its characters in right-to-left text.
+    const plain = meta.label === undefined ? `<bdi>${text}</bdi>` : text;
+    const inner = meta.tag === 'linkcode' ? `<code>${text}</code>` : plain;
     const href = env.options.reference?.(meta.target);
     if (href === undefined) {
       env.unresolved.push(meta.target);
@@ -346,8 +365,25 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
 
   rules['heading_open'] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
+    const meta = token.meta as IHeadingMeta | null;
     const text = plainText(tokens[index + 1]?.children ?? []);
-    const base = `${env.options.idPrefix ?? ''}${slugify(text) || 'section'}`;
+    const base = `${env.options.idPrefix ?? ''}${slugify(meta?.source ?? text) || 'section'}`;
+    const push = (id: string): string => {
+      const mark = meta?.untranslated === true ? { untranslated: true } : {};
+      // The id comes first: the layouts look for `<h2 id="`.
+      token.attrs = [['id', id], ...(token.attrs ?? [])];
+      env.headings.push({ level: Number(token.tag.slice(1)), id, text, ...mark });
+      return self.renderToken(tokens, index, options);
+    };
+    if (meta?.id !== undefined) {
+      // A whole-file translation: the id of the source, and the id of the translated text
+      // beside it, because links between translated files use that one.
+      const alias = env.ids.has(base)
+        ? ''
+        : `<span class="ajd-anchor" id="${escape(base)}"></span>`;
+      env.ids.set(base, env.ids.get(base) ?? 0);
+      return `${push(meta.id)}${alias}`;
+    }
     // GitHub adds -1, -2 and so on to an id that the page has already.
     let id = base;
     if (env.ids.has(base)) {
@@ -359,9 +395,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       env.ids.set(base, count);
     }
     env.ids.set(id, env.ids.get(id) ?? 0);
-    token.attrSet('id', id);
-    env.headings.push({ level: Number(token.tag.slice(1)), id, text });
-    return self.renderToken(tokens, index, options);
+    return push(id);
   };
   return md;
 }
@@ -376,8 +410,9 @@ const instances = new Map<boolean, MarkdownIt>();
  * @summary Returns the shared markdown-it instance for an HTML setting.
  * @param {boolean} html Keeps raw HTML.
  * @returns {MarkdownIt} The instance.
+ * @internal
  */
-function markdownIt(html: boolean): MarkdownIt {
+export function markdownIt(html: boolean): MarkdownIt {
   let md = instances.get(html);
   if (md === undefined) {
     md = createMarkdownIt(html);
@@ -411,9 +446,10 @@ function markdownIt(html: boolean): MarkdownIt {
  * ```
  *
  * @example
- * Example 3: A translation from outside the repository
+ * Example 3: A document with translated parts
  * ```ts
- * renderMarkdown(text, { html: false });
+ * const translation = { of: (text) => french.get(text), attributes: { lang: 'en' }, note: 'Non traduit' };
+ * renderMarkdown('## Install\n\nRun it.\n', { translation }).parts; // { translated: 1, untranslated: 1 }
  * ```
  *
  * @param {string} source The Markdown, without front matter.
@@ -439,12 +475,22 @@ export function renderMarkdown(source: string, options: IMarkdownOptions = {}): 
       tokens.splice(0, 3);
     }
   }
+  if (options.sourceHeadings !== undefined && alignHeadings(tokens, options.sourceHeadings)) {
+    for (const heading of options.sourceHeadings) {
+      env.ids.set(heading.id, 0);
+    }
+  }
+  const parts =
+    options.translation === undefined
+      ? undefined
+      : translateTokens(tokens, env, options.translation);
   const html = md.renderer.render(tokens, md.options, env);
   return {
     html,
     headings: env.headings,
     ...(title === undefined ? {} : { title }),
     unresolved: env.unresolved,
+    ...(parts === undefined ? {} : { parts }),
   };
 }
 

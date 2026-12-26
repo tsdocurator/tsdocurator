@@ -350,7 +350,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Content.** `altjsdoc i18n extract` writes `<catalogs>/<locale>.json` with one entry for each part of each comment that the site shows: `{ source, hash, text, stale? }`. The hash is the first 12 hex digits of the SHA-256 of the source text.
   - **Deviation:** content entries are doc-comment text, not ICU. A doc comment has `{@link}` tags, code spans and Markdown, and ICU syntax (`{`, `}`, `'`) would clash with them. The translation is parsed as a comment. Each link gets the place of the source link with the same target, so links keep working.
   - An inherited comment has the keys of the symbol it comes from, so it is translated once. Private members are not in the catalog.
-  - Resources (`res:<path>#<blockHash>`) and whole-file translations move to M8, with the resources.
+  - Resources (`res:<path>#<hash>`) and whole-file translations came with M8.3 (§13.2).
 - **Pages.** Each locale gets `<version>/<locale>/…`, its cards, its search index and its messages. The navigation data is shared: its paths are relative to the locale folder. Each page has `lang`, `dir`, `hreflang` alternates and a language picker. The root page picks the locale from `navigator.languages` (an exact match first, then the language), with a refresh to the source locale when scripts are off.
 - **Scripts and directions (R-28).** The CSS puts the Noto font of the script first for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic, and the build adds the font to the Google Fonts link. Arabic and the other connected scripts get no letter spacing. Code, signatures and symbol names stay left to right; arrows turn on right-to-left pages.
 
@@ -369,7 +369,19 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Layouts.** `type` in the front matter, else the file name (`CHANGELOG.md`, `MILESTONES.md`, `ARCHITECTURE.md` and others), else `document`. Architecture, conventions and guide number their sections when the headings have no numbers. Plan, roadmap and milestones show a table of the status of each section: the words after "Status" and a colon, with the state they mean (done, active, planned, blocked). A roadmap adds a timeline, a tutorial numbered steps and their list, and a changelog the list of its versions.
 - **Search.** Each resource is found by its title, and each `##` and `###` heading by its text.
 - **Doc comments** use the same renderer since M8.2 (`renderCommentMarkdown`): lists, tables, quotes, emphasis, links and headings. The comment tree has the tags, the code spans and the code blocks already apart, so the site writes the nodes as Markdown again, with a placeholder for each inline tag. Headings go three levels down. Formatting elements of HTML stay when each one is closed, and other tags are text, so `Promise<T>` keeps its `<T>`. The HTML of a translation is always text (R-21).
-- **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha. Translations of resources come in M8.3: in a target locale, a resource page shows the source with the "not translated" note.
+- **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha.
+
+### 13.2 What M8.3 built: translated resources
+
+- **Whole file.** `NAME.<locale>.md`, or `<locale>/NAME.md` beside `NAME.md`, is the translation of `NAME.md`, also for a README. It is not a resource of its own. Its links and images are read as those of the source. It wins over the catalog, so `i18n extract` lists no parts of that resource for that locale.
+- **Is it up to date?** `sourceHash` in the front matter of the translation is the hash of the title and the body of the source. `i18n extract` prints the value. When the source changes, `lint` warns, and the page shows the translation with a notice and a link to the source. This differs from a catalog entry, where a stale part shows the source: one changed word must not hide a whole document.
+- **Parts.** For the other resources, the catalog has one entry for each text part: a heading, a paragraph, an item of a list or a cell of a table. The key is `res:<path>#<hash of the text>`. The structure of the page always comes from the source, so a translation cannot break it. Code blocks, blocks of HTML, and texts with only code, a package name or a version are not parts.
+- **A changed part** has a new hash, so it has a new key. `i18n extract` compares it with the old parts of the same file, and moves the translation of the most similar one to the new key with `"stale": true`. An obsolete entry with no translation is removed.
+- **Fallback.** A document with no translation has one "not translated" note. In a document with some translations, each part that has none has its language, its direction and the note.
+- **Section ids** are the ids of the source in every locale, so a link to `GUIDE.md#install` works in each of them, and the language picker keeps the section when scripts are on. A whole-file translation gets them when it has the same headings, and it keeps its own ids too. When the headings differ, `lint` warns.
+- **Links between languages.** A link to `GUIDE.fr.md` goes to the French page. A link from `GUIDE.fr.md` to `GUIDE.md` goes to the page in the source language.
+- **Status tables** find the status in the source text, and show the word for it in the language of the page.
+- **HTML.** The HTML of a catalog entry is text, except formatting elements with no attributes, such as `<kbd>`, when each one is closed (R-21). A whole-file translation is a file of the repository, so its HTML stays (A-09).
 
 ## 14. Examples
 
@@ -388,7 +400,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Page.** The section **Examples** of a module page shows each file, and each example as an accordion with its runtime, its text, its source files and its output. The accordions start open on a page with four examples or fewer. A link to an example opens it. There is no Run button (P-032).
 - **Links.** The links of an example file follow the rules of resources (§13.1). A link to an example file goes to the page that shows it.
 - **Search.** Each example is found by its title.
-- **Locales.** In a target locale, the text of the examples is the source with the "not translated" note until M8.3. The labels are translated.
+- **Locales.** The titles and the texts of the examples are parts in the catalog, with the keys of resources (§13.2). The code and the output are never translated. There is no whole-file translation of an example file, because a copy of the code would become old.
 
 ## 15. Playground and the runner protocol
 
@@ -423,6 +435,13 @@ The protocol is language-neutral, so a runner can be written in Go, Python, Rust
 ## 16. Versioned docs
 
 Each build writes to `<base>/<version>/`. A root `versions.json` lists the versions and the `latest` alias, and the site has a version picker. The version comes from the config, a git tag or the package version **(P-020)**.
+
+**Built today:** the version folder only. A build replaces the folder of its own version and keeps the others. There is no `versions.json`, no picker and no reading of git tags, npm or GitHub releases.
+
+**Planned:**
+
+- **M10.1** adds `versions.json`, the picker in the header and the `latest` alias.
+- **M10.2** adds past releases from git tags, the npm registry and GitHub releases **(P-033)**.
 
 ## 17. WebKrnl plumbing
 

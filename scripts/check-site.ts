@@ -208,7 +208,13 @@ function pickPages(site: string): string[] {
       const locale = path.split('/').slice(0, 2).join('/');
       const other =
         symbol === undefined ? undefined : `${locale}/${symbol.slice((first ?? '').length + 1)}`;
-      return other !== undefined && html.includes(other) ? [path, other] : [path];
+      // A document with translations has most of the marks of a fallback (M8.3).
+      const documents = html.filter(
+        (each) => each.startsWith(`${locale}/resources/`) && /\/(GUIDE|README)\.html$/.test(each),
+      );
+      return [path, other, documents[0]].filter(
+        (each): each is string => each !== undefined && html.includes(each),
+      );
     });
   // A page can have more than one role, such as the project page with the most examples.
   return [

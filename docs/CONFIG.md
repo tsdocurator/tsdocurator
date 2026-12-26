@@ -121,7 +121,7 @@ A site has one source locale and any number of target locales. Each locale gets 
    { "locales": { "source": "en", "targets": ["fr", "ar"] } }
    ```
 
-2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`, with one entry for each part of each doc comment that the site shows:
+2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`, with one entry for each part of each doc comment, each document and each example that the site shows:
 
    ```bash
    altjsdoc i18n extract
@@ -141,5 +141,32 @@ An entry looks like this:
 - A part with no translation, or a stale one, shows the source text with a "Not translated" note.
 - The UI text of altjsdoc comes in English, French and Arabic. To change a UI message, or to add a language that altjsdoc does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@altjsdoc/site/i18n/en.json`.
 - Right-to-left locales (Arabic, Hebrew, Persian, Urdu) get `dir="rtl"`. Code and names stay left to right. The site loads a Noto font for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic text.
+
+### Documents and examples
+
+A document has two ways to be translated:
+
+- **The whole file.** Write `docs/GUIDE.fr.md` or `docs/fr/GUIDE.md` beside `docs/GUIDE.md`. The same works for a README: `README.fr.md`. Keep the same headings, so that links to the sections work.
+
+  To know when the source changes, put its hash in the front matter of the translation, in quotes. `altjsdoc i18n extract` prints the value:
+
+  ```yaml
+  ---
+  title: Bien démarrer
+  sourceHash: '675f50dc27ed'
+  ---
+  ```
+
+  When the source changes, `altjsdoc lint` warns, and the page shows a notice with a link to the source. Check the translation, then set the new hash.
+
+- **Part by part, in the catalog.** Each heading, paragraph, list item and table cell of a document with no translated file is an entry. The titles and the texts of the examples are entries too:
+
+  ```json
+  "res:docs/GUIDE.md#9c41d0b7e2aa": { "source": "Run `pnpm install`.", "hash": "9c41d0b7e2aa", "text": "Exécutez `pnpm install`." }
+  ```
+
+  The `text` is Markdown for one line of text: emphasis, code, links and `{@link}` tags work, and headings and lists do not. HTML shows as text, except elements such as `<kbd>` and `<br>` with no attributes. When a part changes a little, `i18n extract` keeps its translation as stale.
+
+Code is never translated.
 
 The options of later milestones (versions, the playground and sign-in) come with those milestones, with their schema.

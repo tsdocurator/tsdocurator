@@ -149,8 +149,8 @@ describe('the examples on the pages', () => {
     expect(html).toContain(
       '<a href="collections/index.html#examples-packages-lib-barrels-src-collections">collections</a>',
     );
-    expect(html).toMatch(/<a href="limit\.html">(?:<code>)?limit/);
-    expect(html).toContain('<span class="ajd-unlinked">NoSuchExample</span>');
+    expect(html).toMatch(/<a href="limit\.html"><bdi>limit/);
+    expect(html).toContain('<span class="ajd-unlinked"><bdi>NoSuchExample</bdi></span>');
     const broken = siteProblems(site.files, site.copies).broken;
     expect(broken.filter((link) => link.includes('example'))).toEqual([]);
   });

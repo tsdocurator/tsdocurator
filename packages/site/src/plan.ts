@@ -110,6 +110,8 @@ export interface ISitePlan {
   readonly usePathOf: (ref: SymbolRef) => string | undefined;
   /** The resource pages, by the path of the resource. */
   readonly resources: ReadonlyMap<string, IResourcePage>;
+  /** The whole-file translations, by their path: the resource and the locale (M8.3). */
+  readonly translations: ReadonlyMap<string, ITranslatedFile>;
   /** The path of the list of all resources, when the site has resources. */
   readonly resourceIndex?: string;
   /** Returns the output path of the copy of an asset, by its path in the workspace. */
@@ -122,6 +124,17 @@ export interface ISitePlan {
   readonly examplesPath: (file: string) => string | undefined;
   /** Returns the module page of a source file, by its path in the workspace, when the file has one. */
   readonly fileModule: (path: string) => ModuleId | undefined;
+}
+
+/**
+ * @summary The place of a whole-file translation in the site: the page of its source, in its locale.
+ * @public
+ */
+export interface ITranslatedFile {
+  /** The path of the source, for example `docs/GUIDE.md`. */
+  readonly source: string;
+  /** The locale of the translation. */
+  readonly locale: string;
 }
 
 /**
@@ -351,6 +364,14 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     ]),
   );
 
+  const translations = new Map<string, ITranslatedFile>(
+    (model.resources ?? []).flatMap((resource) =>
+      Object.entries(resource.translations).map(
+        ([locale, file]) => [file.path, { source: resource.path, locale }] as const,
+      ),
+    ),
+  );
+
   const examples = new Map<ModuleId, IExampleFile[]>();
   const examplePages = new Map<string, string>();
   for (const file of model.examples ?? []) {
@@ -369,6 +390,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     examples,
     examplesPath: (file) => examplePages.get(file),
     resources,
+    translations,
     ...(resources.size === 0 ? {} : { resourceIndex: `${prefix}/resources.html` }),
     assetPath: (path) => `${options.version}/assets/${path}`,
     fileModule: (path) => files.get(path),

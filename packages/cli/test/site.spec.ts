@@ -81,13 +81,13 @@ describe('the static site of the pnpm fixture', () => {
     expect(problems.broken).toEqual([]);
     expect(problems.unlinked.sort()).toEqual([
       // An example of the fixture has a reference that does not resolve, on purpose.
-      '1.0.0/en/api/@fx/lib-barrels/index.html: NoSuchExample',
+      '1.0.0/en/api/@fx/lib-barrels/index.html: <bdi>NoSuchExample</bdi>',
       '1.0.0/en/api/@fx/lib-links/describe.html: <code>NoSuchThing</code>',
       '1.0.0/en/api/@fx/lib-links/index.html: <code>NoSuchThing</code>',
       // The index repeats the summary of describe().
       '1.0.0/en/index-all.html: <code>NoSuchThing</code>',
       // The links of the notes of the fixture that the site does not have, on purpose.
-      '1.0.0/en/resources/docs/notes/LINKS.html: NoSuchSymbol',
+      '1.0.0/en/resources/docs/notes/LINKS.html: <bdi>NoSuchSymbol</bdi>',
       '1.0.0/en/resources/docs/notes/LINKS.html: link out',
       '1.0.0/en/resources/docs/notes/LINKS.html: missing page',
       '1.0.0/en/resources/docs/notes/LINKS.html: secret',

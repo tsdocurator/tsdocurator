@@ -8,6 +8,7 @@
  * | -------- | -------------------------------------- | ----------------------- | ---------------------------------------- |
  * | UI       | `site.*`, `nav.*`, `kind.*` and others | ICU MessageFormat       | `i18n/<locale>.json` of this package, then the `ui` section of the project catalog |
  * | Content  | `sym:<ref>#summary`, `#param:<name>` … | doc-comment text        | the `content` section of the project catalog |
+ * | Content  | `res:<path>#<hash>`                    | inline Markdown         | the same section: the parts of resources and examples (M8.3) |
  *
  * Content entries are comment text, not ICU: comment text is full of `{@link …}` braces,
  * which ICU would make translators escape. A translated part keeps its links: each link
@@ -119,6 +120,11 @@ export interface ITranslator {
   readonly compiled: (keys: readonly string[]) => Record<string, CompiledMessage>;
   /** Returns a comment with its parts translated, by the base of its keys, such as `sym:@fx/lib:Queue`. */
   readonly doc: (comment: IDocComment | undefined, base: string) => IDocComment | undefined;
+  /**
+   * Returns the translation of a text part of a Markdown file, by the path of the file and
+   * the text of the part, or `undefined` when it has no current translation.
+   */
+  readonly markdown: (path: string, text: string) => string | undefined;
   /** Tells if inline nodes are a fallback to the source text: the site marks them. */
   readonly untranslated: (nodes: readonly IInlineNode[]) => boolean;
 }
@@ -173,6 +179,18 @@ function chainOf(locale: string, source: string): string[] {
  */
 export function sourceHash(text: string): string {
   return createHash('sha256').update(text).digest('hex').slice(0, 12);
+}
+
+/**
+ * @summary Returns the key of a text part of a Markdown file.
+ * @description The hash of the text is in the key, so two equal parts of a file are one entry.
+ * @param {string} path The file, relative to the workspace root.
+ * @param {string} text The text part.
+ * @returns {string} The key, for example `res:docs/GUIDE.md#3f2a9c01d4e7`.
+ * @public
+ */
+export function resourceKey(path: string, text: string): string {
+  return `res:${path}#${sourceHash(text)}`;
 }
 
 /**
@@ -468,6 +486,12 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
     text,
     compiled: (keys) => Object.fromEntries(keys.map((key) => [key, compile(key)])),
     doc,
+    markdown: (path, source) => {
+      const entry = options.catalog?.content?.[resourceKey(path, source)];
+      return entry === undefined || entry.stale === true || entry.text.trim() === ''
+        ? undefined
+        : entry.text;
+    },
     untranslated: (nodes) => untranslatedNodes.has(nodes),
   };
 }
@@ -494,10 +518,87 @@ export interface IExtractReport {
   readonly added: readonly string[];
   /** The keys whose source changed since the translation. */
   readonly stale: readonly string[];
-  /** The keys of the catalog that the site no longer has, for example after a rename (A-29). They stay in the catalog. */
+  /** The keys with a translation that the site no longer has, for example after a rename (A-29). They stay in the catalog. */
   readonly obsolete: readonly string[];
   /** The number of entries with a current translation. */
   readonly translated: number;
+}
+
+/**
+ * @summary The least likeness of two texts, from 0 to 1, for the second to be a change of the first.
+ * @type {number}
+ */
+const ALIKE = 0.5;
+
+/**
+ * @summary Returns the likeness of two sets of words: twice the common words, divided by all words.
+ * @param {ReadonlySet<string>} a The words of a text.
+ * @param {ReadonlySet<string>} b The words of the other text.
+ * @returns {number} From 0, no common word, to 1, the same words.
+ */
+function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
+  let common = 0;
+  for (const word of a) {
+    common += b.has(word) ? 1 : 0;
+  }
+  return a.size + b.size === 0 ? 0 : (2 * common) / (a.size + b.size);
+}
+
+/**
+ * @summary Moves the translations of changed parts of Markdown files to the new keys, and marks them stale.
+ *
+ * @description
+ * For each file, the function compares each new part with the translated parts that the file
+ * no longer has. The pairs that are most alike come first, and each old part is used once.
+ *
+ * ```text
+ *   res:docs/GUIDE.md#aaa  "Install the package."  --+
+ *                                                    +-- alike --> res:docs/GUIDE.md#bbb, stale
+ *   res:docs/GUIDE.md#bbb  "Install the packages." --+
+ * ```
+ *
+ * @param {Record<string, IContentEntry>} entries The entries of the catalog. The function changes them.
+ * @param {readonly IContentSource[]} sources The parts of the site.
+ * @param {ReadonlySet<string>} keys The keys of the parts.
+ */
+function moveChangedParts(
+  entries: Record<string, IContentEntry>,
+  sources: readonly IContentSource[],
+  keys: ReadonlySet<string>,
+): void {
+  const words = (text: string): Set<string> =>
+    new Set(text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []);
+  const fileOf = (key: string): string => key.slice(0, key.lastIndexOf('#'));
+  const gone = new Map<string, Array<readonly [key: string, words: Set<string>]>>();
+  for (const [key, entry] of Object.entries(entries)) {
+    if (key.startsWith('res:') && !keys.has(key) && entry.text.trim() !== '') {
+      const list = gone.get(fileOf(key)) ?? [];
+      list.push([key, words(entry.source)]);
+      gone.set(fileOf(key), list);
+    }
+  }
+  const pairs = sources
+    .filter((part) => !Object.hasOwn(entries, part.key) && gone.has(fileOf(part.key)))
+    .flatMap((part) => {
+      const own = words(part.text);
+      return (gone.get(fileOf(part.key)) ?? []).map(
+        ([key, old]) => [likeness(old, own), key, part] as const,
+      );
+    })
+    .filter(([like]) => like >= ALIKE)
+    .sort((a, b) => b[0] - a[0]);
+  for (const [, key, part] of pairs) {
+    const old = entries[key];
+    if (old !== undefined && !Object.hasOwn(entries, part.key)) {
+      entries[part.key] = {
+        source: part.text,
+        hash: sourceHash(part.text),
+        text: old.text,
+        stale: true,
+      };
+      delete entries[key];
+    }
+  }
 }
 
 /**
@@ -508,8 +609,12 @@ export interface IExtractReport {
  * keeps its translation; when its source changed, the entry gets the new source and hash
  * and `stale: true`, so the site shows the source until a translator checks it and removes
  * the mark. A key that the site no longer has stays in the catalog, and the report lists
- * it as obsolete (A-29: a rename does not move a translation). The UI section is kept as
- * it is.
+ * it as obsolete (A-29: a rename does not move a translation). An entry with no translation
+ * has nothing to keep, so it goes. The UI section is kept as it is.
+ *
+ * The key of a part of a Markdown file has the hash of its text, so a change of the text
+ * makes a new key. The function then looks for the old part of the same file that is most
+ * like the new one, and moves its translation to the new key with `stale: true`.
  *
  * @example
  * Example 1: A first extract
@@ -535,7 +640,9 @@ export function extractCatalog(
   locale: string,
   sources: readonly IContentSource[],
 ): IExtractReport {
-  const before = catalog?.content ?? {};
+  const before = { ...catalog?.content };
+  const keys = new Set(sources.map((part) => part.key));
+  moveChangedParts(before, sources, keys);
   const content: Record<string, IContentEntry> = {};
   const added: string[] = [];
   const stale: string[] = [];
@@ -565,8 +672,9 @@ export function extractCatalog(
       }
     }
   }
-  const keys = new Set(sources.map((part) => part.key));
-  const obsolete = Object.keys(before).filter((key) => !keys.has(key));
+  const obsolete = Object.keys(before).filter(
+    (key) => !keys.has(key) && before[key]?.text.trim() !== '',
+  );
   for (const key of obsolete) {
     content[key] = before[key] as IContentEntry;
   }

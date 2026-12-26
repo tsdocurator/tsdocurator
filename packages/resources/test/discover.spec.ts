@@ -4,12 +4,14 @@
  * @author MathAid
  */
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { discoverResources, isSecretFile, resolveLocalLink } from '../src/index.ts';
+import { discoverResources, documentHash, isSecretFile, resolveLocalLink } from '../src/index.ts';
 
 /**
  * @summary The pnpm fixture. Discovery reads files only, so it needs no install.
@@ -91,11 +93,18 @@ describe('discoverResources', () => {
   it('keeps the translation of a whole file out of the list, beside its source', () => {
     const french = discoverResources(FIXTURE, { projects: PROJECTS, locales: ['fr'] });
     expect(french.resources.some((resource) => resource.path === 'docs/GUIDE.fr.md')).toBe(false);
-    expect(
-      french.resources.find((resource) => resource.path === 'docs/GUIDE.md')?.translations,
-    ).toEqual({
-      fr: 'docs/GUIDE.fr.md',
+    const { fr } =
+      french.resources.find((resource) => resource.path === 'docs/GUIDE.md')?.translations ?? {};
+    expect(fr).toMatchObject({
+      path: 'docs/GUIDE.fr.md',
+      title: 'Bien démarrer',
+      bodyLine: 5,
+      state: 'unknown',
     });
+    expect(fr?.body).toContain('## Installer');
+    // The links of the translation are read too, and the translation is complete.
+    expect(french.references.some((each) => each.file === 'docs/GUIDE.fr.md')).toBe(true);
+    expect(french.diagnostics.some((each) => each.file === 'docs/GUIDE.fr.md')).toBe(false);
   });
 
   it('takes other folders, no READMEs, and globs to leave out', () => {
@@ -109,6 +118,77 @@ describe('discoverResources', () => {
     const notes = discoverResources(FIXTURE, { folders: ['docs/notes'], readme: false });
     // LINKS.md links to nothing that exists, so it is the only resource.
     expect(notes.resources.map((resource) => resource.path)).toEqual(['docs/notes/LINKS.md']);
+  });
+});
+
+describe('whole-file translations', () => {
+  /**
+   * @summary A temporary workspace with translations in good and bad states.
+   * @type {string}
+   */
+  let root: string;
+
+  /**
+   * @summary The hash of the source of every translation in the workspace.
+   * @type {string}
+   */
+  const hash = documentHash('Guide', '# Guide\n\n## One\n');
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'altjsdoc-translations-'));
+    const files: Readonly<Record<string, string>> = {
+      'README.md': '# Guide\n\n## One\n',
+      'README.fr.md': `---\nsourceHash: "${hash}"\n---\n# Lisez-moi\n\n## Un\n\n![Écran](écran.png) [rien](rien.md)\n`,
+      'écran.png': '',
+      'docs/A.md': '# Guide\n\n## One\n',
+      'docs/fr/A.md': '---\nsourceHash: "000000000000"\n---\n## Un\n',
+      'docs/B.md': '# Guide\n\n## One\n',
+      'docs/B.fr.md': '---\nsourceHash: 123456789012\n---\n# B\n\n## Un\n\n## Deux\n',
+      'docs/fr/B.md': '# B\n\n## Un\n',
+      'docs/C.fr.md': '# With no source\n',
+      'docs/D.md': '# Guide\n\n## One\n',
+      'docs/D.de.md': '# Not a locale of the site\n',
+    };
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('finds both forms, for a README too, and tells if the source changed', () => {
+    const found = discoverResources(root, { locales: ['fr'] });
+    const states = found.resources.map((resource) => [
+      resource.path,
+      resource.translations['fr']?.path,
+      resource.translations['fr']?.title,
+      resource.translations['fr']?.state,
+    ]);
+    expect(states).toEqual([
+      ['README.md', 'README.fr.md', 'Lisez-moi', 'current'],
+      // A translation with no title has the title of its source.
+      ['docs/A.md', 'docs/fr/A.md', 'Guide', 'outdated'],
+      ['docs/B.md', 'docs/B.fr.md', 'B', 'unknown'],
+      ['docs/C.fr.md', undefined, undefined, undefined],
+      ['docs/D.de.md', undefined, undefined, undefined],
+      ['docs/D.md', undefined, undefined, undefined],
+    ]);
+    expect(found.assets).toEqual(['écran.png']);
+    expect(found.diagnostics.map((each) => `${each.code} ${each.file}`)).toEqual([
+      'broken-link README.fr.md',
+      'outdated-translation docs/fr/A.md',
+      'duplicate-translation docs/B.fr.md',
+      'source-hash docs/B.fr.md',
+      'translation-headings docs/B.fr.md',
+    ]);
+    expect(found.diagnostics[1]?.message).toContain(`sourceHash: "${hash}"`);
+  });
+
+  it('leaves out the translations of `exclude`', () => {
+    const found = discoverResources(root, { locales: ['fr'], exclude: ['docs/B.fr.md'] });
+    const guide = found.resources.find((resource) => resource.path === 'docs/B.md');
+    expect(guide?.translations['fr']?.path).toBe('docs/fr/B.md');
   });
 });
 
