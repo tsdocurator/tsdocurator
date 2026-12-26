@@ -235,10 +235,19 @@ imports:
     barrel src/transport/index.ts
     barrel src/unit/index.ts
   entry @webkrnl/core/testing (src/testing/index.ts)
+  entry @webkrnl/core/conformance (src/conformance/index.ts)
   entry @webkrnl/core/worker (src/processor/processor.worker.ts)
 files:
   directory @webkrnl/core [public]
     directory src [public]
+      directory conformance [public]
+        barrel index.ts [public]
+        file conformance.const.ts [public]
+        file conformance.error.ts [public]
+        file conformance.schema.ts [public]
+        file conformance.ts [public]
+        file conformance.types.ts [public]
+        file conformance.utils.ts [public]
       directory packet [public]
         barrel index.ts [public]
         file packet.const.ts [public]
@@ -306,6 +315,28 @@ files:
         file unit.types.ts [public]
       barrel index.ts [public]
 canonical:
+  packages/core/src/conformance/conformance.const.ts:CONFORMANCE_SUITE -> @webkrnl/core/conformance CONFORMANCE_SUITE (entry)
+  packages/core/src/conformance/conformance.const.ts:RULE_ID_PATTERN -> @webkrnl/core/conformance RULE_ID_PATTERN (entry)
+  packages/core/src/conformance/conformance.const.ts:RULE_LEVEL -> @webkrnl/core/conformance RULE_LEVEL (entry)
+  packages/core/src/conformance/conformance.const.ts:RULE_LEVELS -> @webkrnl/core/conformance RULE_LEVELS (entry)
+  packages/core/src/conformance/conformance.const.ts:RULE_OUTCOME -> @webkrnl/core/conformance RULE_OUTCOME (entry)
+  packages/core/src/conformance/conformance.const.ts:RULE_OUTCOMES -> @webkrnl/core/conformance RULE_OUTCOMES (entry)
+  packages/core/src/conformance/conformance.error.ts:RuleFailedError -> @webkrnl/core/conformance RuleFailedError (entry)
+  packages/core/src/conformance/conformance.error.ts:RuleSkippedError -> @webkrnl/core/conformance RuleSkippedError (entry)
+  packages/core/src/conformance/conformance.schema.ts:isConformanceReport -> @webkrnl/core/conformance isConformanceReport (entry)
+  packages/core/src/conformance/conformance.schema.ts:isRuleResult -> @webkrnl/core/conformance isRuleResult (entry)
+  packages/core/src/conformance/conformance.ts:runKernelConformance -> @webkrnl/core/conformance runKernelConformance (entry)
+  packages/core/src/conformance/conformance.ts:runUnitConformance -> @webkrnl/core/conformance runUnitConformance (entry)
+  packages/core/src/conformance/conformance.types.ts:IConformanceReport -> @webkrnl/core/conformance IConformanceReport (entry)
+  packages/core/src/conformance/conformance.types.ts:IConformanceRule -> @webkrnl/core/conformance IConformanceRule (entry)
+  packages/core/src/conformance/conformance.types.ts:IConformanceRunOptions -> @webkrnl/core/conformance IConformanceRunOptions (entry)
+  packages/core/src/conformance/conformance.types.ts:IRuleResult -> @webkrnl/core/conformance IRuleResult (entry)
+  packages/core/src/conformance/conformance.types.ts:IUnitConformanceOptions -> @webkrnl/core/conformance IUnitConformanceOptions (entry)
+  packages/core/src/conformance/conformance.types.ts:TRuleLevel -> @webkrnl/core/conformance TRuleLevel (entry)
+  packages/core/src/conformance/conformance.types.ts:TRuleOutcome -> @webkrnl/core/conformance TRuleOutcome (entry)
+  packages/core/src/conformance/conformance.utils.ts:assertRule -> @webkrnl/core/conformance assertRule (entry)
+  packages/core/src/conformance/conformance.utils.ts:runConformanceRules -> @webkrnl/core/conformance runConformanceRules (entry)
+  packages/core/src/conformance/conformance.utils.ts:sameData -> @webkrnl/core/src/conformance/conformance.utils.ts sameData (file)
   packages/core/src/packet/packet.const.ts:DEFAULT_TRAIL_LIMITS -> @webkrnl/core DEFAULT_TRAIL_LIMITS (entry)
   packages/core/src/packet/packet.const.ts:EMPTY_TRAIL -> @webkrnl/core EMPTY_TRAIL (entry)
   packages/core/src/packet/packet.const.ts:IMPORTANCE -> @webkrnl/core IMPORTANCE (entry)
