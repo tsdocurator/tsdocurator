@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 
 /**
  * @summary One size of the check.
@@ -135,6 +135,52 @@ export async function runAxe(page: Page, axe: string, part?: string): Promise<IV
  */
 export const NO_FONTS =
   '--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND';
+
+/**
+ * @summary A font file, or a font style sheet. It stays after its context closes.
+ */
+interface IFontFile {
+  /** The status of the answer. */
+  readonly status: number;
+  /** The headers of the answer. */
+  readonly headers: Readonly<Record<string, string>>;
+  /** The content. */
+  readonly body: Buffer;
+}
+
+/** The answers of the font servers, by address. Every context of the check shares them. */
+const fonts = new Map<string, Promise<IFontFile>>();
+
+/**
+ * @summary Loads each font file one time for all contexts of a check.
+ * @description
+ * A new context has an empty cache, so each one would load the fonts again. On a slow network,
+ * the pages then wait longer than a check does. The pages still get the real fonts.
+ * @param {BrowserContext} context The context.
+ * @returns {Promise<void>}
+ */
+export async function shareFonts(context: BrowserContext): Promise<void> {
+  await context.route(/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, async (route) => {
+    const url = route.request().url();
+    const load = async (): Promise<IFontFile> => {
+      const response = await route.fetch({ timeout: 30_000 });
+      return {
+        status: response.status(),
+        headers: response.headers(),
+        body: await response.body(),
+      };
+    };
+    const file = fonts.get(url) ?? load();
+    fonts.set(url, file);
+    try {
+      await route.fulfill(await file);
+    } catch {
+      // The page shows with the fonts of the computer, as for a reader with no network.
+      fonts.delete(url);
+      await route.abort().catch(() => {});
+    }
+  });
+}
 
 /**
  * @summary Starts the installed Chrome, or the browser of `TSDOCURATOR_CHROME`.

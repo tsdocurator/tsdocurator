@@ -58,7 +58,15 @@ import { sandboxPage } from '@tsdocurator/runner-protocol';
 import { serveSite } from '@tsdocurator/site';
 import type { Browser, Locator, Page } from 'playwright-core';
 
-import { axeSource, launchChrome, NO_FONTS, runAxe, SIZES, THEMES } from './page-checks.ts';
+import {
+  axeSource,
+  launchChrome,
+  NO_FONTS,
+  runAxe,
+  shareFonts,
+  SIZES,
+  THEMES,
+} from './page-checks.ts';
 
 /**
  * @summary A page of the site with examples that can run.
@@ -820,6 +828,7 @@ async function checkViews(
           colorScheme: theme.colorScheme,
           reducedMotion: 'reduce',
         });
+        await shareFonts(context);
         await context.addInitScript(
           (saved) => {
             localStorage.setItem('platform:theme', JSON.stringify(saved));

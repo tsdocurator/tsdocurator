@@ -14,6 +14,11 @@
  *    data (`<version>/data/cards.js`) loads the first time the reader points at a link.
  *
  * Every page works with no script. The script only adds to the page.
+ *
+ * A framework project (section 18 of `docs/ARCHITECTURE.md`) shows many pages in one document.
+ * It sets `window.__TDC__.app`, and calls `window.__TDC__.mount()` after each page is in the
+ * document. So a function here can run more than once: it adds its listeners of the document
+ * and the window with `listen`, which removes them before the next page.
  * @author MathAid
  */
 
@@ -23,17 +28,45 @@
   /** The root element of the page. */
   var root = document.documentElement;
 
-  /** The URL of the output folder, relative to the page. */
-  var base = root.getAttribute('data-root') || './';
+  /** The start of the address of a page: the output folder, relative to the page. An app has its own address here. */
+  var base = './';
 
   /** The version folder of the page, which has the scripts, the icons and the data. */
-  var folder = base + encodeURIComponent(root.getAttribute('data-version') || '') + '/';
+  var folder = './';
 
   /** The end of the address of each file that changes with the build, so an old copy is not used (R-18). */
-  var stamp = root.getAttribute('data-build') ? '?v=' + root.getAttribute('data-build') : '';
+  var stamp = '';
 
   /** The folder of the pages of this version and locale, for example `1.0.0/fr`. */
-  var prefix = root.getAttribute('data-prefix') || '';
+  var prefix = '';
+
+  /** Removes the listeners of the page, when it goes away. */
+  var life = new AbortController();
+
+  /**
+   * @summary Reads the addresses of the page from the attributes of the root element.
+   * @returns {void}
+   */
+  function readPage() {
+    base = root.getAttribute('data-root') || './';
+    // The files of an app are not in the same place as its pages.
+    var files = root.getAttribute('data-files') || base;
+    folder = files + encodeURIComponent(root.getAttribute('data-version') || '') + '/';
+    stamp = root.getAttribute('data-build') ? '?v=' + root.getAttribute('data-build') : '';
+    prefix = root.getAttribute('data-prefix') || '';
+  }
+
+  /**
+   * @summary Adds a listener that goes away with the page.
+   * @param {EventTarget} target The document, the window or a media query.
+   * @param {string} type The name of the event.
+   * @param {(event: Event) => void} handler The function.
+   * @param {object} [options] More options, such as `capture`.
+   * @returns {void}
+   */
+  function listen(target, type, handler, options) {
+    target.addEventListener(type, handler, Object.assign({ signal: life.signal }, options));
+  }
 
   /**
    * @summary The Intl formatters of the page, by kind. One page has one locale, so each is made once.
@@ -175,8 +208,15 @@
     banner.appendChild(text);
     banner.appendChild(close);
     var skip = document.querySelector('.tdc-skip');
-    document.body.insertBefore(banner, skip ? skip.nextSibling : document.body.firstChild);
+    if (skip) {
+      skip.after(banner);
+    } else {
+      document.body.prepend(banner);
+    }
   }
+
+  /** Tells if no icon comes from the default set. The first page of the document asks. */
+  var ownIcons = null;
 
   /**
    * @summary Makes the icon notice closable, and hides it when the site no longer uses the default icons.
@@ -200,24 +240,30 @@
     if (location.protocol === 'file:' || typeof fetch !== 'function') {
       return;
     }
-    fetch(folder + 'assets/icons/map.json')
-      .then(function (response) {
-        return response.ok ? response.json() : null;
-      })
-      .then(function (map) {
-        if (!map) {
-          return;
-        }
-        var stillDefault = Object.keys(map).some(function (name) {
-          return map[name] && map[name].source === '@jetbrains/icons';
+    // One check is enough for all pages of an app.
+    ownIcons =
+      ownIcons ||
+      fetch(folder + 'assets/icons/map.json')
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .then(function (map) {
+          return (
+            map !== null &&
+            !Object.keys(map).some(function (name) {
+              return map[name] && map[name].source === '@jetbrains/icons';
+            })
+          );
+        })
+        .catch(function () {
+          // Keep the notice when the map cannot be read.
+          return false;
         });
-        if (!stillDefault) {
-          notice.remove();
-        }
-      })
-      .catch(function () {
-        // Keep the notice when the map cannot be read.
-      });
+    ownIcons.then(function (hasOwn) {
+      if (hasOwn) {
+        notice.remove();
+      }
+    });
   }
 
   /**
@@ -282,6 +328,7 @@
     }
     var title = document.createElement('h2');
     title.textContent = message('nav.modules');
+    tree.textContent = '';
     tree.appendChild(title);
     tree.appendChild(treeList(nodes, location.href.split('#')[0]));
     tree.hidden = false;
@@ -370,7 +417,8 @@
   function showCard(link) {
     var key = cardKey(link);
     var data = key === null ? undefined : cardData() && cardData()[key];
-    if (!data) {
+    // The data can come after the reader left the page.
+    if (!data || !link.isConnected) {
       return;
     }
     if (!card) {
@@ -440,32 +488,32 @@
         });
       }, wait);
     };
-    document.addEventListener('pointerover', function (event) {
+    listen(document, 'pointerover', function (event) {
       var link = cardTarget(event.target);
       if (link && event.pointerType !== 'touch' && link !== cardLink) {
         schedule(link, 350);
       }
     });
-    document.addEventListener('pointerout', function (event) {
+    listen(document, 'pointerout', function (event) {
       var link = cardTarget(event.target);
       if (link && !link.contains(event.relatedTarget)) {
         hideCard();
       }
     });
-    document.addEventListener('focusin', function (event) {
+    listen(document, 'focusin', function (event) {
       var link = cardTarget(event.target);
       if (link) {
         schedule(link, 0);
       }
     });
-    document.addEventListener('focusout', hideCard);
-    document.addEventListener('keydown', function (event) {
+    listen(document, 'focusout', hideCard);
+    listen(document, 'keydown', function (event) {
       if (event.key === 'Escape') {
         hideCard();
       }
     });
     // The panels scroll, not the window, so listen in the capture phase for any scroll.
-    document.addEventListener('scroll', hideCard, { capture: true, passive: true });
+    listen(document, 'scroll', hideCard, { capture: true, passive: true });
   }
 
   /**
@@ -525,18 +573,19 @@
         }
       });
     };
-    document.addEventListener('click', function (event) {
+    listen(document, 'click', function (event) {
       var more = event.target && event.target.closest ? event.target.closest('.tdc-more') : null;
       closeAll(more);
     });
-    document.addEventListener('keydown', function (event) {
+    listen(document, 'keydown', function (event) {
       if (event.key === 'Escape') {
         closeAll(null);
       }
     });
     // An open menu must stay on the screen. The toggle event does not bubble, so listen in
     // the capture phase.
-    document.addEventListener(
+    listen(
+      document,
       'toggle',
       function (event) {
         var more = event.target;
@@ -556,10 +605,10 @@
           menu.style.transform = 'translateX(' + shift + 'px)';
         }
       },
-      true,
+      { capture: true },
     );
     var waiting = false;
-    window.addEventListener('resize', function () {
+    listen(window, 'resize', function () {
       if (!waiting) {
         waiting = true;
         window.requestAnimationFrame(function () {
@@ -812,7 +861,7 @@
         showAppearance(panel);
       });
     }
-    window.addEventListener('storage', function (event) {
+    listen(window, 'storage', function (event) {
       if (event.key === THEME_KEY) {
         applyTheme(loadObject(THEME_KEY));
       } else if (event.key === OPTIONS_KEY) {
@@ -822,12 +871,15 @@
     });
     ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(function (query) {
       if (typeof window.matchMedia === 'function') {
-        window.matchMedia(query).addEventListener('change', function () {
+        listen(window.matchMedia(query), 'change', function () {
           showAppearance(panel);
         });
       }
     });
   }
+
+  /** `true` after the page asked for the enhanced layer. Its module can still load. */
+  var enhancedAsked = false;
 
   /**
    * @summary Loads the enhanced layer over HTTP: an import map for the WebKrnl modules, then `enhanced.js`.
@@ -847,11 +899,15 @@
     ) {
       return;
     }
-    // The page took the place of another one after a sign-in. The modules are loaded already.
+    // The page took the place of another one, after a sign-in or in an app. The modules are loaded already.
     if (window.__TDC__.startEnhanced) {
       window.__TDC__.startEnhanced();
       return;
     }
+    if (enhancedAsked) {
+      return;
+    }
+    enhancedAsked = true;
     var scripts = folder + 'assets/js/';
     var vendor = scripts + 'vendor/webkrnl/';
     // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
@@ -871,10 +927,13 @@
         imports[scripts + name] = scripts + name + stamp;
       },
     );
-    var map = document.createElement('script');
-    map.type = 'importmap';
-    map.textContent = JSON.stringify({ imports: imports });
-    document.head.appendChild(map);
+    // An app has the map in its document already: a map must come before the first module.
+    if (!document.querySelector('script[type="importmap"][data-tsdocurator]')) {
+      var map = document.createElement('script');
+      map.type = 'importmap';
+      map.textContent = JSON.stringify({ imports: imports });
+      document.head.appendChild(map);
+    }
     var module = document.createElement('script');
     module.type = 'module';
     module.src = scripts + 'enhanced.js' + stamp;
@@ -1133,7 +1192,8 @@
       var first = links()[0];
       if (first) {
         event.preventDefault();
-        window.location.href = first.href;
+        // A click, so an app opens the page with no load of the document.
+        first.click();
       }
     });
     form.addEventListener('keydown', function (event) {
@@ -1151,7 +1211,7 @@
         input.focus();
       }
     });
-    document.addEventListener('click', function (event) {
+    listen(document, 'click', function (event) {
       if (!form.contains(event.target) && !(opener && opener.contains(event.target))) {
         close();
         form.removeAttribute('data-open');
@@ -1163,7 +1223,7 @@
         open();
       });
     }
-    document.addEventListener('keydown', function (event) {
+    listen(document, 'keydown', function (event) {
       var target = event.target;
       var typing =
         target &&
@@ -1260,12 +1320,28 @@
   window.__TDC__.message = message;
   window.__TDC__.sectionHash = sectionHash;
 
-  document.addEventListener('DOMContentLoaded', function () {
+  /**
+   * @summary Takes the listeners of the page away. An app calls it before it shows another page.
+   * @returns {void}
+   */
+  function unmount() {
+    hideCard();
+    life.abort();
+  }
+
+  /**
+   * @summary Makes the parts of the page work. The page must be in the document.
+   * @returns {void}
+   */
+  function mount() {
+    unmount();
+    life = new AbortController();
+    readPage();
     revealTarget();
+    listen(window, 'hashchange', revealTarget);
     keepSection();
     setUpSince();
     setUpSearch();
-    window.addEventListener('hashchange', revealTarget);
     showFileBanner();
     setUpIconNotice();
     showTree();
@@ -1273,5 +1349,12 @@
     setUpBar();
     setUpAppearance();
     loadEnhanced();
-  });
+  }
+
+  if (window.__TDC__.app) {
+    window.__TDC__.mount = mount;
+    window.__TDC__.unmount = unmount;
+  } else {
+    document.addEventListener('DOMContentLoaded', mount);
+  }
 })();

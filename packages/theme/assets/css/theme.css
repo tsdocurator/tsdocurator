@@ -3040,4 +3040,33 @@
       display: block;
     }
   }
+
+  /*
+   * A framework project can leave out the sidebar or the rail. Their columns and their buttons go
+   * with them. A page of the static site has both parts, or it has one column.
+   */
+  @media (min-width: 1280px) {
+    .tdc-layout:not(:has(.tdc-rail)) {
+      grid-template-columns: var(--ds-layout-sidebar) minmax(0, 1fr);
+    }
+
+    .tdc-layout:not(:has(.tdc-sidebar)) {
+      grid-template-columns: minmax(0, 1fr) var(--ds-layout-rail);
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .tdc-layout:not(:has(.tdc-sidebar)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .tdc-layout:not(:has(.tdc-sidebar, .tdc-rail)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:not(:has(#tdc-nav)) .tdc-header .tdc-menu,
+  :root:not(:has(#tdc-rail)) .tdc-header .tdc-sheet-open {
+    display: none;
+  }
 }

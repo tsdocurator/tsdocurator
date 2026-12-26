@@ -39,6 +39,7 @@ import type {
 } from '@tsdocurator/core/model';
 import type { IPlugin, IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
+import { isAppProject } from './folder.ts';
 import { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
 import { BUILT_IN_WORKSPACES, isRecord, readJson } from './managers.ts';
 
@@ -247,7 +248,11 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
       });
     }
   }
-  const projects: IProjectInfo[] = expandWorkspaceGlobs(absolute, layout.patterns).map((dir) => {
+  // A framework project shows the docs, so it is not a part of them.
+  const folders = expandWorkspaceGlobs(absolute, layout.patterns).filter(
+    (dir) => dir === '' || !isAppProject(join(absolute, dir)),
+  );
+  const projects: IProjectInfo[] = folders.map((dir) => {
     const raw = readJson(join(absolute, dir, 'package.json'));
     const folderName =
       dir === ''

@@ -220,6 +220,27 @@ describe('isSecretFile and resolveLocalLink', () => {
   });
 });
 
+describe('a framework project of tsdocurator', () => {
+  it('gives no documents, because it shows the docs', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'tsdocurator-app-resources-'));
+    try {
+      for (const path of [
+        'docs/GUIDE.md',
+        'docs/app/README.md',
+        'docs/app/.tsdocurator/app.json',
+      ]) {
+        mkdirSync(dirname(join(folder, path)), { recursive: true });
+        writeFileSync(join(folder, path), '# Guide\n');
+      }
+      expect(discoverResources(folder, {}).resources.map((resource) => resource.path)).toEqual([
+        'docs/GUIDE.md',
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('the landing page', () => {
   let folder: string;
   beforeAll(() => {

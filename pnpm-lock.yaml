@@ -279,8 +279,20 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(vite@8.3.4(@types/node@24.19.2)(yaml@2.9.1))
 
+  packages/app:
+    dependencies:
+      '@tsdocurator/site':
+        specifier: workspace:*
+        version: link:../site
+      '@tsdocurator/workspace':
+        specifier: workspace:*
+        version: link:../workspace
+
   packages/cli:
     dependencies:
+      '@tsdocurator/app':
+        specifier: workspace:*
+        version: link:../app
       '@tsdocurator/core':
         specifier: workspace:*
         version: link:../core

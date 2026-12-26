@@ -22,6 +22,7 @@ Short answers for each task. The packages are not published yet. So every comman
 - [Change the first page](#change-the-first-page)
 - [Let a reader run the examples](#let-a-reader-run-the-examples)
 - [Protect pages with a sign-in](#protect-pages-with-a-sign-in)
+- [Make your own app for the docs](#make-your-own-app-for-the-docs)
 
 **Publish**
 
@@ -237,6 +238,34 @@ You need an identity server that gives tokens, and a server for the protected pa
 
 Some names stay public, such as the addresses of the protected pages. Read [what stays public](docs/CONFIG.md#protected-pages) first.
 
+## Make your own app for the docs
+
+The static site has options for the look and the first page. When you need more, make a project in Vue, React or plain TypeScript, and change its code:
+
+1. Write the project:
+
+   ```bash
+   pnpm tsdocurator create-app ../my-project --framework vue
+   ```
+
+   The project is in `docs-app`, in the root of your code. `--app` gives another folder.
+
+2. Start it:
+
+   ```bash
+   cd ../my-project/docs-app
+   npm install
+   npm run dev
+   ```
+
+3. After a change of your code, write the docs again:
+
+   ```bash
+   pnpm tsdocurator build ../my-project --app ../my-project/docs-app
+   ```
+
+A build changes only the generated files. When you changed one of them, the build stops and names it. The options `--channel` and `--version-name` work as for a static site. See [Get started with `@tsdocurator/app`](packages/app/getting-started.md).
+
 ## Publish a version
 
 Each build adds one version to the output folder, and the picker of every page lists it. The version is the one that your published packages share.
@@ -288,6 +317,7 @@ A job starts with an empty folder, so it must get the published site first, buil
 | Render Markdown and find examples         | [`@tsdocurator/resources`](packages/resources/getting-started.md)             |
 | Make a site from a model                  | [`@tsdocurator/site`](packages/site/getting-started.md)                       |
 | Use or change the design system           | [`@tsdocurator/theme`](packages/theme/getting-started.md)                     |
+| Make a framework project for the docs     | [`@tsdocurator/app`](packages/app/getting-started.md)                         |
 | Write a server that runs examples         | [`@tsdocurator/runner-protocol`](packages/runner-protocol/getting-started.md) |
 | Run examples on your computer             | [`@tsdocurator/runner`](packages/runner/getting-started.md)                   |
 | Give protected pages to signed-in readers | [`@tsdocurator/protected`](packages/protected/getting-started.md)             |

@@ -1,0 +1,69 @@
+# @tsdocurator/app
+
+> **Status: milestone M11.1.** Vanilla, Vue and React on Vite.
+
+This package makes a framework project: a single-page app that shows the same docs as the static site, and that you can change. It has the templates, and the client that each template uses.
+
+Most people use it through the command. See [Get started](getting-started.md).
+
+## Who owns which file
+
+`createApp` writes the project once. After that, the project is yours. A build writes only the _generated zone_:
+
+| Path                         | Owner       | A build                                                                                        |
+| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `src/tsdocurator/generated/` | tsdocurator | Writes it again. When you changed a file there, the build stops, names it, and writes nothing. |
+| `public/tsdocurator-data/`   | tsdocurator | Writes it again, as in the output folder of a static site. The other versions stay.            |
+| `.tsdocurator/app.json`      | tsdocurator | Reads it. It marks the folder, and keeps the first copy of the template for later updates.     |
+| All other files              | you         | Does not touch them.                                                                           |
+
+`manifest.json` in the first folder has the hash of each file. That is how a build finds a change.
+
+tsdocurator does not document a framework project. It leaves out each folder with `.tsdocurator/app.json`.
+
+## Functions
+
+| Export                       | Does                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `createApp(options)`         | Writes a new project from a template. The folder must be empty, or not there.         |
+| `writeZone(site, options)`   | Writes the generated zone. `site` comes from `generateSite` with `output: 'records'`. |
+| `FRAMEWORKS`                 | The frameworks that have a template.                                                  |
+| `EditedZoneError`            | The error for a changed file. `files` has the paths.                                  |
+| `CODE_FOLDER`, `DATA_FOLDER` | The two folders of the generated zone.                                                |
+
+## The client
+
+`src/tsdocurator/generated/client.js` has no framework in it. Each template is a thin layer over it:
+
+```text
+  a click --> docs.navigate --> <path>.json --> docs.subscribe --> the framework shows the parts
+                                                                          |
+              the search, the menus and the cards start <-- docs.mounted <+
+```
+
+| Member                    | Does                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `docs.start()`            | Takes over the links, and shows the page of the address.                                 |
+| `docs.getPage()`          | Returns the page: `header`, `sidebar`, `main`, `rail` and the other parts.               |
+| `docs.subscribe(changed)` | Calls a function for each new page. Returns a function that stops the calls.             |
+| `docs.mounted()`          | Starts the search, the menus and the cards. Call it after the parts are in the document. |
+| `docs.navigate(address)`  | Opens a page, as a click on its link does.                                               |
+
+`routes.js` has the versions and the paths of their pages, for a prerender or a sitemap of your own.
+
+## Routing
+
+An app has the same addresses as the static site, so a link works in both. `data-routing` in `index.html` picks one of two forms:
+
+| `data-routing`      | Address of a page      | The server                                          |
+| ------------------- | ---------------------- | --------------------------------------------------- |
+| `history` (default) | `/1.0.0/en/tree.html`  | Must send `index.html` for an address with no file. |
+| `query`             | `/?1.0.0/en/tree.html` | Needs no rule. GitHub Pages works.                  |
+
+There is no form with `#`, because the docs use `#` for the sections of a page.
+
+## Limits
+
+- **No sign-in.** The data of an app is public, so a build refuses a config with `signIn`.
+- **JavaScript is required.** The static site also works without it.
+- `tsdocurator releases build` writes a static site only.

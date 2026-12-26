@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The commands of the `tsdocurator` CLI: `json`, `lint`, `doctor`, `build`, `serve`, `i18n` and `releases`.
+ * @summary The commands of the `tsdocurator` CLI: `json`, `lint`, `doctor`, `build`, `create-app`, `serve`, `i18n` and `releases`.
  * @description
  * {@linkcode run} reads the arguments, runs one command, writes to the given streams, and
  * returns the exit code. It does not call `process.exit`, so tests and other tools can
@@ -11,7 +11,8 @@
  * | `json`   | Writes the linked model as JSON, to a file (`--out`) or to standard output    |
  * | `lint`   | Prints every problem of the build and the lint rules, with file and line      |
  * | `doctor` | Checks the workspace and each config before a build, and explains problems   |
- * | `build`  | Writes the static site to a folder (`--out`, default `docs-out`)              |
+ * | `build`  | Writes the static site to a folder (`--out`, default `docs-out`), or the generated zone of a framework project (`--app`) |
+ * | `create-app` | Writes a new framework project (`--framework`), and its generated zone    |
  * | `serve`  | Serves a built site on `127.0.0.1` (`--port`, default 4173)                    |
  * | `i18n extract` | Writes the translation catalog of each target locale                   |
  * | `releases` | Lists the past releases, or builds their docs (see `releases-command.ts`)   |
@@ -25,10 +26,11 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { createApp, DATA_FOLDER, FRAMEWORKS, writeZone, type Framework } from '@tsdocurator/app';
 import { lintModel } from '@tsdocurator/core/linker';
 import type { IModelDiagnostic, TranslationState } from '@tsdocurator/core/model';
 import { runDoctor } from '@tsdocurator/program';
@@ -45,7 +47,7 @@ import {
   versionFolder,
   writeSite,
 } from '@tsdocurator/site';
-import { discoverWorkspace } from '@tsdocurator/workspace';
+import { discoverWorkspace, isAppProject } from '@tsdocurator/workspace';
 
 import { readCatalog, writeCatalog } from './catalogs.ts';
 import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
@@ -105,7 +107,10 @@ Commands:
   json                  Write the linked documentation model as JSON.
   lint                  Print the problems of the build and of the lint rules.
   doctor                Check the workspace and each config before a build.
-  build                 Write the static documentation site.
+  build                 Write the static documentation site, or the docs of a
+                        framework project (--app).
+  create-app            Write a new project that shows the docs in a single-page
+                        app (--framework). It is yours to change.
   i18n extract          Write the translation catalog of each target locale:
                         new parts, changed parts (stale) and removed parts.
   releases              List the past releases from git, npm and GitHub, and the ones
@@ -120,6 +125,12 @@ Options:
                         for web examples goes to <path>-sandbox.
   --version-name <v>    build: the version, and its folder in the site. Default: the
                         version that the published packages share, else "current".
+  --framework <name>    create-app: vue, react or vanilla (plain TypeScript).
+  --app <folder>        create-app: the folder of the new project. Default: docs-app
+                        in the root.
+                        build: write the docs into this framework project, in place
+                        of a static site. Only its generated files change.
+  --force               build --app: replace the generated files that you changed.
   --channel <name>      build: write to the folder of a channel, such as canary, and
                         replace the build before it. An empty name is no channel.
   --root <folder>       releases: the workspace root. Default: the current folder.
@@ -245,6 +256,38 @@ function codeDate(root: string): string {
 }
 
 /**
+ * @summary Finds a problem in the options of a framework project.
+ * @param {string | undefined} app The folder of the project, or `undefined` for a static site.
+ * @param {boolean} isNew `true` for `create-app`.
+ * @param {string | undefined} framework The framework of the command line.
+ * @param {boolean} hasSignIn `true` when the config protects a part of the docs.
+ * @returns {string | undefined} The message, or `undefined` when the options are good.
+ */
+function appProblem(
+  app: string | undefined,
+  isNew: boolean,
+  framework: string | undefined,
+  hasSignIn: boolean,
+): string | undefined {
+  if (app === undefined) {
+    return undefined;
+  }
+  if (isNew && !FRAMEWORKS.some((each) => each === framework)) {
+    return `${framework === undefined ? 'create-app needs a framework' : `There is no template for "${framework}"`}. Use --framework with one of: ${FRAMEWORKS.join(', ')}.`;
+  }
+  if (isNew && existsSync(app) && readdirSync(app).length > 0) {
+    return `The folder ${app} has files. Name a folder that is empty, or not there yet.`;
+  }
+  if (!isNew && !isAppProject(app)) {
+    return `${app} is not a framework project of tsdocurator. Make one with "tsdocurator create-app".`;
+  }
+  // The data of an app is public, and the client has no sign-in yet (R-27).
+  return hasSignIn
+    ? 'The config has "signIn", and a framework project has no sign-in yet. Its files would show the protected docs to everyone, so tsdocurator writes nothing.'
+    : undefined;
+}
+
+/**
  * @summary Runs one command of the CLI.
  *
  * @description
@@ -285,6 +328,9 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         workers: { type: 'string' },
         typescript: { type: 'string' },
         'version-name': { type: 'string' },
+        app: { type: 'string' },
+        framework: { type: 'string' },
+        force: { type: 'boolean', default: false },
         channel: { type: 'string' },
         root: { type: 'string' },
         title: { type: 'string' },
@@ -432,11 +478,23 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       });
       return failed ? 1 : 0;
     }
+    case 'create-app':
     case 'build': {
       const manifest = rootManifest(root);
       const named = values['version-name'] ?? config.version;
       const channel = (values.channel ?? config.channel) || undefined;
-      const out = outFolder(loaded, values.out);
+      const isNew = command === 'create-app';
+      const app =
+        values.app !== undefined ? resolve(values.app) : isNew ? join(root, 'docs-app') : undefined;
+      const problem =
+        app !== undefined && values.out !== undefined
+          ? 'A framework project has its own folder for the docs, so --app and --out do not work together.'
+          : appProblem(app, isNew, values.framework, config.signIn !== undefined);
+      if (problem !== undefined) {
+        output.stderr.write(`${problem}\n`);
+        return 2;
+      }
+      const out = app === undefined ? outFolder(loaded, values.out) : join(app, DATA_FOLDER);
       let fromConfig;
       let closed: string | undefined;
       try {
@@ -450,6 +508,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         }
         throw error;
       }
+      const title = values.title ?? config.title ?? manifest.name;
       const model = await createModel(root, options);
       for (const problem of model.diagnostics.filter((each) => each.severity === 'error')) {
         const place = problem.file ?? problem.project;
@@ -481,13 +540,14 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       }
       const { version, warning } = found;
       const warn = (message: string): unknown => output.stderr.write(`warning: ${message}\n`);
-      const title = values.title ?? config.title ?? manifest.name;
+      const versions = readVersions(out, warn);
       const site = generateSite(model, {
         ...fromConfig.options,
+        ...(app === undefined ? {} : { output: 'records' }),
         version,
         ...(channel === undefined ? {} : { channel }),
         date: codeDate(root),
-        versions: readVersions(out, warn),
+        versions,
         ...(closed === undefined ? {} : { protectedVersions: readVersions(closed, warn) }),
         releases: readReleases(factsFolder(loaded, out), warn),
         ...(title === undefined ? {} : { title }),
@@ -506,16 +566,23 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
             `Wrote ${count} protected files to ${closed}. Give them only to the content server, never to a public web server.\n`,
           );
         }
-        const count = writeSite(site.files, out, {
-          replace: [site.folder, LATEST],
-          copies: inRoot(site.copies),
-        });
-        output.stderr.write(`Wrote ${count} files to ${out}.\n`);
+        const copies = inRoot(site.copies);
+        if (app !== undefined && isNew) {
+          const framework = values.framework as Framework;
+          const files = createApp({ app, root, framework, title: title ?? 'Documentation' });
+          output.stderr.write(`Wrote a ${framework} project (${files.length} files) to ${app}.\n`);
+        }
+        const count =
+          app === undefined
+            ? writeSite(site.files, out, { replace: [site.folder, LATEST], copies })
+            : writeZone(site, { app, copies, versions, isForced: values.force });
+        output.stderr.write(`Wrote ${count} files to ${app ?? out}.\n`);
         const sandbox = fromConfig.options.playground?.sandbox;
         // The runner gives the page on the computer of the reader.
         if (sandbox !== undefined && !isLoopback(sandbox)) {
           // Never in the site: on the origin of the docs, a program could read their storage (R-22).
-          const folder = `${out}-sandbox`;
+          // The folder "public" of a framework project is a part of its site.
+          const folder = `${app ?? out}-sandbox`;
           writeSite(new Map([['index.html', sandboxPage(sandbox)]]), folder);
           output.stderr.write(`Wrote the sandbox page to ${folder}. Put it at ${sandbox}\n`);
         }
@@ -525,6 +592,12 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
           ...site.warnings,
         ]) {
           warn(each);
+        }
+        if (app !== undefined && isNew) {
+          const place = relative(process.cwd(), app) || '.';
+          output.stdout.write(
+            `\nThe project is ready. Next:\n  cd ${place}\n  npm install\n  npm run dev\nIts README.md says which files are yours.\n`,
+          );
         }
       } catch (error) {
         output.stderr.write(`${(error as Error).message}\n`);
@@ -576,6 +649,12 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       return 0;
     }
     case 'releases': {
+      if (values.app !== undefined) {
+        output.stderr.write(
+          '"releases" writes a static site only. A framework project cannot get past releases yet.\n',
+        );
+        return 2;
+      }
       const title = values.title ?? config.title ?? rootManifest(root).name;
       return releasesCommand(positionals.slice(1), {
         root,

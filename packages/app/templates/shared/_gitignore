@@ -1,0 +1,7 @@
+# Dependencies and the build
+node_modules/
+dist/
+
+# The generated zone. "npm run docs" writes it again.
+src/tsdocurator/generated/
+public/tsdocurator-data/

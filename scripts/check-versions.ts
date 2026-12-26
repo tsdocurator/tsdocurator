@@ -39,7 +39,15 @@ import { readVersions, refreshRoot, serveSite, writeSite, type IRelease } from '
 import type { Browser, Page } from 'playwright-core';
 
 import { buildVersionedSite } from '../packages/cli/test/versioned-site.ts';
-import { axeSource, launchChrome, NO_FONTS, runAxe, SIZES, THEMES } from './page-checks.ts';
+import {
+  axeSource,
+  launchChrome,
+  NO_FONTS,
+  runAxe,
+  shareFonts,
+  SIZES,
+  THEMES,
+} from './page-checks.ts';
 
 /** The page of a symbol that both versions have. */
 const QUEUE = 'api/@fx/lib-barrels/PriorityQueue.html';
@@ -378,6 +386,7 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
   await Promise.all(
     THEMES.map(async (theme) => {
       const context = await browser.newContext({ reducedMotion: 'reduce' });
+      await shareFonts(context);
       await context.addInitScript(
         ({ colorScheme, contrast }) => {
           localStorage.setItem('platform:theme', JSON.stringify({ colorScheme, contrast }));

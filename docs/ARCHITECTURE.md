@@ -79,7 +79,7 @@ All packages are in the scope `@tsdocurator`. The repository is a pnpm workspace
 | `@tsdocurator/theme`                | The default design system: tokens, CSS, icons, fonts, components                            |
 | `@tsdocurator/cli`                  | `tsdocurator build | json | lint | serve | i18n | create-app | doctor`, the config loader and its JSON Schema |
 | `@tsdocurator/plugin-*`             | Optional plugins (§4)                                                                       |
-| `@tsdocurator/app-*`                | Templates for framework projects (§18)                                                      |
+| `@tsdocurator/app`                  | The templates of framework projects, their client, and the writer of the generated zone (§18) |
 
 ## 4. Plugins
 
@@ -644,10 +644,37 @@ tsdocurator may extend WebKrnl (for example the appearance options in §10).
 
 **(P-011, revised)**
 
-- `tsdocurator create-app --framework <vue|react|svelte|astro|angular|vanilla> [--bundler vite|webpack]` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app** (History API routing, with a hash mode for hosts without rewrites). SSR and prerender plugins can add server or static rendering.
-- **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `tsdocurator upgrade-app` as a three-way merge against a stored base copy.
-- **Same features:** pages are thin framework shells around the shared `tdc-*` custom elements and the same data, so search, theming, i18n and the playground work the same in every framework.
-- **Order** (recommendation): vanilla + Vite, Vue + Vite, React + Vite, then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
+- `tsdocurator create-app --framework <vue|react|vanilla>` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app**. Svelte, Astro and Angular come in M11.3. SSR and prerender plugins can add server or static rendering.
+- **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `tsdocurator upgrade-app` (M11.2) as a three-way merge against a stored base copy, `.tsdocurator/app.json`.
+- **Same features:** the pages are thin framework shells around the same HTML, scripts and data as the static site, so search, theming, i18n and the playground work the same in every framework.
+- **Order:** vanilla + Vite, Vue + Vite, React + Vite (built), then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
+
+### 18.1 How it works (built in M11.1)
+
+`generateSite` gives the parts of a page to a page writer. There are two:
+
+```text
+                           +--> HTML_WRITER   --> 1.0.0/en/tree.html        the static site
+  pages.ts --> IPageParts -+
+                           +--> RECORD_WRITER --> 1.0.0/en/tree.html.json   a framework project
+```
+
+So a page of an app cannot differ from the page of the static site. A record has the HTML of each part (`header`, `bar`, `sidebar`, `main`, `rail`, `social`), and the styles, the scripts and the attributes that the page needs.
+
+```text
+  index.html --> boot.js      the versions, the import map, the base script, the first record
+             --> src/main     the framework starts, with the client of the generated zone
+                   click --> client.js --> record --> the framework shows the parts --> mount()
+```
+
+- **One package.** `@tsdocurator/app` has all the templates, in place of a package for each one. A template is about 60 lines, and all of them use one client (`assets/client.js`).
+- **Generated zone.** `manifest.json` has the hash of each file in `src/tsdocurator/generated/`. A build that finds another hash stops before it writes, unless `--force` is there. The folder `public/tsdocurator-data/` has the rules of the output folder of a static site: the marker `.tsdocurator-output`, and the other versions stay.
+- **Routing.** The addresses are the addresses of the static site. `data-routing="query"` puts the path after `?`, for a server that cannot send `index.html` for every address. This replaces the hash mode of the plan: the docs use `#` for sections and for the drawers of small screens, so a path after `#` would break both.
+- **Another version or language** loads the document again. Each build has its own scripts and styles, and an old version keeps the ones that it was built with (R-18).
+- **The scripts of the site** can start and stop for each page (`__TDC__.mount`, `unmount`). WebKrnl and the search worker stay for the same document.
+- **Accessibility.** After a navigation, the title of the document changes, a status region announces it, and the focus goes to the main part.
+- **Not documented.** Workspace discovery and the resources leave out each folder with `.tsdocurator/app.json`. Else the docs would come back into the docs.
+- **No sign-in yet.** The data of an app is public. A build with `signIn` in the config stops (R-27).
 
 ## 19. Configuration
 
@@ -675,9 +702,9 @@ Formats **(P-018)**: `tsdocurator.config.json`, `tsdocurator.config.yaml` / `.ym
 
 ```text
 docs/                   these documents; CONFIG.md is the guide to the config file
-packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ runner/ protected/ site/ theme/ cli/
+packages/core/ program/ workspace/ resources/ i18n/ runner-protocol/ runner/ protected/ site/ theme/ app/ cli/
 packages/plugin-*/      built-in plugins
-packages/app-*/         framework project templates
+packages/app/templates/ framework project templates
 fixtures/               small monorepos for tests: pnpm, npm, yarn (node_modules and PnP), bun;
                         libraries with barrels; apps in Vue, Angular, NestJS; CoffeeScript; OpenAPI
 ```

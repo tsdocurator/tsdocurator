@@ -359,7 +359,7 @@ landing: docs/landing.md
 
 ### Protected pages
 
-A static host gives every file to every reader, so a sign-in alone protects nothing. With `signIn`, the build writes two folders:
+A static host gives every file to every reader, so a sign-in alone protects nothing. A framework project (`--app`) has no sign-in yet, so its build refuses this option. With `signIn`, the build writes two folders:
 
 | Folder                | Has                                                                        | Goes to                               |
 | --------------------- | -------------------------------------------------------------------------- | ------------------------------------- |

@@ -439,7 +439,7 @@ export function packPages(paths: Iterable<string>): IVersionPages {
  * @summary Lists the page paths of packed pages.
  * @param {IVersionPages} pages The packed pages.
  * @returns {string[]} The paths, relative to the folder of the locale.
- * @internal
+ * @public
  */
 export function pagePaths(pages: IVersionPages): string[] {
   return Object.entries(pages).flatMap(([folder, names]) =>
@@ -510,16 +510,20 @@ export function redirectHtml(from: string, to: string, was?: string): string {
 /**
  * @summary Makes the redirects of the pages that an earlier build of a version folder had.
  * @param {IVersionRecord} record The record of the version of this build.
+ * @param {typeof redirectHtml} [redirect] Writes a redirect. Default: `redirectHtml`.
  * @returns {Map<string, string>} The files, by output path.
  * @internal
  */
-export function movedFiles(record: IVersionRecord): Map<string, string> {
+export function movedFiles(
+  record: IVersionRecord,
+  redirect: typeof redirectHtml = redirectHtml,
+): Map<string, string> {
   const files = new Map<string, string>();
   for (const path of pagePaths(record.moved)) {
     const target = nearestPage(record.pages, path);
     for (const locale of record.locales) {
       const prefix = `${record.folder}/${locale}/`;
-      files.set(`${prefix}${path}`, redirectHtml(`${prefix}${path}`, `${prefix}${target}`, path));
+      files.set(`${prefix}${path}`, redirect(`${prefix}${path}`, `${prefix}${target}`, path));
     }
   }
   return files;
@@ -565,10 +569,14 @@ export function movedPages(
  * ```
  *
  * @param {readonly IVersionRecord[]} records The records of every version.
+ * @param {typeof redirectHtml} [redirect] Writes a redirect. Default: `redirectHtml`.
  * @returns {Map<string, string>} The files, by output path.
  * @internal
  */
-export function latestFiles(records: readonly IVersionRecord[]): Map<string, string> {
+export function latestFiles(
+  records: readonly IVersionRecord[],
+  redirect: typeof redirectHtml = redirectHtml,
+): Map<string, string> {
   const files = new Map<string, string>();
   const latest = latestOf(records);
   if (latest === undefined) {
@@ -590,10 +598,10 @@ export function latestFiles(records: readonly IVersionRecord[]): Map<string, str
       const from = `${LATEST}/${locale}/${path}`;
       files.set(
         from,
-        redirectHtml(from, `${latest.folder}/${own}/${target}`, target === path ? undefined : path),
+        redirect(from, `${latest.folder}/${own}/${target}`, target === path ? undefined : path),
       );
     }
   }
-  files.set(`${LATEST}/index.html`, redirectHtml(`${LATEST}/index.html`, 'index.html'));
+  files.set(`${LATEST}/index.html`, redirect(`${LATEST}/index.html`, 'index.html'));
   return files;
 }

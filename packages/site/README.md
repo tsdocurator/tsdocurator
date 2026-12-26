@@ -1,6 +1,6 @@
 # @tsdocurator/site
 
-> **Status: milestone M10.3.**
+> **Status: milestone M11.1.**
 
 This package makes the documentation site from the linked model. It is the default generator of tsdocurator, as the standard doclet is for Javadoc. The site is static: one HTML file for each page, which works from a web server and from the disk, and with no JavaScript.
 
@@ -47,6 +47,7 @@ Section 16 of [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) has the rules betw
 - **Versions:** `readVersions`, `compareVersions` and `latestOf` read and sort the versions of a folder.
 - **Past releases:** `readReleases` and `releasesJson` read and write what npm and GitHub know about each release. `refreshRoot` makes the root pages again with no new version.
 - **Protected pages:** with the option `signIn`, the result has `protectedPart`: the files for a content server. Write them to another folder than the site. `publicModel` removes the protected parts from a model.
+- **Framework projects:** with `output: 'records'`, each page is a JSON file with the parts of the page, and not an HTML document. [`@tsdocurator/app`](../app/README.md) writes these files into a project.
 - **Server:** `serveSite` serves a folder on `127.0.0.1`, for a look at the result.
 
 ## Rules

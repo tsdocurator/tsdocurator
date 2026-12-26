@@ -51,6 +51,20 @@ export const VENDORED_MODULES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * @summary The module scripts of a site that import each other, in `assets/js/`. An import map adds the hash of the build to their addresses.
+ * @description `assets/js/base.js` has a copy, and a test compares them. A site has only the ones that it needs.
+ * @type {readonly string[]}
+ * @public
+ */
+export const MODULE_SCRIPTS: readonly string[] = [
+  'news.js',
+  'playground.js',
+  'runner-client.js',
+  'sign-in.js',
+  'sign-in-handlers.js',
+];
+
+/**
  * @summary The modules that only the playground loads, by import specifier. A site with no runner server does not have them.
  * @type {ReadonlySet<string>}
  * @internal

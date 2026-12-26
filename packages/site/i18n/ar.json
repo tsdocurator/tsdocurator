@@ -256,6 +256,8 @@
   "playground.busy": "خادم التشغيل مشغول. حاول مرة أخرى بعد لحظة.",
   "playground.unauthorized": "يتطلب خادم التشغيل تسجيل الدخول.",
   "playground.refused": "تعذر على خادم التشغيل تنفيذ ذلك: {message}",
+  "notFound.title": "الصفحة غير موجودة",
+  "notFound.text": "لا توجد صفحة على هذا العنوان في هذا الإصدار من التوثيق.",
   "version.label": "الإصدار",
   "version.title": "الإصدارات",
   "version.releases": "الإصدارات المستقرة",

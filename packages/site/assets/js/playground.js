@@ -577,7 +577,7 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
  * @summary Adds the playground to every example of the page that can run.
  * @param {object} options The options.
  * @param {(key: string, params?: object) => string} options.message Returns a UI message in the language of the page.
- * @returns {void}
+ * @returns {() => void} Closes the connections to the runner. An app calls it when the page goes away.
  */
 export function startPlayground({ message }) {
   /** One client for each server, so the examples of a page share a connection. */
@@ -605,9 +605,15 @@ export function startPlayground({ message }) {
   document.querySelectorAll('[data-runner] [data-play]').forEach((item, index) => {
     addPlayground(item, { message, clientFor, sandboxes, index });
   });
-  window.addEventListener('pagehide', () => {
+  const close = () => {
     for (const client of clients.values()) {
       void client.close();
     }
-  });
+  };
+  window.addEventListener('pagehide', close);
+  return () => {
+    window.removeEventListener('pagehide', close);
+    sandboxes.clear();
+    close();
+  };
 }

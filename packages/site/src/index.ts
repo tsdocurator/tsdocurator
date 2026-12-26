@@ -46,8 +46,9 @@ export {
   type ITranslator,
   type ITranslatorOptions,
 } from './i18n.ts';
-export { VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
+export { MODULE_SCRIPTS, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
+export type { IPageParts, IPageRecord, IPageRegion, IRedirectRecord } from './page-writer.ts';
 export { navFileOf, type ILandingOptions, type ISiteContext } from './pages.ts';
 export { protection, publicModel, type IProtection } from './protected.ts';
 export type { ISignInOptions } from './sign-in.ts';
@@ -85,6 +86,7 @@ export {
   compareVersions,
   LATEST,
   latestOf,
+  pagePaths,
   readVersions,
   versionFolder,
   versionKind,

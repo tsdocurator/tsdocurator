@@ -58,6 +58,8 @@ import {
   guidePage,
   modulePage,
   navFileOf,
+  NOT_FOUND,
+  notFoundPage,
   symbolPage,
   type ILandingOptions,
   type ISiteContext,
@@ -66,6 +68,7 @@ import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts
 import { builtInMessages, createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
 import { overviewPage } from './landing.ts';
 import type { INewsItem } from './news.ts';
+import { HTML_WRITER, RECORD_WRITER, type IPageWriter } from './page-writer.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
 import { PLAYGROUND_SCRIPTS, planPlayground, type IPlaygroundOptions } from './playground.ts';
 import { protection, publicModel } from './protected.ts';
@@ -130,6 +133,17 @@ export interface IGenerateOptions {
   readonly landing?: ILandingOptions;
   /** The sign-in and the protected files. Default: none, and every page is public. */
   readonly signIn?: ISignInOptions;
+  /** `html`: the documents of a static site. `records`: the JSON pages of a framework project (section 18 of the architecture). It has no sign-in yet. Default: `html`. */
+  readonly output?: 'html' | 'records';
+}
+
+/**
+ * @summary Returns the writer of the pages for the options of a site.
+ * @param {IGenerateOptions} options The options.
+ * @returns {IPageWriter} The writer.
+ */
+function writerOf(options: IGenerateOptions): IPageWriter {
+  return options.output === 'records' ? RECORD_WRITER : HTML_WRITER;
 }
 
 /**
@@ -513,9 +527,11 @@ function rootFiles(
   const list = versionList(records);
   // The notes of the releases are content too, so a site that is all protected does not have them.
   const isClosed = options.signIn !== undefined && protection(options.signIn.protect).everything;
-  return new Map([
-    ...latestFiles(whole),
+  const writer = writerOf(options);
+  const pages = [
+    ...latestFiles(whole, writer.redirect),
     ...rootPages({
+      writer,
       list,
       assets,
       ...(options.releases === undefined || isClosed ? {} : { releases: options.releases }),
@@ -523,6 +539,9 @@ function rootFiles(
       footer: options.footer,
       fontsHref: (locale) => localeFonts(fontsHref, locale),
     }),
+  ];
+  return new Map([
+    ...pages.map(([path, content]) => [writer.file(path), content] as const),
     // The list is last: until then, the pages show the versions of the build before (R-18).
     ['versions.js', dataScript('versions', list)] as const,
     ['versions.json', `${JSON.stringify(list, null, 2)}\n`] as const,
@@ -724,6 +743,7 @@ function planPart(
       ...(playground === undefined ? {} : { playground }),
       ...(options.landing === undefined ? {} : { landing: options.landing }),
       ...(options.signIn === undefined ? {} : { signIn: { data: `${folder}/data/sign-in.js` } }),
+      writer: writerOf(options),
     };
     const searchScript = searchIndexScript(context);
     contexts.push({ ...context, searchWorker: searchScript.length > SEARCH_WORKER_SIZE });
@@ -842,9 +862,15 @@ function splitPages(
  * @param {IGenerateOptions} [options] The version, the locale, the title, the footer and the theme.
  * @returns {IGeneratedSite} The plan and the files.
  *
+ * @throws {Error} When the output is `records` and the site has a sign-in.
+ *
  * @public
  */
 export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
+  if (options.output === 'records' && options.signIn !== undefined) {
+    // The records would have the protected content in public files (R-27).
+    throw new Error('A framework project has no sign-in yet, so it cannot have protected files.');
+  }
   const version = options.version ?? 'current';
   const folder = versionFolder(options.channel ?? version);
   const source = options.locale ?? 'en';
@@ -931,7 +957,16 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     pages = publicPages;
     lockedPages.forEach((html, path) => locked.set(path, html));
   }
-  pages.forEach((html, path) => files.set(path, html));
+  const writer = writerOf(options);
+  pages.forEach((html, path) => files.set(writer.file(path), html));
+  if (writer.hasNotFound) {
+    for (const context of whole.contexts) {
+      files.set(
+        writer.file(`${context.plan.prefix}/${NOT_FOUND}`),
+        notFoundPage({ ...context, build }),
+      );
+    }
+  }
 
   const prefix = `${sourcePlan.prefix}/`;
   const listOf = (paths: Iterable<string>): IVersionRecord['pages'] =>
@@ -970,7 +1005,9 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const records = [record, ...others.filter((each) => each.folder !== folder)];
   for (const [path, content] of [
     ...recordFiles(record),
-    ...movedFiles(wholeRecord),
+    ...[...movedFiles(wholeRecord, writer.redirect)].map(
+      ([path, content]) => [writer.file(path), content] as const,
+    ),
     ...rootFiles(
       records,
       [wholeRecord, ...wholeRecords(records.slice(1), options)],

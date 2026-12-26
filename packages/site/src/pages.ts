@@ -50,6 +50,7 @@ import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
 import type { IAccent } from '@tsdocurator/theme';
 import type { ITranslator } from './i18n.ts';
 import { languageName } from './languages.ts';
+import type { IPageRegion, IPageWriter } from './page-writer.ts';
 import { langAttributes } from './resource-i18n.ts';
 import {
   blocksOf,
@@ -110,7 +111,16 @@ export interface ISiteContext {
   readonly landing?: ILandingOptions;
   /** The sign-in, for a site with protected pages (M10.3). */
   readonly signIn?: ISignInPlan;
+  /** Writes the pages: as documents, or as the records of a framework project. */
+  readonly writer: IPageWriter;
 }
+
+/**
+ * @summary The name of the page for an address that the site does not have, in the folder of each locale.
+ * @type {string}
+ * @internal
+ */
+export const NOT_FOUND = '404.html';
 
 /**
  * @summary The options of the landing page: the overview of the site (M10.3).
@@ -566,7 +576,7 @@ ${kind === 'modules' ? title : ''}</div>`;
  * @param {IShell} shell The parts of the page.
  * @returns {string} The HTML of the bar.
  */
-function barHtml(site: ISiteContext, shell: IShell): string {
+function barRegion(site: ISiteContext, shell: IShell): IPageRegion {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
   const projects = site.model.projects.filter((project) => project.status === 'documented');
   const packageItem = (project: IProjectModel, withIcon: boolean): string => {
@@ -605,10 +615,10 @@ function barHtml(site: ISiteContext, shell: IShell): string {
           moduleTreeHtml(site, shell, project, entries, true),
           currentEntry === undefined ? '' : entryLabel(project, currentEntry.module),
         );
-  return `<nav class="tdc-bar" aria-label="${site.i18n.t('nav.packagesAndModules')}">
-${packages}
-${modules}
-</nav>`;
+  return {
+    label: site.i18n.text('nav.packagesAndModules'),
+    html: `\n${packages}\n${modules}\n`,
+  };
 }
 
 /**
@@ -769,7 +779,7 @@ function headerLinksHtml(site: ISiteContext): string {
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML, or `''`.
  */
-function socialHtml(site: ISiteContext): string {
+function socialRegion(site: ISiteContext): IPageRegion | undefined {
   const kinds: ReadonlyArray<keyof ISocialLinks> = ['repository', 'chat', 'video', 'feed'];
   const links = kinds.flatMap((key) => {
     const href = site.social[key];
@@ -781,8 +791,8 @@ function socialHtml(site: ISiteContext): string {
         ];
   });
   return links.length === 0
-    ? ''
-    : `<nav class="tdc-social" aria-label="${site.i18n.t('nav.community')}">${links.join('')}</nav>\n`;
+    ? undefined
+    : { label: site.i18n.text('nav.community'), html: links.join('') };
 }
 
 /**
@@ -880,17 +890,15 @@ function accountHtml(site: ISiteContext): string {
 }
 
 /**
- * @summary Writes the shared layout of every page.
+ * @summary Writes the shared layout of every page: a document, or a record for a framework project.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
- * @returns {string} The HTML document.
+ * @returns {string} The file of the page.
  * @internal
  */
 export function layout(site: ISiteContext, shell: IShell): string {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
-  // A file that changes with the build has the hash in its address (R-18).
-  const built = (to: string): string => `${url(`${site.plan.version}/${to}`)}?v=${site.build}`;
-  const root = relativeUrl(shell.path, 'index.html').replace(/index\.html$/, '') || './';
+  const { version } = site.plan;
   const crumbs = shell.crumbs
     .map((crumb, index) =>
       crumb.path === undefined || index === shell.crumbs.length - 1
@@ -898,55 +906,55 @@ export function layout(site: ISiteContext, shell: IShell): string {
         : `<li><a href="${url(crumb.path)}">${escapeHtml(crumb.label)}</a></li>`,
     )
     .join('');
-  const navData =
-    shell.project === undefined
-      ? ''
-      : `<script src="${built(`data/nav/${navFileOf(shell.project)}`)}" defer></script>\n`;
-  const fonts =
-    site.fontsHref === undefined
-      ? ''
-      : `<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${escapeUrl(site.fontsHref)}">\n`;
-  const t = site.i18n.t;
+  const { t, text } = site.i18n;
   const notice = site.iconNotice
     ? `<div class="tdc-banner tdc-icons-notice" role="note">${icon('info')}<p>${t(
         'notice.icons',
         {},
         {
           package: '<code>@jetbrains/icons</code>',
-          license: `<a href="${url(`${site.plan.version}/assets/icons/LICENSE-jetbrains-icons.txt`)}">${t('notice.license')}</a>`,
+          license: `<a href="${url(`${version}/assets/icons/LICENSE-jetbrains-icons.txt`)}">${t('notice.license')}</a>`,
         },
       )}</p><button type="button" class="tdc-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
     : '';
   const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
   const news = shell.news === true ? newsHtml(site) : '';
   const toc = tocHtml(
-    news === '' ? shell.toc : [...shell.toc, { id: 'news', label: site.i18n.text('section.news') }],
+    news === '' ? shell.toc : [...shell.toc, { id: 'news', label: text('section.news') }],
   );
-  const alternates = site.locales
-    .map(
-      (locale) =>
-        `<link rel="alternate" hreflang="${escapeHtml(locale)}" href="${url(localePath(site, shell.path, locale))}">`,
-    )
-    .join('\n');
-  return `<!doctype html>
-<html lang="${escapeHtml(site.locale)}" dir="${site.i18n.direction}" data-root="${escapeHtml(root)}" data-prefix="${escapeHtml(site.plan.prefix)}" data-version="${escapeHtml(site.plan.version)}" data-build="${escapeHtml(site.build)}" data-page="${escapeHtml(shell.path.slice(site.plan.prefix.length + 1))}" data-guide="${url(site.plan.guide)}" data-cards="${built(`data/cards/${site.locale}.js`)}"${shell.isLocked === true ? ' data-locked' : ''}>
-<head>
-<meta charset="utf-8">
-${shell.isLocked === true ? '<meta name="robots" content="noindex">\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t('site.pageTitle', { page: shell.title, site: site.title })}</title>
-${alternates}
-<script src="${built('assets/js/theme.js')}"></script>
-${fonts}<link rel="stylesheet" href="${built('assets/css/site.css')}">
-<script src="${built('assets/js/base.js')}"></script>
-<script src="${built(`data/i18n/${site.locale}.js`)}" defer></script>
-<script src="${built('assets/js/versions.js')}" defer></script>
-${site.signIn === undefined ? '' : `<script src="${url(site.signIn.data)}?v=${site.build}" defer></script>\n`}${navData}</head>
-<body>
-<a class="tdc-skip" href="#main">${t('site.skip')}</a>
-${notice}<header class="tdc-header">
-<a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
+  const social = socialRegion(site);
+  return site.writer.page({
+    path: shell.path,
+    lang: site.locale,
+    dir: site.i18n.direction,
+    title: text('site.pageTitle', { page: shell.title, site: site.title }),
+    layout: shell.wide === true ? 'wide' : 'page',
+    attributes: {
+      'data-prefix': site.plan.prefix,
+      'data-version': version,
+      'data-build': site.build,
+      'data-page': shell.path.slice(site.plan.prefix.length + 1),
+      'data-guide': relativeUrl(shell.path, site.plan.guide),
+      'data-cards': `${relativeUrl(shell.path, `${version}/data/cards/${site.locale}.js`)}?v=${site.build}`,
+      ...(shell.isLocked === true ? { 'data-locked': '' } : {}),
+    },
+    alternates: Object.fromEntries(
+      site.locales.map((locale) => [locale, localePath(site, shell.path, locale)]),
+    ),
+    ...(site.fontsHref === undefined ? {} : { fonts: site.fontsHref }),
+    build: site.build,
+    styles: [`${version}/assets/css/site.css`],
+    scripts: [
+      `${version}/assets/js/theme.js`,
+      `${version}/assets/js/base.js`,
+      `${version}/data/i18n/${site.locale}.js`,
+      `${version}/assets/js/versions.js`,
+      ...(site.signIn === undefined ? [] : [site.signIn.data]),
+      ...(shell.project === undefined ? [] : [`${version}/data/nav/${navFileOf(shell.project)}`]),
+    ],
+    skip: text('site.skip'),
+    notice,
+    header: `<a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
 <a class="tdc-brand" href="${url(site.plan.overview)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(site.title)}</span></a>
 <span class="tdc-spacer"></span>
 ${searchHtml(site, url)}
@@ -960,31 +968,53 @@ ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourc
 </nav>
 ${versionHtml(site, url)}
 ${languageHtml(site, shell)}
-${accountHtml(site)}<a class="tdc-sheet-open" href="#tdc-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>
-</header>
-${barHtml(site, shell)}
-<div class="tdc-layout${shell.wide === true ? ' tdc-layout-wide' : ''}">
-<nav class="tdc-sidebar" id="tdc-nav" aria-label="${t('nav.symbols')}">
+${accountHtml(site)}<a class="tdc-sheet-open" href="#tdc-rail" aria-label="${t('nav.contentsAndAppearance')}">${icon('appearance')}</a>`,
+    bar: barRegion(site, shell),
+    sidebar: {
+      label: text('nav.symbols'),
+      html: `
 <a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openSidebar')}">${icon('sidebar-expand')}</a>
 <a class="tdc-drawer-close" href="#main" aria-label="${t('nav.closeNavigation')}">${icon('close')}</a>
 ${shell.sidebar ?? sidebarHtml(site, shell)}
-</nav>
-<main id="main" class="tdc-main" tabindex="-1">
-<nav class="tdc-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>
+`,
+    },
+    main: `<nav class="tdc-breadcrumbs" aria-label="${t('nav.breadcrumbs')}"><ol>${crumbs}</ol></nav>
 ${shell.main}
 ${news}
-<footer class="tdc-footer"><p>${escapeHtml(site.footer)}</p></footer>
-</main>
-<aside class="tdc-rail" id="tdc-rail" aria-label="${t('nav.rail')}"><div>
+<footer class="tdc-footer"><p>${escapeHtml(site.footer)}</p></footer>`,
+    rail: {
+      label: text('nav.rail'),
+      html: `<div>
 <a class="tdc-drawer-close" href="#main" aria-label="${t('nav.closeSheet')}">${icon('close')}</a>
 ${toc === '' ? '' : `<h2 class="tdc-panel-title">${icon('contents')}${t('nav.onThisPage')}</h2>\n<ul class="tdc-toc">${toc}</ul>`}
 ${appearanceHtml(site)}
-</div></aside>
-</div>
-${socialHtml(site)}
-</body>
-</html>
-`;
+</div>`,
+    },
+    ...(social === undefined ? {} : { social }),
+  });
+}
+
+/**
+ * @summary Makes the page for an address that the site does not have. Only a framework project needs it.
+ * @param {ISiteContext} site The site.
+ * @returns {string} The file of the page.
+ * @internal
+ */
+export function notFoundPage(site: ISiteContext): string {
+  const { t, text } = site.i18n;
+  const path = `${site.plan.prefix}/${NOT_FOUND}`;
+  const title = text('notFound.title');
+  const link = (to: string, key: string): string =>
+    `<li><a href="${escapeUrl(relativeUrl(path, to))}">${t(key)}</a></li>`;
+  return layout(site, {
+    path,
+    title,
+    crumbs: [{ label: text('nav.overview'), path: site.plan.overview }, { label: title }],
+    main: `<article class="tdc-overview">${titleHtml([], escapeHtml(title), '', false)}
+<p>${t('notFound.text')}</p>
+<ul>${link(site.plan.overview, 'nav.overview')}${link(site.plan.index, 'nav.index')}</ul></article>`,
+    toc: [],
+  });
 }
 
 /**

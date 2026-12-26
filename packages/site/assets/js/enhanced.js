@@ -46,6 +46,12 @@ const shared = (window.__TDC__ = window.__TDC__ || {});
 /** Stops the parts that belong to the document: the kernel and the search worker. */
 let stops = [];
 
+/** Stops the parts that belong to the page: the playground. An app shows many pages in one document. */
+let stopPage = () => {};
+
+/** The document that the kernel and the worker run for, or `null` before the start. */
+let started = null;
+
 /** The WebKrnl appearance keys, by the short names of the panel. */
 const WEBKRNL_KEYS = {
   colorScheme: 'appearance.colorScheme',
@@ -302,14 +308,46 @@ async function startSearchWorker() {
 }
 
 /**
+ * @summary Starts the parts of the enhanced layer that belong to the page: the news and the playground.
+ * @returns {void}
+ */
+function startPage() {
+  stopPage();
+  let isGone = false;
+  stopPage = () => {
+    isGone = true;
+  };
+  void refreshNews();
+  // Only a page with examples that can run has the mark, and only a site with a runner server.
+  if (document.querySelector('[data-runner] [data-play]')) {
+    import('./playground.js')
+      .then(({ startPlayground }) => {
+        if (!isGone) {
+          stopPage = startPlayground({ message: shared.message });
+        }
+      })
+      .catch((error) => {
+        // The examples stay source code.
+        console.warn('tsdocurator: the playground did not start.', error);
+      });
+  }
+}
+
+/**
  * @summary Starts the enhanced layer on the document.
  * @description
  * After a sign-in, the complete page takes the place of the document. The base script of that
  * page calls the function again through `window.__TDC__.startEnhanced`, because a browser runs
- * a module only once.
+ * a module only once. In an app, the base script calls it for each page. The document is the
+ * same one then, so the kernel and the search worker go on.
  * @returns {Promise<void>}
  */
 async function start() {
+  if (started === document.documentElement) {
+    startPage();
+    return;
+  }
+  started = document.documentElement;
   stops.forEach((stop) => stop());
   stops = [];
   delete shared.searchProvider;
@@ -331,16 +369,7 @@ async function start() {
     // The base layer keeps every option working without WebKrnl.
     console.warn('tsdocurator: the enhanced layer did not start.', error);
   });
-  void refreshNews();
-  // Only a page with examples that can run has the mark, and only a site with a runner server.
-  if (document.querySelector('[data-runner] [data-play]')) {
-    import('./playground.js')
-      .then(({ startPlayground }) => startPlayground({ message: shared.message }))
-      .catch((error) => {
-        // The examples stay source code.
-        console.warn('tsdocurator: the playground did not start.', error);
-      });
-  }
+  startPage();
 }
 
 shared.startEnhanced = start;

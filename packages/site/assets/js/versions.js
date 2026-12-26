@@ -150,17 +150,26 @@
   /** The root element of the page. */
   var root = document.documentElement;
 
-  /** The URL of the output folder, relative to the page. */
-  var base = root.getAttribute('data-root') || './';
+  /** The start of the address of a page: the output folder, relative to the page. An app has its own address here. */
+  var base = './';
+
+  /** The start of the address of a file. Only in an app is it not the same as for a page. */
+  var files = './';
 
   /** The version folder of the page. */
-  var here = root.getAttribute('data-version') || '';
+  var here = '';
 
   /** The path of the page, relative to the folder of its locale. */
-  var page = root.getAttribute('data-page') || 'index.html';
+  var page = 'index.html';
 
   /** The language of the page. */
-  var locale = (root.getAttribute('data-prefix') || '').split('/')[1] || root.lang;
+  var locale = '';
+
+  /** Removes the listeners of the page, when it goes away. */
+  var life = new AbortController();
+
+  /** The list of the versions, after the first page of the document has it. */
+  var freshList = null;
 
   /** The data and the functions that the scripts of the page share. */
   var shared = (global.__TDC__ = global.__TDC__ || {});
@@ -210,7 +219,7 @@
     }
     waiting[entry.folder] = [then];
     var url =
-      base +
+      files +
       encodeURIComponent(entry.folder) +
       '/data/pages.js?v=' +
       encodeURIComponent(entry.build || '');
@@ -250,7 +259,8 @@
     var target = pages ? nearestPage(pages, page) : page;
     return (
       base +
-      [entry.folder, localeOf(entry)].concat(target.split('/')).map(encodeURIComponent).join('/') +
+      // Not encodeURIComponent: the links of the pages have "@" as it is, and the tree compares them.
+      encodeURI([entry.folder, localeOf(entry), target].join('/')) +
       (target === page
         ? shared.sectionHash
           ? shared.sectionHash()
@@ -459,11 +469,15 @@
         menu.style.right = 'auto';
       }
     });
-    window.addEventListener('resize', function () {
-      if (menu.matches(':popover-open')) {
-        menu.hidePopover();
-      }
-    });
+    window.addEventListener(
+      'resize',
+      function () {
+        if (menu.matches(':popover-open')) {
+          menu.hidePopover();
+        }
+      },
+      { signal: life.signal },
+    );
     link.after(picker);
   }
 
@@ -498,7 +512,11 @@
       return;
     }
     var skip = document.querySelector('.tdc-skip');
-    document.body.insertBefore(banner, skip ? skip.nextSibling : document.body.firstChild);
+    if (skip) {
+      skip.after(banner);
+    } else {
+      document.body.prepend(banner);
+    }
   }
 
   /**
@@ -525,6 +543,8 @@
    * @returns {void}
    */
   function showState(list) {
+    // An answer can come after the reader left the page.
+    var signal = life.signal;
     var find = function (folder) {
       return list.versions.filter(function (entry) {
         return entry.folder === folder;
@@ -532,17 +552,18 @@
     };
     var current = find(here);
     var newest = find(list.aliases.latest);
-    var canonical = function (path) {
+    var canonical = function (entry, language) {
       var link = document.querySelector('link[rel="canonical"]') || document.createElement('link');
+      var path = encodeURI([entry.folder, language, page].join('/'));
       link.rel = 'canonical';
-      link.href = new URL(path, location.href).href;
+      link.href = new URL(base + path, location.href).href;
       document.head.appendChild(link);
     };
     if (!newest) {
       return;
     }
     if (here === newest.folder) {
-      canonical(location.pathname);
+      canonical(newest, locale);
       return;
     }
     // A site with no release has a newest prerelease, which is not a reason for a banner.
@@ -578,7 +599,7 @@
     };
     show(shared.pages && shared.pages[newest.folder] ? shared.pages[newest.folder].pages : null);
     loadPages(newest, function (pages) {
-      if (!pages) {
+      if (!pages || signal.aborted) {
         return;
       }
       if (nearestPage(pages, page) !== page) {
@@ -586,13 +607,7 @@
       }
       // A page that the newest release does not have is its own canonical page.
       if (nearestPage(pages, page) === page) {
-        canonical(
-          base +
-            [newest.folder, localeOf(newest)]
-              .concat(page.split('/'))
-              .map(encodeURIComponent)
-              .join('/'),
-        );
+        canonical(newest, localeOf(newest));
       }
     });
   }
@@ -602,7 +617,9 @@
    * @returns {void}
    */
   function showMissing() {
-    var was = new URLSearchParams(location.search).get('was');
+    // An app can have the page in the query too, as in `?1.0.0/en/index.html?was=tree.html`.
+    var note = /[?&]was=([^&]*)/.exec(location.search);
+    var was = note ? new URLSearchParams('was=' + note[1]).get('was') : null;
     // The text comes from the address, so only the form of a page path is good.
     if (!was || !/^[\w@.$~+/-]{1,300}\.html$/.test(was)) {
       return;
@@ -611,7 +628,11 @@
       text.textContent = shared.message('version.missing', { page: pageName(was) });
     });
     try {
-      history.replaceState(history.state, '', location.pathname + location.hash);
+      history.replaceState(
+        history.state,
+        '',
+        location.pathname + location.search.replace(note[0], '') + location.hash,
+      );
     } catch {
       // A browser can refuse this from disk. The address keeps the note.
     }
@@ -628,7 +649,30 @@
     );
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  /**
+   * @summary Takes the listeners and the banners of the page away. An app calls it before it shows another page.
+   * @returns {void}
+   */
+  function unmount() {
+    life.abort();
+    document.querySelectorAll('.tdc-version-notice, .tdc-missing-notice').forEach(function (each) {
+      each.remove();
+    });
+  }
+
+  /**
+   * @summary Shows the picker and the banners of the page. The page must be in the document.
+   * @returns {void}
+   */
+  function mount() {
+    unmount();
+    life = new AbortController();
+    var signal = life.signal;
+    base = root.getAttribute('data-root') || './';
+    files = root.getAttribute('data-files') || base;
+    here = root.getAttribute('data-version') || '';
+    page = root.getAttribute('data-page') || 'index.html';
+    locale = (root.getAttribute('data-prefix') || '').split('/')[1] || root.lang;
     var text = stored('versions');
     var show = function (list) {
       if (readable(list)) {
@@ -638,12 +682,21 @@
     };
     var fresh = function (list) {
       var next = readable(list) ? JSON.stringify(list) : null;
-      if (next !== null && next !== text) {
+      if (next === null || signal.aborted) {
+        return;
+      }
+      freshList = list;
+      if (next !== text) {
         stored('versions', next);
         show(list);
       }
     };
     showMissing();
+    // The list of the first page is new enough for the other pages of an app.
+    if (freshList) {
+      show(freshList);
+      return;
+    }
     try {
       show(text === null ? null : JSON.parse(text));
     } catch {
@@ -651,7 +704,7 @@
     }
     // The file on the server is new after each build, so the browser must ask for it again.
     if (/^https?:$/.test(location.protocol)) {
-      fetch(base + 'versions.json', { cache: 'no-cache' })
+      fetch(files + 'versions.json', { cache: 'no-cache' })
         .then(function (response) {
           return response.ok ? response.json() : null;
         })
@@ -660,9 +713,16 @@
           // The link to the list stays, or the menu of the last visit.
         });
     } else {
-      loadScript(base + 'versions.js', function () {
+      loadScript(files + 'versions.js', function () {
         fresh(shared.versions);
       });
     }
-  });
+  }
+
+  if (shared.app) {
+    shared.mountVersions = mount;
+    shared.unmountVersions = unmount;
+  } else {
+    document.addEventListener('DOMContentLoaded', mount);
+  }
 })(globalThis);

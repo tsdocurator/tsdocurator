@@ -22,6 +22,8 @@ The built-in package managers are pnpm, npm, Yarn 1, Yarn 2 and later, and Bun. 
 
 A project finds its `tsconfig.json` or `jsconfig.json` in its folder or in the nearest parent folder, so several packages can share one root config.
 
+A folder with `.tsdocurator/app.json` is a [framework project](../app/README.md) that shows the docs. Discovery leaves it out. `isAppProject(folder)` finds one.
+
 The role of a project comes from the config (`roles`), then a plugin, then the folder (`apps/` is an application, `packages/` is a library, `fixtures/` is ignored), then `package.json` (`bin` is a tool, a private package with no entry point is an application).
 
 ## Build a module tree

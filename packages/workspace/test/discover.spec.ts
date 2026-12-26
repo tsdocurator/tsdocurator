@@ -37,6 +37,30 @@ function withFiles(files: Readonly<Record<string, string>>, test: (root: string)
   }
 }
 
+describe('a framework project of tsdocurator', () => {
+  /** The files of a workspace with one package and one framework project. */
+  const files = {
+    'package.json': '{ "name": "root", "private": true, "workspaces": ["*"] }',
+    'core/package.json': '{ "name": "core" }',
+    'docs-app/package.json': '{ "name": "docs-app" }',
+    'docs-app/.tsdocurator/app.json': '{}',
+  };
+
+  it('is not a project of the docs that it shows', () => {
+    withFiles(files, (root) => {
+      const names = discoverWorkspace(root).projects.map((project) => project.name);
+      expect(names).toContain('core');
+      expect(names).not.toContain('docs-app');
+    });
+  });
+
+  it('can be the root of a workspace', () => {
+    withFiles({ ...files, '.tsdocurator/app.json': '{}' }, (root) => {
+      expect(discoverWorkspace(root).projects.map((project) => project.name)).toContain('core');
+    });
+  });
+});
+
 describe('globs', () => {
   it.each([
     ['packages/*', 'packages/core', true],

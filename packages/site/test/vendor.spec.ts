@@ -7,7 +7,7 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -18,6 +18,7 @@ import {
   SIGN_IN_MODULE,
   VENDORED_MODULES,
   VENDOR_FOLDER,
+  MODULE_SCRIPTS,
   distOf,
   vendorFiles,
 } from '../src/vendor.ts';
@@ -38,6 +39,16 @@ describe('the vendored WebKrnl modules', () => {
       ]),
     );
     expect(map).toEqual(VENDORED_MODULES);
+  });
+
+  it('have the same list of module scripts in the base script, and each script is there', () => {
+    const base = readFileSync(join(SCRIPTS, 'base.js'), 'utf8');
+    const list = /\[((?:'[\w-]+\.js',?\s*)+)\]\.forEach\(/.exec(base)?.[1] ?? '';
+    expect([...list.matchAll(/'([^']+)'/g)].map((match) => match[1])).toEqual(MODULE_SCRIPTS);
+    // The build makes sign-in-handlers.js from the file of the config.
+    for (const name of MODULE_SCRIPTS.filter((each) => each !== 'sign-in-handlers.js')) {
+      expect(existsSync(join(SCRIPTS, name)), name).toBe(true);
+    }
   });
 
   it('have every module that the enhanced layer imports, and every name', async () => {

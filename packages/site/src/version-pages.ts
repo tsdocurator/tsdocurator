@@ -25,6 +25,7 @@
 import { escapeHtml, escapeUrl } from './html.ts';
 import { createTranslator, type ITranslator } from './i18n.ts';
 import { languageName } from './languages.ts';
+import { HTML_WRITER, type IPageWriter } from './page-writer.ts';
 import { releaseSections } from './release-pages.ts';
 import type { IRelease } from './releases.ts';
 import type { IVersionEntry, IVersionList } from './versions.ts';
@@ -46,6 +47,8 @@ export interface IRootOptions {
   readonly footer: string | undefined;
   /** Returns the font style sheet of a locale. */
   readonly fontsHref: (locale: string) => string | undefined;
+  /** Writes the pages. Default: HTML documents. */
+  readonly writer?: IPageWriter;
 }
 
 /**
@@ -69,14 +72,24 @@ export function releasesPath(locale?: string): string {
 }
 
 /**
+ * @summary Returns the output path of the overview of a version.
+ * @param {IVersionEntry} entry The version.
+ * @param {string} locale The locale of the reader. A version without it opens in its source language.
+ * @returns {string} The path.
+ */
+function overviewPath(entry: IVersionEntry, locale: string): string {
+  const own = entry.locales.includes(locale) ? locale : (entry.locales[0] as string);
+  return `${entry.folder}/${own}/index.html`;
+}
+
+/**
  * @summary Returns the address of the overview of a version.
  * @param {IVersionEntry} entry The version.
  * @param {string} locale The locale of the reader. A version without it opens in its source language.
  * @returns {string} The address, relative to the root.
  */
 function overviewOf(entry: IVersionEntry, locale: string): string {
-  const own = entry.locales.includes(locale) ? locale : (entry.locales[0] as string);
-  return escapeUrl(`${entry.folder}/${own}/index.html`);
+  return escapeUrl(overviewPath(entry, locale));
 }
 
 /**
@@ -167,44 +180,31 @@ function rootPage(
   page: IRootPage,
 ): string {
   const { list, assets } = options;
-  const { t, locale } = i18n;
+  const { locale } = i18n;
   const latest = newestOf(list);
   const title = options.title ?? i18n.text('site.defaultTitle');
-  const asset = (path: string): string =>
-    escapeUrl(`${assets.folder}/assets/${path}?v=${assets.build}`);
   const fonts = options.fontsHref(locale);
-  const alternates = locales
-    .map(
-      (each) =>
-        `<link rel="alternate" hreflang="${escapeHtml(each)}" href="${escapeUrl(page.pathOf(each))}">`,
-    )
-    .join('\n');
   const initial = [...title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
-  return `<!doctype html>
-<html lang="${escapeHtml(locale)}" dir="${i18n.direction}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t('site.pageTitle', { page: page.title, site: title })}</title>
-${alternates}
-<script src="${asset('js/theme.js')}"></script>
-${fonts === undefined ? '' : `<link rel="stylesheet" href="${escapeUrl(fonts)}">\n`}<link rel="stylesheet" href="${asset('css/site.css')}">
-</head>
-<body>
-<a class="tdc-skip" href="#main">${t('site.skip')}</a>
-<header class="tdc-header">
-<a class="tdc-brand" href="${overviewOf(latest, locale)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(title)}</span></a>
-</header>
-<div class="tdc-layout tdc-layout-single">
-<main id="main" class="tdc-main" tabindex="-1">
-<article class="tdc-overview"><div class="tdc-title"><h1 class="tdc-heading-text">${escapeHtml(page.title)}</h1></div>
+  return (options.writer ?? HTML_WRITER).page({
+    path: page.pathOf(locale),
+    lang: locale,
+    dir: i18n.direction,
+    title: i18n.text('site.pageTitle', { page: page.title, site: title }),
+    layout: 'single',
+    // The base script does nothing on this page, so it needs no data.
+    attributes: {},
+    alternates: Object.fromEntries(locales.map((each) => [each, page.pathOf(each)])),
+    ...(fonts === undefined ? {} : { fonts }),
+    build: assets.build,
+    styles: [`${assets.folder}/assets/css/site.css`],
+    scripts: [`${assets.folder}/assets/js/theme.js`],
+    skip: i18n.text('site.skip'),
+    notice: '',
+    header: `<a class="tdc-brand" href="${overviewOf(latest, locale)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(title)}</span></a>`,
+    main: `<article class="tdc-overview"><div class="tdc-title"><h1 class="tdc-heading-text">${escapeHtml(page.title)}</h1></div>
 ${page.body}</article>
-<footer class="tdc-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>
-</main>
-</div>
-</body>
-</html>
-`;
+<footer class="tdc-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>`,
+  });
 }
 
 /**
@@ -325,9 +325,17 @@ export function rootPages(options: IRootOptions): Map<string, string> {
     }
     files.set(pathOf(), files.get(pathOf(source)) as string);
   }
+  const start = options.writer?.start;
   files.set(
     'index.html',
-    redirectPage(latest, translators, options.title ?? sourceTexts.text('site.defaultTitle')),
+    start === undefined
+      ? redirectPage(latest, translators, options.title ?? sourceTexts.text('site.defaultTitle'))
+      : start(
+          overviewPath(latest, source),
+          Object.fromEntries(
+            latest.locales.map((locale) => [locale, overviewPath(latest, locale)]),
+          ),
+        ),
   );
   return files;
 }

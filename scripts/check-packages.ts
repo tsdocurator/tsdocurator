@@ -314,6 +314,7 @@ function writeProject(dir: string, registry: string): void {
     'docs/PLAN.md': '# The plan\n\nA secret.\n',
     'docs/EXAMPLES.md': '# Examples\n',
     'sign-in.js': 'export const handlers = { login() {}, refresh() {}, restore: () => null };\n',
+    'app.config.json': json({ title: 'My library' }),
     'tsdocurator.config.json': json({
       playground: { server: 'ws://127.0.0.1:4280' },
       signIn: { protect: ['docs/PLAN.md'], handlers: 'sign-in.js', content: '/protected/' },
@@ -438,6 +439,37 @@ async function checkUse(dir: string): Promise<void> {
   } else {
     record('the source builds the same project', source.status === 0, source.text);
   }
+
+  // npm leaves some files out of a package, such as .gitignore, so the templates can differ.
+  const places = ['app-of-package', 'app-of-source'];
+  const bins = [
+    join(installed, 'cli', 'dist', 'bin.js'),
+    join(ROOT, 'packages', 'cli', 'src', 'bin.ts'),
+  ];
+  const apps = await Promise.all(
+    bins.map((bin, index) =>
+      start(
+        node,
+        [
+          ...[bin, 'create-app', '.', '--config', 'app.config.json', '--framework', 'vue'],
+          ...['--app', `${places[index]}/docs-app`, '--workers', '0'],
+        ],
+        dir,
+        env,
+      ),
+    ),
+  );
+  const [ofPackage, ofSource] = places.map((place) => readTree(join(dir, place)));
+  const changed = [...new Set([...(ofPackage?.keys() ?? []), ...(ofSource?.keys() ?? [])])].filter(
+    (path) => ofPackage?.get(path) !== ofSource?.get(path),
+  );
+  record(
+    `create-app writes the same project as from the source (${ofPackage?.size} files)`,
+    apps.every(({ status }) => status === 0) &&
+      ofPackage?.has('docs-app/.gitignore') === true &&
+      changed.length === 0,
+    { text: apps.map(({ text }) => text), changed },
+  );
 }
 
 /**

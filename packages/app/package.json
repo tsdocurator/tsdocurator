@@ -1,0 +1,44 @@
+{
+  "name": "@tsdocurator/app",
+  "version": "0.1.0",
+  "description": "Framework projects of tsdocurator: the templates for Vue, React and plain TypeScript, and the generated zone that each build writes.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "templates",
+    "getting-started.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@tsdocurator/site": "workspace:*",
+    "@tsdocurator/workspace": "workspace:*"
+  },
+  "author": "MathAid",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsdocurator/tsdocurator.git",
+    "directory": "packages/app"
+  },
+  "homepage": "https://github.com/tsdocurator/tsdocurator/tree/main/packages/app#readme",
+  "bugs": {
+    "url": "https://github.com/tsdocurator/tsdocurator/issues"
+  }
+}

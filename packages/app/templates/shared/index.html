@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <!--
+      This script must be before the app. Set data-routing to "query" for a server that cannot send
+      index.html for every address. The address of a page is then /?1.0.0/en/tree.html.
+    -->
+    <script src="/tsdocurator-data/boot.js" data-routing="history"></script>
+    <script type="module" src="/src/main.{{entry}}"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>These docs need JavaScript. "tsdocurator build" makes docs that do not.</noscript>
+  </body>
+</html>

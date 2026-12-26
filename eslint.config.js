@@ -25,6 +25,8 @@ export default tseslint.config(
       'fixtures/**',
       'docs/**',
       'tools/*/test/fixture/**',
+      // The templates are projects of their own, with their own TypeScript config.
+      'packages/app/templates/**',
     ],
   },
   eslint.configs.recommended,
@@ -57,12 +59,14 @@ export default tseslint.config(
         URL: 'readonly',
         HTMLScriptElement: 'readonly',
         localStorage: 'readonly',
+        AbortController: 'readonly',
       },
     },
   },
   {
-    // The news reader, the enhanced layer and the playground are ES modules: the build and the browser load them.
+    // The news reader, the enhanced layer, the playground and the client of a framework project are ES modules.
     files: [
+      'packages/app/assets/client.js',
       'packages/site/assets/js/news.js',
       'packages/site/assets/js/enhanced.js',
       'packages/site/assets/js/playground.js',
@@ -78,6 +82,7 @@ export default tseslint.config(
         console: 'readonly',
         Worker: 'readonly',
         navigator: 'readonly',
+        sessionStorage: 'readonly',
         AbortController: 'readonly',
         setTimeout: 'readonly',
         clearTimeout: 'readonly',

@@ -1,0 +1,33 @@
+/*
+ * Your styles. The styles of tsdocurator are in cascade layers, so every rule here wins.
+ * The design tokens are custom properties, such as var(--ds-color-primary).
+ */
+
+/* The parts of the page are the parts of the body, as in the static site. */
+#app,
+.tdc-part {
+  display: contents;
+}
+
+/* A page that takes time to load. */
+:root[data-loading] body::before {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--ds-color-primary);
+  content: '';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-loading] body::before {
+    animation: app-loading 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes app-loading {
+  from {
+    opacity: 0.3;
+  }
+}

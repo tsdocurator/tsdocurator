@@ -19,6 +19,7 @@
     "build:schemas": "node scripts/build-schemas.ts",
     "check:schemas": "node scripts/build-schemas.ts --check",
     "tsdocurator": "node packages/cli/src/bin.ts",
+    "check:apps": "node scripts/check-apps.ts",
     "check:site": "node scripts/check-site.ts",
     "check:playground": "node scripts/check-playground.ts",
     "check:packages": "node scripts/check-packages.ts",

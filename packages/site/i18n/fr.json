@@ -256,6 +256,8 @@
   "playground.busy": "Le serveur d’exécution est occupé. Réessayez dans un instant.",
   "playground.unauthorized": "Le serveur d’exécution demande une connexion à un compte.",
   "playground.refused": "Le serveur d’exécution n’a pas pu faire cela : {message}",
+  "notFound.title": "Page introuvable",
+  "notFound.text": "Cette version de la documentation n’a pas de page à cette adresse.",
   "version.label": "Version",
   "version.title": "Versions",
   "version.releases": "Versions stables",

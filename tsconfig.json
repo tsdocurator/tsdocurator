@@ -27,6 +27,7 @@
   "include": [
     "packages/*/src/**/*",
     "packages/*/test/**/*",
+    "packages/*/assets/**/*.d.ts",
     "tools/*/src/**/*",
     "tools/*/test/**/*.ts",
     "scripts/**/*",

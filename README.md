@@ -33,7 +33,7 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 - A landing page of your own, and a sign-in for the pages that are not public. A server that you supply gives those pages, only to a reader with a valid token
 - Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
 
-It can also create a **separate framework project** (Vite with Vue, React, Svelte, Astro, or Angular) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.
+It can also create a **separate framework project** (Vite with Vue, React or plain TypeScript) that you edit and build yourself into a single-page app. Svelte, Astro and Angular come later. SSR and prerender plugins are possible for both.
 
 The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc), summarized in [`docs/DESIGN.md`](docs/DESIGN.md).
 
@@ -53,6 +53,7 @@ Each package has a README and a guide:
 | [`@tsdocurator/resources`](packages/resources/README.md)             | Finds documents and examples, and renders Markdown                    | [Start](packages/resources/getting-started.md)       |
 | [`@tsdocurator/site`](packages/site/README.md)                       | Makes the static site                                                 | [Start](packages/site/getting-started.md)            |
 | [`@tsdocurator/theme`](packages/theme/README.md)                     | The design system: tokens, CSS, fonts and icons                       | [Start](packages/theme/getting-started.md)           |
+| [`@tsdocurator/app`](packages/app/README.md)                         | Makes a framework project that shows the docs, which you can change   | [Start](packages/app/getting-started.md)             |
 | [`@tsdocurator/runner-protocol`](packages/runner-protocol/README.md) | How a site asks a server to run an example                            | [Start](packages/runner-protocol/getting-started.md) |
 | [`@tsdocurator/runner`](packages/runner/README.md)                   | A server for the examples, for your own computer                      | [Start](packages/runner/getting-started.md)          |
 | [`@tsdocurator/protected`](packages/protected/README.md)             | A server that gives protected pages only to signed-in readers         | [Start](packages/protected/getting-started.md)       |

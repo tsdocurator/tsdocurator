@@ -79,6 +79,9 @@ jobs:
       # The exit check of M10.3: a reader signs in, and the content server gives the protected pages.
       - name: Check the sign-in in Chrome
         run: pnpm check:sign-in --out "$RUNNER_TEMP/sign-in-check"
+      # The projects install their own packages, so they are outside the workspace.
+      - name: Compare the framework projects of WebKrnl with its static site
+        run: pnpm check:apps --workspace "$RUNNER_TEMP/WebKrnl" --out "$RUNNER_TEMP/webkrnl-apps"
       - name: Upload the review page of the site check
         if: always()
         uses: actions/upload-artifact@v7
@@ -102,6 +105,23 @@ jobs:
       # Publishes to a registry in the job, installs from it, and uses the packages.
       - run: pnpm check:packages
       - run: pnpm self:docs:lint --strict
+
+  apps:
+    name: Framework projects
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The exit check of M11.1: each project has the pages and the features of the static site in
+      # Chrome, and a second build changes only the generated zone.
+      - run: pnpm check:apps --out "$RUNNER_TEMP/apps-check"
 
   bun:
     name: Bun

@@ -256,6 +256,8 @@
   "playground.busy": "The runner is busy. Try again in a moment.",
   "playground.unauthorized": "The runner needs a sign-in.",
   "playground.refused": "The runner could not do this: {message}",
+  "notFound.title": "Page not found",
+  "notFound.text": "This version of the docs has no page at this address.",
   "version.label": "Version",
   "version.title": "Versions",
   "version.releases": "Releases",

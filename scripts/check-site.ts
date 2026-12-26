@@ -48,7 +48,15 @@ import { parseArgs } from 'node:util';
 import { serveSite } from '@tsdocurator/site';
 import type { Browser } from 'playwright-core';
 
-import { axeSource, launchChrome, runAxe, SIZES, THEMES, type IViolation } from './page-checks.ts';
+import {
+  axeSource,
+  launchChrome,
+  runAxe,
+  shareFonts,
+  SIZES,
+  THEMES,
+  type IViolation,
+} from './page-checks.ts';
 
 /**
  * @summary The result of one page at one size in one theme.
@@ -436,6 +444,7 @@ async function main(): Promise<number> {
         colorScheme: theme.colorScheme,
         reducedMotion: 'reduce',
       });
+      await shareFonts(context);
       // The saved appearance applies before the first paint, as for a reader who chose it.
       await context.addInitScript(
         (saved) => {

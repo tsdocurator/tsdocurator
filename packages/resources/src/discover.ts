@@ -38,7 +38,7 @@ import type {
   JsonValue,
   ResourceType,
 } from '@tsdocurator/core/model';
-import { globToRegExp } from '@tsdocurator/workspace';
+import { globToRegExp, isAppProject } from '@tsdocurator/workspace';
 
 import { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
 import { htmlLinks, markdownLinks, renderMarkdown, type IMarkdownScan } from './markdown.ts';
@@ -224,7 +224,7 @@ function markdownFiles(root: string, folder: string): string[] {
     for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
       const path = relative === '' ? entry.name : `${relative}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (!SKIPPED_FOLDERS.has(entry.name)) {
+        if (!SKIPPED_FOLDERS.has(entry.name) && !isAppProject(join(root, path))) {
           walk(path);
         }
       } else if (entry.isFile() && isMarkdown(entry.name)) {
