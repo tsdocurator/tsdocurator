@@ -13,6 +13,9 @@
  *
  * A page of another version, another language or another build has other scripts, so the browser
  * loads the document again for it.
+ *
+ * On a site with a sign-in, the record of a protected page only asks for it. `sign-in.js` gets the
+ * complete record from the content server, and shows the page again after a sign-in.
  * @author MathAid
  */
 
@@ -58,8 +61,11 @@ let mountedPage = null;
 /** `true` when the page has parts that need the scripts. The list of the versions has none. */
 let hasParts = false;
 
-/** The path that the address names. It is not the path of the page when the site does not have it. */
-let shownPath = null;
+/** The page that the address names. It is not the page that shows when the site does not have it. */
+let shown = null;
+
+/** The page that still loads, and how the reader goes there. */
+let coming = null;
 
 /** The version, the language and the build of the document, after the first page. */
 let loaded = {};
@@ -168,7 +174,17 @@ function load(path) {
     // boot.js asked for the first page already.
     record = app.first?.path === path ? app.first.record : app.record(path);
     app.first = undefined;
-    record.catch(() => records.delete(path));
+    // A signed-in reader gets the complete page of the content server.
+    record = record.then((own) => (shared.complete === undefined ? own : shared.complete(own)));
+    record.then(
+      (own) => {
+        if (shared.complete !== undefined && own?.attributes?.['data-locked'] !== undefined) {
+          // The content server did not give the page. The next visit asks it again.
+          records.delete(path);
+        }
+      },
+      () => records.delete(path),
+    );
   }
   records.delete(path);
   records.set(path, record);
@@ -262,6 +278,15 @@ async function loadFiles(record) {
     ...record.styles.map((path) => app.load(app.files + path, true)),
     ...record.scripts.map((path) => app.load(app.files + path)),
   ]);
+  if (record.lockedScripts !== undefined) {
+    // The complete data takes the place of the public data, so it must come after it.
+    await Promise.allSettled(shared.loads);
+    files.push(
+      ...(await Promise.allSettled(
+        record.lockedScripts.map(async (path) => app.load(await shared.file(path))),
+      )),
+    );
+  }
   for (const { reason } of files.filter((file) => file.status === 'rejected')) {
     console.warn('tsdocurator:', reason.message);
   }
@@ -298,10 +323,18 @@ function setDocument(record) {
     root.setAttribute(name, value);
   }
   attributes = values.map(([name]) => name);
-  for (const link of document.head.querySelectorAll(
-    'link[rel="canonical"], link[rel="alternate"][hreflang]',
+  for (const element of document.head.querySelectorAll(
+    'link[rel="canonical"], link[rel="alternate"][hreflang], meta[name="robots"][data-tsdocurator]',
   )) {
-    link.remove();
+    element.remove();
+  }
+  if (record.attributes['data-locked'] !== undefined) {
+    // A search engine must not list a page that only asks for a sign-in.
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    robots.dataset.tsdocurator = '';
+    document.head.append(robots);
   }
   for (const [locale, path] of Object.entries(record.alternates)) {
     const link = document.createElement('link');
@@ -367,14 +400,16 @@ function announce(title) {
 /**
  * @summary Shows a page.
  * @param {{ path: string, query: string, hash: string, address?: string }} wanted The page of the address. `address` is for an address that no page can have.
- * @param {'push' | 'replace' | 'back'} way How the reader goes there: a link, a redirect, or the history.
+ * @param {'push' | 'replace' | 'back' | 'again'} way How the reader goes there: a link, a redirect, or the history. `again` is the same page, which has more now.
  * @returns {Promise<void>} Resolves when the framework has the page.
  */
 async function show(wanted, way) {
   turn += 1;
   const own = turn;
   const isFirst = page === null;
+  const isAgain = way === 'again';
   const isOld = () => own !== turn;
+  coming = { wanted, way };
   const slow = setTimeout(() => {
     if (!isOld()) {
       document.documentElement.setAttribute('data-loading', '');
@@ -412,13 +447,16 @@ async function show(wanted, way) {
     const known = history.state?.tdc;
     entry = way === 'push' || known === undefined ? newId() : known;
     history[way === 'push' ? 'pushState' : 'replaceState']({ tdc: entry }, '', address);
-    const saved = isFirst || way === 'back' ? positions[entry] : undefined;
+    // The page that asked for a sign-in had no place to return to.
+    const wasLocked = document.documentElement.hasAttribute('data-locked');
+    const isReturn = isFirst || way === 'back' || (isAgain && !wasLocked);
+    const saved = isReturn ? positions[entry] : undefined;
 
     shared.unmount?.();
     shared.unmountVersions?.();
     setDocument(record);
     hasParts = record.attributes['data-prefix'] !== undefined;
-    shownPath = route.path;
+    shown = route;
     page = pageOf(record);
     place = () => {
       if (route.hash !== '') {
@@ -431,11 +469,12 @@ async function show(wanted, way) {
         const folder = (path) => path.replace(/[^/]+$/, '');
         setPositions([0, 0, folder(before.path) === folder(record.path) ? sidebar : 0, 0]);
       }
-      if (!isFirst) {
+      if (!isFirst && (!isAgain || before.title !== record.title)) {
         announce(record.title);
-        if (route.hash === '') {
-          document.getElementById('main')?.focus({ preventScroll: true });
-        }
+      }
+      // After a sign-in, sign-in.js moves the focus. A session that comes back does not move it.
+      if (!isFirst && !isAgain && route.hash === '') {
+        document.getElementById('main')?.focus({ preventScroll: true });
       }
     };
     for (const listener of listeners) {
@@ -443,6 +482,10 @@ async function show(wanted, way) {
     }
   } catch (error) {
     if (isOld()) {
+      return;
+    }
+    if (isAgain) {
+      console.warn('tsdocurator:', error);
       return;
     }
     if (!isFirst) {
@@ -455,9 +498,31 @@ async function show(wanted, way) {
   } finally {
     clearTimeout(slow);
     if (!isOld()) {
+      coming = null;
       document.documentElement.removeAttribute('data-loading');
     }
   }
+}
+
+/**
+ * @summary Shows the page again after a sign-in, when it has more for the reader. `sign-in.js` calls it as `app.refresh`.
+ * @param {boolean} isNew `true` when the reader signed in on this page. `false` for a session that comes back.
+ * @returns {Promise<boolean>} `true` when the framework gets a page, so its parts start again.
+ */
+async function refresh(isNew) {
+  records.clear();
+  if (coming !== null) {
+    await show(coming.wanted, coming.way);
+    return true;
+  }
+  const root = document.documentElement;
+  const hasMore = root.hasAttribute('data-locked') || root.hasAttribute('data-has-more');
+  if (shown === null || !(isNew || hasMore)) {
+    return false;
+  }
+  const here = app.routeOf(location.href);
+  await show(here?.path === shown.path ? here : shown, 'again');
+  return true;
 }
 
 /**
@@ -495,11 +560,11 @@ function onClick(event) {
   }
   const route = linkRoute(event);
   // The browser goes to a section of the same page.
-  if (route === null || (route.path === shownPath && route.hash !== '')) {
+  if (route === null || (route.path === shown?.path && route.hash !== '')) {
     return;
   }
   event.preventDefault();
-  void show(route, route.path === shownPath ? 'replace' : 'push');
+  void show(route, route.path === shown?.path ? 'replace' : 'push');
 }
 
 /**
@@ -521,9 +586,10 @@ function onSubmit(event) {
  */
 function onHistory() {
   const route = app.routeOf(location.href) ?? { path: 'index.html', query: '', hash: '' };
-  if (route.path === shownPath) {
+  if (route.path === shown?.path) {
     // Another section of the same page. A page that still loads does not show.
     turn += 1;
+    coming = null;
     document.documentElement.removeAttribute('data-loading');
     if (history.state?.tdc === undefined) {
       history.replaceState({ tdc: newId() }, '');
@@ -551,7 +617,7 @@ function loadAhead() {
     const route = linkRoute(event);
     // Another version or language is another document, and can have no page with this address.
     const isNear = loaded.prefix === undefined || route?.path.startsWith(`${loaded.prefix}/`);
-    if (route !== null && isNear && route.path !== shownPath) {
+    if (route !== null && isNear && route.path !== shown?.path) {
       timer = setTimeout(() => load(route.path).catch(() => {}), 80);
     }
   });
@@ -566,6 +632,7 @@ export const docs = {
         'index.html must load tsdocurator-data/boot.js before the app. Is the folder public/tsdocurator-data/ there? "tsdocurator build --app" writes it.',
       );
     }
+    app.refresh = refresh;
     try {
       positions = JSON.parse(sessionStorage.getItem(POSITIONS)) ?? {};
     } catch {

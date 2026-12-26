@@ -1,6 +1,6 @@
 # @tsdocurator/app
 
-> **Status: milestone M11.1.** Vanilla, Vue and React on Vite.
+> **Status: milestone M11.2.** Vanilla, Vue and React on Vite.
 
 This package makes a framework project: a single-page app that shows the same docs as the static site, and that you can change. It has the templates, and the client that each template uses.
 
@@ -14,7 +14,7 @@ Most people use it through the command. See [Get started](getting-started.md).
 | ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `src/tsdocurator/generated/` | tsdocurator | Writes it again. When you changed a file there, the build stops, names it, and writes nothing. |
 | `public/tsdocurator-data/`   | tsdocurator | Writes it again, as in the output folder of a static site. The other versions stay.            |
-| `.tsdocurator/app.json`      | tsdocurator | Reads it. It marks the folder, and keeps the first copy of the template for later updates.     |
+| `.tsdocurator/app.json`      | tsdocurator | Reads it. It marks the folder, and keeps the first copy of the template for `upgradeApp`.      |
 | All other files              | you         | Does not touch them.                                                                           |
 
 `manifest.json` in the first folder has the hash of each file. That is how a build finds a change.
@@ -23,13 +23,29 @@ tsdocurator does not document a framework project. It leaves out each folder wit
 
 ## Functions
 
-| Export                       | Does                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `createApp(options)`         | Writes a new project from a template. The folder must be empty, or not there.         |
-| `writeZone(site, options)`   | Writes the generated zone. `site` comes from `generateSite` with `output: 'records'`. |
-| `FRAMEWORKS`                 | The frameworks that have a template.                                                  |
-| `EditedZoneError`            | The error for a changed file. `files` has the paths.                                  |
-| `CODE_FOLDER`, `DATA_FOLDER` | The two folders of the generated zone.                                                |
+| Export                       | Does                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `createApp(options)`         | Writes a new project from a template. The folder must be empty, or not there.            |
+| `upgradeApp(app)`            | Brings the changes of a newer template into a project. Returns what it did to each file. |
+| `hasNewTemplate(app)`        | Tells if the template changed since `createApp` or the last `upgradeApp`.                |
+| `checkZone(app)`             | Throws `EditedZoneError` when you changed a generated file. It writes nothing.           |
+| `writeZone(site, options)`   | Writes the generated zone. `site` comes from `generateSite` with `output: 'records'`.    |
+| `FRAMEWORKS`                 | The frameworks that have a template.                                                     |
+| `EditedZoneError`            | The error for a changed file. `files` has the paths.                                     |
+| `CODE_FOLDER`, `DATA_FOLDER` | The two folders of the generated zone.                                                   |
+
+## Update a project
+
+`upgradeApp` compares the first copy of each file, your file and the template of today:
+
+| State      | Your file                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `updated`  | You did not change it, so it is the new file of the template.                                                |
+| `merged`   | It has your changes and the new ones.                                                                        |
+| `added`    | It is new in the template.                                                                                   |
+| `removed`  | The template has it no more, and you did not change it.                                                      |
+| `kept`     | It stays as it is. A note says why.                                                                          |
+| `conflict` | You and the template changed the same place. A text file has the marks of git. A JSON file keeps your value. |
 
 ## The client
 
@@ -64,6 +80,5 @@ There is no form with `#`, because the docs use `#` for the sections of a page.
 
 ## Limits
 
-- **No sign-in.** The data of an app is public, so a build refuses a config with `signIn`.
 - **JavaScript is required.** The static site also works without it.
-- `tsdocurator releases build` writes a static site only.
+- Another version or language loads the document again, and a log-out does too.

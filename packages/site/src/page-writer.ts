@@ -92,6 +92,8 @@ export interface IPageRecord extends Omit<IPageParts, 'build' | 'styles' | 'scri
   readonly styles: readonly string[];
   /** The scripts, relative to the folder of the data, with the hash of the build. */
   readonly scripts: readonly string[];
+  /** The scripts that only the content server has, by their output path. Only a page of the protected folder has them. */
+  readonly lockedScripts?: readonly string[];
 }
 
 /**
@@ -120,10 +122,25 @@ export interface IPageWriter {
   readonly page: (parts: IPageParts) => string;
   /** Writes a redirect. */
   readonly redirect: (from: string, to: string, was?: string) => string;
+  /** Changes a page that is written already: the attributes of its HTML, and the scripts that need the token of the reader (see `lockAddresses`). */
+  readonly lock: (page: string, change: IPageLock) => string;
+  /** Adds a data attribute with no value to the root element of a page that is written already. */
+  readonly mark: (page: string, attribute: string) => string;
   /** Writes the redirect of the root, with the target in each language. Default: the page of `version-pages.ts`. */
   readonly start?: (to: string, locales: Readonly<Record<string, string>>) => string;
   /** `true` when the site needs a page for an address that it does not have. The server of a static site has its own. */
   readonly hasNotFound: boolean;
+}
+
+/**
+ * @summary What {@linkcode IPageWriter.lock} does with a page.
+ * @internal
+ */
+export interface IPageLock {
+  /** Changes a part of the HTML. */
+  readonly html: (html: string) => string;
+  /** Tells if an output path needs the token of the reader. */
+  readonly isLocked: (path: string) => boolean;
 }
 
 /**
@@ -212,8 +229,43 @@ export const HTML_WRITER: IPageWriter = {
   file: (path) => path,
   page: documentHtml,
   redirect: redirectHtml,
+  // The addresses of the scripts are in the HTML too.
+  lock: (page, { html }) => html(page),
+  mark: (page, attribute) => page.replace('<html ', `<html ${attribute} `),
   hasNotFound: false,
 };
+
+/**
+ * @summary Writes a record as the text of its file.
+ * @param {IPageRecord | IRedirectRecord} record The record.
+ * @returns {string} The text.
+ */
+function recordText(record: IPageRecord | IRedirectRecord): string {
+  return `${JSON.stringify(record)}\n`;
+}
+
+/**
+ * @summary Changes every part of a record that has HTML.
+ * @param {IPageRecord} record The record.
+ * @param {(html: string) => string} change Changes one part.
+ * @returns {IPageRecord} The new record.
+ */
+function changeParts(record: IPageRecord, change: (html: string) => string): IPageRecord {
+  const region = (name: 'bar' | 'sidebar' | 'rail' | 'social'): Partial<IPageRecord> => {
+    const part = record[name];
+    return part === undefined ? {} : { [name]: { ...part, html: change(part.html) } };
+  };
+  return {
+    ...record,
+    notice: change(record.notice),
+    header: change(record.header),
+    ...region('bar'),
+    ...region('sidebar'),
+    main: change(record.main),
+    ...region('rail'),
+    ...region('social'),
+  };
+}
 
 /**
  * @summary Writes the pages of a framework project: JSON records with the same parts.
@@ -231,7 +283,7 @@ export const RECORD_WRITER: IPageWriter = {
       styles: styles.map(built),
       scripts: scripts.map(built),
     };
-    return `${JSON.stringify(record)}\n`;
+    return recordText(record);
   },
   redirect: (_from, to, was) => {
     const record: IRedirectRecord = {
@@ -239,11 +291,26 @@ export const RECORD_WRITER: IPageWriter = {
       redirect: to,
       ...(was === undefined ? {} : { was }),
     };
-    return `${JSON.stringify(record)}\n`;
+    return recordText(record);
   },
-  start: (to, locales) => {
-    const record: IRedirectRecord = { format: 1, redirect: to, locales };
-    return `${JSON.stringify(record)}\n`;
+  lock: (page, { html, isLocked }) => {
+    const record = JSON.parse(page) as IPageRecord;
+    const needsToken = (script: string): boolean => isLocked(script.replace(/\?.*$/, ''));
+    const locked = record.scripts.filter(needsToken);
+    return recordText({
+      ...changeParts(record, html),
+      ...(locked.length === 0
+        ? {}
+        : {
+            scripts: record.scripts.filter((script) => !needsToken(script)),
+            lockedScripts: locked.map((script) => script.replace(/\?.*$/, '')),
+          }),
+    });
   },
+  mark: (page, attribute) => {
+    const record = JSON.parse(page) as IPageRecord;
+    return recordText({ ...record, attributes: { ...record.attributes, [attribute]: '' } });
+  },
+  start: (to, locales) => recordText({ format: 1, redirect: to, locales }),
   hasNotFound: true,
 };

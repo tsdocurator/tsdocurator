@@ -100,6 +100,10 @@
         }
         document.head.appendChild(element);
       });
+    if (!isStyle) {
+      // The scripts of the site have the same list. A sign-in waits for the public data.
+      (window.__TDC__.loads = window.__TDC__.loads || []).push(loads[address].catch(ignore));
+    }
     return loads[address];
   };
 

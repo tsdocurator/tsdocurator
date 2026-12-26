@@ -9,7 +9,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { IDocModel } from '@tsdocurator/core/model';
-import { generateSite, protection, publicModel, readVersions } from '@tsdocurator/site';
+import {
+  generateSite,
+  protection,
+  publicModel,
+  readVersions,
+  type IPageRecord,
+  type IRedirectRecord,
+} from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createModel, run } from '../src/index.ts';
@@ -214,6 +221,128 @@ describe('a site with protected parts', () => {
     expect([code, existsSync(join(place, 'bad'))]).toEqual([2, false]);
     expect(output.err()).toMatch(/must not be one in the other/);
   }, 60_000);
+});
+
+describe('a framework project with protected parts', () => {
+  /** The files of the project, by path. */
+  let app: Map<string, string>;
+
+  /** The files of the protected folder of the project, by path. */
+  let hidden: Map<string, string>;
+
+  /**
+   * @summary Runs a command for the project.
+   * @param {string} command `create-app` or `build`.
+   * @param {object} config The config.
+   * @param {readonly string[]} more More arguments.
+   * @returns {Promise<readonly [code: number, err: string]>} The exit code, and the text on standard error.
+   */
+  const command = async (
+    command: string,
+    config: object,
+    ...more: readonly string[]
+  ): Promise<readonly [code: number, err: string]> => {
+    const file = join(fixture.dir, 'app.config.json');
+    writeFileSync(file, JSON.stringify(config));
+    const output = capture();
+    const typescript = join(TYPESCRIPT_FROM, 'node_modules', 'typescript');
+    const code = await run(
+      [
+        ...[command, fixture.dir, '--config', file, '--app', join(place, 'app')],
+        ...['--workers', '0', '--typescript', typescript, ...more],
+      ],
+      output,
+    );
+    return [code, output.err()];
+  };
+
+  /**
+   * @summary Reads the record of a page.
+   * @param {ReadonlyMap<string, string>} files The files of a folder of records.
+   * @param {string} path The path of the page.
+   * @returns {IPageRecord | IRedirectRecord | undefined} The record.
+   */
+  const recordOf = (
+    files: ReadonlyMap<string, string>,
+    path: string,
+  ): IPageRecord | IRedirectRecord | undefined => {
+    const text = files.get(`${path}.json`);
+    return text === undefined ? undefined : (JSON.parse(text) as IPageRecord | IRedirectRecord);
+  };
+
+  beforeAll(async () => {
+    const [code, err] = await command('create-app', signInConfig(CONTENT), '--framework', 'vue');
+    expect(code, err).toBe(0);
+    expect(err).toContain('app-protected. Give them only to the content server');
+    app = textTree(join(place, 'app'));
+    hidden = textTree(join(place, 'app-protected'));
+  }, 60_000);
+
+  it('has no text of a protected part in any file of the project (R-27)', () => {
+    for (const secret of SECRETS) {
+      expect(filesWith(hidden, secret), secret).not.toEqual([]);
+      expect(filesWith(app, secret), secret).toEqual([]);
+    }
+  });
+
+  it('has the same public and protected pages as the static site, as records', () => {
+    const data = new Map(
+      [...app]
+        .filter(([path]) => path.startsWith('public/tsdocurator-data/'))
+        .map(([path, text]) => [path.slice('public/tsdocurator-data/'.length), text]),
+    );
+    let count = 0;
+    for (const [html, records] of [
+      [open, data],
+      [closed, hidden],
+    ] as const) {
+      for (const [path, text] of html) {
+        if (!path.endsWith('.html')) {
+          continue;
+        }
+        const record = recordOf(records, path);
+        expect(record, path).toBeDefined();
+        if (record === undefined || 'redirect' in record) {
+          continue;
+        }
+        count += 1;
+        const root = /^<!doctype html>\n<html ([^>]*)>/.exec(text)?.[1] ?? '';
+        for (const mark of ['data-locked', 'data-has-more']) {
+          expect([path, mark, mark in record.attributes]).toEqual([
+            path,
+            mark,
+            root.split(' ').includes(mark),
+          ]);
+        }
+        for (const part of [record.header, record.main, record.sidebar?.html ?? '']) {
+          expect(text.includes(part), path).toBe(true);
+        }
+        expect(record.lockedScripts ?? [], path).toEqual(
+          [...text.matchAll(/<script data-tdc-src="([^"]+)"/g)].map(([, script]) => script),
+        );
+      }
+    }
+    expect(count).toBeGreaterThan(80);
+    expect([...hidden.keys()].filter((path) => path.endsWith('.html'))).toEqual([]);
+    // Every other protected file is the same: the data, the images and the lists.
+    for (const [path, text] of closed) {
+      if (!/\.html$|\/version\.json$/.test(path)) {
+        expect(hidden.get(path), path).toBe(text);
+      }
+    }
+  });
+
+  it('keeps the protected pages out of the project, and apart from the ones of a static site', async () => {
+    const config = signInConfig(CONTENT);
+    const inside = join(place, 'app/public/secret');
+    const bad = await command('build', { ...config, signIn: { ...config.signIn, out: inside } });
+    expect(bad).toEqual([2, expect.stringContaining('must not be one in the other')]);
+    expect(existsSync(inside)).toBe(false);
+    const other = join(place, 'docs-protected');
+    const mixed = await command('build', { ...config, signIn: { ...config.signIn, out: other } });
+    expect(mixed).toEqual([2, expect.stringContaining('protected pages of a static site')]);
+    expect(textTree(other)).toEqual(closed);
+  });
 });
 
 describe('publicModel', () => {

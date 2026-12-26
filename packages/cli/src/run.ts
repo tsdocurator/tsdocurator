@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The commands of the `tsdocurator` CLI: `json`, `lint`, `doctor`, `build`, `create-app`, `serve`, `i18n` and `releases`.
+ * @summary The commands of the `tsdocurator` CLI: `json`, `lint`, `doctor`, `build`, `create-app`, `upgrade-app`, `serve`, `i18n` and `releases`.
  * @description
  * {@linkcode run} reads the arguments, runs one command, writes to the given streams, and
  * returns the exit code. It does not call `process.exit`, so tests and other tools can
@@ -13,6 +13,7 @@
  * | `doctor` | Checks the workspace and each config before a build, and explains problems   |
  * | `build`  | Writes the static site to a folder (`--out`, default `docs-out`), or the generated zone of a framework project (`--app`) |
  * | `create-app` | Writes a new framework project (`--framework`), and its generated zone    |
+ * | `upgrade-app` | Brings the changes of a newer template into a framework project, and keeps the changes of the user |
  * | `serve`  | Serves a built site on `127.0.0.1` (`--port`, default 4173)                    |
  * | `i18n extract` | Writes the translation catalog of each target locale                   |
  * | `releases` | Lists the past releases, or builds their docs (see `releases-command.ts`)   |
@@ -30,7 +31,17 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { createApp, DATA_FOLDER, FRAMEWORKS, writeZone, type Framework } from '@tsdocurator/app';
+import {
+  checkZone,
+  createApp,
+  DATA_FOLDER,
+  FRAMEWORKS,
+  hasNewTemplate,
+  upgradeApp,
+  writeZone,
+  type Framework,
+  type IUpgradedFile,
+} from '@tsdocurator/app';
 import { lintModel } from '@tsdocurator/core/linker';
 import type { IModelDiagnostic, TranslationState } from '@tsdocurator/core/model';
 import { runDoctor } from '@tsdocurator/program';
@@ -54,6 +65,7 @@ import { ConfigError, loadConfig, type ILoadedConfig } from './config.ts';
 import { createModel } from './model.ts';
 import {
   factsFolder,
+  hasOtherPages,
   isLoopback,
   landingFile,
   protectedFolder,
@@ -111,6 +123,8 @@ Commands:
                         framework project (--app).
   create-app            Write a new project that shows the docs in a single-page
                         app (--framework). It is yours to change.
+  upgrade-app           Bring the changes of a newer template into that project. Your
+                        changes stay. It names each file that needs a decision.
   i18n extract          Write the translation catalog of each target locale:
                         new parts, changed parts (stale) and removed parts.
   releases              List the past releases from git, npm and GitHub, and the ones
@@ -128,9 +142,10 @@ Options:
   --framework <name>    create-app: vue, react or vanilla (plain TypeScript).
   --app <folder>        create-app: the folder of the new project. Default: docs-app
                         in the root.
-                        build: write the docs into this framework project, in place
-                        of a static site. Only its generated files change.
-  --force               build --app: replace the generated files that you changed.
+                        upgrade-app: the project. Default: docs-app in the root.
+                        build, releases: write the docs into this framework project,
+                        in place of a static site. Only its generated files change.
+  --force               With --app: replace the generated files that you changed.
   --channel <name>      build: write to the folder of a channel, such as canary, and
                         replace the build before it. An empty name is no channel.
   --root <folder>       releases: the workspace root. Default: the current folder.
@@ -256,18 +271,50 @@ function codeDate(root: string): string {
 }
 
 /**
+ * @summary The message for a command line that names a static site and a framework project.
+ * @type {string}
+ */
+const BOTH_FOLDERS =
+  'A framework project has its own folder for the docs, so --app and --out do not work together.';
+
+/**
+ * @summary Says what `upgrade-app` did: one line for each file, its notes, and the next step.
+ * @param {string} app The folder of the project.
+ * @param {readonly IUpgradedFile[]} files The files.
+ * @param {IOutput} output The streams.
+ * @returns {number} The exit code: 1 when a file has a conflict, else 0.
+ */
+function showUpgrade(app: string, files: readonly IUpgradedFile[], output: IOutput): number {
+  if (files.length === 0) {
+    output.stdout.write('The project has the newest template already.\n');
+    return 0;
+  }
+  for (const { path, state, notes } of files) {
+    output.stdout.write(
+      `${state.padEnd(8)}  ${path}\n${notes.map((note) => `          ${note}\n`).join('')}`,
+    );
+  }
+  const conflicts = files.filter(({ state }) => state === 'conflict').length;
+  const lead =
+    conflicts === 0
+      ? 'Next:'
+      : `${conflicts === 1 ? 'One file needs' : `${conflicts} files need`} a decision of yours. Then:`;
+  const place = relative(process.cwd(), app) || '.';
+  output.stdout.write(`\n${lead}\n  cd ${place}\n  npm install\n  npm run docs\n`);
+  return conflicts === 0 ? 0 : 1;
+}
+
+/**
  * @summary Finds a problem in the options of a framework project.
  * @param {string | undefined} app The folder of the project, or `undefined` for a static site.
  * @param {boolean} isNew `true` for `create-app`.
  * @param {string | undefined} framework The framework of the command line.
- * @param {boolean} hasSignIn `true` when the config protects a part of the docs.
  * @returns {string | undefined} The message, or `undefined` when the options are good.
  */
 function appProblem(
   app: string | undefined,
   isNew: boolean,
   framework: string | undefined,
-  hasSignIn: boolean,
 ): string | undefined {
   if (app === undefined) {
     return undefined;
@@ -278,13 +325,9 @@ function appProblem(
   if (isNew && existsSync(app) && readdirSync(app).length > 0) {
     return `The folder ${app} has files. Name a folder that is empty, or not there yet.`;
   }
-  if (!isNew && !isAppProject(app)) {
-    return `${app} is not a framework project of tsdocurator. Make one with "tsdocurator create-app".`;
-  }
-  // The data of an app is public, and the client has no sign-in yet (R-27).
-  return hasSignIn
-    ? 'The config has "signIn", and a framework project has no sign-in yet. Its files would show the protected docs to everyone, so tsdocurator writes nothing.'
-    : undefined;
+  return isNew || isAppProject(app)
+    ? undefined
+    : `${app} is not a framework project of tsdocurator. Make one with "tsdocurator create-app".`;
 }
 
 /**
@@ -361,7 +404,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
     return 2;
   }
   let loaded: ILoadedConfig = { config: {}, dir: root };
-  if (command !== 'serve') {
+  if (command !== 'serve' && command !== 'upgrade-app') {
     try {
       loaded = await loadConfig(root, values.config);
     } catch (error) {
@@ -488,8 +531,8 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         values.app !== undefined ? resolve(values.app) : isNew ? join(root, 'docs-app') : undefined;
       const problem =
         app !== undefined && values.out !== undefined
-          ? 'A framework project has its own folder for the docs, so --app and --out do not work together.'
-          : appProblem(app, isNew, values.framework, config.signIn !== undefined);
+          ? BOTH_FOLDERS
+          : appProblem(app, isNew, values.framework);
       if (problem !== undefined) {
         output.stderr.write(`${problem}\n`);
         return 2;
@@ -499,7 +542,14 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       let closed: string | undefined;
       try {
         versionFolder(channel ?? named ?? 'current');
-        closed = protectedFolder(loaded, out);
+        // The whole folder of a framework project can go to a web server, also its public folder.
+        closed = protectedFolder(loaded, app ?? out);
+        if (closed !== undefined && hasOtherPages(closed, app !== undefined)) {
+          output.stderr.write(
+            `The folder ${closed} has the protected pages of ${app === undefined ? 'a framework project' : 'a static site'}, and this build would remove them. Each one needs its own folder: remove "signIn.out" from the config, or use another config.\n`,
+          );
+          return 2;
+        }
         fromConfig = await siteOptions(loaded);
       } catch (error) {
         if (error instanceof ConfigError || error instanceof RangeError) {
@@ -507,6 +557,14 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
           return 2;
         }
         throw error;
+      }
+      if (app !== undefined && !isNew && !values.force) {
+        try {
+          checkZone(app);
+        } catch (error) {
+          output.stderr.write(`${(error as Error).message}\n`);
+          return 1;
+        }
       }
       const title = values.title ?? config.title ?? manifest.name;
       const model = await createModel(root, options);
@@ -549,7 +607,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         date: codeDate(root),
         versions,
         ...(closed === undefined ? {} : { protectedVersions: readVersions(closed, warn) }),
-        releases: readReleases(factsFolder(loaded, out), warn),
+        releases: readReleases(factsFolder(loaded, out, closed), warn),
         ...(title === undefined ? {} : { title }),
       });
       try {
@@ -593,6 +651,11 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         ]) {
           warn(each);
         }
+        if (app !== undefined && hasNewTemplate(app)) {
+          output.stderr.write(
+            `This tsdocurator has a newer template for ${app}. "tsdocurator upgrade-app" brings its changes and keeps yours.\n`,
+          );
+        }
         if (app !== undefined && isNew) {
           const place = relative(process.cwd(), app) || '.';
           output.stdout.write(
@@ -604,6 +667,20 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         return 1;
       }
       return 0;
+    }
+    case 'upgrade-app': {
+      const app = resolve(values.app ?? join(root, 'docs-app'));
+      const problem = appProblem(app, false, undefined);
+      if (problem !== undefined) {
+        output.stderr.write(`${problem}\n`);
+        return 2;
+      }
+      try {
+        return showUpgrade(app, upgradeApp(app), output);
+      } catch (error) {
+        output.stderr.write(`${(error as Error).message}\n`);
+        return 1;
+      }
     }
     case 'i18n': {
       if (positionals[1] !== 'extract') {
@@ -649,10 +726,13 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       return 0;
     }
     case 'releases': {
-      if (values.app !== undefined) {
-        output.stderr.write(
-          '"releases" writes a static site only. A framework project cannot get past releases yet.\n',
-        );
+      const app = values.app === undefined ? undefined : resolve(values.app);
+      const problem =
+        app !== undefined && values.out !== undefined
+          ? BOTH_FOLDERS
+          : appProblem(app, false, undefined);
+      if (problem !== undefined) {
+        output.stderr.write(`${problem}\n`);
         return 2;
       }
       const title = values.title ?? config.title ?? rootManifest(root).name;
@@ -660,7 +740,9 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         root,
         loaded,
         discovery,
-        out: outFolder(loaded, values.out),
+        out: app === undefined ? outFolder(loaded, values.out) : join(app, DATA_FOLDER),
+        ...(app === undefined ? {} : { app }),
+        isForced: values.force,
         ...(title === undefined ? {} : { title }),
         isJson: values.format === 'json',
         args: [

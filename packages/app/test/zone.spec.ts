@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url';
 import type { IGeneratedSite, IVersionRecord } from '@tsdocurator/site';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { CODE_FOLDER, DATA_FOLDER, EditedZoneError, writeZone } from '../src/index.ts';
+import { checkZone, CODE_FOLDER, DATA_FOLDER, EditedZoneError, writeZone } from '../src/index.ts';
 
 /**
  * @summary The folder of the project.
@@ -146,6 +146,15 @@ describe('writeZone', () => {
     expect(readFileSync(code('client.js'), 'utf8')).toMatch(/\/\/ mine\n$/);
     write('1.1.0', true);
     expect(readFileSync(code('client.js'), 'utf8')).not.toMatch(/mine/);
+  });
+
+  it('finds a changed file with no site to write, and does not look for the first one', () => {
+    expect(() => checkZone(app)).not.toThrow();
+    write('1.0.0');
+    expect(() => checkZone(app)).not.toThrow();
+    appendFileSync(code('routes.js'), '// mine\n');
+    expect(() => checkZone(app)).toThrow(EditedZoneError);
+    expect(() => checkZone(app)).toThrow('generated/routes.js');
   });
 
   it('does not count line breaks of Windows as a change', () => {

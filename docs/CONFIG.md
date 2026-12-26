@@ -359,12 +359,14 @@ landing: docs/landing.md
 
 ### Protected pages
 
-A static host gives every file to every reader, so a sign-in alone protects nothing. A framework project (`--app`) has no sign-in yet, so its build refuses this option. With `signIn`, the build writes two folders:
+A static host gives every file to every reader, so a sign-in alone protects nothing. With `signIn`, the build writes two folders:
 
 | Folder                | Has                                                                        | Goes to                               |
 | --------------------- | -------------------------------------------------------------------------- | ------------------------------------- |
 | `docs-out/`           | The public site. The page of a protected file only asks for a sign-in.     | Your static host, as before           |
 | `docs-out-protected/` | The complete version of each page that shows something protected.           | A content server, which checks a token |
+
+For a framework project (`--app docs-app`), the public part goes into the project, and the protected folder is `docs-app-protected/`. It is beside the project, so a copy of the project does not have it.
 
 ```yaml
 signIn:
@@ -382,7 +384,7 @@ signIn:
 | `signIn.handlers` | required                         | An ES module with your side of the sign-in.                                                                |
 | `signIn.content`  | required                         | The address of the content server, or a path on the server of the site, such as `/protected/`.             |
 | `signIn.form`     | `none`                           | `password` shows a dialog for a name and a password. `none` calls the handlers, for the sign-in page of an identity server. |
-| `signIn.out`      | the output folder and `-protected` | The folder of the protected pages. It cannot be in the output folder.                                    |
+| `signIn.out`      | the output folder or the project, and `-protected` | The folder of the protected pages. It cannot be in the output folder or in the framework project. A static site and a framework project cannot share it. |
 
 **What is protected.** A glob that matches `package.json` of a project, such as `packages/billing/**`, protects all of the project. A glob for a source file protects its symbols. The public search, the sidebars, the hover cards, the indexes, the tree and the "Use" pages do not have the protected parts. A signed-in reader gets the complete ones.
 

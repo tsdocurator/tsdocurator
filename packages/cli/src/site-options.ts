@@ -25,12 +25,13 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
-import { isAbsolute, relative, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 import {
   loadNews,
   protection,
+  readVersions,
   type IGenerateOptions,
   type ILandingOptions,
   type IPlaygroundOptions,
@@ -297,7 +298,7 @@ function signInOf(
 }
 
 /**
- * @summary Returns the folder of the protected pages: `signIn.out`, or the output folder with `-protected` at its end.
+ * @summary Returns the folder of the protected pages: `signIn.out`, or the folder of the site with `-protected` at its end.
  *
  * @example
  * Example 1: The default
@@ -312,7 +313,7 @@ function signInOf(
  * ```
  *
  * @param {ILoadedConfig} loaded The loaded config.
- * @param {string} out The output folder, as an absolute path.
+ * @param {string} out The output folder of a static site, or the folder of a framework project, as an absolute path. All of it can be on a public web server.
  * @returns {string | undefined} The absolute path, or `undefined` for a site with no sign-in.
  * @throws {ConfigError} When one folder is in the other one, because a web server would give the protected pages to everybody.
  * @internal
@@ -329,7 +330,7 @@ export function protectedFolder(loaded: ILoadedConfig, out: string): string | un
   };
   if (isInside(folder, out) || isInside(out, folder)) {
     throw new ConfigError(loaded.file ?? loaded.dir, [
-      `/signIn/out: the folder ${folder} and the output folder ${out} must not be one in the other. A web server of the site would give the protected pages to everybody.`,
+      `/signIn/out: the folder ${folder} and the folder ${out} must not be one in the other. A web server of the site would give the protected pages to everybody.`,
     ]);
   }
   return folder;
@@ -339,13 +340,30 @@ export function protectedFolder(loaded: ILoadedConfig, out: string): string | un
  * @summary Returns the folder that keeps the facts of the past releases, `releases.json`.
  * @description The notes of the releases are content. So a site that is all protected keeps them with the protected pages.
  * @param {ILoadedConfig} loaded The loaded config.
- * @param {string} out The output folder, as an absolute path.
+ * @param {string} out The folder of the public pages, as an absolute path.
+ * @param {string} [closed] The folder of the protected pages, from {@linkcode protectedFolder}.
  * @returns {string} The absolute path.
  * @internal
  */
-export function factsFolder(loaded: ILoadedConfig, out: string): string {
-  const isClosed = protection(loaded.config.signIn?.protect ?? []).everything;
-  return (isClosed ? protectedFolder(loaded, out) : undefined) ?? out;
+export function factsFolder(loaded: ILoadedConfig, out: string, closed?: string): string {
+  return closed !== undefined && protection(loaded.config.signIn?.protect ?? []).everything
+    ? closed
+    : out;
+}
+
+/**
+ * @summary Tells if the folder of the protected pages has the pages of another kind of site.
+ * @description A static site and a framework project of the same config can have the same `signIn.out`. Each build would remove the pages of the other one.
+ * @param {string} closed The folder of the protected pages.
+ * @param {boolean} isApp `true` for the build of a framework project.
+ * @returns {boolean} `true` when the folder has HTML documents and the build writes records, or the other way.
+ * @internal
+ */
+export function hasOtherPages(closed: string, isApp: boolean): boolean {
+  return readVersions(closed).some(({ folder, locales }) => {
+    const page = join(closed, folder, locales[0] ?? '', 'index.html');
+    return isApp ? existsSync(page) : existsSync(`${page}.json`);
+  });
 }
 
 /**

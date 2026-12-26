@@ -49,6 +49,16 @@ pnpm tsdocurator build ../my-project --app ../my-project/docs-app
 
 In the project, `npm run docs` does the same, when your workspace has the `tsdocurator` command.
 
+## Get a newer template
+
+A new version of tsdocurator can have a better template. This command brings its changes, and keeps your line:
+
+```bash
+pnpm tsdocurator upgrade-app ../my-project --app ../my-project/docs-app
+```
+
+A line that starts with `conflict` names a file that you and the template changed at the same place. Open the file, and pick one.
+
 ## Use the package in a script
 
 `createApp` writes the template, with no docs in it. Save this file as `packages/app/start.ts`. Git ignores it.

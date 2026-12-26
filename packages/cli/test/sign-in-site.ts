@@ -151,6 +151,8 @@ export interface IIdentityServer {
   readonly verify: (token: string) => string | null;
   /** Makes every token that the server gave invalid. The sessions stay. */
   readonly expireTokens: () => void;
+  /** Ends every session, as after a long time. */
+  readonly endSessions: () => void;
 }
 
 /**
@@ -164,6 +166,7 @@ export function identityServer(origin: () => string): IIdentityServer {
   return {
     verify: (token) => tokens.get(token) ?? null,
     expireTokens: () => tokens.clear(),
+    endSessions: () => sessions.clear(),
     handle: (request, response) => {
       let text = '';
       request.on('data', (chunk: Buffer) => {

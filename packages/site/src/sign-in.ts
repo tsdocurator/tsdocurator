@@ -95,37 +95,38 @@ export function lockedPage(site: ISiteContext, path: string): string {
 }
 
 /**
- * @summary Moves the addresses that need a token from `src`, `href` and `poster` to `data-tdc-*` attributes.
+ * @summary Makes a function that moves the addresses that need a token from `src`, `href` and `poster` to `data-tdc-*` attributes.
  *
  * @description
  * The value of the new attribute is the output path of the file, which is also its path on the
- * content server.
+ * content server. The function works on a whole page, or on one part of it.
  *
  * @example
  * Example 1: An image that only a protected document has
  * ```ts
- * lockAddresses('<img src="../../files/a.png">', '1.0.0/en/tree.html', ['1.0.0/files/a.png']);
+ * lockAddresses('1.0.0/en/tree.html', ['1.0.0/files/a.png'])('<img src="../files/a.png">');
+ * // '<img data-tdc-src="1.0.0/files/a.png">'
  * ```
  *
  * @example
  * Example 2: Every other address stays
  * ```ts
- * lockAddresses('<a href="index.html">Home</a>', '1.0.0/en/tree.html', []);
+ * lockAddresses('1.0.0/en/tree.html', [])('<a href="index.html">Home</a>');
  * ```
  *
- * @param {string} html The complete page.
  * @param {string} page The output path of the page.
  * @param {readonly string[]} paths The output paths of the files that need a token.
- * @returns {string} The page.
+ * @returns {(html: string) => string} Changes the HTML of the complete page.
  *
  * @internal
  */
-export function lockAddresses(html: string, page: string, paths: readonly string[]): string {
+export function lockAddresses(page: string, paths: readonly string[]): (html: string) => string {
   const byUrl = new Map(paths.map((path) => [escapeUrl(relativeUrl(page, path)), path] as const));
-  return byUrl.size === 0
-    ? html
-    : html.replace(/ (src|href|poster)="([^"?#]+)([^"]*)"/g, (all, name: string, url: string) => {
-        const path = byUrl.get(url);
-        return path === undefined ? all : ` data-tdc-${name}="${escapeHtml(path)}"`;
-      });
+  return (html) =>
+    byUrl.size === 0
+      ? html
+      : html.replace(/ (src|href|poster)="([^"?#]+)([^"]*)"/g, (all, name: string, url: string) => {
+          const path = byUrl.get(url);
+          return path === undefined ? all : ` data-tdc-${name}="${escapeHtml(path)}"`;
+        });
 }

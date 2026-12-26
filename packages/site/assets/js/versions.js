@@ -178,7 +178,7 @@
   var MENU_RELEASES = 12;
 
   /**
-   * @summary Loads a classic script.
+   * @summary Loads a classic script. As in the base script, a sign-in in an app can wait for it.
    * @param {string} url The address.
    * @param {(ok: boolean) => void} then Gets `true` when the script ran.
    * @returns {void}
@@ -186,12 +186,18 @@
   function loadScript(url, then) {
     var script = document.createElement('script');
     script.src = url;
-    script.onload = function () {
-      then(true);
-    };
-    script.onerror = function () {
-      then(false);
-    };
+    (shared.loads = shared.loads || []).push(
+      new Promise(function (done) {
+        script.onload = function () {
+          then(true);
+          done();
+        };
+        script.onerror = function () {
+          then(false);
+          done();
+        };
+      }),
+    );
     document.head.appendChild(script);
   }
 

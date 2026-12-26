@@ -11,7 +11,7 @@
  *        +-- install             the package manager of its lockfile, no scripts, clean environment
  *        +-- tsdocurator build   a process of its own, the config of today, clean environment
  *        |
- *   <out>/<version>/             the docs
+ *   <target>/<version>/          the docs, in a static site or in a framework project
  * ```
  *
  * The folder and the worktree go away at the end, also after a failure.
@@ -19,7 +19,8 @@
  * @example
  * Build one release
  * ```ts
- * const { problem } = await buildRelease({ root: '/repo', version: '1.2.0', commit, out: 'docs-out' });
+ * const target = ['--out', '/repo/docs-out'] as const;
+ * const { problem } = await buildRelease({ root: '/repo', version: '1.2.0', commit, target });
  * ```
  * @author MathAid
  */
@@ -255,8 +256,8 @@ export interface IBuildReleaseOptions {
   readonly commit: string;
   /** The date of the release, `YYYY-MM-DD`. Default: the date of the commit. */
   readonly date?: string;
-  /** The output folder of the site. */
-  readonly out: string;
+  /** Where the docs go: the output folder of a static site (`--out`), or a framework project (`--app`). The path is absolute. */
+  readonly target: readonly [option: '--out' | '--app', folder: string];
   /** More arguments of `tsdocurator build`, such as the config and the title. */
   readonly args?: readonly string[];
   /** The names of environment variables that the install gets. */
@@ -302,7 +303,8 @@ function lastLines(text: string): string {
  * @example
  * Example 1: A release of a repository
  * ```ts
- * const result = await buildRelease({ root: '/repo', version: '1.2.0', commit: 'a1b2c3d…', out });
+ * const target = ['--app', '/repo/docs-app'] as const;
+ * const result = await buildRelease({ root: '/repo', version: '1.2.0', commit: 'a1b2c3d…', target });
  * if (result.problem !== undefined) console.error(result.problem);
  * ```
  *
@@ -318,7 +320,7 @@ function lastLines(text: string): string {
  * @internal
  */
 export async function buildRelease(options: IBuildReleaseOptions): Promise<IBuildReleaseResult> {
-  const { root, version, commit, date, out, signal } = options;
+  const { root, version, commit, date, target, signal } = options;
   const temporary = mkdtempSync(join(realpathSync.native(tmpdir()), 'tsdocurator-release-'));
   // Short names, because the paths of node_modules are long, and Windows has a limit.
   const tree = join(temporary, 'tree');
@@ -378,8 +380,7 @@ export async function buildRelease(options: IBuildReleaseOptions): Promise<IBuil
         // A release is not a channel, also when the config names one for the builds of today.
         '--channel',
         '',
-        '--out',
-        out,
+        ...target,
         ...(options.args ?? []),
       ],
       {

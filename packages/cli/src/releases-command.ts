@@ -8,6 +8,8 @@
  *   tsdocurator releases build 1.0.0 1.1.0   builds these releases, whatever the options say
  * ```
  *
+ * With `--app`, the releases go into a framework project in place of a static site.
+ *
  * `build` also writes `releases.json`, so the page of the releases shows the dates, the npm
  * tags, the deprecations and the notes (see `releases.ts` of `@tsdocurator/site`).
  *
@@ -20,8 +22,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
+import { checkZone } from '@tsdocurator/app';
 import {
   readReleases,
   readVersions,
@@ -58,8 +61,12 @@ export interface IReleasesCommand {
   readonly loaded: ILoadedConfig;
   /** The options of the workspace discovery. */
   readonly discovery: IDiscoverOptions;
-  /** The output folder of the site. */
+  /** The folder of the pages: the output folder of a static site, or the folder of the data in a framework project. */
   readonly out: string;
+  /** The framework project that gets the docs. Default: none, and `out` is a static site. */
+  readonly app?: string;
+  /** Replaces the generated files of the framework project that the user changed. */
+  readonly isForced: boolean;
   /** The title of the site. */
   readonly title?: string;
   /** `true` to write the list as JSON. */
@@ -235,20 +242,15 @@ function releasesToBuild(
 }
 
 /**
- * @summary Writes the facts of the releases, and makes the root of the site again.
- * @param {IReleasesCommand} command The command.
+ * @summary Writes the facts of the releases, for the page of the releases.
  * @param {IReleaseSearch} search The releases.
  * @param {ReadonlySet<string>} built The versions that the site has.
+ * @param {string} folder The folder of the facts.
  * @returns {void}
- * @throws {Error} When the output folder has files that tsdocurator did not make.
+ * @throws {Error} When the folder has files that tsdocurator did not make.
  */
-function writeFacts(
-  { loaded, out }: IReleasesCommand,
-  search: IReleaseSearch,
-  built: ReadonlySet<string>,
-): void {
+function writeFacts(search: IReleaseSearch, built: ReadonlySet<string>, folder: string): void {
   // The canaries of a project go away after some time, so the page does not name them.
-  const folder = factsFolder(loaded, out);
   const releases = keepFacts(readReleases(folder), search).filter(
     ({ kind, version }) => kind !== 'channel' || built.has(version),
   );
@@ -274,7 +276,7 @@ export async function releasesCommand(
   positionals: readonly string[],
   command: IReleasesCommand,
 ): Promise<number> {
-  const { root, loaded, out, output } = command;
+  const { root, loaded, out, app, output } = command;
   const [action, ...names] = positionals;
   const say = (text: string): unknown => output.stderr.write(`${text}\n`);
   const warn = (message: string): unknown => say(`warning: ${message}`);
@@ -334,11 +336,17 @@ export async function releasesCommand(
   }
   let options: IGenerateOptions;
   let closed: string | undefined;
+  let facts: string;
   try {
-    closed = protectedFolder(loaded, out);
+    if (app !== undefined && !command.isForced) {
+      // Else every release would fail for the same reason, each one after its install.
+      checkZone(app);
+    }
+    closed = protectedFolder(loaded, app ?? out);
+    facts = factsFolder(loaded, out, closed);
     options = (await siteOptions(loaded)).options;
     // First, so the build of each release makes the page of the releases too.
-    writeFacts(command, search, new Set([...built, ...todo.map(({ release }) => release.version)]));
+    writeFacts(search, new Set([...built, ...todo.map(({ release }) => release.version)]), facts);
   } catch (error) {
     say((error as Error).message);
     return 1;
@@ -347,17 +355,18 @@ export async function releasesCommand(
   writeSite(
     refreshRoot({
       ...options,
+      ...(app === undefined ? {} : { output: 'records' }),
       ...(command.title === undefined ? {} : { title: command.title }),
       versions: readVersions(out, warn),
       ...(closed === undefined ? {} : { protectedVersions: readVersions(closed, warn) }),
-      releases: readReleases(factsFolder(loaded, out), warn),
+      releases: readReleases(facts, warn),
     }),
     out,
   );
   say(
     todo.length === 0
       ? 'Nothing to build: the site has the docs of every release that the options choose.'
-      : `Built ${todo.length - failed} of ${todo.length} releases in ${out}.`,
+      : `Built ${todo.length - failed} of ${todo.length} releases in ${app ?? out}.`,
   );
   return failed > 0 ? 1 : 0;
 }
@@ -372,7 +381,7 @@ async function buildAll(
   todo: readonly IReleaseStatus[],
   command: IReleasesCommand,
 ): Promise<number> {
-  const { root, loaded, out, title, output } = command;
+  const { root, loaded, out, app, title, output } = command;
   const say = (text: string): unknown => output.stderr.write(`${text}\n`);
   const shown = new Set<string>();
   const stopped = new AbortController();
@@ -395,10 +404,11 @@ async function buildAll(
         version,
         commit,
         ...(date === undefined ? {} : { date }),
-        out: resolve(out),
+        target: app === undefined ? ['--out', out] : ['--app', app],
         args: [
           ...(loaded.file === undefined ? [] : ['--config', loaded.file]),
           ...(title === undefined ? [] : ['--title', title]),
+          ...(command.isForced ? ['--force'] : []),
           ...command.args,
         ],
         installEnv: loaded.config.releases?.env ?? [],

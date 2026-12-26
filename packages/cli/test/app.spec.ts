@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of `create-app` and of `build --app`: the records have the same parts as the static pages, and the exit codes.
+ * @summary Tests of `create-app`, `build --app` and `upgrade-app`: the records have the same parts as the static pages, and the exit codes.
  * @author MathAid
  */
 
@@ -198,28 +198,15 @@ describe('build --app', () => {
   it('refuses options that do not work together', async () => {
     const app = join(fixture.dir, 'docs-app');
     const both = await cli('build', '--app', app, '--out', out);
-    const releases = capture();
-    const code = await run(['releases', 'build', '--root', fixture.dir, '--app', app], releases);
-    expect([both.code, both.err, code, releases.err()]).toEqual([
-      2,
-      expect.stringContaining('--app and --out'),
-      2,
-      expect.stringContaining('static site only'),
-    ]);
-  });
-
-  it('refuses protected docs, because the data of an app is public (R-27)', async () => {
-    const config = configFile('sign-in.json', {
-      signIn: {
-        protect: ['1.0.0'],
-        content: '/content/',
-        handlers: 'docs/sign-in.js',
-        form: 'password',
-      },
-    });
-    const app = join(fixture.dir, 'docs-app');
-    const { code, err } = await cli('build', '--app', app, '--config', config);
-    expect([code, err]).toEqual([2, expect.stringContaining('signIn')]);
+    expect([both.code, both.err]).toEqual([2, expect.stringContaining('--app and --out')]);
+    for (const [options, message] of [
+      [['--app', app, '--out', out], '--app and --out'],
+      [['--app', out], 'is not a framework project'],
+    ] as const) {
+      const output = capture();
+      const code = await run(['releases', 'build', '--root', fixture.dir, ...options], output);
+      expect([code, output.err()]).toEqual([2, expect.stringContaining(message)]);
+    }
   });
 
   it('writes the page of the sandbox beside the project, not into its public folder (R-22)', async () => {
@@ -233,5 +220,47 @@ describe('build --app', () => {
     expect(
       [...textTree(join(app, 'public')).keys()].filter((path) => /sandbox/.test(path)),
     ).toEqual([]);
+  });
+});
+
+describe('upgrade-app', () => {
+  it('has nothing to do for a new project, and refuses a folder that is no project', async () => {
+    const results = [
+      await cli('upgrade-app'),
+      await cli('upgrade-app', '--app', join(fixture.dir, 'packages')),
+    ];
+    expect(results.map(({ code }) => code)).toEqual([0, 2]);
+    expect(results[0]?.out).toContain('newest template already');
+    expect(results[1]?.err).toContain('create-app');
+  });
+
+  it('brings a newer template, which a build speaks about, and names a conflict', async () => {
+    const app = join(fixture.dir, 'docs-app');
+    const file = join(app, '.tsdocurator/app.json');
+    const record = JSON.parse(readFileSync(file, 'utf8')) as {
+      /** The first copy of each file. */
+      files: Record<string, string>;
+    };
+    const today = record.files['index.html'] ?? '';
+    // The project looks as if an older template made it, and the user changed a file after that.
+    for (const path of ['index.html', 'vite.config.ts']) {
+      record.files[path] = `<!-- older -->\n${record.files[path] ?? ''}`;
+      writeFileSync(join(app, path), record.files[path]);
+    }
+    writeFileSync(join(app, 'vite.config.ts'), '// mine\n');
+    writeFileSync(file, JSON.stringify(record));
+
+    const built = await cli('build', '--app', app, '--version-name', '1.0.0');
+    expect([built.code, built.err]).toEqual([0, expect.stringContaining('upgrade-app')]);
+    expect(readFileSync(join(app, 'index.html'), 'utf8')).toContain('older');
+
+    const { code, out: text } = await cli('upgrade-app');
+    expect(code, text).toBe(1);
+    expect(text).toMatch(/^updated {3}index\.html$/m);
+    expect(text).toMatch(/^conflict {2}vite\.config\.ts\n {10}One place has/m);
+    expect(text).toContain('One file needs a decision of yours. Then:');
+    expect(readFileSync(join(app, 'index.html'), 'utf8')).toBe(today);
+    expect(readFileSync(join(app, 'vite.config.ts'), 'utf8')).toContain('// mine');
+    expect((await cli('upgrade-app')).code).toBe(0);
   });
 });

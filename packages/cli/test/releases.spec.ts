@@ -17,6 +17,7 @@ import { githubName } from '../src/release-sources.ts';
 import { keepFacts, releaseStatuses, tagReader } from '../src/releases.ts';
 import { capture, TYPESCRIPT_FROM } from './helpers.ts';
 import { releaseRepository, type IReleaseRepository } from './release-repository.ts';
+import { textTree } from './versioned-site.ts';
 
 /**
  * @summary Makes a release with a commit.
@@ -366,6 +367,60 @@ describe('tsdocurator releases', () => {
     expect(err()).toContain('Nothing to build');
     expect(readFileSync(join(out, 'versions.json'), 'utf8')).toBe(before);
   });
+
+  it('builds a past release into a framework project, and changes only its generated files', async () => {
+    const app = join(repository.temporary, '..', 'app');
+    const typescript = ['--workers', '0', '--typescript', 'typescript'];
+    const create = capture();
+    const created = await run(
+      [
+        ...['create-app', repository.dir, '--framework', 'vanilla', '--app', app],
+        ...['--version-name', '3.0.0', '--channel', '', ...typescript],
+      ],
+      create,
+    );
+    expect(created, create.err()).toBe(0);
+    const inApp = async (...args: readonly string[]): Promise<readonly [number, string]> => {
+      const output = capture();
+      const code = await run(
+        ['releases', ...args, '--root', repository.dir, '--app', app, ...typescript],
+        output,
+      );
+      return [code, output.out() + output.err()];
+    };
+    const mine = (): Array<[string, string]> =>
+      [...textTree(app)].filter(([path]) => !/tsdocurator\/generated|tsdocurator-data/.test(path));
+    const before = mine();
+
+    const [code, text] = await inApp('build', '2.0.0');
+    expect(code, text).toBe(0);
+    expect(text).toContain('Built 1 of 1 releases');
+    expect(mine()).toEqual(before);
+    const read = (path: string): string => readFileSync(join(app, path), 'utf8');
+    const data = 'public/tsdocurator-data';
+    expect(read(`${data}/2.0.0/en/api/@fx/queue/drain.html.json`)).toContain('Runs drain');
+    expect(read(`${data}/releases.html.json`)).toContain('Adds <code>drain</code>.');
+    expect(JSON.parse(read(`${data}/index.html.json`))).toMatchObject({
+      redirect: '3.0.0/en/index.html',
+    });
+    // No page of a static site is in the project.
+    expect([...textTree(join(app, data)).keys()].filter((path) => /\.html$/.test(path))).toEqual(
+      [],
+    );
+    expect(read('src/tsdocurator/generated/routes.js')).toMatch(
+      /latest = "3\.0\.0"[^]*"folder": "3\.0\.0"[^]*"folder": "2\.0\.0"/,
+    );
+    const boot = /"latest":"([^"]+)","builds":(\{[^}]*\})/.exec(read(`${data}/boot.js`));
+    expect(boot?.[1]).toBe('3.0.0');
+    expect(Object.keys(JSON.parse(boot?.[2] ?? '{}') as object).sort()).toEqual(['2.0.0', '3.0.0']);
+    expect((await inApp())[1]).toMatch(/^2\.0\.0 .* yes$/m);
+
+    // The command does not start a build that it cannot write.
+    writeFileSync(join(app, 'src/tsdocurator/generated/routes.js'), '// mine\n');
+    const [refused, reason] = await inApp('build', '1.1.0');
+    expect([refused, reason]).toEqual([1, expect.stringContaining('generated/routes.js')]);
+    expect(reason).not.toContain('building the commit');
+  }, 120_000);
 
   it('keeps the notes when npm and GitHub do not answer', async () => {
     repository.isDown = true;

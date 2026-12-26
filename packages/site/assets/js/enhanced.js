@@ -43,8 +43,14 @@ let root = document.documentElement;
 /** The shared data of the base layer. */
 const shared = (window.__TDC__ = window.__TDC__ || {});
 
-/** Stops the parts that belong to the document: the kernel and the search worker. */
+/** Stops the parts that belong to the document: the kernel. */
 let stops = [];
+
+/** Stops the search worker. A sign-in in an app starts it again, with the complete index. */
+let stopSearch = () => {};
+
+/** The module of the sign-in, on a site that has one. */
+let signIn = null;
 
 /** Stops the parts that belong to the page: the playground. An app shows many pages in one document. */
 let stopPage = () => {};
@@ -263,6 +269,7 @@ async function refreshNews() {
  * @returns {Promise<void>}
  */
 async function startSearchWorker() {
+  stopSearch();
   const form = document.querySelector('.tdc-search');
   // Only a large index uses the worker: for a small one, the messages cost more than the query.
   if (!form || !form.hasAttribute('data-search-worker') || typeof Worker !== 'function') {
@@ -271,7 +278,12 @@ async function startSearchWorker() {
   // The hash of the build is in the address of this module, and the same one is good for the others.
   const { search } = new URL(import.meta.url);
   const worker = new Worker(new URL(`search-worker.js${search}`, import.meta.url));
-  stops.push(() => worker.terminate());
+  let isStopped = false;
+  stopSearch = () => {
+    isStopped = true;
+    worker.terminate();
+    delete shared.searchProvider;
+  };
   const pending = new Map();
   let next = 0;
   worker.onmessage = (event) => {
@@ -290,11 +302,16 @@ async function startSearchWorker() {
   // A signed-in reader gets the complete index and cards.
   const source = shared.source ?? ((url) => url);
   const cards = root.getAttribute('data-cards');
+  const index = new URL(await source(form.getAttribute('data-search-index')), location.href).href;
+  const texts = cards ? new URL(await source(cards), location.href).href : undefined;
+  if (isStopped) {
+    return;
+  }
   worker.postMessage({
     type: 'load',
     core: new URL(`search-core.js${search}`, import.meta.url).href,
-    index: new URL(await source(form.getAttribute('data-search-index')), location.href).href,
-    cards: cards ? new URL(await source(cards), location.href).href : undefined,
+    index,
+    cards: texts,
   });
   shared.searchProvider = {
     query(text) {
@@ -345,18 +362,19 @@ function startPage() {
 async function start() {
   if (started === document.documentElement) {
     startPage();
+    void signIn?.showSession();
     return;
   }
   started = document.documentElement;
   stops.forEach((stop) => stop());
   stops = [];
-  delete shared.searchProvider;
+  stopSearch();
   delete shared.appearance;
   root = document.documentElement;
   if (shared.signIn) {
     try {
-      const { startSignIn } = await import('./sign-in.js');
-      if (await startSignIn()) {
+      signIn = await import('./sign-in.js');
+      if (await signIn.startSignIn(() => void startSearchWorker())) {
         return;
       }
     } catch (error) {

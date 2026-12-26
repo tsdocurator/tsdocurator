@@ -645,7 +645,7 @@ tsdocurator may extend WebKrnl (for example the appearance options in §10).
 **(P-011, revised)**
 
 - `tsdocurator create-app --framework <vue|react|vanilla>` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app**. Svelte, Astro and Angular come in M11.3. SSR and prerender plugins can add server or static rendering.
-- **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. Template updates are offered by `tsdocurator upgrade-app` (M11.2) as a three-way merge against a stored base copy, `.tsdocurator/app.json`.
+- **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. `tsdocurator upgrade-app` brings template updates as a three-way merge against a stored base copy, `.tsdocurator/app.json` (§18.2).
 - **Same features:** the pages are thin framework shells around the same HTML, scripts and data as the static site, so search, theming, i18n and the playground work the same in every framework.
 - **Order:** vanilla + Vite, Vue + Vite, React + Vite (built), then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
 
@@ -674,7 +674,35 @@ So a page of an app cannot differ from the page of the static site. A record has
 - **The scripts of the site** can start and stop for each page (`__TDC__.mount`, `unmount`). WebKrnl and the search worker stay for the same document.
 - **Accessibility.** After a navigation, the title of the document changes, a status region announces it, and the focus goes to the main part.
 - **Not documented.** Workspace discovery and the resources leave out each folder with `.tsdocurator/app.json`. Else the docs would come back into the docs.
-- **No sign-in yet.** The data of an app is public. A build with `signIn` in the config stops (R-27).
+
+### 18.2 Updates, sign-in and past releases (built in M11.2)
+
+**Updates.** `.tsdocurator/app.json` has the first copy of each file of the template, and the values that filled it. `upgradeApp` compares three texts for each file:
+
+```text
+  base    the copy in app.json          base = yours                --> updated
+  yours   the file in the project       base = theirs               --> kept, no line in the report
+  theirs  the template of today         all three are different     --> merged, or conflict
+```
+
+- A text file is merged by lines. A conflict gets the marks of git (`<<<<<<< yours`), so an editor can show it.
+- A JSON file is merged by keys, because a mark would break it. A conflict keeps your value, and the report names both.
+- The command computes every file before it writes the first one, and it writes `app.json` last. The exit code is 1 for a conflict.
+- A build says when the template is newer. It never changes your files.
+
+**Sign-in.** The split of §9.4 is the same for both page writers, so the public records have no protected part. The complete records go to `<app>-protected`, beside the project, because the whole project can go to a server.
+
+```text
+  the reader opens a page --> the public record (locked, or has more)
+                          --> sign-in.js restores the session
+                          --> the complete record, with the token --> the same document shows it
+```
+
+- After a sign-in, the document stays. The page, the search and the navigation change to the complete ones.
+- A session that ends while the document is open shows the sign-in button again.
+- One folder cannot have protected HTML pages and protected records. A build that would mix them stops with exit code 2.
+
+**Past releases.** `tsdocurator releases build --app <folder>` builds each release into the project. It looks at the generated zone before the first install, so a changed file does not cost the time of a build. `routes.js` has the versions in the order of the version menu.
 
 ## 19. Configuration
 

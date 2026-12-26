@@ -22,6 +22,17 @@
  * The complete page comes from the build of the owner, as the public page does, so it has the
  * same trust. `document.write` runs its scripts in order, as a normal load does. This module
  * stays loaded, so the token stays too.
+ *
+ * A framework project (section 18) shows all its pages in one document, so nothing takes the place
+ * of the document there. This module gives its client {@linkcode complete}, which makes the
+ * complete record from the public one:
+ *
+ * ```text
+ *   client.js --> the public record --> complete() --> the content server --> the framework
+ *      ^                                                                          |
+ *      |  app.refresh()   after a sign-in                                         v
+ *      +------------------------------------- showSession()   the account, the images
+ * ```
  * @author MathAid
  */
 
@@ -41,8 +52,32 @@ const shared = (window.__TDC__ = window.__TDC__ || {});
 /** The control of the auth unit, from the first use. */
 let started;
 
+/** Stops the kernel of the auth unit. */
+let stopAuth = () => {};
+
+/** The work to get a new token, while it runs. Many files can need it at the same time. */
+let renewing = null;
+
 /** The addresses of the files that need a token, by path: each file loads once. */
 const files = new Map();
+
+/** The parts of `boot.js` and of the client, in a framework project. */
+const { app } = shared;
+
+/** The control of the auth unit while the reader of an app has a session. */
+let reader = null;
+
+/** `true` while the app waits for the answer of the identity server. */
+let isAsking = false;
+
+/** `true` after a page that needs a session asked for one with no mark. Each other page would get the same answer. */
+let hasAsked = false;
+
+/** The key of the message for each page of an app that the content server did not give, by path. */
+const problems = new Map();
+
+/** Starts the search again with the complete index. The enhanced layer gives it. */
+let restartSearch = () => {};
 
 /** `true` when the reader signed in on this page, so the focus goes to its content. */
 let isFresh = false;
@@ -108,6 +143,7 @@ function authControl() {
         ],
       }),
     ]);
+    stopAuth = () => void kernel.stop();
     await kernel.start();
     const { control } = kernel.unit('security/auth');
     if (!control) {
@@ -119,11 +155,51 @@ function authControl() {
 }
 
 /**
- * @summary Returns the address of the output folder, for the paths of the site.
+ * @summary Gets a new token for the reader.
+ * @description
+ * A session with a refresh token gets it from `handlers.refresh`. A session that is only in a
+ * cookie has no such token, and a unit with a session does not call `handlers.restore`. So a new
+ * unit takes the place of the old one, and asks for the session as the first page did. A document
+ * of an app can stay open for hours, so this is not rare.
+ * @returns {Promise<boolean>} `true` when there is a new token.
+ */
+function renew() {
+  renewing ??= (async () => {
+    try {
+      if (await (await authControl()).commands.refresh()) {
+        return true;
+      }
+      stopAuth();
+      started = undefined;
+      const control = await authControl();
+      const isBack = await control.commands.restore();
+      reader = isBack && reader !== null ? control : reader;
+      return isBack;
+    } catch {
+      return false;
+    } finally {
+      renewing = null;
+    }
+  })();
+  return renewing;
+}
+
+/**
+ * @summary Returns the address of the output folder, for the paths of the site. In an app, it is the folder of the data.
  * @returns {string} The address, with a `/` at its end.
  */
 function siteAddress() {
-  return new URL(document.documentElement.getAttribute('data-root') || './', location.href).href;
+  const root = document.documentElement;
+  const folder = root.getAttribute('data-files') || root.getAttribute('data-root') || './';
+  return new URL(folder, location.href).href;
+}
+
+/**
+ * @summary Returns the address of the site for the readers. The address of the content server can be relative to it.
+ * @returns {string} The address, with a `/` at its end.
+ */
+function pagesAddress() {
+  return app?.base ?? siteAddress();
 }
 
 /**
@@ -133,21 +209,21 @@ function siteAddress() {
  * @throws {ContentError} When the server refuses the file.
  */
 async function load(path) {
-  const { commands } = await authControl();
+  const token = async () => (await authControl()).commands.accessToken();
   const { content } = shared.signIn;
-  const folder = new URL(content.endsWith('/') ? content : `${content}/`, siteAddress());
+  const folder = new URL(content.endsWith('/') ? content : `${content}/`, pagesAddress());
   const address = new URL(path.split('/').map(encodeURIComponent).join('/'), folder);
-  const send = () =>
+  const send = async () =>
     fetch(address, {
-      headers: { authorization: `Bearer ${commands.accessToken()}` },
+      headers: { authorization: `Bearer ${await token()}` },
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
     });
-  if (commands.accessToken() === null) {
-    await commands.refresh();
+  if ((await token()) === null) {
+    await renew();
   }
   let response = await send();
-  if (response.status === 401 && (await commands.refresh())) {
+  if (response.status === 401 && (await renew())) {
     response = await send();
   }
   if (!response.ok) {
@@ -192,13 +268,15 @@ async function source(url) {
 }
 
 /**
- * @summary Puts a complete page in the place of the document. Its scripts start again.
- * @param {string} html The page.
- * @returns {Promise<void>}
+ * @summary Loads the files of a complete page that need the token, such as its images.
+ * @param {Document} page The document with the page.
+ * @returns {Promise<void>} Resolves when every file is there, or has a problem.
  */
-async function replacePage(html) {
-  const page = new DOMParser().parseFromString(html, 'text/html');
-  page.documentElement.setAttribute('data-complete', '');
+async function fillFiles(page) {
+  // A link must have an address, or the keyboard cannot reach it. A click loads the file.
+  for (const link of page.querySelectorAll('[data-tdc-href]')) {
+    link.setAttribute('href', siteAddress() + encodeURI(link.getAttribute('data-tdc-href')));
+  }
   await Promise.all(
     Object.entries(LOCKED).flatMap(([locked, name]) =>
       [...page.querySelectorAll(`[${locked}]`)].map(async (element) => {
@@ -210,10 +288,17 @@ async function replacePage(html) {
       }),
     ),
   );
-  // A link must have an address, or the keyboard cannot reach it. A click loads the file.
-  for (const link of page.querySelectorAll('[data-tdc-href]')) {
-    link.setAttribute('href', siteAddress() + encodeURI(link.getAttribute('data-tdc-href')));
-  }
+}
+
+/**
+ * @summary Puts a complete page in the place of the document. Its scripts start again.
+ * @param {string} html The page.
+ * @returns {Promise<void>}
+ */
+async function replacePage(html) {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  page.documentElement.setAttribute('data-complete', '');
+  await fillFiles(page);
   // The public data goes away: the page loads the complete data.
   for (const name of ['nav', 'cards', 'search', 'pages']) {
     delete shared[name];
@@ -224,14 +309,22 @@ async function replacePage(html) {
 }
 
 /**
+ * @summary Returns the output path of the page.
+ * @returns {string} The path.
+ */
+function pagePath() {
+  const root = document.documentElement;
+  return `${root.getAttribute('data-prefix')}/${root.getAttribute('data-page')}`;
+}
+
+/**
  * @summary Shows the page for a signed-in reader.
  * @returns {Promise<boolean>} `true` when another document takes the place of this one.
  */
 async function showPage() {
   const root = document.documentElement;
   if (root.hasAttribute('data-locked') || root.hasAttribute('data-has-more')) {
-    const path = `${root.getAttribute('data-prefix')}/${root.getAttribute('data-page')}`;
-    await replacePage(await (await load(path)).text());
+    await replacePage(await (await load(pagePath())).text());
     return true;
   }
   if (isFresh && !root.hasAttribute('data-complete')) {
@@ -298,7 +391,8 @@ function showAccount(control) {
   });
   account.querySelector('.tdc-log-out').addEventListener('click', async () => {
     try {
-      await control.commands.logout();
+      // The session can have another unit since the page is there.
+      await (await authControl()).commands.logout();
     } finally {
       forget();
     }
@@ -323,7 +417,13 @@ async function signIn(credentials) {
   }
   writeMark('yes');
   isFresh = true;
-  await enter(control);
+  if (app) {
+    // The page behind the dialog changes, and it cannot get the focus before the dialog closes.
+    document.getElementById('tdc-sign-in-dialog')?.close();
+    await enterApp(control);
+  } else {
+    await enter(control);
+  }
 }
 
 /**
@@ -476,6 +576,116 @@ async function enter(control) {
 }
 
 /**
+ * @summary Ends the session of an app that the servers do not accept any more. The next page shows the sign-in buttons.
+ * @returns {void}
+ */
+function endSession() {
+  reader = null;
+  hasAsked = true;
+  delete shared.source;
+  delete shared.complete;
+  writeMark(null);
+}
+
+/**
+ * @summary Returns the complete record of a page of an app. The client calls it as `window.__TDC__.complete`.
+ * @param {object | null} record The public record, or `null` when the site does not have the page.
+ * @returns {Promise<object | null>} The complete record. The public one when it has everything, or when the content server refuses the page.
+ */
+async function complete(record) {
+  const attributes = record?.attributes ?? {};
+  if (!('data-locked' in attributes || 'data-has-more' in attributes)) {
+    return record;
+  }
+  try {
+    const own = await (await load(`${record.path}.json`)).json();
+    problems.delete(record.path);
+    return { ...own, attributes: { ...own.attributes, 'data-complete': '' } };
+  } catch (error) {
+    if (error instanceof ContentError && error.status === 401) {
+      endSession();
+    }
+    problems.set(record.path, keyOf(error));
+    return record;
+  }
+}
+
+/**
+ * @summary Starts the session of a reader in an app, and shows the page again when it has more for them.
+ * @param {object} control The control of the auth unit.
+ * @returns {Promise<void>}
+ */
+async function enterApp(control) {
+  reader = control;
+  Object.assign(shared, { source, complete, file: blobAddress });
+  showStatus('signIn.wait');
+  // A public file that still loads must not take the place of a complete one.
+  await Promise.allSettled(shared.loads);
+  shared.forgetData();
+  if (!(await app.refresh(isFresh))) {
+    await showSession();
+  }
+  restartSearch();
+}
+
+/**
+ * @summary Asks the handlers of the owner for the session that the reader has already.
+ * @returns {Promise<object | null>} The control of the auth unit, or `null` when there is no session.
+ */
+async function restoreSession() {
+  const control = await authControl();
+  try {
+    if (await control.commands.restore()) {
+      writeMark('yes');
+      return control;
+    }
+  } catch (error) {
+    console.warn('tsdocurator: the session could not be restored.', error);
+  }
+  writeMark(null);
+  return null;
+}
+
+/**
+ * @summary Shows the account or the sign-in buttons on a page of an app, and loads the files that need the token.
+ * @description The enhanced layer calls it for each page. A static site loads this module again for each page, and calls only {@linkcode startSignIn}.
+ * @returns {Promise<void>}
+ */
+export async function showSession() {
+  const root = document.documentElement;
+  if (reader !== null) {
+    showAccount(reader);
+    void fillFiles(document);
+    if (root.hasAttribute('data-locked')) {
+      root.removeAttribute('data-signed-in');
+      showStatus(problems.get(pagePath()) ?? 'signIn.unavailable');
+    }
+    if (isFresh && !location.hash) {
+      document.getElementById('main')?.focus({ preventScroll: true });
+    }
+    isFresh = false;
+    return;
+  }
+  if (isAsking) {
+    // The answer shows this page again, or its buttons.
+    return;
+  }
+  const isLocked = root.hasAttribute('data-locked');
+  if (readMark() !== null || (isLocked && !hasAsked)) {
+    hasAsked = true;
+    isAsking = true;
+    const control = await restoreSession();
+    isAsking = false;
+    if (control !== null) {
+      await enterApp(control);
+      return;
+    }
+  }
+  root.removeAttribute('data-signed-in');
+  showButtons();
+}
+
+/**
  * @summary Downloads a file that needs a token, when the reader opens a link to it.
  * @param {MouseEvent} event The click.
  * @returns {Promise<void>}
@@ -503,10 +713,14 @@ async function download(event) {
  * layer calls the function again for a complete page, because the listeners of the document
  * before it are gone.
  *
+ * In an app, the function runs once, and {@linkcode showSession} does the rest for each page.
+ *
+ * @param {() => void} restart Starts the search again after a sign-in in an app.
  * @returns {Promise<boolean>} `true` when another document takes the place of this one, so the rest of the enhanced layer must not start.
  */
-export async function startSignIn() {
+export async function startSignIn(restart) {
   const root = document.documentElement;
+  restartSearch = restart;
   window.addEventListener('storage', (event) => {
     // Another tab logged out.
     if (event.key === MARK && event.newValue === null && shared.source) {
@@ -521,6 +735,10 @@ export async function startSignIn() {
   });
   document.addEventListener('click', (event) => void download(event));
 
+  if (app) {
+    await showSession();
+    return false;
+  }
   if (root.hasAttribute('data-complete')) {
     showAccount(await authControl());
     if (location.hash) {
@@ -533,16 +751,10 @@ export async function startSignIn() {
     return false;
   }
   if (readMark() !== null || root.hasAttribute('data-locked')) {
-    const control = await authControl();
-    try {
-      if (await control.commands.restore()) {
-        writeMark('yes');
-        return await enter(control);
-      }
-    } catch (error) {
-      console.warn('tsdocurator: the session could not be restored.', error);
+    const control = await restoreSession();
+    if (control !== null) {
+      return enter(control);
     }
-    writeMark(null);
   }
   root.removeAttribute('data-signed-in');
   showButtons();

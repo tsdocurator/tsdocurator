@@ -3,7 +3,8 @@
  * @summary The public entry point of `@tsdocurator/app`: framework projects that show the docs in a single-page app.
  * @description
  * A framework project is a project of the user (section 18 of `docs/ARCHITECTURE.md`).
- * {@linkcode createApp} writes it one time. After that, {@linkcode writeZone} writes only the generated zone:
+ * {@linkcode createApp} writes it one time. After that, {@linkcode writeZone} writes only the generated zone.
+ * {@linkcode upgradeApp} brings the changes of a newer template, and keeps the changes of the user:
  *
  * ```text
  *   docs-app/
@@ -23,5 +24,14 @@
  * @author MathAid
  */
 
-export { createApp, FRAMEWORKS, type Framework, type ICreateAppOptions } from './create.ts';
-export { CODE_FOLDER, DATA_FOLDER, EditedZoneError, writeZone, type IZoneOptions } from './zone.ts';
+export { createApp, type ICreateAppOptions } from './create.ts';
+export { FRAMEWORKS, type Framework } from './template.ts';
+export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade.ts';
+export {
+  checkZone,
+  CODE_FOLDER,
+  DATA_FOLDER,
+  EditedZoneError,
+  writeZone,
+  type IZoneOptions,
+} from './zone.ts';

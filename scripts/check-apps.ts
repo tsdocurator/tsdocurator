@@ -19,6 +19,8 @@
  * | history   | back, forward, reload, sections and missing addresses work                          |
  * | axe       | no violation of WCAG 2.2 A and AA                                                   |
  * | ownership | a second build changes only the generated zone, and does not replace a changed file |
+ * | sign-in   | the protected pages, the session and the log-out work as on the static site         |
+ * | update    | `upgrade-app` brings a newer template, and keeps the changes of the user            |
  *
  * The install needs the network. `--keep` uses the projects of the last run again.
  *
@@ -53,6 +55,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
@@ -67,6 +70,18 @@ import { installedPnpmFixture, TYPESCRIPT_FROM } from '../packages/cli/test/help
 import { serveRunner } from '../packages/runner/src/index.ts';
 import { pagePaths, serveSite, type IVersionRecord } from '../packages/site/src/index.ts';
 import { axeSource, launchChrome, NO_FONTS, runAxe } from './page-checks.ts';
+import {
+  checkProblems,
+  checkReader,
+  complete as completePage,
+  PLAN,
+  QUEUE as PUBLIC_PAGE,
+  signIn,
+  startServers,
+  SUM,
+  type IReport,
+  type IServers,
+} from './sign-in-checks.ts';
 
 /** The pages of the fixture to compare: one of each kind. The paths are relative to `1.1.0/en/`. */
 const PAGES: readonly string[] = [
@@ -985,6 +1000,168 @@ async function checkFeatures(
 }
 
 /**
+ * @summary Checks `upgrade-app` on a project that looks as if an older template made it, after a change of the user.
+ * @param {string} name The framework.
+ * @param {string} app The project, as `create-app` made it. It has the change of the user after the check.
+ * @returns {Promise<void>}
+ */
+async function checkUpgrade(name: string, app: string): Promise<void> {
+  const read = (path: string): string => readFileSync(join(app, path), 'utf8');
+  const file = join(app, '.tsdocurator/app.json');
+  const today = {
+    index: read('index.html'),
+    manifest: read('package.json'),
+    record: read(file.slice(app.length)),
+  };
+  const record = JSON.parse(today.record) as {
+    /** The first copy of each file. */
+    readonly files: Record<string, string>;
+  };
+  const older = {
+    'index.html': `<!-- older -->\n${today.index}`,
+    'package.json': today.manifest.replace(/"vite": "[^"]+"/, '"vite": "^8.0.0"'),
+  };
+  Object.assign(record.files, older);
+  writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
+  writeFileSync(join(app, 'index.html'), older['index.html']);
+  const mine = (text: string): string =>
+    text.replace('"scripts": {', '"scripts": {\n    "mine": "node -v",');
+  writeFileSync(join(app, 'package.json'), mine(older['package.json']));
+  const started = cli(['upgrade-app', '--app', app]);
+  const code = await started.done;
+  same(
+    `${name}: upgrade-app brings the newer template, and keeps the change of the user`,
+    [
+      code,
+      read('index.html') === today.index,
+      read('package.json') === mine(today.manifest),
+      read(file.slice(app.length)) === today.record,
+    ],
+    [0, true, true, true],
+  );
+}
+
+/**
+ * @summary Makes a project with protected docs, and serves it beside a content server.
+ * @param {string} framework The framework.
+ * @param {string} out The folder of the check. It has the other project of the framework, with its packages.
+ * @returns {Promise<IServers>} The servers.
+ */
+function serveSignIn(framework: string, out: string): Promise<IServers> {
+  const app = join(out, `${framework}-sign-in`);
+  for (const folder of [app, `${app}-protected`]) {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  return startServers(async (workspace, config) => {
+    await build([
+      ...['create-app', workspace, '--config', config, '--framework', framework, '--app', app],
+      ...['--workers', '0', '--typescript', join(TYPESCRIPT_FROM, 'node_modules', 'typescript')],
+    ]);
+    await checkUpgrade(framework, app);
+    // The packages are the ones of the other project, so there is no second install.
+    symlinkSync(join(out, framework, 'node_modules'), join(app, 'node_modules'), 'junction');
+    await complete('vite build', startNode(app, ['node_modules/vite/bin/vite.js', 'build']));
+    return { ...(await previewApp(app)), closed: `${app}-protected` };
+  });
+}
+
+/**
+ * @summary Checks that a sign-in in a project needs no new document, and where the focus goes.
+ * @param {BrowserContext} context A new context.
+ * @param {IServers} servers The servers.
+ * @param {IReport} report Gets the results.
+ * @returns {Promise<void>}
+ */
+async function checkSignInDocument(
+  context: BrowserContext,
+  { site }: IServers,
+  { same: isSame }: IReport,
+): Promise<void> {
+  const page = await context.newPage();
+  const robots = (): Promise<number> => page.locator('meta[name="robots"]').count();
+  await page.goto(`${site}${PUBLIC_PAGE}`);
+  await page.locator('.tdc-sign-in:visible').waitFor();
+  await mark(page);
+  await follow(page, `${site}${PLAN}`);
+  await page.locator('.tdc-sign-in-open:visible').waitFor();
+  isSame('a search engine does not list the page that asks for a sign-in', await robots(), 1);
+  await page.locator('.tdc-sign-in-open').click();
+  await signIn(page, 'ada');
+  await completePage(page);
+  isSame(
+    'the sign-in shows the page in the same document, and moves the focus to it',
+    [
+      await page.locator('h1').textContent(),
+      await page.evaluate(() => [
+        document.activeElement?.id,
+        document.querySelector('dialog[open]'),
+      ]),
+      await robots(),
+      await isMarked(page),
+    ],
+    ['The plan of the year', ['main', null], 0, true],
+  );
+  await follow(page, `${site}${SUM}`);
+  await page.locator('h1', { hasText: 'sum' }).waitFor();
+  isSame(
+    'the next protected page needs no document and no sign-in, and has its module tree',
+    [
+      await page.locator('html[data-complete]').count(),
+      await page
+        .locator('#tdc-tree a')
+        .count()
+        .then((count) => count > 0),
+      await isMarked(page),
+    ],
+    [1, true, true],
+  );
+  await page.goBack();
+  await page.locator('h1', { hasText: 'The plan of the year' }).waitFor();
+  await page.goBack();
+  await page.locator('h1', { hasText: 'PriorityQueue' }).waitFor();
+  isSame(
+    'the public page that the reader saw before the sign-in is complete now',
+    [
+      (await page.locator('.tdc-packages .tdc-more-list').textContent())?.includes('@fx/lib-flat'),
+      await isMarked(page),
+    ],
+    [true, true],
+  );
+}
+
+/**
+ * @summary Checks the sign-in of a project of each framework.
+ * @param {Browser} browser The browser.
+ * @param {string} framework The framework.
+ * @param {string} out The folder of the check.
+ * @returns {Promise<void>}
+ */
+async function checkSignIn(browser: Browser, framework: string, out: string): Promise<void> {
+  const report: IReport = {
+    record: (name, ok, detail) =>
+      record(`${framework}, sign-in: ${name}`, ok, JSON.stringify(detail)),
+    same: (name, actual, expected) => same(`${framework}, sign-in: ${name}`, actual, expected),
+  };
+  const servers = await serveSignIn(framework, out);
+  try {
+    // The first check ends every session, so the others come after it.
+    for (const check of [checkReader, checkProblems, checkSignInDocument]) {
+      const context = await browser.newContext({ reducedMotion: 'reduce' });
+      context.setDefaultTimeout(10_000);
+      try {
+        await check(context, servers, report);
+      } catch (error) {
+        report.record(check.name, false, (error as Error).message);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await servers.close();
+  }
+}
+
+/**
  * @summary Runs the check.
  * @returns {Promise<number>} The exit code.
  */
@@ -1034,8 +1211,9 @@ async function main(): Promise<number> {
   const browser = await launchChrome([NO_FONTS]);
   try {
     const pages = staticPages(browser, site.url, paths);
-    await Promise.all(
-      servers.map(async ({ url }, index) => {
+    await Promise.all([
+      ...(isFixture ? frameworks.map((framework) => checkSignIn(browser, framework, out)) : []),
+      ...servers.map(async ({ url }, index) => {
         const framework = frameworks[index];
         if (framework === undefined) {
           await checkFeatures('query routing', browser, url, `${url}?`);
@@ -1046,7 +1224,7 @@ async function main(): Promise<number> {
           }
         }
       }),
-    );
+    ]);
   } finally {
     await browser.close();
     await Promise.all([site.close(), runner?.close(), ...servers.map((server) => server.close())]);

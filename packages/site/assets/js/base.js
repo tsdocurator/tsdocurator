@@ -370,10 +370,7 @@
     }
     cardsLoading = true;
     withSource(url, function (address) {
-      var script = document.createElement('script');
-      script.src = address;
-      script.onload = then;
-      document.head.appendChild(script);
+      addScript(address, then);
     });
   }
 
@@ -986,8 +983,49 @@
     }
   }
 
+  /**
+   * @summary Adds a classic script to the document.
+   * @description `window.__TDC__.loads` has a promise for each script, for a sign-in in an app: the complete data must come after the public data.
+   * @param {string} address The address of the script.
+   * @param {() => void} then The function to call when the script ran.
+   * @param {() => void} [failed] The function to call when the script did not load.
+   * @returns {void}
+   */
+  function addScript(address, then, failed) {
+    var script = document.createElement('script');
+    script.src = address;
+    window.__TDC__.loads.push(
+      new Promise(function (done) {
+        script.onload = function () {
+          then();
+          done();
+        };
+        script.onerror = function () {
+          if (failed) {
+            failed();
+          }
+          done();
+        };
+      }),
+    );
+    document.head.appendChild(script);
+  }
+
   /** The callbacks of the classic scripts that are loading, by URL. */
   var loading = {};
+
+  /**
+   * @summary Forgets the public data after a sign-in in an app, so the parts of the page ask for the complete data.
+   * @description The module trees stay: a page brings the complete one for its own package.
+   * @returns {void}
+   */
+  function forgetData() {
+    loading = {};
+    cardsLoading = false;
+    ['cards', 'search', 'pages'].forEach(function (name) {
+      delete window.__TDC__[name];
+    });
+  }
 
   /**
    * @summary Loads a classic script once, and calls a function when it is there.
@@ -1004,21 +1042,20 @@
       loading[url].push(then);
       return;
     }
-    loading[url] = [then];
+    var waiting = (loading[url] = [then]);
     withSource(url, function (address) {
-      var script = document.createElement('script');
-      script.src = address;
-      script.onload = function () {
-        var waiting = loading[url];
-        loading[url] = true;
-        waiting.forEach(function (callback) {
-          callback();
-        });
-      };
-      script.onerror = function () {
-        delete loading[url];
-      };
-      document.head.appendChild(script);
+      addScript(
+        address,
+        function () {
+          loading[url] = true;
+          waiting.forEach(function (callback) {
+            callback();
+          });
+        },
+        function () {
+          delete loading[url];
+        },
+      );
     });
   }
 
@@ -1317,6 +1354,7 @@
 
   // The other scripts of the page show UI messages too.
   window.__TDC__ = window.__TDC__ || {};
+  window.__TDC__.loads = window.__TDC__.loads || [];
   window.__TDC__.message = message;
   window.__TDC__.sectionHash = sectionHash;
 
@@ -1354,6 +1392,7 @@
   if (window.__TDC__.app) {
     window.__TDC__.mount = mount;
     window.__TDC__.unmount = unmount;
+    window.__TDC__.forgetData = forgetData;
   } else {
     document.addEventListener('DOMContentLoaded', mount);
   }

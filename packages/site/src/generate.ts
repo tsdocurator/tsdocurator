@@ -133,7 +133,7 @@ export interface IGenerateOptions {
   readonly landing?: ILandingOptions;
   /** The sign-in and the protected files. Default: none, and every page is public. */
   readonly signIn?: ISignInOptions;
-  /** `html`: the documents of a static site. `records`: the JSON pages of a framework project (section 18 of the architecture). It has no sign-in yet. Default: `html`. */
+  /** `html`: the documents of a static site. `records`: the JSON pages of a framework project (section 18 of the architecture). Default: `html`. */
   readonly output?: 'html' | 'records';
 }
 
@@ -803,6 +803,7 @@ function pageFiles(contexts: readonly ISiteContext[]): Map<string, string> {
  * @param {ReadonlyMap<string, string>} open The pages of the public model.
  * @param {readonly ISiteContext[]} contexts The contexts of the public model.
  * @param {readonly string[]} needToken The other files that only the content server has.
+ * @param {IPageWriter} writer The writer of the pages.
  * @returns {[pages: Map<string, string>, locked: Map<string, string>]} The public pages, and the pages of the protected folder.
  */
 function splitPages(
@@ -810,11 +811,16 @@ function splitPages(
   open: ReadonlyMap<string, string>,
   contexts: readonly ISiteContext[],
   needToken: readonly string[],
+  writer: IPageWriter,
 ): [pages: Map<string, string>, locked: Map<string, string>] {
   const pages = new Map(open);
   const locked = new Map<string, string>();
+  const withToken = new Set(needToken);
   for (const [path, content] of complete) {
-    const html = lockAddresses(content, path, needToken);
+    const html = writer.lock(content, {
+      html: lockAddresses(path, needToken),
+      isLocked: (file) => withToken.has(file),
+    });
     const shown = open.get(path);
     if (html === shown) {
       continue;
@@ -824,9 +830,7 @@ function splitPages(
     // A public page that has more for a signed-in reader, such as a protected package in its lists.
     pages.set(
       path,
-      shown === undefined
-        ? lockedPage(site, path)
-        : shown.replace('<html ', '<html data-has-more '),
+      shown === undefined ? lockedPage(site, path) : writer.mark(shown, 'data-has-more'),
     );
   }
   return [pages, locked];
@@ -862,15 +866,9 @@ function splitPages(
  * @param {IGenerateOptions} [options] The version, the locale, the title, the footer and the theme.
  * @returns {IGeneratedSite} The plan and the files.
  *
- * @throws {Error} When the output is `records` and the site has a sign-in.
- *
  * @public
  */
 export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
-  if (options.output === 'records' && options.signIn !== undefined) {
-    // The records would have the protected content in public files (R-27).
-    throw new Error('A framework project has no sign-in yet, so it cannot have protected files.');
-  }
   const version = options.version ?? 'current';
   const folder = versionFolder(options.channel ?? version);
   const source = options.locale ?? 'en';
@@ -892,6 +890,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const openModel = guard === undefined ? model : publicModel(model, guard.covers);
   const open = guard === undefined ? whole : planPart(openModel, base, whole.plans);
 
+  const writer = writerOf(options);
   // The manifests of the examples. They are public, unless the whole site is protected.
   const manifests = new Map(
     (playground?.environments ?? []).map((environment) => [environment.path, environment.text]),
@@ -953,11 +952,11 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       shown,
       open.contexts.map((context) => ({ ...context, build })),
       [...locked.keys(), ...lockedCopies.keys()],
+      writer,
     );
     pages = publicPages;
-    lockedPages.forEach((html, path) => locked.set(path, html));
+    lockedPages.forEach((html, path) => locked.set(writer.file(path), html));
   }
-  const writer = writerOf(options);
   pages.forEach((html, path) => files.set(writer.file(path), html));
   if (writer.hasNotFound) {
     for (const context of whole.contexts) {

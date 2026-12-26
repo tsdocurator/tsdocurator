@@ -26,6 +26,10 @@ This project shows the docs in a single-page app. `tsdocurator create-app` made 
 
 A build writes only the files of tsdocurator. When you change a file in `src/tsdocurator/generated/`, the next build stops and names the file. `--force` replaces it.
 
+## Get a newer template
+
+`npx tsdocurator upgrade-app --app .` brings the changes of a newer template, and keeps yours. Commit the project first. A `conflict` in the list needs a decision of yours.
+
 ## Change a part
 
 Each part of a page is a string of HTML, such as `page.header`. To replace a part, put your own component in its place. The search, the menus and the other scripts look for the elements that they need, and do nothing when an element is not there.

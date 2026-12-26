@@ -264,7 +264,23 @@ The static site has options for the look and the first page. When you need more,
    pnpm tsdocurator build ../my-project --app ../my-project/docs-app
    ```
 
-A build changes only the generated files. When you changed one of them, the build stops and names it. The options `--channel` and `--version-name` work as for a static site. See [Get started with `@tsdocurator/app`](packages/app/getting-started.md).
+A build changes only the generated files. When you changed one of them, the build stops and names it. The options `--channel` and `--version-name` work as for a static site, and so does `signIn` in the config.
+
+**To get the changes of a newer tsdocurator** in the files that are yours:
+
+```bash
+pnpm tsdocurator upgrade-app ../my-project --app ../my-project/docs-app
+```
+
+It keeps your changes, and prints one line for each file. A `conflict` needs a decision of yours. Commit the project first, so you can compare.
+
+**To add the docs of past releases,** give the project in place of `--out`:
+
+```bash
+pnpm tsdocurator releases build --root ../my-project --app ../my-project/docs-app
+```
+
+See [Get started with `@tsdocurator/app`](packages/app/getting-started.md).
 
 ## Publish a version
 

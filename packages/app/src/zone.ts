@@ -27,6 +27,7 @@ import {
   pagePaths,
   VENDOR_FOLDER,
   VENDORED_MODULES,
+  versionList,
   writeSite,
   type IGeneratedSite,
   type IVersionRecord,
@@ -52,6 +53,9 @@ const MANIFEST = 'manifest.json';
 
 /** The folder of the client. The path is the same from `src` and from `dist`. */
 const ASSETS = fileURLToPath(new URL('../assets/', import.meta.url));
+
+/** The names of the files of the code. */
+const CODE_FILES: readonly string[] = ['client.js', 'client.d.ts', 'routes.js', 'routes.d.ts'];
 
 /** The first line of every file of the zone. */
 const HEADER =
@@ -80,7 +84,7 @@ export interface IDocsVersion {
 /** The folder of the newest release. */
 export declare const latest: string;
 
-/** The versions of the docs. */
+/** The versions of the docs, in the order of the menu: the newest first, and the channels. */
 export declare const versions: readonly IDocsVersion[];
 `;
 
@@ -208,23 +212,57 @@ function bootScript(records: readonly IVersionRecord[]): string {
 }
 
 /**
- * @summary Makes the module with the versions and their pages.
+ * @summary Makes the module with the versions and their pages, in the order of the menu.
  * @param {readonly IVersionRecord[]} records The versions.
  * @returns {string} The module.
  */
 function routesModule(records: readonly IVersionRecord[]): string {
-  const versions = records.map((record) => ({
-    folder: record.folder,
-    version: record.version,
-    kind: record.kind,
-    ...(record.date === undefined ? {} : { date: record.date }),
-    locales: record.locales,
-    pages: pagePaths(record.pages),
+  // A past release can be the last build, so the order of the builds is not the order of the versions.
+  const versions = versionList(records).versions.map(({ build: _build, ...version }) => ({
+    ...version,
+    pages: pagePaths(records.find(({ folder }) => folder === version.folder)?.pages ?? {}),
   }));
   return `${HEADER}export const latest = ${JSON.stringify(latestOf(records)?.folder ?? '')};
 
 export const versions = ${JSON.stringify(versions, null, 2)};
 `;
+}
+
+/**
+ * @summary Checks that the user did not change a generated file.
+ *
+ * @description
+ * {@linkcode writeZone} does the same check. A command that works for a long time before it writes
+ * calls this function first, so the user does not wait for a problem that is there already.
+ *
+ * @example
+ * Example 1: Before a long build
+ * ```ts
+ * checkZone('/repo/docs-app');
+ * ```
+ *
+ * @example
+ * Example 2: Name the files
+ * ```ts
+ * try {
+ *   checkZone(app);
+ * } catch (error) {
+ *   if (error instanceof EditedZoneError) console.error(error.files);
+ * }
+ * ```
+ *
+ * @param {string} app The folder of the project.
+ * @returns {void}
+ *
+ * @throws {EditedZoneError} When the user changed a generated file.
+ *
+ * @public
+ */
+export function checkZone(app: string): void {
+  const changed = changedFiles(join(app, CODE_FOLDER), CODE_FILES);
+  if (changed.length > 0) {
+    throw new EditedZoneError(changed.map((name) => `${CODE_FOLDER}/${name}`));
+  }
 }
 
 /**
@@ -270,7 +308,7 @@ export function writeZone(site: IGeneratedSite, options: IZoneOptions): number {
     record,
     ...(options.versions ?? []).filter((each) => each.folder !== site.folder),
   ];
-  const code = new Map([
+  const code = new Map<string, string>([
     ...['client.js', 'client.d.ts'].map(
       (name) => [name, `${HEADER}${readFileSync(join(ASSETS, name), 'utf8')}`] as const,
     ),
@@ -278,9 +316,8 @@ export function writeZone(site: IGeneratedSite, options: IZoneOptions): number {
     ['routes.d.ts', `${HEADER}${ROUTES_TYPES}`] as const,
   ]);
   const folder = join(options.app, CODE_FOLDER);
-  const changed = changedFiles(folder, code.keys());
-  if (changed.length > 0 && options.isForced !== true) {
-    throw new EditedZoneError(changed.map((name) => `${CODE_FOLDER}/${name}`));
+  if (options.isForced !== true) {
+    checkZone(options.app);
   }
 
   // The first script is last: until then, the app shows the pages of the build before (R-18).
