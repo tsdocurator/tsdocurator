@@ -562,6 +562,39 @@
     }
   }
 
+  /*
+   * With forced colors, a browser paints each background in the color of the page, so a mask
+   * does not show. A system color stays as it is. `currentColor` is not correct here: with
+   * `forced-color-adjust: none`, it is the color of the saved theme, not the color of the text.
+   * Chrome shows a summary in the color of a link.
+   */
+  @media (forced-colors: active) {
+    .tdc-icon {
+      background-color: CanvasText;
+    }
+
+    :is(a, summary) .tdc-icon {
+      background-color: LinkText;
+    }
+
+    button .tdc-icon {
+      background-color: ButtonText;
+    }
+  }
+
+  /* With forced colors, the images from disk follow the system, not the saved theme. */
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    :root[data-file][data-color-scheme='dark'] .tdc-icon {
+      filter: none;
+    }
+  }
+
+  @media (forced-colors: active) and (prefers-color-scheme: dark) {
+    :root[data-file][data-color-scheme='light'] .tdc-icon {
+      filter: invert(1);
+    }
+  }
+
   /* Icons that describe one symbol overlap like an avatar group. */
   .tdc-stack {
     display: inline-flex;
