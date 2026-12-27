@@ -1,10 +1,25 @@
 # @tsdocurator/app
 
-> **Status: milestone M11.2.** Vanilla, Vue and React on Vite.
+> **Status: milestone M11.3.** Vanilla, Vue, React and Svelte on Vite, Astro, and Angular.
 
 This package makes a framework project: a single-page app that shows the same docs as the static site, and that you can change. It has the templates, and the client that each template uses.
 
 Most people use it through the command. See [Get started](getting-started.md).
+
+## The templates
+
+| `framework` | Builds with | The parts of a page are in | The documents                     |
+| ----------- | ----------- | -------------------------- | --------------------------------- |
+| `vanilla`   | Vite        | `src/page.ts`              | `index.html`                      |
+| `vue`       | Vite        | `src/App.vue`              | `index.html`                      |
+| `react`     | Vite        | `src/App.tsx`              | `index.html`                      |
+| `svelte`    | Vite        | `src/App.svelte`           | `index.html`                      |
+| `astro`     | Astro       | `src/layouts/Docs.astro`   | One for each page, and `404.html` |
+| `angular`   | Angular CLI | `src/app/app.html`         | `index.html`                      |
+
+Vue, Svelte, Astro and Angular use TypeScript 6, because their type checks do not work with TypeScript 7 yet. React and `vanilla` use TypeScript 7.
+
+A template comes from two or three folders of `templates/`: `shared`, then `vite` for the projects on Vite, then the folder of the framework. The last folder that has a file wins.
 
 ## Who owns which file
 
@@ -69,7 +84,7 @@ tsdocurator does not document a framework project. It leaves out each folder wit
 
 ## Routing
 
-An app has the same addresses as the static site, so a link works in both. `data-routing` in `index.html` picks one of two forms:
+An app has the same addresses as the static site, so a link works in both. `data-routing` in the document picks one of two forms:
 
 | `data-routing`      | Address of a page      | The server                                          |
 | ------------------- | ---------------------- | --------------------------------------------------- |
@@ -77,6 +92,8 @@ An app has the same addresses as the static site, so a link works in both. `data
 | `query`             | `/?1.0.0/en/tree.html` | Needs no rule. GitHub Pages works.                  |
 
 There is no form with `#`, because the docs use `#` for the sections of a page.
+
+An Astro project has a document for each page, so it needs no rule and no `query`.
 
 ## Limits
 

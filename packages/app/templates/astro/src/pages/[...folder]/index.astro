@@ -1,0 +1,16 @@
+---
+import { docsPages } from '../../docs-pages.ts';
+import Docs from '../../layouts/Docs.astro';
+
+/** The index pages of the docs, such as 1.0.0/en/index.html. */
+export function getStaticPaths() {
+  return docsPages()
+    .filter(({ path }) => /(?:^|\/)index$/.test(path))
+    .map(({ path, props }) => ({
+      params: { folder: path.replace(/\/?index$/, '') || undefined },
+      props,
+    }));
+}
+---
+
+<Docs {...Astro.props} />

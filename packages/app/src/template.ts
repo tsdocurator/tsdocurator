@@ -2,12 +2,15 @@
  * @fileoverview
  * @summary The templates of the framework projects, and the first copy that each project keeps.
  * @description
- * The files of a template come from two folders. A file of the framework wins:
+ * The files of a template come from two or three folders. The last folder that has a file wins:
  *
  * ```text
- *   templates/shared/     index.html, README.md, tsconfig.json, src/style.css ...
- *   templates/<name>/     package.json, vite.config.ts, src/main.ts ...
+ *   templates/shared/     README.md, src/style.css ...       every framework
+ *   templates/vite/       index.html, tsconfig.json ...      the frameworks on Vite
+ *   templates/<name>/     package.json, src/main.ts ...      one framework
  * ```
+ *
+ * `_hosting.md` is not a file of the project. It is the part of the README about servers.
  *
  * `{{title}}` and the other names in double braces get their values. `.tsdocurator/app.json` keeps
  * the values and the text of every file, because an update of the template needs them to find the
@@ -33,18 +36,52 @@ interface IFrameworkFacts {
   readonly entry: string;
   /** The file with the parts of a page. */
   readonly shell: string;
+  /** The file, or the folder, with the document of a page. */
+  readonly document: string;
+  /** The program that builds the project. */
+  readonly bundler: string;
+  /** The folders of the template. The last one wins. */
+  readonly layers: readonly string[];
 }
+
+/**
+ * @summary The facts that all the frameworks on Vite share.
+ */
+const ON_VITE = { document: 'index.html', entry: 'ts', bundler: 'vite' } as const;
 
 /**
  * @summary The facts of each framework.
  */
 const FACTS = {
   /** Plain TypeScript. */
-  vanilla: { entry: 'ts', shell: 'src/page.ts' },
+  vanilla: { ...ON_VITE, shell: 'src/page.ts', layers: ['shared', 'vite', 'vanilla'] },
   /** Vue. */
-  vue: { entry: 'ts', shell: 'src/App.vue' },
+  vue: { ...ON_VITE, shell: 'src/App.vue', layers: ['shared', 'vite', 'vue'] },
   /** React. */
-  react: { entry: 'tsx', shell: 'src/App.tsx' },
+  react: {
+    ...ON_VITE,
+    entry: 'tsx',
+    shell: 'src/App.tsx',
+    layers: ['shared', 'vite', 'react'],
+  },
+  /** Svelte. */
+  svelte: { ...ON_VITE, shell: 'src/App.svelte', layers: ['shared', 'vite', 'svelte'] },
+  /** Astro. Each page has a document of its own. */
+  astro: {
+    entry: 'ts',
+    shell: 'src/layouts/Docs.astro',
+    document: 'src/pages/',
+    bundler: 'vite',
+    layers: ['shared', 'astro'],
+  },
+  /** Angular, with the builder of its CLI. */
+  angular: {
+    entry: 'ts',
+    shell: 'src/app/app.html',
+    document: 'index.html',
+    bundler: 'angular-cli',
+    layers: ['shared', 'angular'],
+  },
 } as const satisfies Record<string, IFrameworkFacts>;
 
 /**
@@ -100,6 +137,24 @@ function filesIn(folder: string, at = ''): string[] {
   );
 }
 
+/** The part of the README about servers. Each layer with a document has one. */
+const HOSTING = '_hosting.md';
+
+/**
+ * @summary Writes the title of the docs for the language of a file.
+ * @param {string} path The path of the file.
+ * @param {string} title The title.
+ * @returns {string} The title: HTML in a document, the inside of a string in a script, else as it is.
+ */
+function titleIn(path: string, title: string): string {
+  if (path.endsWith('.html')) {
+    return escapeHtml(title);
+  }
+  return path.endsWith('.astro')
+    ? JSON.stringify(title).slice(1, -1).replaceAll("'", "\\'")
+    : title;
+}
+
 /**
  * @summary Makes the files of a template, with the values of a project.
  *
@@ -123,26 +178,31 @@ function filesIn(folder: string, at = ''): string[] {
  * @internal
  */
 export function templateFiles(framework: Framework, values: ITemplateValues): Map<string, string> {
+  const { layers, ...facts } = FACTS[framework];
+  const sources = new Map<string, string>();
+  for (const layer of layers) {
+    const folder = join(TEMPLATES, layer);
+    for (const path of filesIn(folder)) {
+      sources.set(path, readFileSync(join(folder, path), 'utf8').replace(/\r\n/g, '\n'));
+    }
+  }
   const known: Readonly<Record<string, string>> = {
     name: values.name,
     // The path is a word of a command in package.json.
     root: /\s/.test(values.root) ? `\\"${values.root}\\"` : values.root,
-    ...FACTS[framework],
+    ...facts,
+    hosting: sources.get(HOSTING)?.trimEnd() ?? '',
   };
+  sources.delete(HOSTING);
   const files = new Map<string, string>();
-  for (const source of ['shared', framework]) {
-    const folder = join(TEMPLATES, source);
-    for (const path of filesIn(folder)) {
-      const text = readFileSync(join(folder, path), 'utf8').replace(/\r\n/g, '\n');
-      const title = path.endsWith('.html') ? escapeHtml(values.title) : values.title;
-      files.set(
-        // npm leaves a .gitignore out of a package, so the template has another name for it.
-        path.replace(/^_gitignore$/, '.gitignore'),
-        text.replace(/\{\{(\w+)\}\}/g, (all, name: string) =>
-          name === 'title' ? title : (known[name] ?? all),
-        ),
-      );
-    }
+  for (const [path, text] of sources) {
+    files.set(
+      // npm leaves a .gitignore out of a package, so the template has another name for it.
+      path.replace(/^_gitignore$/, '.gitignore'),
+      text.replace(/\{\{(\w+)\}\}/g, (all, name: string) =>
+        name === 'title' ? titleIn(path, values.title) : (known[name] ?? all),
+      ),
+    );
   }
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
@@ -172,7 +232,7 @@ export function appRecordText({ framework, values, files }: IAppRecord): string 
     format: 1,
     note: 'tsdocurator made this project. "files" has the first copy of the template, for "tsdocurator upgrade-app". Commit this file, and do not change it.',
     framework,
-    bundler: 'vite',
+    bundler: FACTS[framework].bundler,
     values,
     files,
   };

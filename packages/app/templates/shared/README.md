@@ -19,7 +19,7 @@ This project shows the docs in a single-page app. `tsdocurator create-app` made 
 | ---------------------------- | ----------- | ------------------------------------------------------------------------- |
 | `{{shell}}`                  | you         | The parts of a page: the header, the sidebar, the main part and the rail. |
 | `src/style.css`              | you         | Your styles.                                                              |
-| `index.html`                 | you         | The document, and the routing.                                            |
+| `{{document}}`               | you         | The document, and the routing.                                            |
 | `src/tsdocurator/generated/` | tsdocurator | The client of the docs, the routes and the types.                         |
 | `public/tsdocurator-data/`   | tsdocurator | The pages, the search index, the styles and the scripts.                  |
 | `.tsdocurator/`              | tsdocurator | The first copy of the template, for updates. Commit it.                   |
@@ -36,12 +36,4 @@ Each part of a page is a string of HTML, such as `page.header`. To replace a par
 
 ## Put it on a server
 
-The address of a page is `/1.0.0/en/tree.html`, but the server has only one document. So the server must send `index.html` for an address that is not a file:
-
-| Server       | Rule                                                 |
-| ------------ | ---------------------------------------------------- |
-| nginx        | `try_files $uri /index.html;`                        |
-| Netlify      | `/* /index.html 200` in `public/_redirects`          |
-| GitHub Pages | No rule. Use `data-routing="query"` in `index.html`. |
-
-For a folder of a domain, such as `https://example.com/docs/`, set `base` in `vite.config.ts` to `/docs/`.
+{{hosting}}

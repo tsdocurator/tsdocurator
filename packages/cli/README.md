@@ -1,6 +1,6 @@
 # @tsdocurator/cli
 
-> **Status: milestone M11.2.**
+> **Status: milestone M11.3.**
 
 The `tsdocurator` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
 
@@ -13,7 +13,7 @@ tsdocurator json [root] [--out model.json]
 tsdocurator lint [root] [--strict] [--format text|json]
 tsdocurator doctor [root]
 tsdocurator build [root] [--out docs-out] [--version-name 1.4.0 | --channel canary]
-tsdocurator create-app [root] --framework <vue|react|vanilla> [--app docs-app]
+tsdocurator create-app [root] --framework <name> [--app docs-app]
 tsdocurator build [root] --app <folder> [--force]
 tsdocurator upgrade-app [root] [--app docs-app]
 tsdocurator i18n extract [root] [--locale fr]

@@ -139,7 +139,8 @@ Options:
                         for web examples goes to <path>-sandbox.
   --version-name <v>    build: the version, and its folder in the site. Default: the
                         version that the published packages share, else "current".
-  --framework <name>    create-app: vue, react or vanilla (plain TypeScript).
+  --framework <name>    create-app: vue, react, svelte, astro, angular or vanilla
+                        (plain TypeScript).
   --app <folder>        create-app: the folder of the new project. Default: docs-app
                         in the root.
                         upgrade-app: the project. Default: docs-app in the root.

@@ -43,6 +43,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 import { releasePackages, ROOT } from './workspace-packages.ts';
@@ -469,6 +470,37 @@ async function checkUse(dir: string): Promise<void> {
       ofPackage?.has('docs-app/.gitignore') === true &&
       changed.length === 0,
     { text: apps.map(({ text }) => text), changed },
+  );
+
+  // The other templates have files with names such as [...path].astro, which a package must keep.
+  const code = `const { createApp, FRAMEWORKS } = await import(process.argv[1]);
+    for (const framework of FRAMEWORKS)
+      createApp({ app: process.argv[2] + '/' + framework, root: '.', framework, title: 'x' });`;
+  const entries = [
+    join(installed, 'app', 'dist', 'index.js'),
+    join(ROOT, 'packages', 'app', 'src', 'index.ts'),
+  ];
+  const templates = ['templates-of-package', 'templates-of-source'];
+  const made = await Promise.all(
+    entries.map((entry, index) =>
+      start(
+        node,
+        [
+          ...['--input-type=module', '-e', code],
+          ...[pathToFileURL(entry).href, templates[index] as string],
+        ],
+        dir,
+        env,
+      ),
+    ),
+  );
+  const [packed, own] = templates.map((place) => [...readTree(join(dir, place))].sort());
+  record(
+    `the package has every template (${packed?.length} files)`,
+    made.every(({ status }) => status === 0) &&
+      (packed?.length ?? 0) > 0 &&
+      JSON.stringify(packed) === JSON.stringify(own),
+    { text: made.map(({ text }) => text) },
   );
 }
 

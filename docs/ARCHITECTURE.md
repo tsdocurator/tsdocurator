@@ -653,10 +653,10 @@ tsdocurator may extend WebKrnl (for example the appearance options in §10).
 
 **(P-011, revised)**
 
-- `tsdocurator create-app --framework <vue|react|vanilla>` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app**. Svelte, Astro and Angular come in M11.3. SSR and prerender plugins can add server or static rendering.
+- `tsdocurator create-app --framework <vue|react|svelte|astro|angular|vanilla>` writes a **separate project** with its own `package.json` and dependencies (default folder `docs-app/`). Its build produces a **single-page app**. SSR and prerender plugins can add server or static rendering.
 - **Ownership.** After creation the project belongs to the user. Later runs of tsdocurator write only to the *generated zone* (`src/tsdocurator/generated/` and `public/tsdocurator-data/`): data, route tables, types. Every generated file has a header that says so. `tsdocurator upgrade-app` brings template updates as a three-way merge against a stored base copy, `.tsdocurator/app.json` (§18.2).
 - **Same features:** the pages are thin framework shells around the same HTML, scripts and data as the static site, so search, theming, i18n and the playground work the same in every framework.
-- **Order:** vanilla + Vite, Vue + Vite, React + Vite (built), then Svelte + Vite and Astro, then Angular (Angular CLI's own builder). webpack variants come as plugins.
+- **Built:** vanilla, Vue, React and Svelte on Vite, Astro, and Angular with the builder of its CLI. webpack variants come as plugins.
 
 ### 18.1 How it works (built in M11.1)
 
@@ -712,6 +712,21 @@ So a page of an app cannot differ from the page of the static site. A record has
 - One folder cannot have protected HTML pages and protected records. A build that would mix them stops with exit code 2.
 
 **Past releases.** `tsdocurator releases build --app <folder>` builds each release into the project. It looks at the generated zone before the first install, so a changed file does not cost the time of a build. `routes.js` has the versions in the order of the version menu.
+
+### 18.3 Svelte, Astro and Angular (built in M11.3)
+
+A template is one, two or three layers of files. The last layer that has a file wins, and `_hosting.md` of a layer is the part of the README about servers:
+
+```text
+  shared/ --> vite/ --> vanilla/, vue/, react/, svelte/
+          +-----------> astro/
+          +-----------> angular/
+```
+
+- **Svelte** makes a signal from `docs.subscribe` with `createSubscriber`. `{#key}` gives each page new elements.
+- **Astro** has no framework in the browser. `getStaticPaths` reads the records of the generated zone, so each address has a document with the title and the language of its page, and `404.html` is for the others. A `<template>` in the layout has the parts of a page, and a short script fills them from the client.
+- **Angular** shows the HTML with a pipe that trusts it, because Angular removes ids and forms from other HTML. The HTML comes from the build, which escapes the text of comments (R-21). The document has no `base` element: with one, a link such as `#main` would leave the page. So a folder of a domain needs `deployUrl` and the address of `boot.js`, not `baseHref`.
+- **TypeScript.** The type checks of these three, and of Vue, need TypeScript 6. React and vanilla have TypeScript 7.
 
 ## 19. Configuration
 

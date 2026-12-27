@@ -241,7 +241,7 @@ Some names stay public, such as the addresses of the protected pages. Read [what
 
 ## Make your own app for the docs
 
-The static site has options for the look and the first page. When you need more, make a project in Vue, React or plain TypeScript, and change its code:
+The static site has options for the look and the first page. When you need more, make a project in Vue, React, Svelte, Astro, Angular or plain TypeScript, and change its code:
 
 1. Write the project:
 

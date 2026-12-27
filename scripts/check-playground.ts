@@ -782,8 +782,12 @@ async function checkExamples(page: Page, base: string, entry: IExamplePage): Pro
     const expected = (await block.count()) === 0 ? undefined : await block.textContent();
     await start(item, 'web');
     let shown = await ended(item, EXAMPLE_MS).catch(async () => {
-      // The program waits for something that does not come. A reader selects Stop.
-      await item.locator('.tdc-play-stop').click();
+      // The program waits for something that does not come. A reader selects Stop. On a slow
+      // computer, a program can also end between the limit and the click: then there is no Stop.
+      await item
+        .locator('.tdc-play-stop')
+        .click({ timeout: 2_000 })
+        .catch(() => undefined);
       return ended(item);
     });
     // A page has no end of the program: a timer can write after the module is done.

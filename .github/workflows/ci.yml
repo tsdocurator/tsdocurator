@@ -107,8 +107,12 @@ jobs:
       - run: pnpm self:docs:lint --strict
 
   apps:
-    name: Framework projects
+    name: Framework projects (${{ matrix.frameworks }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        frameworks: [vanilla vue react, svelte astro angular]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -119,9 +123,9 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The exit check of M11.1: each project has the pages and the features of the static site in
+      # The exit check of M11: each project has the pages and the features of the static site in
       # Chrome, and a second build changes only the generated zone.
-      - run: pnpm check:apps --out "$RUNNER_TEMP/apps-check"
+      - run: pnpm check:apps --out "$RUNNER_TEMP/apps-check" $(printf ' --framework %s' ${{ matrix.frameworks }})
 
   bun:
     name: Bun

@@ -1,7 +1,7 @@
 {
   "name": "@tsdocurator/app",
   "version": "0.1.0",
-  "description": "Framework projects of tsdocurator: the templates for Vue, React and plain TypeScript, and the generated zone that each build writes.",
+  "description": "Framework projects of tsdocurator: the templates for Vue, React, Svelte, Astro, Angular and plain TypeScript, and the generated zone that each build writes.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

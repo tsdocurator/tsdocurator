@@ -1,0 +1,45 @@
+---
+import type { IDocument } from '../docs-pages.ts';
+import '../style.css';
+
+type Props = IDocument;
+
+const { title = '{{title}}', lang = 'en', dir = 'ltr' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<!doctype html>
+<html lang={lang} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <!-- This script must be before the app. -->
+    <script is:inline src={`${base}tsdocurator-data/boot.js`} data-routing="history"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>These docs need JavaScript. "tsdocurator build" makes docs that do not.</noscript>
+
+    <!--
+      The parts of a page. The script fills each element that has data-part, and removes the ones
+      that the page does not have. Change the elements here, or put your own components between them.
+    -->
+    <template id="page">
+      <a class="tdc-skip" href="#main" data-part="skip"></a>
+      <div class="tdc-part" data-part="notice"></div>
+      <header class="tdc-header" data-part="header"></header>
+      <nav class="tdc-bar" data-part="bar"></nav>
+      <div data-part="layout">
+        <nav id="tdc-nav" class="tdc-sidebar" data-part="sidebar"></nav>
+        <main id="main" class="tdc-main" tabindex="-1" data-part="main"></main>
+        <aside id="tdc-rail" class="tdc-rail" data-part="rail"></aside>
+      </div>
+      <nav class="tdc-social" data-part="social"></nav>
+    </template>
+
+    <script>
+      import '../main.ts';
+    </script>
+  </body>
+</html>

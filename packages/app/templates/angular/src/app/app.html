@@ -1,0 +1,35 @@
+<!-- Replace a part with your own component to change it. -->
+@for (page of pages(); track page.key) {
+  <a class="tdc-skip" href="#main">{{ page.skip }}</a>
+  <div class="tdc-part" [innerHTML]="page.notice | trusted"></div>
+  <header class="tdc-header" [innerHTML]="page.header | trusted"></header>
+  @if (page.bar; as bar) {
+    <nav class="tdc-bar" [attr.aria-label]="bar.label" [innerHTML]="bar.html | trusted"></nav>
+  }
+  <div [class]="page.layoutClass">
+    @if (page.sidebar; as sidebar) {
+      <nav
+        id="tdc-nav"
+        class="tdc-sidebar"
+        [attr.aria-label]="sidebar.label"
+        [innerHTML]="sidebar.html | trusted"
+      ></nav>
+    }
+    <main id="main" class="tdc-main" tabindex="-1" [innerHTML]="page.main | trusted"></main>
+    @if (page.rail; as rail) {
+      <aside
+        id="tdc-rail"
+        class="tdc-rail"
+        [attr.aria-label]="rail.label"
+        [innerHTML]="rail.html | trusted"
+      ></aside>
+    }
+  </div>
+  @if (page.social; as social) {
+    <nav
+      class="tdc-social"
+      [attr.aria-label]="social.label"
+      [innerHTML]="social.html | trusted"
+    ></nav>
+  }
+}

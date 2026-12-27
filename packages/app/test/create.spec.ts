@@ -44,15 +44,37 @@ describe('createApp', () => {
     };
     expect(manifest.name).toBe('my-docs');
     expect(manifest.scripts['docs']).toBe('tsdocurator build .. --app .');
-    const index = readFileSync(join(app, 'index.html'), 'utf8');
-    expect(index).toContain('<title>Queues &amp; &lt;more&gt;</title>');
-    const entry = /src="\/(src\/main\.tsx?)"/.exec(index)?.[1] ?? '';
+    const readme = readFileSync(join(app, 'README.md'), 'utf8');
+    // The README names the file with the parts of a page, and the place of the document.
+    const shell = /`(src\/[^`]+)`\s+\| you\s+\| The parts/.exec(readme)?.[1];
+    const place = /`([^`]+)`\s+\| you\s+\| The document/.exec(readme)?.[1] ?? '-';
+    expect(files).toContain(shell);
+    expect(files.some((file) => file.startsWith(place))).toBe(true);
+    expect(readme).toMatch(/## Put it on a server\n\n\S[^]*`\/docs\/`/);
+    expect(files.filter((file) => file.startsWith('_'))).toEqual([]);
+  });
+
+  it.each(FRAMEWORKS)('gives the %s project a document that starts the app', (framework) => {
+    const app = join(root, 'docs-app');
+    const files = createApp({ app, root, framework, title: "Queues & <more>, 'quoted'" });
+    const read = (path: string): string => readFileSync(join(app, path), 'utf8');
+    if (framework === 'astro') {
+      // A document for each page needs the title in a string of the layout.
+      expect(files).not.toContain('index.html');
+      const layout = read('src/layouts/Docs.astro');
+      expect(layout).toContain("title = 'Queues & <more>, \\'quoted\\''");
+      expect(layout.indexOf('boot.js')).toBeLessThan(layout.indexOf('main.ts'));
+      return;
+    }
+    const index = read('index.html');
+    expect(index).toContain('<title>Queues &amp; &lt;more&gt;, ');
+    expect(index).toContain('src="/tsdocurator-data/boot.js"');
+    // The builder of Angular adds the script of the app to the document.
+    const entry =
+      framework === 'angular'
+        ? /"browser": "([^"]+\.ts)"/.exec(read('angular.json'))?.[1]
+        : /src="\/(src\/main\.tsx?)"/.exec(index)?.[1];
     expect(files).toContain(entry);
-    // The README names the file with the parts of the page.
-    const shell = /`(src\/[^`]+)`\s+\| you\s+\| The parts/.exec(
-      readFileSync(join(app, 'README.md'), 'utf8'),
-    );
-    expect(files).toContain(shell?.[1]);
   });
 
   it('marks the project, and keeps the first copy of every file for the updates', () => {

@@ -6,16 +6,18 @@
  * versions and two languages. It installs, builds and serves each project as a user does:
  *
  * ```text
- *   the pnpm fixture --+--> docs-out/                           serveSite
- *                      +--> vanilla/  install, vite build   vite preview
- *                      +--> vue/      install, vite build   vite preview
- *                      +--> react/    install, vite build   vite preview
+ *   the pnpm fixture --+--> docs-out/                             serveSite
+ *                      +--> vanilla/  install, vite build     vite preview
+ *                      +--> vue/, react/, svelte/             the same
+ *                      +--> astro/    install, astro build    astro preview
+ *                      +--> angular/  install, ng build       vite preview
  * ```
  *
  * | Check     | Is good when                                                                       |
  * | --------- | ---------------------------------------------------------------------------------- |
  * | pages     | every element, attribute, text and address is the same as on the static site        |
  * | features  | the search, the cards, the themes, the playground, the versions, the languages work |
+ * | folder    | the features work in a folder of a server with no rules, as the README says         |
  * | history   | back, forward, reload, sections and missing addresses work                          |
  * | axe       | no violation of WCAG 2.2 A and AA                                                   |
  * | ownership | a second build changes only the generated zone, and does not replace a changed file |
@@ -35,7 +37,7 @@
  * ```
  *
  * @example
- * Check the docs of WebKrnl in the three frameworks
+ * Check the docs of WebKrnl in every framework
  * ```bash
  * node scripts/check-apps.ts --workspace ../web/WebKrnl
  * ```
@@ -118,6 +120,70 @@ const TWICE = '1.1.0/en/api/@fx/lib-flat/math/twice.html';
 /** The page of the checks of the features. */
 const QUEUE = '1.1.0/en/api/@fx/lib-barrels/PriorityQueue.html';
 
+/** The folder of the server with no rules. */
+const FOLDER = '/sub/';
+
+/** The most parts of the check that run at the same time. More would make the pages too slow. */
+const AT_ONCE = 5;
+
+/** The script of Vite in a project. */
+const VITE = 'node_modules/vite/bin/vite.js';
+
+/**
+ * @summary How the check builds and serves the projects of a framework.
+ */
+interface ITools {
+  /** The arguments of Node.js for a build. */
+  readonly build: readonly string[];
+  /** The arguments of Node.js that serve the build. */
+  readonly preview: readonly string[];
+  /** What a user changes to put the app in a folder of a server with no rules: by file, the old and the new text. */
+  readonly inFolder: Readonly<Record<string, ReadonlyArray<readonly [from: string, to: string]>>>;
+  /** More arguments of that build. */
+  readonly folderArgs: readonly string[];
+  /** `true` when the page is in the query of the address there. */
+  readonly isQuery: boolean;
+}
+
+/** The change of the routing for a server with no rules. */
+const TO_QUERY = ['data-routing="history"', 'data-routing="query"'] as const;
+
+/** The tools of the frameworks on Vite. */
+const ON_VITE: ITools = {
+  build: [VITE, 'build'],
+  preview: [VITE, 'preview', '--strictPort'],
+  inFolder: { 'index.html': [TO_QUERY] },
+  // A relative base: the app works in every folder.
+  folderArgs: ['--base', './', '--outDir', 'dist-folder'],
+  isQuery: true,
+};
+
+/** The tools of the other frameworks. */
+const OTHER_TOOLS: Readonly<Partial<Record<string, ITools>>> = {
+  /** Each page has a document, so the routing stays. */
+  astro: {
+    build: ['node_modules/astro/bin/astro.mjs', 'build'],
+    preview: ['node_modules/astro/bin/astro.mjs', 'preview'],
+    inFolder: { 'astro.config.ts': [["base: '/'", `base: '${FOLDER}'`]] },
+    folderArgs: ['--outDir', 'dist-folder'],
+    isQuery: false,
+  },
+  /** The builder of Angular reads the folder from its config. */
+  angular: {
+    build: ['node_modules/@angular/cli/bin/ng.js', 'build'],
+    preview: [VITE, 'preview', '--strictPort'],
+    inFolder: {
+      'index.html': [TO_QUERY, ['src="/tsdocurator-data', `src="${FOLDER}tsdocurator-data`]],
+      'angular.json': [
+        ['"deployUrl": "/"', `"deployUrl": "${FOLDER}"`],
+        ['"base": "dist"', '"base": "dist-folder"'],
+      ],
+    },
+    folderArgs: [],
+    isQuery: true,
+  },
+};
+
 /** `false` for the docs of `--workspace`, which have one version. */
 let hasVersions = true;
 
@@ -150,6 +216,42 @@ function record(name: string, ok: boolean, detail: unknown = ''): void {
 function same(name: string, actual: unknown, expected: unknown): void {
   const [a, b] = [JSON.stringify(actual), JSON.stringify(expected)];
   record(name, a === b, `found ${a}, expected ${b}`);
+}
+
+/**
+ * @summary Returns the tools of a framework.
+ * @param {string} framework The framework.
+ * @returns {ITools} The tools.
+ */
+function toolsOf(framework: string): ITools {
+  return OTHER_TOOLS[framework] ?? ON_VITE;
+}
+
+/**
+ * @summary Picks the frameworks to check in a folder too: one on Vite, and each one with tools of its own.
+ * @param {readonly string[]} frameworks The frameworks of the check.
+ * @returns {string[]} The frameworks.
+ */
+function folderFrameworks(frameworks: readonly string[]): string[] {
+  const first = frameworks.find((each) => toolsOf(each) === ON_VITE);
+  return frameworks.filter((each) => each === first || toolsOf(each) !== ON_VITE);
+}
+
+/**
+ * @summary Runs tasks, a few at the same time.
+ * @param {readonly (() => Promise<void>)[]} tasks The tasks, the first one first.
+ * @param {number} limit The most tasks at the same time.
+ * @returns {Promise<void>} Resolves when all the tasks are done.
+ */
+async function runTasks(tasks: ReadonlyArray<() => Promise<void>>, limit: number): Promise<void> {
+  const rest = [...tasks];
+  await Promise.all(
+    Array.from({ length: limit }, async () => {
+      for (let task = rest.shift(); task !== undefined; task = rest.shift()) {
+        await task();
+      }
+    }),
+  );
 }
 
 /**
@@ -226,7 +328,7 @@ function hashes(folder: string): Map<string, string> {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!['node_modules', 'dist', 'dist-query'].includes(entry.name)) {
+        if (!['node_modules', 'dist', 'dist-folder', '.astro', '.angular'].includes(entry.name)) {
           walk(path);
         }
       } else {
@@ -306,15 +408,18 @@ async function checkOwnership(
 const OTHER_VERSION = '1.0.0';
 
 /**
- * @summary Installs the packages of a project, and builds it.
+ * @summary Installs the packages of a project: from the cache of npm, else from the network.
  * @param {string} app The project.
  * @returns {Promise<void>}
  */
-function install(app: string): Promise<void> {
-  return shell(
-    app,
-    'npm install --prefer-offline --no-package-lock --no-audit --no-fund --loglevel=error',
-  );
+async function install(app: string): Promise<void> {
+  const command = 'npm install --no-package-lock --no-audit --no-fund --loglevel=error';
+  try {
+    await shell(app, `${command} --prefer-offline`);
+  } catch {
+    // The cache of npm can have an old list of versions, without the ones that a package needs.
+    await shell(app, `${command} --prefer-online`);
+  }
 }
 
 /**
@@ -336,11 +441,12 @@ async function makeOthers(
     const app = join(out, framework);
     await build(['create-app', ...common, '--framework', framework, '--app', app]);
   }
-  await Promise.all(
-    frameworks.map(async (framework) => {
+  await runTasks(
+    frameworks.map((framework) => async () => {
       await install(join(out, framework));
       await shell(join(out, framework), 'npm run build');
     }),
+    AT_ONCE,
   );
 }
 
@@ -363,7 +469,7 @@ function pickPages(site: string): string[] {
 /**
  * @summary Makes the static site and the projects, installs and builds the projects, and checks who owns which file.
  * @description
- * The projects do not need each other, so their builds run at the same time:
+ * The projects do not need each other, so some of their builds run at the same time:
  *
  * ```text
  *   version 1.0.0          the code changes      version 1.1.0
@@ -392,46 +498,78 @@ async function makeProjects(out: string, frameworks: readonly string[]): Promise
   ];
   const site = ['build', ...common, '--out', join(out, 'site'), '--version-name'];
   try {
-    await Promise.all([
-      build([...site, '1.0.0']),
-      ...frameworks.map((framework) =>
-        build([
-          ...['create-app', ...common, '--version-name', '1.0.0'],
-          ...['--framework', framework, '--app', join(out, framework)],
-        ]),
-      ),
-    ]);
+    await runTasks(
+      [
+        () => build([...site, '1.0.0']),
+        ...frameworks.map(
+          (framework) => () =>
+            build([
+              ...['create-app', ...common, '--version-name', '1.0.0'],
+              ...['--framework', framework, '--app', join(out, framework)],
+            ]),
+        ),
+      ],
+      AT_ONCE,
+    );
     appendFileSync(
       join(fixture.dir, 'packages/lib-flat/src/math.ts'),
       '\n/** Doubles a number. */\nexport function twice(value: number): number {\n  return value * 2;\n}\n',
     );
-    await Promise.all([
-      build([...site, '1.1.0']),
-      ...frameworks.map(async (framework, index) => {
-        const app = join(out, framework);
-        await Promise.all([
-          install(app),
-          checkOwnership(
-            framework,
-            app,
-            [...['build', ...common, '--version-name', '1.1.0', '--app', app]],
-            index === 0,
-          ),
-        ]);
-        await shell(app, 'npm run build');
-      }),
-    ]);
+    await runTasks(
+      [
+        () => build([...site, '1.1.0']),
+        ...frameworks.map((framework, index) => async () => {
+          const app = join(out, framework);
+          await Promise.all([
+            install(app),
+            checkOwnership(
+              framework,
+              app,
+              ['build', ...common, '--version-name', '1.1.0', '--app', app],
+              index === 0,
+            ),
+          ]);
+          await shell(app, 'npm run build');
+        }),
+      ],
+      AT_ONCE,
+    );
   } finally {
     fixture.remove();
   }
-  // A relative base and the query routing: the app works in every folder of every server.
-  const app = join(out, frameworks[0] as string);
-  const index = join(app, 'index.html');
-  const text = readFileSync(index, 'utf8');
-  writeFileSync(index, text.replace('data-routing="history"', 'data-routing="query"'));
-  const vite = ['node_modules/vite/bin/vite.js', 'build', '--base', './', '--outDir', 'dist-query'];
-  await complete('vite build', startNode(app, vite));
-  writeFileSync(index, text);
+  await runTasks(
+    folderFrameworks(frameworks).map(
+      (framework) => () => buildInFolder(framework, join(out, framework)),
+    ),
+    AT_ONCE,
+  );
+}
+
+/**
+ * @summary Builds a project for a folder of a server with no rules, with the changes that its README tells. The project is the same after that.
+ * @param {string} framework The framework.
+ * @param {string} app The project.
+ * @returns {Promise<void>}
+ */
+async function buildInFolder(framework: string, app: string): Promise<void> {
+  const { build: args, inFolder, folderArgs } = toolsOf(framework);
+  const before = new Map<string, string>();
+  for (const [path, changes] of Object.entries(inFolder)) {
+    const text = readFileSync(join(app, path), 'utf8');
+    before.set(path, text);
+    let next = text;
+    for (const [from, to] of changes) {
+      if (!next.includes(from)) {
+        throw new Error(`${path} of ${framework} does not have ${from}`);
+      }
+      next = next.replace(from, to);
+    }
+    writeFileSync(join(app, path), next);
+  }
+  await complete(`${framework}, for a folder`, startNode(app, [...args, ...folderArgs]));
+  for (const [path, text] of before) {
+    writeFileSync(join(app, path), text);
+  }
 }
 
 /**
@@ -445,19 +583,19 @@ interface IServer {
 }
 
 /**
- * @summary Serves a built project with `vite preview`, as a user does.
+ * @summary Serves a built project with the server of its tools, as `npm run preview` does.
+ * @param {string} framework The framework.
  * @param {string} app The project.
  * @returns {Promise<IServer>} The server.
  */
-async function previewApp(app: string): Promise<IServer> {
-  const vite = join(app, 'node_modules', 'vite', 'bin', 'vite.js');
+async function previewApp(framework: string, app: string): Promise<IServer> {
   const probe = createServer();
   await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
   const { port } = probe.address() as AddressInfo;
   await new Promise((done) => probe.close(done));
   const started = startNode(app, [
-    ...[vite, 'preview', '--port', String(port)],
-    ...['--strictPort', '--host', '127.0.0.1'],
+    ...toolsOf(framework).preview,
+    ...['--port', String(port), '--host', '127.0.0.1'],
   ]);
   const url = `http://127.0.0.1:${port}/`;
   for (let count = 0; count < 100; count += 1) {
@@ -478,11 +616,11 @@ async function previewApp(app: string): Promise<IServer> {
     await new Promise((done) => setTimeout(done, 100));
   }
   started.child.kill();
-  throw new Error(`vite preview did not start in ${app}:\n${started.output()}`);
+  throw new Error(`The server did not start in ${app}:\n${started.output()}`);
 }
 
 /**
- * @summary Serves a folder under `/sub/` with no rule for a missing file, as GitHub Pages does.
+ * @summary Serves files under {@linkcode FOLDER} with no rule for the addresses, as GitHub Pages does. A missing file gives `404.html`.
  * @param {string} folder The folder.
  * @returns {Promise<IServer>} The server.
  */
@@ -497,11 +635,13 @@ async function plainServer(folder: string): Promise<IServer> {
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://x');
     const path = decodeURIComponent(pathname)
-      .replace(/^\/sub\//, '')
-      .replace(/^$|\/$/, 'index.html');
+      .slice(FOLDER.length)
+      .replace(/^$|\/$/, (end) => `${end}index.html`);
     const file = join(folder, path);
-    if (!pathname.startsWith('/sub/') || path.includes('..') || !existsSync(file)) {
-      response.writeHead(404).end();
+    if (!pathname.startsWith(FOLDER) || path.includes('..') || !existsSync(file)) {
+      const page = join(folder, '404.html');
+      response.writeHead(404, { 'content-type': 'text/html' });
+      response.end(existsSync(page) ? readFileSync(page) : undefined);
       return;
     }
     response.writeHead(200, { 'content-type': types[extname(file)] ?? 'text/plain' });
@@ -509,7 +649,7 @@ async function plainServer(folder: string): Promise<IServer> {
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/sub/`,
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}${FOLDER}`,
     close: async () => {
       server.closeAllConnections();
       await new Promise((done) => server.close(done));
@@ -595,7 +735,7 @@ async function ready(page: Page): Promise<void> {
 
 /**
  * @summary Writes every element of a page as text, with addresses that do not depend on the server.
- * @description The order of the attributes and the space between elements do not count. The wrappers of a framework, `.tdc-part` and `#app`, do not count.
+ * @description The order of the attributes and the space between elements do not count. The wrappers of a framework, `.tdc-part` and `#app`, do not count. Nor does the template of the parts.
  * @param {Page} page The page.
  * @param {readonly string[]} bases The starts of the addresses to remove, the longest first.
  * @returns {Promise<string[]>} One line for each element or text.
@@ -617,7 +757,10 @@ function linesOf(page: Page, bases: readonly string[]): Promise<string[]> {
         }
         return;
       }
-      if (!(node instanceof Element) || node.matches('script, noscript, #tdc-page-status')) {
+      if (
+        !(node instanceof Element) ||
+        node.matches('script, noscript, template#page, #tdc-page-status')
+      ) {
         return;
       }
       const isWrapper = node.matches('body, #app, .tdc-part');
@@ -1009,7 +1152,7 @@ async function checkUpgrade(name: string, app: string): Promise<void> {
   const read = (path: string): string => readFileSync(join(app, path), 'utf8');
   const file = join(app, '.tsdocurator/app.json');
   const today = {
-    index: read('index.html'),
+    style: read('src/style.css'),
     manifest: read('package.json'),
     record: read(file.slice(app.length)),
   };
@@ -1018,12 +1161,12 @@ async function checkUpgrade(name: string, app: string): Promise<void> {
     readonly files: Record<string, string>;
   };
   const older = {
-    'index.html': `<!-- older -->\n${today.index}`,
-    'package.json': today.manifest.replace(/"vite": "[^"]+"/, '"vite": "^8.0.0"'),
+    'src/style.css': `/* older */\n${today.style}`,
+    'package.json': today.manifest.replace(/"typescript": "[^"]+"/, '"typescript": "^5.0.0"'),
   };
   Object.assign(record.files, older);
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
-  writeFileSync(join(app, 'index.html'), older['index.html']);
+  writeFileSync(join(app, 'src/style.css'), older['src/style.css']);
   const mine = (text: string): string =>
     text.replace('"scripts": {', '"scripts": {\n    "mine": "node -v",');
   writeFileSync(join(app, 'package.json'), mine(older['package.json']));
@@ -1033,7 +1176,7 @@ async function checkUpgrade(name: string, app: string): Promise<void> {
     `${name}: upgrade-app brings the newer template, and keeps the change of the user`,
     [
       code,
-      read('index.html') === today.index,
+      older['package.json'] !== today.manifest && read('src/style.css') === today.style,
       read('package.json') === mine(today.manifest),
       read(file.slice(app.length)) === today.record,
     ],
@@ -1060,8 +1203,8 @@ function serveSignIn(framework: string, out: string): Promise<IServers> {
     await checkUpgrade(framework, app);
     // The packages are the ones of the other project, so there is no second install.
     symlinkSync(join(out, framework, 'node_modules'), join(app, 'node_modules'), 'junction');
-    await complete('vite build', startNode(app, ['node_modules/vite/bin/vite.js', 'build']));
-    return { ...(await previewApp(app)), closed: `${app}-protected` };
+    await complete(`${framework} build`, startNode(app, toolsOf(framework).build));
+    return { ...(await previewApp(framework, app)), closed: `${app}-protected` };
   });
 }
 
@@ -1197,9 +1340,10 @@ async function main(): Promise<number> {
     ? [...PAGES.map((path) => `1.1.0/en/${path}`), 'versions.html']
     : pickPages(join(out, 'site'));
   const site = await serveSite(join(out, 'site'), { port: 0 });
+  const folders = isFixture ? folderFrameworks(frameworks) : [];
   const servers = await Promise.all([
-    ...frameworks.map((framework) => previewApp(join(out, framework))),
-    ...(isFixture ? [plainServer(join(out, frameworks[0] as string, 'dist-query'))] : []),
+    ...frameworks.map((framework) => previewApp(framework, join(out, framework))),
+    ...folders.map((framework) => plainServer(join(out, framework, 'dist-folder'))),
   ]);
   const runner = isFixture
     ? await serveRunner({
@@ -1210,21 +1354,28 @@ async function main(): Promise<number> {
     : undefined;
   const browser = await launchChrome([NO_FONTS]);
   try {
-    const pages = staticPages(browser, site.url, paths);
-    await Promise.all([
-      ...(isFixture ? frameworks.map((framework) => checkSignIn(browser, framework, out)) : []),
-      ...servers.map(async ({ url }, index) => {
-        const framework = frameworks[index];
-        if (framework === undefined) {
-          await checkFeatures('query routing', browser, url, `${url}?`);
-        } else {
-          await comparePages(framework, browser, await pages, url);
+    const pages = await staticPages(browser, site.url, paths);
+    await runTasks(
+      [
+        ...servers.map(({ url }, index) => async () => {
+          const framework = frameworks[index];
+          if (framework === undefined) {
+            const other = folders[index - frameworks.length] as string;
+            const root = toolsOf(other).isQuery ? `${url}?` : url;
+            await checkFeatures(`${other} in a folder`, browser, url, root);
+            return;
+          }
+          await comparePages(framework, browser, pages, url);
           if (isFixture) {
             await checkFeatures(framework, browser, url, url);
           }
-        }
-      }),
-    ]);
+        }),
+        ...(isFixture
+          ? frameworks.map((framework) => () => checkSignIn(browser, framework, out))
+          : []),
+      ],
+      AT_ONCE,
+    );
   } finally {
     await browser.close();
     await Promise.all([site.close(), runner?.close(), ...servers.map((server) => server.close())]);
@@ -1235,5 +1386,8 @@ async function main(): Promise<number> {
   );
   return failures.length === 0 ? 0 : 1;
 }
+
+// The tools of these frameworks send data about their use, and ask about it.
+Object.assign(process.env, { ASTRO_TELEMETRY_DISABLED: '1', NG_CLI_ANALYTICS: 'false' });
 
 process.exitCode = await main();

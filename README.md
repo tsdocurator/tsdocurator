@@ -33,7 +33,7 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 - A landing page of your own, and a sign-in for the pages that are not public. A server that you supply gives those pages, only to a reader with a valid token
 - Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
 
-It can also create a **separate framework project** (Vite with Vue, React or plain TypeScript) that you edit and build yourself into a single-page app. Svelte, Astro and Angular come later. SSR and prerender plugins are possible for both.
+It can also create a **separate framework project** (Vue, React, Svelte, Astro, Angular or plain TypeScript) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.
 
 The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc), summarized in [`docs/DESIGN.md`](docs/DESIGN.md).
 

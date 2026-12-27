@@ -5,5 +5,11 @@
   "printWidth": 100,
   "tabWidth": 2,
   "useTabs": false,
-  "endOfLine": "lf"
+  "endOfLine": "lf",
+  "overrides": [
+    {
+      "files": "packages/app/templates/angular/src/**/*.html",
+      "options": { "parser": "angular" }
+    }
+  ]
 }

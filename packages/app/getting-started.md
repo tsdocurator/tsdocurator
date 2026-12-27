@@ -12,7 +12,7 @@ Run this command in the root of the repository. Give the path of your code:
 pnpm tsdocurator create-app ../my-project --framework vue --app ../my-project/docs-app
 ```
 
-`--framework` can be `vue`, `react` or `vanilla`. `vanilla` is TypeScript with no framework.
+`--framework` can be `vue`, `react`, `svelte`, `astro`, `angular` or `vanilla`. `vanilla` is TypeScript with no framework. The `README.md` of each project names the file with the parts of a page.
 
 ## Start it
 
