@@ -35,6 +35,7 @@ import { runInNewContext } from 'node:vm';
 
 import { folderEntries } from '@tsdocurator/workspace';
 
+import { isBrand, type IBrandRecord } from './brand.ts';
 import { escapeHtml, escapeUrl } from './html.ts';
 import { relativeUrl } from './urls.ts';
 
@@ -80,6 +81,8 @@ export interface IVersionRecord extends IVersionEntry {
   readonly pages: IVersionPages;
   /** The pages that an earlier build of this folder had, and this one does not. The build writes a redirect for each one. */
   readonly moved: IVersionPages;
+  /** The logo and the favicon of the version. The pages of the root show the ones of the newest version. */
+  readonly brand?: IBrandRecord;
 }
 
 /**
@@ -356,7 +359,8 @@ function isRecord(value: unknown): value is IVersionRecord {
     record.locales.every((locale) => /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale)) &&
     typeof record.build === 'string' &&
     isPages(record.pages) &&
-    isPages(record.moved)
+    isPages(record.moved) &&
+    (record.brand === undefined || isBrand(record.brand))
   );
 }
 

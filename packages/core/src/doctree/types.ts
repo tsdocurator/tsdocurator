@@ -427,6 +427,8 @@ export interface IDocComment {
  * | `missing-name`        | error    | A `@param`, `@template` or `@typedef` has no name     |
  * | `unexpected-content`  | warning  | A modifier tag, such as `@public`, has content        |
  * | `malformed-reference` | warning  | The text of a reference does not match its syntax     |
+ * | `misplaced-overview`  | warning  | A comment of a symbol has a tag for a file, such as `@fileoverview` (the extractor finds it) |
+ * | `hidden-comment`      | warning  | The comment of an overloaded function is on its implementation (the extractor finds it) |
  * @public
  */
 export type DocDiagnosticCode =
@@ -438,7 +440,9 @@ export type DocDiagnosticCode =
   | 'unclosed-type'
   | 'missing-name'
   | 'unexpected-content'
-  | 'malformed-reference';
+  | 'malformed-reference'
+  | 'misplaced-overview'
+  | 'hidden-comment';
 
 /**
  * @summary A problem that the parser found in a comment.

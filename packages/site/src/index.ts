@@ -21,12 +21,20 @@
  */
 
 export {
+  readBrandImage,
+  type IBrandFile,
+  type IBrandImage,
+  type IBrandOptions,
+  type IBrandRecord,
+} from './brand.ts';
+export {
   generateSite,
   refreshRoot,
   type IGenerateOptions,
   type IGeneratedSite,
   type IHeaderLink,
   type INewsOptions,
+  type ISourceOptions,
   type ISocialLinks,
 } from './generate.ts';
 export { loadNews, type ILoadedNews, type INewsItem } from './news.ts';
@@ -48,9 +56,16 @@ export {
 } from './i18n.ts';
 export { MODULE_SCRIPTS, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
-export type { IPageParts, IPageRecord, IPageRegion, IRedirectRecord } from './page-writer.ts';
+export type {
+  IPageIcon,
+  IPageParts,
+  IPageRecord,
+  IPageRegion,
+  IRedirectRecord,
+} from './page-writer.ts';
 export { navFileOf, type ILandingOptions, type ISiteContext } from './pages.ts';
 export { protection, publicModel, type IProtection } from './protected.ts';
+export { visibleModel, type Visibility } from './visibility.ts';
 export type { ISignInOptions } from './sign-in.ts';
 export {
   isPrivate,

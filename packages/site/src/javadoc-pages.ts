@@ -63,6 +63,8 @@ export interface IShownSymbol {
   readonly symbol: IDocSymbol;
   /** The top-level symbol of its page. The symbol itself for a top-level symbol. */
   readonly top: IDocSymbol;
+  /** The names above a member, such as `Queue`, or `IQueueControl.commands` for a member of an object type. Empty for a top-level symbol. */
+  readonly owner: string;
   /** The output path of its page, with an anchor for a member. */
   readonly path: string;
   /** The project of the symbol. */
@@ -87,21 +89,22 @@ interface IOutsideGroup {
  */
 export function shownSymbols(site: ISiteContext): IShownSymbol[] {
   const shown: IShownSymbol[] = [];
-  const visit = (symbol: IDocSymbol, top: IDocSymbol): void => {
+  const visit = (symbol: IDocSymbol, top: IDocSymbol, owner: string): void => {
     const path = site.plan.pathOf({ ref: symbol.id });
     if (path === undefined || isPrivate(symbol)) {
       return;
     }
-    shown.push({ symbol, top, path, project: symbol.project });
+    shown.push({ symbol, top, owner, path, project: symbol.project });
+    const name = symbol === top ? symbol.page.name : `${owner}.${symbol.name}`;
     for (const ref of symbol.members ?? []) {
       const member = site.model.symbols[ref];
       if (member !== undefined) {
-        visit(member, top);
+        visit(member, top, name);
       }
     }
   };
   for (const page of site.plan.symbols.values()) {
-    visit(page.symbol, page.symbol);
+    visit(page.symbol, page.symbol, '');
   }
   return shown;
 }
@@ -114,7 +117,7 @@ export function shownSymbols(site: ISiteContext): IShownSymbol[] {
 function qualifiedName(entry: IShownSymbol): string {
   return entry.symbol === entry.top
     ? entry.symbol.page.name
-    : `${entry.top.page.name}.${entry.symbol.name}`;
+    : `${entry.owner}.${entry.symbol.name}`;
 }
 
 /**
@@ -442,20 +445,15 @@ export function indexPage(site: ISiteContext): string {
     .join('');
   const sections = letters.map((letter) => {
     const rows = (groups.get(letter) ?? []).map((entry) => {
-      const owner = entry.symbol === entry.top ? undefined : entry.top;
       const kind = site.i18n.text(`kind.${entry.symbol.kind}`);
       const place =
-        owner === undefined
+        entry.symbol === entry.top
           ? site.i18n.t(
               'index.in',
               { kind },
               { place: `<code>${escapeHtml(entry.symbol.page.module)}</code>` },
             )
-          : site.i18n.t(
-              'index.of',
-              { kind },
-              { owner: `<code>${escapeHtml(owner.page.name)}</code>` },
-            );
+          : site.i18n.t('index.of', { kind }, { owner: `<code>${escapeHtml(entry.owner)}</code>` });
       const summary = shortSummaryHtml(
         docOf(site, entry.symbol),
         renderContext(site, path, docFileOf(site, entry.symbol)),
@@ -530,8 +528,15 @@ export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined 
         if (user === undefined || target === undefined) {
           return [];
         }
-        const top = site.plan.symbols.get(use.by)?.symbol ?? topSymbol(site, user);
-        const entry: IShownSymbol = { symbol: user, top, path: target, project: user.project };
+        const parents = site.plan.symbols.has(use.by) ? [] : parentsOf(site, user);
+        const [top = user] = parents;
+        const entry: IShownSymbol = {
+          symbol: user,
+          top,
+          owner: parents.map((each) => (each === top ? each.page.name : each.name)).join('.'),
+          path: target,
+          project: user.project,
+        };
         const summary = shortSummaryHtml(
           docOf(site, user),
           renderContext(site, path, docFileOf(site, user)),
@@ -572,19 +577,17 @@ ${sections.join('\n')}
 }
 
 /**
- * @summary Returns the top-level symbol of a member: the last parent.
+ * @summary Returns the symbols above a member, the top-level symbol first.
  * @param {ISiteContext} site The site.
- * @param {IDocSymbol} symbol The symbol.
- * @returns {IDocSymbol} The top-level symbol.
+ * @param {IDocSymbol} symbol The member.
+ * @returns {IDocSymbol[]} The parents. Empty for a top-level symbol.
  */
-function topSymbol(site: ISiteContext, symbol: IDocSymbol): IDocSymbol {
-  let current = symbol;
-  while (current.parent !== undefined) {
-    const parent = site.model.symbols[current.parent];
-    if (parent === undefined) {
-      break;
-    }
-    current = parent;
+function parentsOf(site: ISiteContext, symbol: IDocSymbol): IDocSymbol[] {
+  const parents: IDocSymbol[] = [];
+  let parent = symbol.parent === undefined ? undefined : site.model.symbols[symbol.parent];
+  while (parent !== undefined) {
+    parents.unshift(parent);
+    parent = parent.parent === undefined ? undefined : site.model.symbols[parent.parent];
   }
-  return current;
+  return parents;
 }

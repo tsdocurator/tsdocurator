@@ -107,6 +107,11 @@ const LAYER_ORDER =
  * layer as root attributes before the first paint, and records the closed icon notice. It
  * also puts the font-size tokens in `window.__TDC__.fontTokens`, so the Appearance panel can
  * change the text size at once, as the WebKrnl script does at load.
+ *
+ * A site can have a favicon for each color scheme, and the favicon follows the theme of the page
+ * (Q-38), also when the reader changes it. A reader who did not choose a theme has the one of the
+ * system. `window.__TDC__.icons` keeps only the link that fits. The `media` of the links is for a
+ * browser with no script, where the page always has the theme of the system.
  * @param {Readonly<Record<string, string>>} fontTokens The font-size tokens, by token name.
  * @returns {string} The script.
  */
@@ -133,6 +138,13 @@ try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_STORAGE_KE
 for(var k in o){if(typeof a[k]==='string'&&new RegExp(o[k]).test(a[k]))r.setAttribute(n[k],a[k]);}
 if(localStorage.getItem(${JSON.stringify(ICON_NOTICE_STORAGE_KEY)})==='closed')r.setAttribute('data-icons-notice','closed');
 }catch(e){}})();
+(function(){var r=document.documentElement,q=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)'),links=[],shown;
+function show(){var t=r.getAttribute('data-color-scheme'),s=t==='dark'||t!=='light'&&q&&q.matches?'dark':'light',l=links.filter(function(l){return l.getAttribute('data-scheme')===s;})[0]||links[0];if(l===shown)return;links.forEach(function(l){l.remove();});shown=l;l.removeAttribute('media');document.head.appendChild(l);}
+window.__TDC__.icons=function(list){links.forEach(function(l){l.remove();});shown=undefined;links=[].slice.call(list);if(links.length)show();};
+function change(){if(links.length)show();}
+if(q&&q.addEventListener)q.addEventListener('change',change);
+new MutationObserver(change).observe(r,{attributes:true,attributeFilter:['data-color-scheme']});
+window.__TDC__.icons(document.querySelectorAll('link[rel="icon"][data-scheme]'));})();
 `;
 }
 

@@ -31,11 +31,12 @@
  * @author MathAid
  */
 
-import type {
-  IBlockTagNode,
-  IDocComment,
-  IInlineNode,
-  IInlineTagNode,
+import {
+  STANDARD_TAGS,
+  type IBlockTagNode,
+  type IDocComment,
+  type IInlineNode,
+  type IInlineTagNode,
 } from '@tsdocurator/core/doctree';
 import type { ILinkTarget, ITypeText } from '@tsdocurator/core/model';
 import {
@@ -229,6 +230,72 @@ export function blocksOf(doc: IDocComment | undefined, name: string): IBlockTagN
 }
 
 /**
+ * @summary The standard tags with text that {@linkcode otherBlocks} returns. Each other standard tag has its own place on a page, or is not for the reader, such as `@privateRemarks`.
+ * @type {ReadonlySet<string>}
+ */
+const OTHER_STANDARD: ReadonlySet<string> = new Set([
+  'event',
+  'fires',
+  'listens',
+  'requires',
+  'todo',
+  'tutorial',
+  'yields',
+]);
+
+/**
+ * @summary The main names of the standard tags.
+ * @type {ReadonlySet<string>}
+ */
+const STANDARD: ReadonlySet<string> = new Set(
+  STANDARD_TAGS.map((tag) => tag.canonical ?? tag.name),
+);
+
+/**
+ * @summary Tells if the pages show the text of a tag under the name of the tag.
+ *
+ * @description
+ * These are the tags of the project, from its `tsdoc.json` or from a plugin, the tags that
+ * nobody defined, and some standard tags such as `@todo`.
+ *
+ * @example
+ * Example 1: A tag of the project
+ * ```ts
+ * isOtherTag('route'); // true
+ * ```
+ *
+ * @example
+ * Example 2: A tag that has its own place, and one that is not for the reader
+ * ```ts
+ * isOtherTag('returns'); // false
+ * isOtherTag('privateRemarks'); // false
+ * ```
+ *
+ * @param {string} name The main name of the tag.
+ * @returns {boolean} `true` for such a tag.
+ * @internal
+ */
+export function isOtherTag(name: string): boolean {
+  return !STANDARD.has(name) || OTHER_STANDARD.has(name);
+}
+
+/**
+ * @summary Returns the blocks with text that have no place of their own on a page, by the main name of their tag.
+ * @param {IDocComment | undefined} doc The comment.
+ * @returns {Map<string, IBlockTagNode[]>} The blocks, in the order of the comment.
+ * @internal
+ */
+export function otherBlocks(doc: IDocComment | undefined): Map<string, IBlockTagNode[]> {
+  const blocks = new Map<string, IBlockTagNode[]>();
+  for (const block of doc?.blocks ?? []) {
+    if (isOtherTag(block.canonicalName) && hasContent(block.content)) {
+      blocks.set(block.canonicalName, [...(blocks.get(block.canonicalName) ?? []), block]);
+    }
+  }
+  return blocks;
+}
+
+/**
  * @summary Tells if inline nodes have any text other than white space.
  * @param {readonly IInlineNode[]} nodes The nodes.
  * @returns {boolean} `true` when there is content.
@@ -273,13 +340,20 @@ export function shortSummaryHtml(doc: IDocComment | undefined, context: IRenderC
 
 /**
  * @summary Writes the description of a comment: the `@description` blocks and the `@remarks` blocks.
+ * @description
+ * When a comment has a body and a `@summary` too, the body is the summary of the page, and the
+ * text of the tag is the start of the description.
  * @param {IDocComment | undefined} doc The comment.
  * @param {IRenderContext} context The link context.
  * @returns {string} The HTML, or `''`.
  * @public
  */
 export function descriptionHtml(doc: IDocComment | undefined, context: IRenderContext): string {
-  return [...blocksOf(doc, 'description'), ...blocksOf(doc, 'remarks')]
+  const summary = doc !== undefined && hasContent(doc.body) ? blocksOf(doc, 'summary') : [];
+  return [
+    ...summary,
+    ...['description', 'classdesc', 'remarks'].flatMap((name) => blocksOf(doc, name)),
+  ]
     .map((block) => inlineHtml(block.content, context))
     .join('');
 }

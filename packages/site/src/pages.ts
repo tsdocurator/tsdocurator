@@ -41,6 +41,7 @@ import type {
 
 import { resolveLocalLink } from '@tsdocurator/resources';
 
+import { brandHtml, brandIcons, type IBrandPlace, type IBrandRecord } from './brand.ts';
 import { examplesSection } from './examples.ts';
 import type { IPlaygroundPlan } from './playground.ts';
 import { escapeHtml, escapeUrl } from './html.ts';
@@ -57,6 +58,7 @@ import {
   blocksOf,
   descriptionHtml,
   inlineHtml,
+  otherBlocks,
   shortSummaryHtml,
   summaryHtml,
   type IRenderContext,
@@ -112,6 +114,10 @@ export interface ISiteContext {
   readonly landing?: ILandingOptions;
   /** The sign-in, for a site with protected pages (M10.3). */
   readonly signIn?: ISignInPlan;
+  /** The logo and the favicon, when the config has them. */
+  readonly brand?: IBrandRecord;
+  /** Returns the web address of a line of a source file, for a site that links to its repository. */
+  readonly sourceUrl?: (file: string, line: number) => string;
   /** Writes the pages: as documents, or as the records of a framework project. */
   readonly writer: IPageWriter;
 }
@@ -626,7 +632,7 @@ function tocHtml(entries: readonly ITocEntry[]): string {
       const children =
         entry.children === undefined || entry.children.length === 0
           ? ''
-          : `<ul${entry.plain === true ? ' class="tdc-toc-plain"' : ''}>${entry.children.map((child) => `<li>${link(child)}</li>`).join('')}</ul>`;
+          : `<ul${entry.plain === true ? ' class="tdc-toc-plain"' : ''}>${tocHtml(entry.children)}</ul>`;
       return `<li>${link(entry)}${children}</li>`;
     })
     .join('');
@@ -909,7 +915,12 @@ export function layout(site: ISiteContext, shell: IShell): string {
         },
       )}</p><button type="button" class="tdc-banner-close" data-notice="icons" hidden>${icon('close', true)}${t('notice.close')}</button></div>\n`
     : '';
-  const initial = [...site.title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
+  const place: IBrandPlace = {
+    folder: version,
+    build: site.build,
+    ...(site.brand === undefined ? {} : { brand: site.brand }),
+  };
+  const icons = brandIcons(place);
   const news = shell.news === true ? newsHtml(site) : '';
   const toc = tocHtml(
     news === '' ? shell.toc : [...shell.toc, { id: 'news', label: text('section.news') }],
@@ -933,6 +944,7 @@ export function layout(site: ISiteContext, shell: IShell): string {
     alternates: Object.fromEntries(
       site.locales.map((locale) => [locale, localePath(site, shell.path, locale)]),
     ),
+    ...(icons.length === 0 ? {} : { icons }),
     ...(site.fontsHref === undefined ? {} : { fonts: site.fontsHref }),
     build: site.build,
     styles: [`${version}/assets/css/site.css`],
@@ -947,7 +959,7 @@ export function layout(site: ISiteContext, shell: IShell): string {
     skip: text('site.skip'),
     notice,
     header: `<a class="tdc-menu" href="#tdc-nav" aria-label="${t('nav.openNavigation')}">${icon('menu')}</a>
-<a class="tdc-brand" href="${url(site.plan.overview)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(site.title)}</span></a>
+${brandHtml(place, site.title, url(site.plan.overview), url)}
 <span class="tdc-spacer"></span>
 ${searchHtml(site, url)}
 <span class="tdc-spacer"></span>
@@ -1097,6 +1109,88 @@ function blockList(
 }
 
 /**
+ * @summary Writes the notes of a comment that say why a symbol is deprecated.
+ * @param {ISiteContext} site The site.
+ * @param {IDocComment | undefined} doc The comment.
+ * @param {IRenderContext} context The link context.
+ * @returns {string} The HTML, or `''`.
+ */
+function deprecatedHtml(
+  site: ISiteContext,
+  doc: IDocComment | undefined,
+  context: IRenderContext,
+): string {
+  return blocksOf(doc, 'deprecated')
+    .map(
+      (block) =>
+        `<div class="tdc-callout" data-callout="deprecated"><p><strong>${site.i18n.t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
+    )
+    .join('');
+}
+
+/**
+ * @summary Writes the blocks of a comment after its parameters: type parameters, returns, throws, examples, notes and see-also.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {IDocComment | undefined} doc The comment of a symbol, or of one overload.
+ * @param {IRenderContext} context The link context.
+ * @returns {string} The HTML.
+ */
+function blocksHtml(
+  site: ISiteContext,
+  path: string,
+  doc: IDocComment | undefined,
+  context: IRenderContext,
+): string {
+  const t = site.i18n.t;
+  const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
+  const parts: string[] = [];
+  parts.push(
+    blockList(
+      t('doc.typeParameters'),
+      blocksOf(doc, 'template'),
+      context,
+      (block) => `<code>${escapeHtml(block.parameter?.name ?? '')}</code> `,
+    ),
+  );
+  parts.push(blockList(t('doc.returns'), blocksOf(doc, 'returns'), context));
+  parts.push(
+    blockList(t('doc.throws'), blocksOf(doc, 'throws'), context, (block) =>
+      block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
+    ),
+  );
+  parts.push(blockList(t('doc.default'), blocksOf(doc, 'defaultValue'), context));
+  for (const example of blocksOf(doc, 'example')) {
+    parts.push(
+      `<div class="tdc-example">${example.title === undefined ? '' : `<p class="tdc-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
+    );
+  }
+  parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
+  for (const [name, blocks] of otherBlocks(doc)) {
+    // The tag "@rateLimit" gives the title "Rate limit". A project can have any tag, so it has no translation.
+    const words = name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase();
+    const title = escapeHtml(`${words.charAt(0).toUpperCase()}${words.slice(1)}`);
+    parts.push(
+      blockList(title, blocks, context, (block) =>
+        block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
+      ),
+    );
+  }
+  parts.push(
+    blockList(t('doc.seeAlso'), blocksOf(doc, 'see'), context, (block) => {
+      if (block.reference === undefined) {
+        return '';
+      }
+      const target = site.linkAt(context.file, block.range.start);
+      const url = target === undefined ? undefined : href(target);
+      const label = `<code>${escapeHtml(block.reference.text)}</code>`;
+      return url === undefined ? `${label} ` : `<a href="${escapeUrl(url)}">${label}</a> `;
+    }),
+  );
+  return parts.join('');
+}
+
+/**
  * @summary Writes the details of a symbol: deprecation, summary, description, signatures, parameters, returns, throws, examples and see-also.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
@@ -1110,36 +1204,33 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
   const t = site.i18n.t;
   const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
   const parts: string[] = [];
-  for (const block of blocksOf(doc, 'deprecated')) {
-    parts.push(
-      `<div class="tdc-callout" data-callout="deprecated"><p><strong>${t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
-    );
+  const signatures = signaturesHtml(symbol, href);
+  const hasOwnDocs =
+    signatures.length > 1 && symbol.signatures?.some((signature) => signature.doc !== undefined);
+  if (hasOwnDocs !== true) {
+    parts.push(deprecatedHtml(site, doc, context));
   }
   if (lead) {
     const summary = summaryHtml(doc, context);
     parts.push(summary === '' ? '' : `<div class="tdc-summary">${summary}</div>`);
   }
-  const signatures = signaturesHtml(symbol, href);
-  symbol.signatures?.forEach((signature, index) => {
-    const own = docOf(site, symbol, index);
-    if (signatures.length > 1 && own !== undefined) {
+  if (hasOwnDocs === true) {
+    // Each overload has its own comment. An overload with no comment shows its signature.
+    symbol.signatures?.forEach((signature, index) => {
+      const own = docOf(site, symbol, index);
+      const place = renderContext(site, path, signature.source.file);
+      const names = signature.parameters.map((parameter) => parameter.name);
       parts.push(
-        `<pre class="tdc-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
+        `<div class="tdc-overload"><pre class="tdc-signature" tabindex="0"><code>${signatures[index] ?? ''}</code></pre>`,
+        deprecatedHtml(site, own, place),
+        summaryHtml(own, place),
+        descriptionHtml(own, place),
+        parametersHtml(site, own, names, place),
+        blocksHtml(site, path, own, place),
+        '</div>',
       );
-      parts.push(summaryHtml(own, renderContext(site, path, signature.source.file)));
-      parts.push(
-        parametersHtml(
-          site,
-          own,
-          signature.parameters.map((parameter) => parameter.name),
-          renderContext(site, path, signature.source.file),
-        ),
-      );
-    }
-  });
-  if (!(
-    signatures.length > 1 && symbol.signatures?.some((signature) => signature.doc !== undefined)
-  )) {
+    });
+  } else {
     parts.push(
       signatures
         .map(
@@ -1156,41 +1247,9 @@ function detailsHtml(site: ISiteContext, path: string, symbol: IDocSymbol, lead 
         symbol.signatures?.[0]?.parameters.map((parameter) => parameter.name) ?? [],
         context,
       ),
-    );
-  } else {
-    parts.push(descriptionHtml(doc, context));
-  }
-  parts.push(
-    blockList(
-      t('doc.typeParameters'),
-      blocksOf(doc, 'template'),
-      context,
-      (block) => `<code>${escapeHtml(block.parameter?.name ?? '')}</code> `,
-    ),
-  );
-  parts.push(blockList(t('doc.returns'), blocksOf(doc, 'returns'), context));
-  parts.push(
-    blockList(t('doc.throws'), blocksOf(doc, 'throws'), context, (block) =>
-      block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
-    ),
-  );
-  for (const example of blocksOf(doc, 'example')) {
-    parts.push(
-      `<div class="tdc-example">${example.title === undefined ? '' : `<p class="tdc-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
+      blocksHtml(site, path, doc, context),
     );
   }
-  parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
-  parts.push(
-    blockList(t('doc.seeAlso'), blocksOf(doc, 'see'), context, (block) => {
-      if (block.reference === undefined) {
-        return '';
-      }
-      const target = site.linkAt(context.file, block.range.start);
-      const url = target === undefined ? undefined : href(target);
-      const label = `<code>${escapeHtml(block.reference.text)}</code>`;
-      return url === undefined ? `${label} ` : `<a href="${escapeUrl(url)}">${label}</a> `;
-    }),
-  );
   if (symbol.decorators.length > 0) {
     const items = symbol.decorators.map((decorator) => {
       const url = decorator.target === undefined ? undefined : href({ ref: decorator.target });
@@ -1294,18 +1353,23 @@ function membersHtml(
     html += `<details class="tdc-members tdc-accordion" id="${escapeHtml(groupId)}" open><summary><h${level} class="tdc-section-title">${icon(groupIcon)}${site.i18n.t(label)}</h${level}></summary>`;
     for (const member of group) {
       const anchor = anchorFor(member.id.slice(top.id.length));
-      children.push({ id: anchor, label: memberLabel(member) });
+      // The members of an object type, such as `commands: { … }`, are under their property.
+      const inner: ITocEntry[] = [];
+      const innerHtml = membersHtml(site, path, top, member, Math.min(level + 2, 6), inner);
+      children.push({
+        id: anchor,
+        label: memberLabel(member),
+        ...(inner.length === 0 ? {} : { children: inner.flatMap((group) => group.children ?? []) }),
+      });
       const heading = Math.min(level + 1, 6);
       html += `<section class="tdc-member" id="${escapeHtml(anchor)}" data-kind="${escapeHtml(member.kind)}">`;
-      html += `<h${heading} class="tdc-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="tdc-anchor" href="#${escapeUrl(anchor)}" aria-label="${site.i18n.t('doc.linkTo', { name: member.name })}">#</a></h${heading}>${badgesHtml(site, member)}`;
+      html += `<h${heading} class="tdc-member-name">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code><a class="tdc-anchor" href="#${escapeUrl(anchor)}" aria-label="${site.i18n.t('doc.linkTo', { name: member.name })}">#</a>${sourceLinkHtml(site, member)}</h${heading}>${badgesHtml(site, member)}`;
       html += detailsHtml(site, path, member);
-      html += membersHtml(site, path, top, member, Math.min(level + 2, 6), toc);
+      html += innerHtml;
       html += '</section>';
     }
     html += '</details>';
-    if (owner === top) {
-      toc.push({ id: groupId, label: site.i18n.text(label), children });
-    }
+    toc.push({ id: groupId, label: site.i18n.text(label), children });
   }
   return html;
 }
@@ -1416,6 +1480,93 @@ function hierarchyHtml(
 }
 
 /**
+ * @summary Writes the members that a class or an interface has from its bases, as in Javadoc: a list of links for each base.
+ * @description
+ * The nearest base comes first, and a member that is declared again is not in the list. A base
+ * with no page, such as `Error` of JavaScript, is in the hierarchy only.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The output path of the page.
+ * @param {IDocSymbol} symbol The symbol of the page.
+ * @param {ITocEntry[]} toc The entries of "On this page", to add to.
+ * @returns {string} The HTML, or `''` when nothing is inherited.
+ */
+function inheritedHtml(
+  site: ISiteContext,
+  path: string,
+  symbol: IDocSymbol,
+  toc: ITocEntry[],
+): string {
+  const { model, relations, plan, i18n } = site;
+  const keyOf = (member: IDocSymbol): string =>
+    `${member.modifiers.includes('static') ? '.' : '#'}${member.name}`;
+  const membersOf = (owner: IDocSymbol | undefined): IDocSymbol[] =>
+    (owner?.members ?? []).flatMap((ref) => model.symbols[ref] ?? []);
+  const known = new Set(membersOf(symbol).map(keyOf));
+  const visited = new Set<SymbolRef>([symbol.id]);
+  const bases = [...(relations.extends.get(symbol.id) ?? [])];
+  const rows: string[] = [];
+  // The list grows while the loop reads it: the bases of a base come after it.
+  for (const base of bases) {
+    if (base.ref === undefined || visited.has(base.ref)) {
+      continue;
+    }
+    visited.add(base.ref);
+    bases.push(...(relations.extends.get(base.ref) ?? []));
+    const members = membersOf(model.symbols[base.ref])
+      .filter(
+        (member) =>
+          member.kind !== 'constructor' && !isPrivate(member) && !known.has(keyOf(member)),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const items = members.flatMap((member) => {
+      known.add(keyOf(member));
+      const target = plan.pathOf({ ref: member.id });
+      return target === undefined
+        ? []
+        : [
+            `<li><a href="${escapeUrl(relativeUrl(path, target))}">${icon(member.kind, true)}<code>${escapeHtml(member.name)}</code></a></li>`,
+          ];
+    });
+    if (items.length > 0) {
+      const from = i18n.t('inherited.from', {}, { name: heritageLinkHtml(site, path, base) });
+      rows.push(`<dt>${from}</dt><dd><ul class="tdc-inline-list">${items.join('')}</ul></dd>`);
+    }
+  }
+  if (rows.length === 0) {
+    return '';
+  }
+  toc.push({ id: 'inherited', label: i18n.text('section.inherited') });
+  return `<section id="inherited"><h2 class="tdc-section-title">${icon('hierarchy')}${i18n.t('section.inherited')}</h2><dl class="tdc-facts tdc-facts-wide">${rows.join('')}</dl></section>`;
+}
+
+/**
+ * @summary Writes the place of a symbol in the source: a link to the repository when the site has its address.
+ * @param {ISiteContext} site The site.
+ * @param {IDocSymbol} symbol The symbol.
+ * @returns {string} The HTML.
+ */
+function sourceHtml(site: ISiteContext, symbol: IDocSymbol): string {
+  const { file, line } = symbol.source;
+  const place = `<code>${escapeHtml(file)}:${line}</code>`;
+  const url = site.sourceUrl?.(file, line);
+  return url === undefined ? place : `<a href="${escapeUrl(url)}" rel="noopener">${place}</a>`;
+}
+
+/**
+ * @summary Writes the link from the heading of a member to its line in the repository.
+ * @param {ISiteContext} site The site.
+ * @param {IDocSymbol} member The member.
+ * @returns {string} The HTML, or `''` for a site with no address of the repository.
+ */
+function sourceLinkHtml(site: ISiteContext, member: IDocSymbol): string {
+  const url = site.sourceUrl?.(member.source.file, member.source.line);
+  const label = site.i18n.t('doc.sourceOf', { name: member.name });
+  return url === undefined
+    ? ''
+    : `<a class="tdc-source-link" href="${escapeUrl(url)}" rel="noopener" aria-label="${label}" title="${label}">${icon('repository', true)}</a>`;
+}
+
+/**
  * @summary Writes the link to the "Use" page of a symbol, when other symbols use it.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
@@ -1504,9 +1655,10 @@ ${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(site,
 </header>
 ${detailsHtml(site, path, symbol, true)}
 ${also.length === 0 ? '' : `<h4 class="tdc-block-title">${t('doc.alsoExportedFrom')}</h4><ul class="tdc-block-list">${also.join('')}</ul>`}
-<p class="tdc-source">${t('doc.source', {}, { place: `<code>${escapeHtml(symbol.source.file)}:${symbol.source.line}</code>` })}</p>
+<p class="tdc-source">${t('doc.source', {}, { place: sourceHtml(site, symbol) })}</p>
 ${hierarchyHtml(site, path, symbol, toc)}
 ${membersHtml(site, path, symbol, symbol, 2, toc)}
+${inheritedHtml(site, path, symbol, toc)}
 ${usesLinkHtml(site, path, symbol, toc)}
 </article>`;
   return layout(site, {

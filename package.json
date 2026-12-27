@@ -25,6 +25,7 @@
     "check:packages": "node scripts/check-packages.ts",
     "check:sign-in": "node scripts/check-sign-in.ts",
     "check:versions": "node scripts/check-versions.ts",
+    "check:webkrnl-docs": "node scripts/check-webkrnl-docs.ts",
     "release:publish": "node scripts/publish.ts",
     "self:docs": "pnpm self:docs:build && pnpm self:docs:serve",
     "self:docs:build": "node packages/cli/src/bin.ts build .",

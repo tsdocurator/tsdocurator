@@ -34,7 +34,7 @@ import type * as TS from 'typescript';
 
 import { parseDocComment } from '../doctree/parser.ts';
 import type { TagRegistry } from '../doctree/tags.ts';
-import type { IBlockTagNode, IDocComment, IInlineNode } from '../doctree/types.ts';
+import type { IBlockTagNode, IDocComment, IDocDiagnostic, IInlineNode } from '../doctree/types.ts';
 import type {
   IDecoratorUsage,
   IDocProblem,
@@ -101,6 +101,8 @@ interface IContext {
   readonly checkerLinks: Map<string, ICheckerTarget>;
   /** The comments parsed so far, by file name and start offset, so a comment is parsed once and its problems are kept once. */
   readonly comments: Map<string, IDocComment>;
+  /** The start of the comment that describes each file, by file name. `undefined` when a file has none. */
+  readonly overviews: Map<string, number | undefined>;
 }
 
 /**
@@ -238,8 +240,9 @@ function idOf(context: IContext, declaration: TS.Declaration): SymbolId {
   if (ts.isClassLike(parent) || ts.isInterfaceDeclaration(parent)) {
     return `${idOf(context, parent)}${isStatic(context, declaration) ? '.' : '#'}${name}`;
   }
-  if (ts.isTypeLiteralNode(parent) && ts.isTypeAliasDeclaration(parent.parent)) {
-    return `${idOf(context, parent.parent)}#${name}`;
+  const owner = ts.isTypeLiteralNode(parent) ? literalOwner(context, parent) : undefined;
+  if (owner !== undefined) {
+    return `${idOf(context, owner)}#${name}`;
   }
   if (ts.isModuleBlock(container)) {
     return `${idOf(context, container.parent)}.${name}`;
@@ -248,25 +251,182 @@ function idOf(context: IContext, declaration: TS.Declaration): SymbolId {
 }
 
 /**
+ * @summary Finds the declaration whose type is an object type: `commands: { … }` or `type Options = { … }`.
+ * @description
+ * Parentheses and `Readonly<…>` do not change the members, so the function looks through them.
+ * The object type of a parameter, or one in a union or an array, has no such declaration.
+ * @param {IContext} context The extraction state.
+ * @param {TS.TypeLiteralNode} literal The object type.
+ * @returns {TS.Declaration | undefined} A property, a parameter property or a type alias, or `undefined`.
+ */
+function literalOwner(context: IContext, literal: TS.TypeLiteralNode): TS.Declaration | undefined {
+  const { ts } = context;
+  let node: TS.Node = literal.parent;
+  while (ts.isParenthesizedTypeNode(node) || isReadonlyType(context, node)) {
+    node = node.parent;
+  }
+  return ts.isTypeAliasDeclaration(node) ||
+    ts.isPropertySignature(node) ||
+    ts.isPropertyDeclaration(node) ||
+    (ts.isParameter(node) && ts.isConstructorDeclaration(node.parent))
+    ? node
+    : undefined;
+}
+
+/**
+ * @summary Tells if a type is `Readonly<…>`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The type.
+ * @returns {boolean} `true` for `Readonly` with one type argument.
+ */
+function isReadonlyType(context: IContext, node: TS.Node): node is TS.TypeReferenceNode {
+  return (
+    context.ts.isTypeReferenceNode(node) &&
+    node.typeName.getText() === 'Readonly' &&
+    node.typeArguments?.length === 1
+  );
+}
+
+/**
+ * @summary Returns the members of an object type that is the type of a declaration.
+ * @param {IContext} context The extraction state.
+ * @param {TS.TypeNode | undefined} type The written type of the declaration.
+ * @returns {readonly TS.TypeElement[]} The members, or an empty list for another type.
+ */
+function literalMembers(
+  context: IContext,
+  type: TS.TypeNode | undefined,
+): readonly TS.TypeElement[] {
+  const { ts } = context;
+  let node = type;
+  while (node !== undefined) {
+    if (ts.isTypeLiteralNode(node)) {
+      return node.members;
+    }
+    node = ts.isParenthesizedTypeNode(node)
+      ? node.type
+      : isReadonlyType(context, node)
+        ? node.typeArguments?.[0]
+        : undefined;
+  }
+  return [];
+}
+
+/**
  * @summary Parses the doc comment that comes directly before a declaration.
  * @description
  * The comment of a variable is on its `const`, `let` or `var` statement. When there are
- * several doc comments, the last one is the comment of the declaration.
+ * several doc comments, the last one is the comment of the declaration. The comment that describes
+ * the file is not the comment of a declaration, also when nothing stands between the two.
  * @param {IContext} context The extraction state.
  * @param {TS.Node} node The declaration.
  * @returns {IDocComment | undefined} The parsed comment, or `undefined`.
  */
 function docOf(context: IContext, node: TS.Node): IDocComment | undefined {
   const { ts } = context;
-  if (ts.isParameter(node)) {
-    return undefined;
-  }
   const comments = ts.getJSDocCommentsAndTags(node).filter((entry) => ts.isJSDoc(entry));
   const comment = comments[comments.length - 1];
-  if (comment === undefined) {
+  const file = node.getSourceFile();
+  if (comment === undefined || comment.pos === overviewStart(context, file)) {
     return undefined;
   }
-  return parseComment(context, node.getSourceFile(), comment.pos, comment.end, comment);
+  const doc = parseComment(context, file, comment.pos, comment.end, comment);
+  const placed = withoutOverviewTag(context, doc, file);
+  if (placed !== doc) {
+    context.comments.set(`${file.fileName}#${comment.pos}`, placed);
+  }
+  return placed;
+}
+
+/**
+ * @summary Moves the text of an overview tag to the description, for a comment that describes a symbol, and reports the tag.
+ * @description
+ * A comment such as `@fileoverview A backend for files.` above a class is a mistake, because the
+ * file has another comment for that. The pages have no place for the tag, so the text would be lost.
+ * @param {IContext} context The extraction state.
+ * @param {IDocComment} doc The comment of a symbol.
+ * @param {TS.SourceFile} file The file of the comment.
+ * @returns {IDocComment} The same comment when it has no such tag, or a new one.
+ */
+function withoutOverviewTag(context: IContext, doc: IDocComment, file: TS.SourceFile): IDocComment {
+  const tag = doc.blocks.find((block) => OVERVIEW_TAG.test(`@${block.canonicalName}`));
+  if (tag === undefined) {
+    return doc;
+  }
+  addProblem(context, file, {
+    code: 'misplaced-overview',
+    severity: 'warning',
+    message: `The tag "@${tag.name}" describes a file, and this comment describes a symbol. The docs show the text as the description of the symbol. Remove the tag.`,
+    range: tag.nameRange,
+  });
+  const separator: readonly IInlineNode[] =
+    doc.body.length === 0 || tag.content.length === 0
+      ? []
+      : [{ kind: 'text', text: '\n\n', range: tag.nameRange }];
+  return {
+    ...doc,
+    body: [...doc.body, ...separator, ...tag.content],
+    blocks: doc.blocks.filter((block) => block !== tag),
+  };
+}
+
+/**
+ * @summary Finds the comment of a function or a method that can have overloads.
+ * @description
+ * A caller sees the overloads, and not the implementation. So the comment is the one of the first
+ * overload. When no overload has a comment, it is the one of the implementation. When an overload
+ * has a comment, no page shows the one of the implementation, so the extractor reports it. The tag
+ * `@internal` says that this is on purpose.
+ * @param {IContext} context The extraction state.
+ * @param {readonly TS.Declaration[]} declarations The overloads and the implementation, or one declaration.
+ * @returns {IDocComment | undefined} The comment, or `undefined`.
+ */
+function overloadedDocOf(
+  context: IContext,
+  declarations: readonly TS.Declaration[],
+): IDocComment | undefined {
+  const [first] = declarations;
+  const implementation = declarations.find(
+    (declaration) => 'body' in declaration && declaration.body !== undefined,
+  );
+  const own = first === undefined ? undefined : docOf(context, first);
+  if (implementation === undefined || implementation === first) {
+    return own;
+  }
+  const hidden = docOf(context, implementation);
+  if (
+    hidden === undefined ||
+    declarations.every((each) => each === implementation || docOf(context, each) === undefined)
+  ) {
+    return hidden ?? own;
+  }
+  if (!hidden.blocks.some((block) => block.canonicalName === 'internal')) {
+    addProblem(context, implementation.getSourceFile(), {
+      code: 'hidden-comment',
+      severity: 'warning',
+      message:
+        'This comment is on the implementation of an overloaded function, and the docs show only its overloads. Move the text to an overload, or add "@internal".',
+      range: hidden.range,
+    });
+  }
+  return own;
+}
+
+/**
+ * @summary Keeps a problem of a comment, with its line and its column.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The file of the comment.
+ * @param {IDocDiagnostic} diagnostic The problem. Its range is an offset in the file.
+ * @returns {void}
+ */
+function addProblem(context: IContext, file: TS.SourceFile, diagnostic: IDocDiagnostic): void {
+  const { line, character } = file.getLineAndCharacterOfPosition(diagnostic.range.start);
+  context.docProblems.push({
+    diagnostic,
+    file: relative(context, file.fileName),
+    line: line + 1,
+    column: character + 1,
+  });
 }
 
 /**
@@ -303,13 +463,7 @@ function parseComment(
     ...(context.registry === undefined ? {} : { registry: context.registry }),
   });
   for (const diagnostic of result.diagnostics) {
-    const { line, character } = file.getLineAndCharacterOfPosition(diagnostic.range.start);
-    context.docProblems.push({
-      diagnostic,
-      file: relative(context, file.fileName),
-      line: line + 1,
-      column: character + 1,
-    });
+    addProblem(context, file, diagnostic);
   }
   context.comments.set(key, result.comment);
   return result.comment;
@@ -489,11 +643,82 @@ function referencesOf(context: IContext, root: TS.Node): ITypeReference[] {
  * @returns {ITypeText} The text, marked as written, with the references when there are any.
  */
 function writtenType(context: IContext, node: TS.Node): ITypeText {
-  const references = referencesOf(context, node);
+  const { text, placeOf } = withoutComments(context, node);
+  const references = referencesOf(context, node).map((reference) => ({
+    ...reference,
+    start: placeOf(reference.start),
+    end: placeOf(reference.end),
+  }));
   return {
-    text: node.getText(),
+    text,
     written: true,
     ...(references.length === 0 ? {} : { references }),
+  };
+}
+
+/**
+ * @summary The text of a type with no comments.
+ */
+interface ICleanText {
+  /** The text. */
+  readonly text: string;
+  /** Returns the place in `text` of a place in the text as written. */
+  readonly placeOf: (offset: number) => number;
+}
+
+/**
+ * @summary Returns the text of a type without the comments in it.
+ * @description
+ * The members of an object type have comments. A page shows them with the members, and not in
+ * the middle of the type. The comments are between the tokens, so a `//` in a string stays.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Node} node The type.
+ * @returns {ICleanText} The text, and the function for the places of the references.
+ */
+function withoutComments(context: IContext, node: TS.Node): ICleanText {
+  const file = node.getSourceFile();
+  const start = node.getStart(file);
+  const text = node.getText(file);
+  if (!/\/[/*]/.test(text)) {
+    return { text, placeOf: (offset) => offset };
+  }
+  const gaps: Array<readonly [from: number, to: number, space: string]> = [];
+  const visit = (each: TS.Node): void => {
+    // A doc comment is a node, and it is also in the gap before the next token.
+    if (context.ts.isJSDoc(each)) {
+      return;
+    }
+    const children = each.getChildren(file);
+    if (children.length > 0) {
+      children.forEach(visit);
+      return;
+    }
+    const from = Math.max(each.getFullStart(), start);
+    const to = each.getStart(file);
+    const gap = file.text.slice(from, to);
+    if (to > from && /\/[/*]/.test(gap)) {
+      const line = gap.lastIndexOf('\n');
+      gaps.push([
+        from - start,
+        to - start,
+        line < 0 ? ' ' : `\n${/^[ \t]*/.exec(gap.slice(line + 1))?.[0] ?? ''}`,
+      ]);
+    }
+  };
+  node.getChildren(file).forEach(visit);
+  let clean = '';
+  let last = 0;
+  for (const [from, to, space] of gaps) {
+    clean += text.slice(last, from) + space;
+    last = to;
+  }
+  return {
+    text: clean + text.slice(last),
+    placeOf: (offset) =>
+      gaps.reduce(
+        (place, [from, to, space]) => (to <= offset ? place - (to - from) + space.length : place),
+        offset,
+      ),
   };
 }
 
@@ -804,7 +1029,8 @@ function addSymbol(context: IContext, id: SymbolId, parts: ISymbolParts): Symbol
  * @description
  * Members with the same name and the same `static` flag are one symbol: the overloads of a
  * method, or the `get` and `set` of an accessor. Parameter properties of the constructor
- * become fields. Index signatures, static blocks and semicolons are skipped.
+ * become fields. A field whose type is an object type, such as `commands: { … }`, has the
+ * members of that type. Index signatures, static blocks and semicolons are skipped.
  * @param {IContext} context The extraction state.
  * @param {SymbolId} parentId The id of the class, the interface or the type alias.
  * @param {readonly TS.Node[]} members The member nodes, in source order.
@@ -847,6 +1073,7 @@ function readMembers(
     const id = idOf(context, first);
     const name = nameOf(context, first);
     if (ts.isConstructorDeclaration(first)) {
+      const doc = overloadedDocOf(context, declarations);
       ids.push(
         addSymbol(context, id, {
           name,
@@ -854,11 +1081,15 @@ function readMembers(
           modifiers: modifiersOf(context, first, false),
           parent: parentId,
           declaration: first,
-          extra: { signatures: signaturesOf(context, declarations as TS.ConstructorDeclaration[]) },
+          extra: {
+            signatures: signaturesOf(context, declarations as TS.ConstructorDeclaration[]),
+            ...(doc === undefined ? {} : { doc }),
+          },
         }),
       );
     } else if (ts.isMethodDeclaration(first) || ts.isMethodSignature(first)) {
       const generator = ts.isMethodDeclaration(first) && first.asteriskToken !== undefined;
+      const doc = overloadedDocOf(context, declarations);
       ids.push(
         addSymbol(context, id, {
           name,
@@ -866,7 +1097,10 @@ function readMembers(
           modifiers: modifiersOf(context, first, false),
           parent: parentId,
           declaration: first,
-          extra: { signatures: signaturesOf(context, declarations as TS.SignatureDeclaration[]) },
+          extra: {
+            signatures: signaturesOf(context, declarations as TS.SignatureDeclaration[]),
+            ...(doc === undefined ? {} : { doc }),
+          },
         }),
       );
     } else if (ts.isGetAccessorDeclaration(first) || ts.isSetAccessorDeclaration(first)) {
@@ -899,7 +1133,11 @@ function readMembers(
         initializer !== undefined && isSimpleValue(context, initializer)
           ? initializer.getText()
           : undefined;
-      const paramDoc = context.ts.isParameter(node) ? parameterDocOf(context, node) : undefined;
+      const inner = literalMembers(context, node.type);
+      const paramDoc =
+        ts.isParameter(node) && docOf(context, node) === undefined
+          ? parameterDocOf(context, node)
+          : undefined;
       ids.push(
         addSymbol(context, id, {
           name,
@@ -911,6 +1149,7 @@ function readMembers(
             type: typeOf(context, node, node.type),
             ...(value === undefined ? {} : { value }),
             ...(paramDoc === undefined ? {} : { doc: paramDoc }),
+            ...(inner.length === 0 ? {} : { members: readMembers(context, id, inner) }),
           },
         }),
       );
@@ -920,7 +1159,7 @@ function readMembers(
 }
 
 /**
- * @summary Returns the doc of a parameter property: the text of the `@param` tag of its constructor.
+ * @summary Returns the doc of a parameter property that has no comment of its own: the text of the `@param` tag of its constructor.
  * @description
  * `constructor(readonly capacity: number)` declares a field. Its doc is the `@param
  * capacity` tag of the constructor comment, as a comment with that text as its body.
@@ -1090,13 +1329,14 @@ function readSymbol(
   );
   const functionNode = functions[0];
   if (functionNode !== undefined) {
-    const doc = docOf(context, functionNode);
+    const doc = overloadedDocOf(context, functions);
     const decorator = doc?.blocks.some((block) => block.canonicalName === 'decorator') === true;
     const kind: SymbolKind =
       functionNode.asteriskToken !== undefined ? 'generator' : decorator ? 'decorator' : 'function';
     const members = namespaceMembers();
     return base(functionNode, kind, {
       signatures: signaturesOf(context, functions),
+      ...(doc === undefined ? {} : { doc }),
       ...(members.length === 0 ? {} : { members }),
     });
   }
@@ -1382,17 +1622,39 @@ function readModule(
  * @returns {Pick<IModuleExtraction, 'doc'>} An object with the parsed overview, or an empty object.
  */
 function overviewOf(context: IContext, file: TS.SourceFile): Pick<IModuleExtraction, 'doc'> {
-  const { ts } = context;
-  const starts = [0, ...file.statements.map((statement) => statement.getFullStart())];
-  for (const start of starts) {
-    for (const range of ts.getLeadingCommentRanges(file.text, start) ?? []) {
-      const text = file.text.slice(range.pos, range.end);
-      if (text.startsWith('/**') && OVERVIEW_TAG.test(text)) {
-        return { doc: withOverviewText(parseComment(context, file, range.pos, range.end), file) };
-      }
-    }
+  const start = overviewStart(context, file);
+  if (start === undefined) {
+    return {};
   }
-  return {};
+  const end = file.text.indexOf('*/', start) + 2;
+  return { doc: withOverviewText(parseComment(context, file, start, end), file) };
+}
+
+/**
+ * @summary Finds where the comment that describes a file starts: the first doc comment with an overview tag.
+ * @param {IContext} context The extraction state.
+ * @param {TS.SourceFile} file The source file.
+ * @returns {number | undefined} The offset of `/**`, or `undefined` when the file has no overview.
+ */
+function overviewStart(context: IContext, file: TS.SourceFile): number | undefined {
+  const { ts, overviews, registry } = context;
+  if (!overviews.has(file.fileName)) {
+    const starts = [0, ...file.statements.map((statement) => statement.getFullStart())];
+    const comments = starts.flatMap((start) => ts.getLeadingCommentRanges(file.text, start) ?? []);
+    const overview = comments.find(({ pos, end }) => {
+      const text = file.text.slice(pos, end);
+      // A comment can also have the name of such a tag in its text, or in an example.
+      return (
+        text.startsWith('/**') &&
+        OVERVIEW_TAG.test(text) &&
+        parseDocComment(text, registry === undefined ? {} : { registry }).comment.blocks.some(
+          (block) => OVERVIEW_TAG.test(`@${block.canonicalName}`),
+        )
+      );
+    });
+    overviews.set(file.fileName, overview?.pos);
+  }
+  return overviews.get(file.fileName);
 }
 
 /**
@@ -1537,6 +1799,7 @@ export function extractProgram(
     docProblems: [],
     checkerLinks: new Map(),
     comments: new Map(),
+    overviews: new Map(),
   };
   const modules = program
     .getSourceFiles()

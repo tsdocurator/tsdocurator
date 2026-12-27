@@ -10,7 +10,8 @@
  * 2. checks that the page does not scroll sideways;
  * 3. takes a screenshot.
  *
- * Then it checks that the code blocks have colors, also with the forced colors of Windows.
+ * Then it checks that the code blocks have colors, also with the forced colors of Windows, that
+ * the heading of a page stays in view, and that the footer is never above the end of the window.
  *
  * ```text
  *   sizes:  desktop 1920x1080 (the deck draws 4K at this size)  tablet 1024x768
@@ -566,6 +567,69 @@ async function countCodeColors(
 }
 
 /**
+ * @summary Finds the pages whose heading goes out of view, or whose footer is not at the bottom.
+ * @description
+ * On a page that scrolls, the bar with the heading is at the top of the main part when the reader
+ * is at the end, and it is not there at the start. The footer ends where the main part ends.
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The pages.
+ * @returns {Promise<string[]>} One line for each problem.
+ */
+async function checkFrame(browser: Browser, addresses: readonly string[]): Promise<string[]> {
+  const problems: string[] = [];
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await shareFonts(context);
+    const page = await context.newPage();
+    for (const address of addresses) {
+      await page.goto(address, { waitUntil: 'networkidle' });
+      const found = await page.evaluate(async () => {
+        const main = document.querySelector('.tdc-main') as HTMLElement;
+        const scroller =
+          getComputedStyle(main).overflowY === 'visible'
+            ? (main.parentElement as HTMLElement)
+            : main;
+        const bar = document.querySelector<HTMLElement>('.tdc-heading-bar');
+        const heading = document.querySelector('h1');
+        const footer = document.querySelector('.tdc-footer');
+        // The observer of the bar answers in the frame after the scroll.
+        const frames = async (): Promise<void> => {
+          for (let frame = 0; frame < 4; frame += 1) {
+            await new Promise((done) => requestAnimationFrame(done));
+          }
+        };
+        const out: string[] = [];
+        if (bar !== null && !bar.hidden) {
+          out.push('the bar shows at the start of the page');
+        }
+        scroller.scrollTop = scroller.scrollHeight;
+        await frames();
+        const edge = scroller.getBoundingClientRect();
+        const isGone = (heading?.getBoundingClientRect().bottom ?? edge.top + 1) <= edge.top;
+        const top = bar?.firstElementChild?.getBoundingClientRect().top ?? -1;
+        if (isGone && (bar === null || bar.hidden || Math.abs(top - edge.top) > 1)) {
+          out.push('the heading is out of view, and the bar does not show it');
+        }
+        const end = footer?.getBoundingClientRect().bottom ?? 0;
+        // The rail of a wide landing page is under the footer.
+        if (scroller === main && Math.abs(end - edge.bottom) > 1) {
+          out.push(
+            `the footer ends at ${Math.round(end)}, and the page at ${Math.round(edge.bottom)}`,
+          );
+        }
+        return out;
+      });
+      problems.push(...found.map((problem) => `${address} (${width} px): ${problem}`));
+    }
+    await context.close();
+  }
+  return problems;
+}
+
+/**
  * @summary Runs the check: reads the arguments, serves the site, checks every page view, and writes the report and the review page.
  * @returns {Promise<number>} The exit code: 0 when every page view passes, 1 when one fails, 2 for wrong arguments.
  */
@@ -598,6 +662,7 @@ async function main(): Promise<number> {
   const results: IResult[] = [];
   let search: ISearchTiming | undefined;
   let colors: readonly number[];
+  let frame: readonly string[];
   try {
     // Each size and theme has its own browser context, so a few of them can run together.
     const views = THEMES.flatMap((theme) => SIZES.map((size) => ({ theme, size })));
@@ -658,6 +723,10 @@ async function main(): Promise<number> {
       browser,
       pages.map((path) => `${server.url}${path}`),
     );
+    frame = await checkFrame(
+      browser,
+      pages.map((path) => `${server.url}${path}`),
+    );
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
     search =
       searchPage === undefined
@@ -703,7 +772,12 @@ async function main(): Promise<number> {
       `${isPlain ? 'FAIL' : 'ok  '} the code blocks have ${colors[0]} colors, and ${colors[1]} with forced colors`,
     );
   }
-  return failed.length > 0 || slow || isPlain || isIconHidden ? 1 : 0;
+  console.log(
+    `${frame.length > 0 ? 'FAIL' : 'ok  '} the heading stays in view, and the footer is at the bottom${frame
+      .map((problem) => `\n     ${problem}`)
+      .join('')}`,
+  );
+  return failed.length > 0 || slow || isPlain || isIconHidden || frame.length > 0 ? 1 : 0;
 }
 
 process.exitCode = await main();

@@ -299,6 +299,44 @@ async function loadFiles(record) {
   };
 }
 
+/** The addresses of the favicons that are in the head now. */
+let shownIcons = '';
+
+/**
+ * @summary Writes the favicon of a page into the head. A page with no favicon keeps the one of your project.
+ * @param {Array<{ path: string, build: string, type: string, sizes?: string, scheme?: string }>} [icons] The favicon, or one for each color scheme.
+ * @returns {void}
+ */
+function setIcons(icons = []) {
+  const addresses = icons.map((icon) => `${app.files}${icon.path}?v=${icon.build}`);
+  if (icons.length === 0 || addresses.join() === shownIcons) {
+    return;
+  }
+  shownIcons = addresses.join();
+  document.head.querySelectorAll('link[rel~="icon"]').forEach((link) => link.remove());
+  // New elements, because some browsers do not load a link again after its address changes.
+  const links = icons.map((icon, index) => {
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.type = icon.type;
+    link.href = addresses[index];
+    if (icon.sizes !== undefined) {
+      link.setAttribute('sizes', icon.sizes);
+    }
+    if (icon.scheme !== undefined) {
+      link.dataset.scheme = icon.scheme;
+      link.media = `(prefers-color-scheme: ${icon.scheme})`;
+    }
+    return link;
+  });
+  // The theme script keeps the link for the theme of the page. The one of an old version does not.
+  if (window.__TDC__.icons === undefined) {
+    document.head.append(...links);
+  } else {
+    window.__TDC__.icons(links);
+  }
+}
+
 /**
  * @summary Writes the language, the title and the data attributes of a page into the document.
  * @param {object} record The record of the page.
@@ -309,6 +347,7 @@ function setDocument(record) {
   root.lang = record.lang;
   root.dir = record.dir;
   document.title = record.title;
+  setIcons(record.icons);
   for (const name of attributes) {
     root.removeAttribute(name);
   }

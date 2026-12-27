@@ -37,6 +37,23 @@ export interface IPageRegion {
 }
 
 /**
+ * @summary The favicon of a page.
+ * @public
+ */
+export interface IPageIcon {
+  /** The output path of the image. */
+  readonly path: string;
+  /** The hash of the build that wrote the image, for its address. */
+  readonly build: string;
+  /** The media type, such as `image/svg+xml`. */
+  readonly type: string;
+  /** The sizes of the image, such as `32x32`, or `any` for an SVG. */
+  readonly sizes?: string;
+  /** The theme that the image is for. Not there for the only favicon of a site. */
+  readonly scheme?: 'light' | 'dark';
+}
+
+/**
  * @summary Everything that one page shows.
  * @public
  */
@@ -55,6 +72,8 @@ export interface IPageParts {
   readonly attributes: Readonly<Record<string, string>>;
   /** The same page in every language of the site: the output path, by locale. */
   readonly alternates: Readonly<Record<string, string>>;
+  /** The favicon, or one for each color scheme with the light one last. */
+  readonly icons?: readonly IPageIcon[];
   /** The font style sheet of the theme, when it has one. */
   readonly fonts?: string;
   /** The hash of the build, for the addresses of the styles and the scripts (R-18). */
@@ -169,6 +188,14 @@ function documentHtml(parts: IPageParts): string {
         `<link rel="alternate" hreflang="${escapeHtml(locale)}" href="${url(path)}">`,
     )
     .join('\n');
+  const icons = (parts.icons ?? []).map((icon) => {
+    const scheme =
+      icon.scheme === undefined
+        ? ''
+        : ` data-scheme="${icon.scheme}" media="(prefers-color-scheme: ${icon.scheme})"`;
+    const sizes = icon.sizes === undefined ? '' : ` sizes="${escapeHtml(icon.sizes)}"`;
+    return `<link rel="icon" href="${url(icon.path)}?v=${escapeUrl(icon.build)}" type="${escapeHtml(icon.type)}"${sizes}${scheme}>\n`;
+  });
   const isGoogle = parts.fonts?.startsWith('https://fonts.googleapis.com/') === true;
   const fonts =
     parts.fonts === undefined
@@ -194,7 +221,7 @@ function documentHtml(parts: IPageParts): string {
 ${parts.attributes['data-locked'] === undefined ? '' : '<meta name="robots" content="noindex">\n'}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(parts.title)}</title>
 ${alternates}
-${theme ?? ''}${fonts}${styles.join('')}${scripts.join('')}</head>
+${icons.join('')}${theme ?? ''}${fonts}${styles.join('')}${scripts.join('')}</head>
 <body>
 <a class="tdc-skip" href="#main">${escapeHtml(parts.skip)}</a>
 ${parts.notice}<header class="tdc-header">

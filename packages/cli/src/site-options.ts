@@ -13,6 +13,8 @@
  * | `theme.icons`, `iconOverrides`, `css` | paths from the config folder; `css` is read |
  * | `site.header.links`, `site.social` | `headerLinks`, `social`                         |
  * | `site.news.feed`            | `news`: the entries that `loadNews` reads now          |
+ * | `site.logo`, `site.favicon` | `brand`, with the size and the hash of each image       |
+ * | `site.source`               | `source`; the build adds the commit                    |
  * | `playground`                | `playground`, with the text of each `package.json`     |
  * | `landing`                   | `landing`: the file itself is in the model             |
  * | `signIn`                    | `signIn`, with the text of the handlers                |
@@ -31,7 +33,10 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import {
   loadNews,
   protection,
+  readBrandImage,
   readVersions,
+  type IBrandImage,
+  type IBrandOptions,
   type IGenerateOptions,
   type ILandingOptions,
   type IPlaygroundOptions,
@@ -43,7 +48,9 @@ import { readCatalogs } from './catalogs.ts';
 import {
   ConfigError,
   configPath,
+  type IFaviconConfig,
   type ILoadedConfig,
+  type ILogoConfig,
   type IPlaygroundConfig,
   type ISignInConfig,
 } from './config.ts';
@@ -253,6 +260,51 @@ function landingOf(loaded: ILoadedConfig): ILandingOptions | undefined {
 }
 
 /**
+ * @summary Makes the options of the logo and the favicon.
+ * @param {ILoadedConfig} loaded The loaded config.
+ * @returns {IBrandOptions | undefined} The options, or `undefined` when the config names no image.
+ * @throws {ConfigError} When a file is not an image, or cannot be read.
+ */
+function brandOf(loaded: ILoadedConfig): IBrandOptions | undefined {
+  const { logo, favicon } = loaded.config.site ?? {};
+  const image = (path: string, place: string): IBrandImage => {
+    const file = configPath(loaded, path);
+    try {
+      return readBrandImage(file);
+    } catch (error) {
+      throw new ConfigError(loaded.file ?? loaded.dir, [
+        `${place}: the image ${file} cannot be used: ${(error as Error).message}`,
+      ]);
+    }
+  };
+  const main: ILogoConfig | undefined = typeof logo === 'string' ? { file: logo } : logo;
+  const icon: IFaviconConfig | undefined =
+    typeof favicon === 'string' ? { file: favicon } : favicon;
+  return main === undefined && icon === undefined
+    ? undefined
+    : {
+        ...(main === undefined
+          ? {}
+          : {
+              logo: image(main.file, typeof logo === 'string' ? '/site/logo' : '/site/logo/file'),
+            }),
+        ...(main?.dark === undefined ? {} : { logoDark: image(main.dark, '/site/logo/dark') }),
+        ...(main?.title === undefined ? {} : { showsTitle: main.title }),
+        ...(icon === undefined
+          ? {}
+          : {
+              favicon: image(
+                icon.file,
+                typeof favicon === 'string' ? '/site/favicon' : '/site/favicon/file',
+              ),
+            }),
+        ...(icon?.dark === undefined
+          ? {}
+          : { faviconDark: image(icon.dark, '/site/favicon/dark') }),
+      };
+}
+
+/**
  * @summary Makes the options of the sign-in, with the text of the handlers.
  * @param {ILoadedConfig} loaded The loaded config.
  * @param {ISignInConfig} signIn The options of the config.
@@ -416,10 +468,12 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
     };
   }
   const landing = landingOf(loaded);
+  const brand = brandOf(loaded);
   return {
     options: {
       theme: themeOf(loaded),
       ...(config.title === undefined ? {} : { title: config.title }),
+      ...(config.visibility === undefined ? {} : { visibility: config.visibility }),
       ...(config.locales?.source === undefined ? {} : { locale: config.locales.source }),
       ...(config.locales?.targets === undefined
         ? {}
@@ -428,6 +482,8 @@ export async function siteOptions(loaded: ILoadedConfig): Promise<ISiteOptions> 
       ...(site.header?.links === undefined ? {} : { headerLinks: site.header.links }),
       ...(site.social === undefined ? {} : { social: site.social }),
       ...(news === undefined ? {} : { news }),
+      ...(brand === undefined ? {} : { brand }),
+      ...(site.source === undefined ? {} : { source: { url: site.source } }),
       ...(config.playground === undefined
         ? {}
         : { playground: playgroundOf(loaded, config.playground, warnings) }),

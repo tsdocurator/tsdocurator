@@ -292,9 +292,13 @@ export function renderCommentMarkdown(source: string, options: ICommentMarkdownO
     parts: options.parts,
     unbalanced: unbalancedElements(tokens),
   };
+  // The line breaks between two blocks go away, and the line breaks of a code block stay.
   return md.renderer
     .render(tokens, md.options, env)
-    .replace(/>\n+(?=<)/g, '>')
+    .replace(
+      /(<pre[\s>].*?<\/pre>)\n*|>\n+(?=<)/gs,
+      (_match, code: string | undefined) => code ?? '>',
+    )
     .trim();
 }
 

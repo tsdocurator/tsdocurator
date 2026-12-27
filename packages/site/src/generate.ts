@@ -64,6 +64,7 @@ import {
   type ILandingOptions,
   type ISiteContext,
 } from './pages.ts';
+import { planBrand, type IBrandOptions } from './brand.ts';
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
 import { builtInMessages, createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
 import { overviewPage } from './landing.ts';
@@ -79,6 +80,7 @@ import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
 import { HANDLERS_FILE, lockAddresses, lockedPage, type ISignInOptions } from './sign-in.ts';
 import { vendorFiles } from './vendor.ts';
+import { visibleModel, type Visibility } from './visibility.ts';
 import type { IRelease } from './releases.ts';
 import { rootPages } from './version-pages.ts';
 import {
@@ -132,10 +134,47 @@ export interface IGenerateOptions {
   readonly playground?: IPlaygroundOptions;
   /** The options of the landing page. Default: the README of the root and the table of the packages. */
   readonly landing?: ILandingOptions;
+  /** `public`: only what a user of a library can import, with no `@internal` symbol. `all`: also the symbols that only the package uses. Default: `all`. */
+  readonly visibility?: Visibility;
+  /** The logo and the favicon. Default: the first letter of the title, and no favicon. */
+  readonly brand?: IBrandOptions;
+  /** The repository that the places in the source link to. Default: none, and the pages show the path of the file. */
+  readonly source?: ISourceOptions;
   /** The sign-in and the protected files. Default: none, and every page is public. */
   readonly signIn?: ISignInOptions;
   /** `html`: the documents of a static site. `records`: the JSON pages of a framework project (section 18 of the architecture). Default: `html`. */
   readonly output?: 'html' | 'records';
+}
+
+/**
+ * @summary The repository that the site links to, for each place in the source.
+ * @public
+ */
+export interface ISourceOptions {
+  /** The web address of a line, with `{file}`, and also `{line}` and `{commit}`, such as `https://github.com/owner/name/blob/{commit}/{file}#L{line}`. */
+  readonly url: string;
+  /** The hash of the commit, for `{commit}`. */
+  readonly commit?: string;
+}
+
+/**
+ * @summary Makes the function that returns the web address of a line in the source.
+ * @param {ISourceOptions} source The address, with its placeholders.
+ * @returns {(file: string, line: number) => string} The function.
+ */
+function sourceUrlOf({
+  url,
+  commit = 'HEAD',
+}: ISourceOptions): (file: string, line: number) => string {
+  return (file, line) => {
+    const values: Readonly<Record<string, string>> = {
+      // A folder can have a name such as "[id]" or "a#b".
+      file: file.split('/').map(encodeURIComponent).join('/'),
+      line: String(line),
+      commit,
+    };
+    return url.replace(/\{(file|line|commit)\}/g, (_all, name: string) => values[name] as string);
+  };
 }
 
 /**
@@ -214,7 +253,7 @@ export interface IGeneratedSite {
   readonly folder: string;
   /** The content of every file, by its path in the output folder, with `/` separators. The list of the versions is last. */
   readonly files: ReadonlyMap<string, string>;
-  /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. */
+  /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. The logo and the favicon have the path of the options. */
   readonly copies: ReadonlyMap<string, string>;
   /** The files of the protected folder, for a site with sign-in. They must never be on the public web server. */
   readonly protectedPart?: IProtectedPart;
@@ -620,6 +659,8 @@ interface IVersionBase {
   readonly theme: ReturnType<typeof buildTheme>;
   /** The playground, when the config has a runner server. */
   readonly playground?: ReturnType<typeof planPlayground>;
+  /** The logo and the favicon, when the site has them. */
+  readonly brand?: ReturnType<typeof planBrand>;
 }
 
 /**
@@ -684,7 +725,7 @@ function assetFiles({ options, folder, theme, playground }: IVersionBase): Map<s
  */
 function planPart(
   model: IDocModel,
-  { options, version, folder, locales, theme, playground }: IVersionBase,
+  { options, version, folder, locales, theme, playground, brand }: IVersionBase,
   whole?: ReadonlyMap<string, ISitePlan>,
 ): IVersionPart {
   // One index of every resolved reference, by file and source offset of the tag.
@@ -745,6 +786,8 @@ function planPart(
       ...(options.news === undefined ? {} : { news: options.news }),
       ...(playground === undefined ? {} : { playground }),
       ...(options.landing === undefined ? {} : { landing: options.landing }),
+      ...(brand === undefined ? {} : { brand: brand.record }),
+      ...(options.source === undefined ? {} : { sourceUrl: sourceUrlOf(options.source) }),
       ...(options.signIn === undefined ? {} : { signIn: { data: `${folder}/data/sign-in.js` } }),
       writer: writerOf(options),
     };
@@ -872,6 +915,7 @@ function splitPages(
  * @public
  */
 export function generateSite(model: IDocModel, options: IGenerateOptions = {}): IGeneratedSite {
+  const visible = visibleModel(model, options.visibility ?? 'all');
   const version = options.version ?? 'current';
   const folder = versionFolder(options.channel ?? version);
   const source = options.locale ?? 'en';
@@ -879,6 +923,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const theme = buildTheme(options.theme);
   const playground =
     options.playground === undefined ? undefined : planPlayground(options.playground, folder);
+  const brand = planBrand(options.brand);
   const base: IVersionBase = {
     options,
     version,
@@ -886,11 +931,12 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     locales,
     theme,
     ...(playground === undefined ? {} : { playground }),
+    ...(brand === undefined ? {} : { brand }),
   };
-  const whole = planPart(model, base);
+  const whole = planPart(visible, base);
   const sourcePlan = whole.plans.get(source) as ISitePlan;
   const guard = options.signIn === undefined ? undefined : protection(options.signIn.protect);
-  const openModel = guard === undefined ? model : publicModel(model, guard.covers);
+  const openModel = guard === undefined ? visible : publicModel(visible, guard.covers);
   const open = guard === undefined ? whole : planPart(openModel, base, whole.plans);
 
   const writer = writerOf(options);
@@ -919,13 +965,22 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   const copiesOf = (assets: readonly string[]): Map<string, string> =>
     new Map(assets.map((asset) => [sourcePlan.assetPath(asset), asset]));
   const copies = copiesOf(openModel.assets ?? []);
+  // Every page has the logo, so it is public, also when each page needs a sign-in.
+  const images = [...(brand?.sources ?? [])].map(
+    ([path, image]) => [`${folder}/${path}`, image] as const,
+  );
+  images.forEach(([path, image]) => copies.set(path, image.file));
 
   // The pages name the hash in the addresses of these files, so a browser never uses a file
   // of an earlier build of the same folder (R-18).
   const build = buildHash(
-    guard === undefined
-      ? files
-      : new Map([...files, ...[...whole.data].map(([path, text]) => [`~${path}`, text] as const)]),
+    new Map([
+      ...files,
+      ...images.map(([path, image]) => [path, image.hash] as const),
+      ...(guard === undefined
+        ? []
+        : [...whole.data].map(([path, text]) => [`~${path}`, text] as const)),
+    ]),
   );
   const pagesOf = (part: IVersionPart): Map<string, string> =>
     pageFiles(part.contexts.map((context) => ({ ...context, build })));
@@ -945,7 +1000,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
         locked.set(path, content);
       }
     }
-    for (const [path, asset] of copiesOf(model.assets ?? [])) {
+    for (const [path, asset] of copiesOf(visible.assets ?? [])) {
       if (!copies.has(path)) {
         lockedCopies.set(path, asset);
       }
@@ -994,6 +1049,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       before.find((each) => each.folder === folder),
       every,
     ),
+    ...(brand === undefined ? {} : { brand: brand.record }),
   });
   const record = recordOf(listOf(named), others);
   const wholeRecord = guard === undefined ? record : recordOf(every, wholeRecords(others, options));

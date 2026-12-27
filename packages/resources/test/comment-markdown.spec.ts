@@ -80,6 +80,15 @@ describe('renderCommentMarkdown', () => {
     expect(html('One\ntwo.')).toBe('<p>One two.</p>');
     expect(html('```html\n<a>\n\n<b>\n```')).toContain('&lt;a&gt;\n\n&lt;b&gt;');
   });
+
+  it('keeps each line break of a code block with colors (B-005)', () => {
+    const code = "size('a'); // 1\nsize('b'); // 1\n\n// Two.\nconst two = 2;";
+    const result = html(`Text.\n\n\`\`\`ts\n${code}\n\`\`\`\n\nMore.`);
+    const [, block = ''] = /<code>(.*)<\/code>/s.exec(result) ?? [];
+    expect(block.replace(/<[^>]+>/g, '')).toBe(`${code}\n`);
+    expect(result.startsWith('<p>Text.</p><pre')).toBe(true);
+    expect(result.endsWith('</pre><p>More.</p>')).toBe(true);
+  });
 });
 
 describe('commentMarkdownText', () => {

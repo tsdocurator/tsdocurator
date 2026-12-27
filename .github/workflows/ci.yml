@@ -89,6 +89,29 @@ jobs:
           name: site-check
           path: ${{ runner.temp }}/site-check
 
+  webkrnl-docs:
+    name: The docs of WebKrnl, with the packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The same commit as in the job "webkrnl". `pnpm webkrnl:canary` moves both.
+      - name: Check out WebKrnl
+        run: |
+          git init "$RUNNER_TEMP/WebKrnl"
+          git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 15ac386c6c53245ffa4a05ede6b625863023e494
+          git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
+      # The exit check of M12: WebKrnl installs tsdocurator in place of TypeDoc, JSDoc and API
+      # Documenter, and its script docs:site makes the site (docs/WEBKRNL.md).
+      - run: pnpm check:webkrnl-docs --workspace "$RUNNER_TEMP/WebKrnl"
+
   packages:
     name: Packages, and the docs of tsdocurator
     runs-on: ubuntu-latest
@@ -105,6 +128,9 @@ jobs:
       # Publishes to a registry in the job, installs from it, and uses the packages.
       - run: pnpm check:packages
       - run: pnpm self:docs:lint --strict
+      # The docs of tsdocurator in Chrome, as the docs of WebKrnl in the job "webkrnl".
+      - run: pnpm self:docs:build
+      - run: pnpm check:site --site .docs --out "$RUNNER_TEMP/self-check"
 
   apps:
     name: Framework projects (${{ matrix.frameworks }})

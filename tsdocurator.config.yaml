@@ -7,5 +7,6 @@ workspace:
     # The lint rules of this repository. Nobody installs them.
     'tools/*': ignored
 site:
+  source: https://github.com/tsdocurator/tsdocurator/blob/{commit}/{file}#L{line}
   social:
     repository: https://github.com/tsdocurator/tsdocurator

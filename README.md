@@ -1,14 +1,18 @@
 # tsdocurator
 
-> **Status: in development.** The milestones up to M10.3 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M12 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
 It is a dev tool with a library at its core. Like `ffmpeg` is a CLI over the `libav*` libraries, and like the `javadoc` command sits on the `jdk.javadoc` module and its `jdk.javadoc.doclet` package, the `tsdocurator` CLI is a thin layer over libraries you can use on their own: read a project's doc comments, types, modules and framework surfaces as a typed, serializable model, and use it in a linter, an IDE plugin, a code generator or your own renderer.
 
 ```ts
-// Illustration of library use only — not the final API.
-import { JSDocParser, type ITypeData } from '@tsdocurator/core';
+import { createModel } from '@tsdocurator/cli';
+
+const model = await createModel('.');
+for (const symbol of Object.values(model.symbols)) {
+  console.log(symbol.kind, symbol.id, symbol.source.file);
+}
 ```
 
 ## How it reads code
@@ -60,22 +64,23 @@ Each package has a README and a guide:
 
 ## Documents
 
-| Document                                           | Contents                                              |
-| -------------------------------------------------- | ----------------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols   |
-| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site               |
-| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                           |
-| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                       |
-| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations        |
-| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared             |
-| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                     |
-| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                          |
-| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                            |
-| [`docs/NAMES.md`](docs/NAMES.md)                   | How the project got its name                          |
-| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                            |
-| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                           |
-| [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options |
-| [`docs/RELEASING.md`](docs/RELEASING.md)           | How to push, release and publish                      |
+| Document                                           | Contents                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols           |
+| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site                       |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                                   |
+| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                               |
+| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations                |
+| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared                     |
+| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                             |
+| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                                  |
+| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                                    |
+| [`docs/NAMES.md`](docs/NAMES.md)                   | How the project got its name                                  |
+| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                                    |
+| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                                   |
+| [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options         |
+| [`docs/RELEASING.md`](docs/RELEASING.md)           | How to push, release and publish                              |
+| [`docs/WEBKRNL.md`](docs/WEBKRNL.md)               | How WebKrnl uses tsdocurator, and the comparison with TypeDoc |
 
 Precedence when documents disagree: a decision in `OPEN-QUESTIONS.md` > an accepted proposal in `PROPOSALS.md` > `ARCHITECTURE.md` > `DESIGN.md`.
 

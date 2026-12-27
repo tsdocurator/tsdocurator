@@ -1,6 +1,6 @@
 # @tsdocurator/resources
 
-> **Status: milestone M10.3.**
+> **Status: milestone M12.**
 
 This package finds the resources and the examples of a workspace, and renders Markdown. A resource is a document that is not a doc comment: a README, or a Markdown file of a resource folder such as `docs/`.
 

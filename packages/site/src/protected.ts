@@ -109,14 +109,15 @@ function pick<T>(
 }
 
 /**
- * @summary The ids of a model that the public site does not have.
+ * @summary The ids of a model that a site does not have.
+ * @internal
  */
-interface IHidden {
-  /** The names of the protected projects. */
+export interface IHidden {
+  /** The names of the projects. */
   readonly projects: ReadonlySet<string>;
-  /** The ids of the protected modules. */
+  /** The ids of the modules. */
   readonly modules: ReadonlySet<ModuleId>;
-  /** The references of the protected symbols, with their members. */
+  /** The references of the symbols, with their members. */
   readonly symbols: ReadonlySet<SymbolRef>;
 }
 
@@ -253,6 +254,55 @@ function linkedFiles(model: IDocModel): ReadonlySet<string> {
 }
 
 /**
+ * @summary Returns the projects and the symbols of a model without some of them, and without the references to them.
+ * @param {IDocModel} model The model.
+ * @param {IHidden} hidden The ids that go away.
+ * @param {(path: string) => boolean} covers Tells if a file goes away.
+ * @param {boolean} keepsDocs `true` to keep a doc comment that comes from a symbol that goes away.
+ * @returns {Pick<IDocModel, 'projects' | 'symbols'>} The projects and the symbols that stay.
+ * @internal
+ */
+export function withoutIds(
+  model: IDocModel,
+  hidden: IHidden,
+  covers: (path: string) => boolean,
+  keepsDocs: boolean,
+): Pick<IDocModel, 'projects' | 'symbols'> {
+  const projects = model.projects
+    .filter((project) => !hidden.projects.has(project.info.name))
+    .map((project): IProjectModel => ({
+      ...project,
+      ...(project.tree === undefined
+        ? {}
+        : { tree: publicTree(project.tree, project.info.dir, hidden, covers) }),
+      ...(project.moduleLinks === undefined
+        ? {}
+        : { moduleLinks: pick(project.moduleLinks, (id) => !hidden.modules.has(id)) }),
+    }));
+  const symbols = Object.fromEntries(
+    Object.values(model.symbols)
+      .filter((symbol) => !hidden.symbols.has(symbol.id))
+      .map((symbol): [SymbolRef, IDocSymbol] => {
+        const { doc, inheritedFrom, ...rest } = symbol;
+        const borrowed =
+          !keepsDocs && inheritedFrom !== undefined && hidden.symbols.has(inheritedFrom);
+        return [
+          symbol.id,
+          {
+            ...rest,
+            ...(symbol.members === undefined
+              ? {}
+              : { members: symbol.members.filter((id) => !hidden.symbols.has(id)) }),
+            ...(borrowed || doc === undefined ? {} : { doc }),
+            ...(borrowed || inheritedFrom === undefined ? {} : { inheritedFrom }),
+          },
+        ];
+      }),
+  );
+  return { projects, symbols };
+}
+
+/**
  * @summary Returns a model without its protected parts: the public site comes from it.
  *
  * @description
@@ -284,36 +334,7 @@ function linkedFiles(model: IDocModel): ReadonlySet<string> {
  */
 export function publicModel(model: IDocModel, covers: (path: string) => boolean): IDocModel {
   const hidden = hiddenOf(model, covers);
-  const projects = model.projects
-    .filter((project) => !hidden.projects.has(project.info.name))
-    .map((project): IProjectModel => ({
-      ...project,
-      ...(project.tree === undefined
-        ? {}
-        : { tree: publicTree(project.tree, project.info.dir, hidden, covers) }),
-      ...(project.moduleLinks === undefined
-        ? {}
-        : { moduleLinks: pick(project.moduleLinks, (id) => !hidden.modules.has(id)) }),
-    }));
-  const symbols = Object.fromEntries(
-    Object.values(model.symbols)
-      .filter((symbol) => !hidden.symbols.has(symbol.id))
-      .map((symbol): [SymbolRef, IDocSymbol] => {
-        const { doc, inheritedFrom, ...rest } = symbol;
-        const borrowed = inheritedFrom !== undefined && hidden.symbols.has(inheritedFrom);
-        return [
-          symbol.id,
-          {
-            ...rest,
-            ...(symbol.members === undefined
-              ? {}
-              : { members: symbol.members.filter((id) => !hidden.symbols.has(id)) }),
-            ...(borrowed || doc === undefined ? {} : { doc }),
-            ...(borrowed || inheritedFrom === undefined ? {} : { inheritedFrom }),
-          },
-        ];
-      }),
-  );
+  const { projects, symbols } = withoutIds(model, hidden, covers, false);
   const { landing, ...rest } = model;
   const resources = model.resources?.flatMap((resource): IResource[] =>
     covers(resource.path) ||

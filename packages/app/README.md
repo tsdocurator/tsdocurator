@@ -1,6 +1,6 @@
 # @tsdocurator/app
 
-> **Status: milestone M11.3.** Vanilla, Vue, React and Svelte on Vite, Astro, and Angular.
+> **Status: milestone M12.** Vanilla, Vue, React and Svelte on Vite, Astro, and Angular.
 
 This package makes a framework project: a single-page app that shows the same docs as the static site, and that you can change. It has the templates, and the client that each template uses.
 

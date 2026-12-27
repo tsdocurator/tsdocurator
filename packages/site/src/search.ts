@@ -180,7 +180,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
     const member = entry.symbol !== entry.top;
     add(
       member ? entry.symbol.name : entry.symbol.page.name,
-      member ? entry.top.page.name : '',
+      entry.owner,
       entry.symbol.kind,
       entry.path,
       entry.symbol.page.module,

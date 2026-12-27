@@ -27,6 +27,7 @@ import { createTranslator, type ITranslator } from './i18n.ts';
 import { languageName } from './languages.ts';
 import { HTML_WRITER, type IPageWriter } from './page-writer.ts';
 import { releaseSections } from './release-pages.ts';
+import { brandHtml, brandIcons, type IBrandPlace } from './brand.ts';
 import type { IRelease } from './releases.ts';
 import type { IVersionEntry, IVersionList } from './versions.ts';
 
@@ -39,8 +40,8 @@ export interface IRootOptions {
   readonly list: IVersionList;
   /** The past releases, the newest first. Default: none, and the site has no page of the releases. */
   readonly releases?: readonly IRelease[];
-  /** The version whose styles the pages use. */
-  readonly assets: Pick<IVersionEntry, 'folder' | 'build'>;
+  /** The version whose styles, logo and favicon the pages use. */
+  readonly assets: IBrandPlace;
   /** The title of the site. Default: "Documentation" in the language of each page. */
   readonly title?: string;
   /** The text of the footer. Default: "Made with tsdocurator." in the language of each page. */
@@ -184,7 +185,7 @@ function rootPage(
   const latest = newestOf(list);
   const title = options.title ?? i18n.text('site.defaultTitle');
   const fonts = options.fontsHref(locale);
-  const initial = [...title.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? 'A';
+  const icons = brandIcons(assets);
   return (options.writer ?? HTML_WRITER).page({
     path: page.pathOf(locale),
     lang: locale,
@@ -194,13 +195,14 @@ function rootPage(
     // The base script does nothing on this page, so it needs no data.
     attributes: {},
     alternates: Object.fromEntries(locales.map((each) => [each, page.pathOf(each)])),
+    ...(icons.length === 0 ? {} : { icons }),
     ...(fonts === undefined ? {} : { fonts }),
     build: assets.build,
     styles: [`${assets.folder}/assets/css/site.css`],
     scripts: [`${assets.folder}/assets/js/theme.js`],
     skip: i18n.text('site.skip'),
     notice: '',
-    header: `<a class="tdc-brand" href="${overviewOf(latest, locale)}"><span class="tdc-logo" aria-hidden="true">${escapeHtml(initial)}</span><span class="tdc-brand-name">${escapeHtml(title)}</span></a>`,
+    header: brandHtml(assets, title, overviewOf(latest, locale), escapeUrl),
     main: `<article class="tdc-overview"><div class="tdc-title"><h1 class="tdc-heading-text">${escapeHtml(page.title)}</h1></div>
 ${page.body}</article>
 <footer class="tdc-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>`,

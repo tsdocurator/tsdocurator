@@ -183,6 +183,56 @@
     text-align: center;
   }
 
+  /* An image from the config takes the place of the letter. Its own size gives the width. */
+  .tdc-logo-image {
+    flex: none;
+    inline-size: auto;
+    max-inline-size: 12rem;
+    block-size: 2rem;
+    object-fit: contain;
+  }
+
+  /* A site with a logo for the dark themes shows one of two images. */
+  .tdc-logo-dark,
+  :root[data-color-scheme='dark'] .tdc-logo-light {
+    display: none;
+  }
+
+  :root[data-color-scheme='dark'] .tdc-logo-dark {
+    display: inline;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme='light']) .tdc-logo-light {
+      display: none;
+    }
+
+    :root:not([data-color-scheme='light']) .tdc-logo-dark {
+      display: inline;
+    }
+  }
+
+  /* With forced colors, the page has the colors of the system, not of the saved theme. */
+  @media (forced-colors: active) and (prefers-color-scheme: light) {
+    :root[data-color-scheme='dark'] .tdc-logo-light {
+      display: inline;
+    }
+
+    :root[data-color-scheme='dark'] .tdc-logo-dark {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) and (prefers-color-scheme: dark) {
+    :root[data-color-scheme='light'] .tdc-logo-light {
+      display: none;
+    }
+
+    :root[data-color-scheme='light'] .tdc-logo-dark {
+      display: inline;
+    }
+  }
+
   .tdc-brand-name {
     overflow: hidden;
     font-family: var(--ds-font-family-heading);
@@ -491,9 +541,18 @@
   }
 
   .tdc-main {
+    --tdc-main-space: var(--ds-space-8);
+    --tdc-main-start: 2.5rem;
+
     min-inline-size: 0;
-    padding: 2.5rem var(--ds-space-8) 0;
-    scroll-padding-block-start: var(--ds-space-4);
+    padding: var(--tdc-main-start) var(--tdc-main-space) 0;
+    /* The heading bar covers the start of the page, so the target of a link stops below it. */
+    scroll-padding-block-start: calc(var(--tdc-heading-bar) + var(--ds-space-3));
+  }
+
+  /* The height of the bar with the heading of the page. */
+  :root {
+    --tdc-heading-bar: 2.75rem;
   }
 
   .tdc-main:focus {
@@ -510,7 +569,13 @@
     margin-block-start: 1.25rem;
   }
 
+  /*
+   * The footer wants to be below the window, and it cannot leave the main part. So on a short page
+   * it is at the bottom of the window, and on a long page it is at the end of the page.
+   */
   .tdc-main > .tdc-footer {
+    position: sticky;
+    inset-block-start: 100%;
     margin-block-start: var(--ds-space-7);
   }
 
@@ -991,6 +1056,84 @@
     opacity: 1;
   }
 
+  /* The link to the source always shows: a touch screen has no pointer that can be on the name. */
+  .tdc-source-link {
+    display: inline-flex;
+    color: var(--ds-color-text-muted);
+  }
+
+  .tdc-source-link:hover {
+    color: var(--ds-color-primary);
+  }
+
+  /*
+   * The heading of the page, while the heading itself is out of view (`keepHeading` of base.js).
+   * The bar has no height of its own, so nothing moves when it comes.
+   */
+  .tdc-main > .tdc-heading-bar {
+    position: sticky;
+    z-index: 2;
+    /* A sticky element stops below the padding of the part that scrolls. */
+    inset-block-start: calc(-1 * var(--tdc-main-start));
+    block-size: 0;
+    max-inline-size: none;
+    margin-inline: calc(-1 * var(--tdc-main-space));
+  }
+
+  .tdc-main > .tdc-heading-bar + * {
+    margin-block-start: 0;
+  }
+
+  .tdc-heading-bar[hidden] {
+    display: none;
+  }
+
+  .tdc-heading-bar > div {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    block-size: var(--tdc-heading-bar);
+    padding-inline: var(--tdc-main-space);
+    border-block-end: 2px solid var(--ds-color-accent-line);
+    background: var(--ds-color-surface);
+    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    font-family: var(--ds-font-family-code);
+    font-size: var(--ds-font-size-code);
+    font-weight: var(--ds-font-weight-medium);
+  }
+
+  .tdc-heading-bar .tdc-heading-text {
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-subheading);
+    font-weight: var(--ds-font-weight-regular);
+  }
+
+  .tdc-heading-bar .tdc-heading-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /*
+   * A line in the accent color of the reader is between two definitions: the overloads, the
+   * members, the groups of members, and the blocks of the symbol itself, such as its type
+   * parameters. The blocks of one member have no line, so the lines show where a member ends.
+   */
+  .tdc-overload + .tdc-overload,
+  .tdc-member + .tdc-member,
+  .tdc-symbol > .tdc-block-title,
+  .tdc-symbol > :is(section, details),
+  .tdc-main article > .tdc-accordion + .tdc-accordion {
+    margin-block-start: var(--ds-space-5);
+    border-block-start: 2px solid var(--ds-color-accent-line);
+  }
+
+  .tdc-overload + .tdc-overload,
+  .tdc-member + .tdc-member {
+    padding-block-start: var(--ds-space-5);
+  }
+
   .tdc-exports {
     list-style: none;
     padding-inline-start: 0;
@@ -1140,6 +1283,11 @@
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--ds-space-2) var(--ds-space-5);
     margin-block-start: var(--ds-space-3);
+  }
+
+  /* A base with type parameters has a long name, so the list is under it. */
+  .tdc-facts-wide {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tdc-facts dt {
@@ -2003,6 +2151,17 @@
       overflow-y: visible;
     }
 
+    /* The page fills the window, so the footer is at the bottom, and the rail is under it. */
+    .tdc-layout-wide > .tdc-main {
+      display: flow-root;
+      min-block-size: 100%;
+    }
+
+    /* Here the main part does not scroll, so its padding does not count. */
+    .tdc-layout-wide > .tdc-main > .tdc-heading-bar {
+      inset-block-start: 0;
+    }
+
     .tdc-layout-wide > .tdc-rail {
       border-inline-start: 0;
       border-block-start: 1px solid var(--ds-color-border);
@@ -2836,7 +2995,7 @@
     }
 
     .tdc-main {
-      padding-inline: var(--ds-space-6);
+      --tdc-main-space: var(--ds-space-6);
     }
 
     .tdc-sidebar:not(:target) {
@@ -2961,6 +3120,19 @@
       line-height: 1.75rem;
     }
 
+    /* A wide logo gets smaller, so the buttons of the header keep their room. */
+    .tdc-logo-image {
+      flex: 0 1 auto;
+      min-inline-size: 1.75rem;
+      max-inline-size: 7rem;
+      block-size: 1.75rem;
+      object-position: left center;
+    }
+
+    :root:dir(rtl) .tdc-logo-image {
+      object-position: right center;
+    }
+
     .tdc-bar {
       min-block-size: 2.5rem;
       font-size: var(--ds-font-size-code-tiny);
@@ -3019,10 +3191,11 @@
     }
 
     .tdc-main {
-      padding: 1.25rem 1.25rem 0;
+      --tdc-main-space: 1.25rem;
+      --tdc-main-start: 1.25rem;
     }
 
-    .tdc-main > * + * {
+    .tdc-main > * + :not(.tdc-heading-bar + *) {
       margin-block-start: 0.875rem;
     }
 
@@ -3053,6 +3226,10 @@
 
   /* Watch: one idea per screen. Code, tables and the package bar are left out. */
   @media (max-width: 320px) {
+    :root {
+      --tdc-heading-bar: 1.75rem;
+    }
+
     body {
       font-size: 1.125rem;
     }
@@ -3076,7 +3253,10 @@
     }
 
     .tdc-main {
-      padding: var(--ds-space-3) var(--ds-space-4);
+      --tdc-main-space: var(--ds-space-4);
+      --tdc-main-start: var(--ds-space-3);
+
+      padding-block-end: var(--ds-space-3);
     }
 
     /* The site name stays for screen readers: the logo alone has no text. */
@@ -3131,6 +3311,7 @@
     .tdc-sidebar,
     .tdc-rail,
     .tdc-play-bar,
+    .tdc-heading-bar,
     .tdc-banner {
       display: none;
     }

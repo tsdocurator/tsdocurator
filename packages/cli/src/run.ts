@@ -56,6 +56,7 @@ import {
   readVersions,
   serveSite,
   versionFolder,
+  visibleModel,
   writeSite,
 } from '@tsdocurator/site';
 import { discoverWorkspace, isAppProject } from '@tsdocurator/workspace';
@@ -71,6 +72,7 @@ import {
   protectedFolder,
   siteOptions,
 } from './site-options.ts';
+import { commitOf } from './release-sources.ts';
 import { releasesCommand } from './releases-command.ts';
 import { siteVersion, type ISiteVersion } from './site-version.ts';
 
@@ -599,9 +601,21 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       }
       const { version, warning } = found;
       const warn = (message: string): unknown => output.stderr.write(`warning: ${message}\n`);
+      const { source, ...siteConfig } = fromConfig.options;
+      const commit = source?.url.includes('{commit}') === true ? commitOf(root, 'HEAD') : undefined;
+      const hasSource =
+        source !== undefined && (commit !== undefined || !source.url.includes('{commit}'));
+      if (source !== undefined && !hasSource) {
+        warn(
+          'site.source: the workspace has no commit in git, so the pages have no links to the source. Use a branch in place of {commit}.',
+        );
+      }
       const versions = readVersions(out, warn);
       const site = generateSite(model, {
-        ...fromConfig.options,
+        ...siteConfig,
+        ...(hasSource
+          ? { source: { ...source, ...(commit === undefined ? {} : { commit }) } }
+          : {}),
         ...(app === undefined ? {} : { output: 'records' }),
         version,
         ...(channel === undefined ? {} : { channel }),
@@ -613,7 +627,8 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
       });
       try {
         const inRoot = (copies: ReadonlyMap<string, string>): ReadonlyMap<string, string> =>
-          new Map([...copies].map(([path, source]) => [path, join(root, source)] as const));
+          // The logo and the favicon have an absolute path already.
+          new Map([...copies].map(([path, file]) => [path, resolve(root, file)] as const));
         // First, so the public site never asks for a page that the content server does not have yet.
         if (closed !== undefined && site.protectedPart !== undefined) {
           const { files, copies } = site.protectedPart;
@@ -698,7 +713,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         );
         return 2;
       }
-      const model = await createModel(root, options);
+      const model = visibleModel(await createModel(root, options), config.visibility ?? 'all');
       for (const locale of locales) {
         const sources = contentSources(model, locale);
         let before;

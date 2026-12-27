@@ -1308,6 +1308,63 @@
   }
 
   /**
+   * @summary Shows the heading of the page at the top of the main part while the reader cannot see the heading itself.
+   * @description
+   * On a long page, the reader always sees which page it is. The bar is a copy of the heading, so
+   * it is hidden from screen readers. An observer tells when the heading leaves the window, so
+   * the script does nothing while the reader scrolls.
+   * @returns {void}
+   */
+  function keepHeading() {
+    var main = document.getElementById('main');
+    var heading = main && main.querySelector('h1');
+    if (!heading || !window.IntersectionObserver) {
+      return;
+    }
+    var bar = document.createElement('div');
+    bar.className = 'tdc-heading-bar';
+    bar.hidden = true;
+    bar.setAttribute('aria-hidden', 'true');
+    var row = document.createElement('div');
+    var title = heading.closest('.tdc-title');
+    var icons = title && title.querySelector('.tdc-stack');
+    if (icons) {
+      row.append(icons.cloneNode(true));
+    }
+    var name = document.createElement('span');
+    name.className = 'tdc-heading-name';
+    if (!title || heading.classList.contains('tdc-heading-text')) {
+      name.classList.add('tdc-heading-text');
+    }
+    name.textContent = heading.textContent;
+    row.append(name);
+    bar.append(row);
+    main.prepend(bar);
+    var observer;
+    var observe = function () {
+      if (observer) {
+        observer.disconnect();
+      }
+      // On a wide landing page, the part around the main part scrolls.
+      var scroller =
+        window.getComputedStyle(main).overflowY === 'visible' ? main.parentElement : main;
+      observer = new window.IntersectionObserver(
+        function (entries) {
+          bar.hidden = entries[entries.length - 1].isIntersecting;
+        },
+        // The window has no end at the bottom, so only a heading that is above it is out of view.
+        { root: scroller, rootMargin: '0px 0px 1000000px 0px' },
+      );
+      observer.observe(heading);
+    };
+    observe();
+    listen(window.matchMedia('(min-width: 1280px)'), 'change', observe);
+    life.signal.addEventListener('abort', function () {
+      observer.disconnect();
+    });
+  }
+
+  /**
    * @summary Makes the `@since` filter of the A–Z index work: it hides the names that an older version had already.
    * @description
    * The build writes the filter hidden, because it needs this script. The value of an option
@@ -1378,6 +1435,7 @@
     revealTarget();
     listen(window, 'hashchange', revealTarget);
     keepSection();
+    keepHeading();
     setUpSince();
     setUpSearch();
     showFileBanner();

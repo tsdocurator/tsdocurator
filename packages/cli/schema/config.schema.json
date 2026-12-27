@@ -23,6 +23,14 @@
           "type": "string",
           "description": "The version of the documented code, and its folder in the site. Default: the version that the published packages share. Packages with more than one version need this option or `versionPackage`, or the site is \"current\"."
         },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "all"
+          ],
+          "description": "`public`: only what a user of a library can import from its entry points, with no `@internal` symbol. `all`: also the symbols that only the package itself uses. Default: `all`."
+        },
         "versionPackage": {
           "type": "string",
           "description": "The package whose version is the version of the site, for a workspace whose packages have their own versions. Default: the packages that are published, when they share one version."
@@ -383,6 +391,33 @@
     "ISiteConfig": {
       "type": "object",
       "properties": {
+        "logo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/ILogoConfig"
+            }
+          ],
+          "description": "The logo in the header: an image, relative to this file, or an object with an image for each theme. Default: the first letter of the title."
+        },
+        "favicon": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/IFaviconConfig"
+            }
+          ],
+          "description": "The icon in the tabs of a browser: an SVG, PNG or ICO image, relative to this file, or an object with an image for each theme. It follows the theme of the page. Default: none."
+        },
+        "source": {
+          "type": "string",
+          "description": "The web address of a line of the source, for links to your repository. `{file}` is the path from the workspace root, `{line}` the line, and `{commit}` the commit of the build, such as `https://github.com/owner/name/blob/{commit}/{file}#L{line}`. Default: none, and a page shows the path with no link.",
+          "pattern": "^https?://[^\\s]*\\{file\\}[^\\s]*$"
+        },
         "header": {
           "$ref": "#/definitions/IHeaderConfig",
           "description": "The header of the site."
@@ -396,6 +431,44 @@
           "description": "The news feed."
         }
       },
+      "additionalProperties": false
+    },
+    "ILogoConfig": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The image, relative to this file: SVG, PNG, WebP, AVIF, GIF or JPEG."
+        },
+        "dark": {
+          "type": "string",
+          "description": "The image for the dark themes, relative to this file. Default: `file`."
+        },
+        "title": {
+          "type": "boolean",
+          "description": "Shows the title of the site beside the logo. Use `false` for a logo that has the name in it. Screen readers always get the title. Default: `true`."
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false
+    },
+    "IFaviconConfig": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The image, relative to this file: SVG, PNG or ICO."
+        },
+        "dark": {
+          "type": "string",
+          "description": "The image for the dark themes, relative to this file. Default: `file`."
+        }
+      },
+      "required": [
+        "file"
+      ],
       "additionalProperties": false
     },
     "IHeaderConfig": {

@@ -45,6 +45,7 @@ import {
 } from '@tsdocurator/core/doctree';
 
 import { escapeHtml } from './html.ts';
+import { isOtherTag } from './render-doc.ts';
 import {
   createFormatContext,
   formatMessage,
@@ -213,6 +214,7 @@ const COUNTED_BLOCKS: readonly string[] = [
   'remarks',
   'returns',
   'throws',
+  'defaultValue',
   'deprecated',
   'note',
 ];
@@ -233,12 +235,22 @@ function hasContent(nodes: readonly IInlineNode[]): boolean {
 }
 
 /**
+ * @summary Tells if the blocks of a tag have keys with a number.
+ * @param {string} name The main name of the tag.
+ * @returns {boolean} `true` for a tag whose text the pages show.
+ */
+function isCounted(name: string): boolean {
+  return COUNTED_BLOCKS.includes(name) || isOtherTag(name);
+}
+
+/**
  * @summary Lists the translatable parts of a comment, with the suffixes of their keys.
  *
  * @description
  * The parts are: the summary (the body, else the `@summary` block), the `@description`,
- * `@remarks`, `@returns`, `@throws`, `@deprecated` and `@note` blocks (a second block of
- * the same tag gets `.2`, and so on), and the `@param` and `@template` blocks by name.
+ * `@remarks`, `@returns`, `@throws`, `@deprecated`, `@note` and `@default` blocks and the tags
+ * of the project (a second block of the same tag gets `.2`, and so on), and the `@param` and
+ * `@template` blocks by name.
  * Examples and `@see` stay as they are: they are code and references.
  *
  * @example
@@ -276,7 +288,7 @@ export function commentParts(comment: IDocComment | undefined): ICommentPart[] {
     if (!hasContent(block.content)) {
       continue;
     }
-    if (COUNTED_BLOCKS.includes(block.canonicalName)) {
+    if (isCounted(block.canonicalName)) {
       const count = (counts.get(block.canonicalName) ?? 0) + 1;
       counts.set(block.canonicalName, count);
       parts.push({
@@ -313,7 +325,7 @@ function withParts(
     let suffix: string | undefined;
     if (block.canonicalName === 'summary' && !bodyIsSummary) {
       suffix = '#summary';
-    } else if (COUNTED_BLOCKS.includes(block.canonicalName)) {
+    } else if (isCounted(block.canonicalName)) {
       const count = (counts.get(block.canonicalName) ?? 0) + 1;
       counts.set(block.canonicalName, count);
       suffix = `#${block.canonicalName}${count === 1 ? '' : `.${count}`}`;

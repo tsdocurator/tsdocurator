@@ -188,6 +188,47 @@ workspace:
 
 Check the contrast of a new color in light, dark and the two high-contrast themes.
 
+## Add your logo
+
+Name the images in the config. The dark ones are not necessary:
+
+```yaml
+site:
+  logo:
+    file: brand/logo.svg
+    dark: brand/logo-dark.svg
+  favicon:
+    file: brand/icon.svg
+    dark: brand/icon-dark.svg
+```
+
+[Logo and favicon](docs/CONFIG.md#logo-and-favicon) has the rules.
+
+## Move from TypeDoc, JSDoc or API Documenter
+
+tsdocurator reads the same comments, so your code does not change. It reads the source, so it needs no build first.
+
+1. Install `@tsdocurator/cli`, and run `npx tsdocurator lint`. It names each comment that the pages cannot show as you wrote it.
+2. Write the config:
+
+   | Before                         | In `tsdocurator.config.yaml`                                                     |
+   | ------------------------------ | -------------------------------------------------------------------------------- |
+   | TypeDoc `entryPoints`          | Nothing. The `exports` of each `package.json` give the entry points.             |
+   | TypeDoc `excludeInternal`      | `visibility: public`                                                             |
+   | TypeDoc `excludePrivate`       | Nothing. Private members are never on a page.                                    |
+   | TypeDoc `name`, `out`          | `title`, `out`                                                                   |
+   | TypeDoc `readme`               | `landing`. The default is the README of the root.                                |
+   | TypeDoc `sourceLinkTemplate`   | `site.source`                                                                    |
+   | TypeDoc `favicon`, `customCss` | `site.favicon`, `theme.css`                                                      |
+   | TypeDoc `navigationLinks`      | `site.header.links`                                                              |
+   | JSDoc `source.include`         | Nothing. The `tsconfig.json` or `jsconfig.json` of each project gives the files. |
+   | `tsdoc.json`                   | Keep the file. tsdocurator reads its tags.                                       |
+
+3. Write to a new folder. tsdocurator does not write into a folder with files of another tool.
+4. Compare the pages, then remove the old tool.
+
+[The docs of WebKrnl](docs/WEBKRNL.md) is an example of a monorepo with 20 packages.
+
 ## Change the first page
 
 The first page shows the README of the root. To show another Markdown or HTML file, name it in the config:
@@ -350,6 +391,13 @@ A job starts with an empty folder, so it must get the published site first, buil
 - After a change of the model, the config or the messages of the runner, build the schemas again: `pnpm build:schemas`.
 - After a change of the site or the theme, check the pages in Chrome: `pnpm check:versions`, `pnpm check:sign-in`, and `pnpm check:site --site <folder>`.
 - After a change of a `package.json` or of a file that a package has, run `pnpm check:packages`.
+- After a change of the site, the extractor or the linker, run the tests of WebKrnl too. They need a checkout with its packages:
+
+  ```bash
+  WEBKRNL_DIR=../WebKrnl pnpm vitest run packages/{program,workspace,cli,runner}/test/webkrnl.spec.ts
+  pnpm check:webkrnl-docs --workspace ../WebKrnl
+  ```
+
 - To read the docs of tsdocurator itself, run `pnpm self:docs`.
 - [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose. [Milestones](docs/MILESTONES.md) has the plan.
 

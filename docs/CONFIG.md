@@ -78,6 +78,10 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 | `theme.icons`           | folder                        | `@jetbrains/icons`                             | A folder with one `<name>.svg` for every icon name. Replaces all icons.  |
 | `theme.iconOverrides`   | icon name → SVG file          | none                                           | Replaces single icons.                                                   |
 | `theme.css`             | CSS file                      | none                                           | CSS after the theme. Its rules win over the theme.                       |
+| `visibility`            | `public` or `all`             | `all`                                          | `public`: only what a user can import from the entry points, with no `@internal` symbol. `all`: also what only the package itself uses. |
+| `site.logo`             | image, or `{ file, dark?, title? }` | the first letter of the title            | The logo in the header (see [Logo and favicon](#logo-and-favicon)).       |
+| `site.favicon`          | image, or `{ file, dark? }`   | none                                           | The icon in the tabs of a browser.                                       |
+| `site.source`           | web address with `{file}`     | none                                           | Links each symbol and member to its line in your repository (see [Links to the source](#links-to-the-source)). |
 | `site.header.links`     | list of `{ label, href, description?, icon? }` | none                          | The links of the header, such as a store or a blog.                      |
 | `site.social`           | `{ repository?, chat?, video?, feed? }` | none                                 | The floating pill of social links.                                       |
 | `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. A web address is read again in the browser. |
@@ -355,6 +359,38 @@ Write the language after the three backticks of a code fence, such as `ts`, `tsx
 | `code.comment`  | A comment                                                    |
 
 `color.code-bg` is the color of the block, and `color.code-text` is the color of all other text in it. A new color needs a contrast of 4.5:1 on the block, in all four themes.
+
+## Logo and favicon
+
+```yaml
+site:
+  logo:
+    file: brand/logo.svg
+    dark: brand/logo-dark.svg
+    title: false
+  favicon:
+    file: brand/icon.svg
+    dark: brand/icon-dark.svg
+```
+
+- **The files** can be SVG, PNG, ICO, WebP, AVIF, GIF or JPEG, and their paths start at the folder of the config. Another type of file is an error, so a wrong path never puts a file such as `.env` on the site.
+- **`dark`** is not necessary. The dark logo and the dark favicon show with the dark themes of the site. Both change at once when the reader changes the theme.
+- **Do not use a `prefers-color-scheme` rule in the SVG** of a favicon. It follows the system, so the tab can be dark when the page is light.
+- **`title: false`** hides the title beside a logo that has the name in it. Screen readers still get the title.
+- **The size** of a logo is 32 px high, and 28 px on a phone. A wide logo gets smaller, so give the file a `viewBox`, or a width and a height.
+- **Each version has its own copy.** An old version keeps its logo until you build it again. The pages with all versions use the logo of the newest one.
+- **The images are public,** also for a site with sign-in, because every page has the header.
+
+## Links to the source
+
+```yaml
+site:
+  source: https://github.com/owner/name/blob/{commit}/{file}#L{line}
+```
+
+- `{file}` is the path from the workspace root. When the workspace is in a folder of the repository, write that folder before it.
+- `{commit}` is the commit of the build, so the line stays correct after later changes. The docs of a past release get the commit of that release. A commit that is not in the remote repository gives a page that is not there, so push before you publish.
+- Any host works: `https://gitlab.com/owner/name/-/blob/{commit}/{file}#L{line}`.
 
 ## Landing page and sign-in
 
