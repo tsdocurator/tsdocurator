@@ -27,6 +27,9 @@
  * asks for. The script exits with code 1 when axe finds a violation or a page scrolls
  * sideways.
  *
+ * It also exits with code 1 when an icon does not show with the forced colors of Windows
+ * (high contrast), over HTTP or from disk.
+ *
  * @example
  * Check the site of the fixture
  * ```bash
@@ -45,6 +48,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { serveSite } from '@tsdocurator/site';
@@ -329,6 +333,129 @@ async function timeSearch(
 }
 
 /**
+ * @summary The least contrast of an icon with its background (WCAG 2.2, 1.4.11).
+ * @type {number}
+ */
+const ICON_CONTRAST = 3;
+
+/**
+ * @summary The place of one icon in the window.
+ */
+interface IIconPlace {
+  /** The classes of the icon. */
+  readonly name: string;
+  /** The left side, the top, the width and the height, in CSS pixels. */
+  readonly box: readonly [number, number, number, number];
+}
+
+/**
+ * @summary The result of the icon check with forced colors.
+ */
+interface IIconCheck {
+  /** The number of icons that the check looked at. */
+  readonly count: number;
+  /** The icons that do not show: the address of the page, the color scheme of the system and the classes. */
+  readonly hidden: readonly string[];
+}
+
+/**
+ * @summary Finds the icons that do not show with the forced colors of Windows (high contrast).
+ *
+ * @description
+ * The function compares the pixels of each icon in a screenshot, so it finds an icon in the
+ * color of its background for any cause. The saved theme is the opposite of the system. The
+ * colors of the theme are then wrong on the page, and only a system color shows.
+ *
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The pages, over HTTP or from disk.
+ * @returns {Promise<IIconCheck>} The number of icons and the hidden ones.
+ */
+async function checkForcedIcons(
+  browser: Browser,
+  addresses: readonly string[],
+): Promise<IIconCheck> {
+  const hidden: string[] = [];
+  let count = 0;
+  const check = async (system: 'light' | 'dark'): Promise<void> => {
+    const context = await browser.newContext({
+      viewport: { width: 1920, height: 1080 },
+      colorScheme: system,
+      forcedColors: 'active',
+      reducedMotion: 'reduce',
+    });
+    await shareFonts(context);
+    await context.addInitScript(
+      (saved) => {
+        localStorage.setItem('platform:theme', JSON.stringify(saved));
+      },
+      { colorScheme: system === 'dark' ? 'light' : 'dark', contrast: 'normal' },
+    );
+    const page = await context.newPage();
+    // An empty page reads the screenshots, because a page from disk cannot.
+    const reader = await browser.newPage();
+    for (const address of addresses) {
+      await page.goto(address, { waitUntil: 'networkidle' });
+      // A font that comes late moves the icons.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      const icons = await page.evaluate(() =>
+        [...document.querySelectorAll('.tdc-icon')].flatMap((icon): IIconPlace[] => {
+          const { x, y, width, height } = icon.getBoundingClientRect();
+          // Another element can cover the icon, and the icon can be out of the window.
+          const isOpen =
+            width > 0 &&
+            x >= 0 &&
+            y >= 0 &&
+            x + width <= innerWidth &&
+            y + height <= innerHeight &&
+            document.elementFromPoint(x + width / 2, y + height / 2) === icon;
+          return isOpen ? [{ name: icon.className, box: [x, y, width, height] }] : [];
+        }),
+      );
+      const contrasts = await reader.evaluate(
+        async ({ image, boxes }) => {
+          const answer = await fetch(`data:image/png;base64,${image}`);
+          const bitmap = await createImageBitmap(await answer.blob());
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          const drawing = canvas.getContext('2d');
+          drawing?.drawImage(bitmap, 0, 0);
+          return boxes.map(([x, y, width, height]) => {
+            const pixels = drawing?.getImageData(x, y, width, height).data ?? [];
+            let darkest = 1;
+            let lightest = 0;
+            for (let at = 0; at < pixels.length; at += 4) {
+              // The relative luminance of WCAG.
+              const [red = 0, green = 0, blue = 0] = [...pixels.slice(at, at + 3)].map((value) =>
+                value <= 10 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4,
+              );
+              const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+              darkest = Math.min(darkest, luminance);
+              lightest = Math.max(lightest, luminance);
+            }
+            return (lightest + 0.05) / (darkest + 0.05);
+          });
+        },
+        {
+          image: (await page.screenshot()).toString('base64'),
+          boxes: icons.map((icon) => icon.box),
+        },
+      );
+      count += icons.length;
+      icons.forEach((icon, position) => {
+        if ((contrasts[position] ?? 0) < ICON_CONTRAST) {
+          hidden.push(`${address} (${system}): ${icon.name}`);
+        }
+      });
+    }
+    await reader.close();
+    await context.close();
+  };
+  await Promise.all([check('light'), check('dark')]);
+  return { count, hidden };
+}
+
+/**
  * @summary Renders the slides of the deck as screenshots, for the review page.
  * @param {Browser} browser The browser.
  * @param {string} deck The folder with the slide HTML files.
@@ -467,6 +594,7 @@ async function main(): Promise<number> {
   const pages = values.pages === undefined ? pickPages(site) : values.pages.split(',');
   const server = await serveSite(site, { port: 0 });
   const browser = await launchChrome();
+  let icons: IIconCheck;
   const results: IResult[] = [];
   let search: ISearchTiming | undefined;
   let colors: readonly number[];
@@ -535,17 +663,29 @@ async function main(): Promise<number> {
       searchPage === undefined
         ? undefined
         : await timeSearch(browser, `${server.url}${searchPage}`, axe);
+    icons = await checkForcedIcons(
+      browser,
+      pages.flatMap((path) => [`${server.url}${path}`, pathToFileURL(join(site, path)).href]),
+    );
   } finally {
     await browser.close();
     await server.close();
   }
   writeFileSync(
     join(out, 'report.json'),
-    `${JSON.stringify({ pages: results, search }, null, 2)}\n`,
+    `${JSON.stringify({ pages: results, search, icons }, null, 2)}\n`,
   );
   const failed = results.filter((result) => result.violations.length > 0 || result.overflow > 0);
   console.log(
     `\n${results.length - failed.length} of ${results.length} page views pass. Review: ${join(out, 'index.html')}`,
+  );
+  // Each page has icons in its header, so a check of no icon is a failure too.
+  const isIconHidden = icons.hidden.length > 0 || icons.count === 0;
+  console.log(
+    `${isIconHidden ? 'FAIL' : 'ok  '} ${icons.count - icons.hidden.length} of ${icons.count} icons show with forced colors${icons.hidden
+      .slice(0, 5)
+      .map((icon) => `\n     ${icon}`)
+      .join('')}`,
   );
   const slow = search !== undefined && (search.p95 > SEARCH_BUDGET || search.violations.length > 0);
   if (search !== undefined) {
@@ -563,7 +703,7 @@ async function main(): Promise<number> {
       `${isPlain ? 'FAIL' : 'ok  '} the code blocks have ${colors[0]} colors, and ${colors[1]} with forced colors`,
     );
   }
-  return failed.length > 0 || slow || isPlain ? 1 : 0;
+  return failed.length > 0 || slow || isPlain || isIconHidden ? 1 : 0;
 }
 
 process.exitCode = await main();
