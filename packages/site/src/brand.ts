@@ -80,7 +80,7 @@ export interface IBrandOptions {
   readonly showsTitle?: boolean;
   /** The icon in the tabs of a browser. Default: none. */
   readonly favicon?: IBrandImage;
-  /** The icon for the dark themes. Default: `favicon`. */
+  /** The icon for a system with dark colors. Default: `favicon`. */
   readonly faviconDark?: IBrandImage;
 }
 
@@ -110,7 +110,7 @@ export interface IBrandRecord {
   readonly showsTitle?: boolean;
   /** The favicon. */
   readonly favicon?: IBrandFile;
-  /** The favicon for the dark themes. */
+  /** The favicon for a system with dark colors. */
   readonly faviconDark?: IBrandFile;
 }
 

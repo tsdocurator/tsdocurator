@@ -329,7 +329,7 @@ function setIcons(icons = []) {
     }
     return link;
   });
-  // The theme script keeps the link for the theme of the page. The one of an old version does not.
+  // The theme script keeps the link for the colors of the system. The one of an old version does not.
   if (window.__TDC__.icons === undefined) {
     document.head.append(...links);
   } else {

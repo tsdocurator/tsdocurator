@@ -374,8 +374,8 @@ site:
 ```
 
 - **The files** can be SVG, PNG, ICO, WebP, AVIF, GIF or JPEG, and their paths start at the folder of the config. Another type of file is an error, so a wrong path never puts a file such as `.env` on the site.
-- **`dark`** is not necessary. The dark logo and the dark favicon show with the dark themes of the site. Both change at once when the reader changes the theme.
-- **Do not use a `prefers-color-scheme` rule in the SVG** of a favicon. It follows the system, so the tab can be dark when the page is light.
+- **`dark`** is not necessary. The dark logo shows with the dark themes of the site, also when the reader changes the theme. The dark favicon shows when the system has dark colors, because it is on the tab of the browser and not on the page.
+- **The best favicon needs no dark image:** a letter or a sign on its own solid shape is easy to see on each tab. A browser can also have a theme of its own, which a page cannot always know.
 - **`title: false`** hides the title beside a logo that has the name in it. Screen readers still get the title.
 - **The size** of a logo is 32 px high, and 28 px on a phone. A wide logo gets smaller, so give the file a `viewBox`, or a width and a height.
 - **Each version has its own copy.** An old version keeps its logo until you build it again. The pages with all versions use the logo of the newest one.

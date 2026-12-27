@@ -49,7 +49,7 @@ export interface IPageIcon {
   readonly type: string;
   /** The sizes of the image, such as `32x32`, or `any` for an SVG. */
   readonly sizes?: string;
-  /** The theme that the image is for. Not there for the only favicon of a site. */
+  /** The color scheme of the system that the image is for. Not there for the only favicon of a site. */
   readonly scheme?: 'light' | 'dark';
 }
 

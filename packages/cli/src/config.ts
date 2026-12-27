@@ -212,13 +212,13 @@ export interface ILogoConfig {
 }
 
 /**
- * @summary The favicon of the site, with an image for the light and for the dark themes.
+ * @summary The favicon of the site, with an image for a system with light and with dark colors.
  * @public
  */
 export interface IFaviconConfig {
   /** The image, relative to this file: SVG, PNG or ICO. */
   readonly file: string;
-  /** The image for the dark themes, relative to this file. Default: `file`. */
+  /** The image for a system with dark colors, relative to this file. Default: `file`. */
   readonly dark?: string;
 }
 
@@ -229,7 +229,7 @@ export interface IFaviconConfig {
 export interface ISiteConfig {
   /** The logo in the header: an image, relative to this file, or an object with an image for each theme. Default: the first letter of the title. */
   readonly logo?: string | ILogoConfig;
-  /** The icon in the tabs of a browser: an SVG, PNG or ICO image, relative to this file, or an object with an image for each theme. It follows the theme of the page. Default: none. */
+  /** The icon in the tabs of a browser: an SVG, PNG or ICO image, relative to this file, or an object with an image for light and for dark colors. It follows the system, because a tab has the colors of the system and not of the page. Default: none. */
   readonly favicon?: string | IFaviconConfig;
   /**
    * The web address of a line of the source, for links to your repository. `{file}` is the path from the workspace root, `{line}` the line, and `{commit}` the commit of the build, such as `https://github.com/owner/name/blob/{commit}/{file}#L{line}`. Default: none, and a page shows the path with no link.

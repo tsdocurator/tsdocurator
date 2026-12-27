@@ -139,7 +139,7 @@ describe('buildTheme', () => {
     expect(script).toContain('"tdc:notice:icons"');
   });
 
-  it('keeps the favicon for the theme of the page, and changes it with the theme (Q-38)', () => {
+  it('keeps the favicon for the colors of the system, and changes it with the system (Q-38)', () => {
     /** A link of the head, as far as the script uses it. */
     interface ILink {
       /** The attributes. */
@@ -175,27 +175,13 @@ describe('buildTheme', () => {
       addEventListener: (_type: string, listener: () => void) => (change = listener),
     };
     let change = (): void => undefined;
-    let theme: string | undefined;
-    let choose = (_theme: string | undefined): void => undefined;
+    // The reader chose the light theme for the pages. The tab still has the colors of the system.
+    const theme = 'light';
     const script = buildTheme().files.get('assets/js/theme.js') ?? '';
     const window = { matchMedia: () => system };
     runInNewContext(script.slice(script.indexOf('(function(){var r=')), {
       window,
       matchMedia: () => system,
-      MutationObserver: class {
-        /**
-         * @summary Keeps the function that a change of the theme calls.
-         * @param {() => void} listener The function.
-         */
-        constructor(listener: () => void) {
-          choose = (next) => {
-            theme = next;
-            listener();
-          };
-        }
-        /** Starts to look at the root element. */
-        observe(): void {}
-      },
       location: { protocol: 'https:' },
       localStorage: { getItem: () => null },
       document: {
@@ -207,18 +193,12 @@ describe('buildTheme', () => {
     const shown = (): unknown[] => head.map((link) => [...link.attributes].flat());
     // The link has no `media`, so a browser that does not know it on an icon shows the right one.
     expect(shown()).toEqual([['data-scheme', 'dark']]);
-    // The reader chooses the light theme on a dark system, then the dark one, then no theme.
-    choose('light');
-    expect(shown()).toEqual([['data-scheme', 'light']]);
-    change();
-    expect(shown()).toEqual([['data-scheme', 'light']]);
-    choose('dark');
-    expect(shown()).toEqual([['data-scheme', 'dark']]);
     system.matches = false;
     change();
-    expect(shown()).toEqual([['data-scheme', 'dark']]);
-    choose(undefined);
     expect(shown()).toEqual([['data-scheme', 'light']]);
+    system.matches = true;
+    change();
+    expect(shown()).toEqual([['data-scheme', 'dark']]);
   });
 
   it('links Google Fonts by default and none when fonts is false', () => {
