@@ -1443,6 +1443,46 @@
     transform: translateX(1.125rem);
   }
 
+  /*
+   * With forced colors, only a system color shows in a background. The accent of a swatch is
+   * information, so the swatch keeps its colors. Then its ring and its focus need a system color
+   * too: the saved theme can be the opposite of the system. Each swatch has a ring, because an
+   * accent can be almost the color of the page. The ring of the selected one is thicker.
+   */
+  @media (forced-colors: active) {
+    .tdc-swatches label {
+      border: 1px solid ButtonText;
+      padding: 3px;
+      forced-color-adjust: none;
+    }
+
+    .tdc-swatches label:has(input:checked) {
+      border: 3px solid Highlight;
+      padding: 1px;
+    }
+
+    .tdc-swatches label:has(input:focus-visible) {
+      outline-color: CanvasText;
+    }
+
+    .tdc-switch {
+      background: ButtonFace;
+    }
+
+    .tdc-switch::after {
+      background: ButtonText;
+    }
+
+    .tdc-switch:checked {
+      border-color: Highlight;
+      background: Highlight;
+    }
+
+    .tdc-switch:checked::after {
+      background: HighlightText;
+    }
+  }
+
   .tdc-appearance button {
     align-self: flex-start;
     padding: var(--ds-space-1) var(--ds-space-3);
@@ -2644,6 +2684,13 @@
     block-size: 0.75rem;
     border-radius: 50%;
     background: var(--ds-color-primary);
+  }
+
+  /* With forced colors, only a system color shows in a background. */
+  @media (forced-colors: active) {
+    .tdc-timeline h2::before {
+      background: CanvasText;
+    }
   }
 
   .tdc-steps-list,
