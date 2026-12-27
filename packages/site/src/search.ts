@@ -27,6 +27,7 @@
 import { commentMarkdownText, slugify } from '@tsdocurator/resources';
 
 import { shownSymbols } from './javadoc-pages.ts';
+import { moduleTitle } from './module-tree.ts';
 import type { ISiteContext } from './pages.ts';
 import { exampleAnchor } from './plan.ts';
 import { lineText, resourceTitle } from './resource-i18n.ts';
@@ -140,13 +141,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
   for (const [id, page] of plan.modules) {
     if (id !== page.project.info.name) {
       const kind = page.record?.file?.endsWith('.js') === true ? 'module-js' : 'module-ts';
-      add(
-        page.record?.importPath ?? page.record?.file ?? id,
-        '',
-        kind,
-        page.path,
-        page.project.info.name,
-      );
+      add(moduleTitle(page.project, id), '', kind, page.path, page.project.info.name);
     }
   }
   const sitePages: ReadonlyArray<readonly [string, string]> = [

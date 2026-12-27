@@ -44,6 +44,7 @@ import { resolveLocalLink } from '@tsdocurator/resources';
 import { examplesSection } from './examples.ts';
 import type { IPlaygroundPlan } from './playground.ts';
 import { escapeHtml, escapeUrl } from './html.ts';
+import { moduleLabel, moduleTitle, moduleTrail, moduleTree } from './module-tree.ts';
 import { isPrivate, type IModulePage, type ISitePlan, type ISymbolPage } from './plan.ts';
 import type { IHeritageLink, IRelations } from './relations.ts';
 import type { IHeaderLink, INewsOptions, ISocialLinks } from './generate.ts';
@@ -423,20 +424,6 @@ export function docFileOf(site: ISiteContext, symbol: IDocSymbol): string {
 const NAME_ORDER: Intl.Collator = new Intl.Collator('en', { sensitivity: 'base' });
 
 /**
- * @summary Returns the label of an entry point in the module tabs: the subpath, or `.` for the root.
- * @param {IProjectModel} project The project.
- * @param {ModuleId} module The module id of the entry point.
- * @returns {string} The label, for example `collections`.
- */
-function entryLabel(project: IProjectModel, module: ModuleId): string {
-  const name = project.info.name;
-  if (module === name) {
-    return '.';
-  }
-  return module.startsWith(`${name}/`) ? module.slice(name.length + 1) : module;
-}
-
-/**
  * @summary Writes the sidebar: the overview and the symbols of a module by kind, or the packages.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
@@ -459,17 +446,17 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
     const here = page.path === shell.path ? ' aria-current="page"' : '';
     html += `<a class="tdc-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
     for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
-      const group = page.symbols
-        .filter((symbol) => kinds.includes(symbol.kind))
-        .sort((a, b) => NAME_ORDER.compare(a.page.name, b.page.name));
+      const group = page.exports
+        .filter(({ symbol }) => kinds.includes(symbol.kind))
+        .sort((a, b) => NAME_ORDER.compare(a.name, b.name));
       if (group.length === 0) {
         continue;
       }
       const items = group
-        .map((symbol) => {
+        .map(({ name, symbol }) => {
           const target = site.plan.symbols.get(symbol.id);
           const current = symbol.id === shell.symbol ? ' aria-current="page"' : '';
-          const inner = `${icon(symbol.kind, true)}<span>${escapeHtml(symbol.page.name)}</span>`;
+          const inner = `${icon(symbol.kind, true)}<span>${escapeHtml(name)}</span>`;
           return `<li>${target === undefined ? inner : `<a href="${url(target.path)}"${current}>${inner}</a>`}</li>`;
         })
         .join('');
@@ -483,12 +470,12 @@ function sidebarHtml(site: ISiteContext, shell: IShell): string {
 }
 
 /**
- * @summary Writes the module tree of a project for the module dropdown: the entry points, and the barrels and namespaces under each, as nested lists.
+ * @summary Writes the module tree of a project for the module dropdown: the entry points, and the barrels and namespaces under each, as nested lists. The tree of an application has its folders.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
  * @param {IProjectModel} project The project.
- * @param {readonly IViewNode[]} nodes The nodes of the Imports view.
- * @param {boolean} top `true` for the entry points, which show their subpath.
+ * @param {readonly IViewNode[]} nodes The nodes.
+ * @param {IViewNode} [above] The node above them. Not there for the nodes at the top.
  * @returns {string} The HTML of the list items.
  */
 function moduleTreeHtml(
@@ -496,17 +483,14 @@ function moduleTreeHtml(
   shell: IShell,
   project: IProjectModel,
   nodes: readonly IViewNode[],
-  top: boolean,
+  above?: IViewNode,
 ): string {
   return nodes
     .map((node) => {
       const page = site.plan.modules.get(node.module);
-      const record = project.tree?.modules[node.module];
-      const label = top
-        ? entryLabel(project, node.module)
-        : (node.namespace ?? record?.file ?? record?.name ?? node.module);
+      const label = moduleLabel(project, node, above);
       const current = node.module === shell.module ? ' aria-current="page"' : '';
-      const text = `${icon(node.namespace === undefined ? 'module-ts' : 'namespace', true)}<span>${escapeHtml(label)}</span>`;
+      const text = `${moduleIcon(project, node)}<span>${escapeHtml(label)}</span>`;
       const link =
         page === undefined
           ? `<span class="tdc-tree-label">${text}</span>`
@@ -516,22 +500,29 @@ function moduleTreeHtml(
       }
       // A branch opens when it holds the current module, so the reader sees where the page is.
       // The toggle is its own control beside the link: a link in a summary is a nested control.
-      const open = containsModule(node, shell.module) ? ' open' : '';
-      return `<li class="tdc-branch">${link}<details${open}><summary><span class="tdc-visually-hidden">${site.i18n.t('nav.showUnder', { name: label })}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, false)}</ul></details></li>`;
+      const open = moduleTrail([node], shell.module).length > 0 ? ' open' : '';
+      return `<li class="tdc-branch">${link}<details${open}><summary><span class="tdc-visually-hidden">${site.i18n.t('nav.showUnder', { name: label })}</span></summary><ul>${moduleTreeHtml(site, shell, project, node.children, node)}</ul></details></li>`;
     })
     .join('');
 }
 
 /**
- * @summary Tells if a node of a view, or a node under it, is a module.
- * @param {IViewNode} node The node.
- * @param {ModuleId | undefined} module The module id.
- * @returns {boolean} `true` when the node holds the module.
+ * @summary Writes the icon of a module in a list: a namespace, a folder, or a module of its language.
+ * @param {IProjectModel} project The project.
+ * @param {IViewNode} node The node of the module.
+ * @returns {string} The HTML.
  */
-function containsModule(node: IViewNode, module: ModuleId | undefined): boolean {
-  return (
-    module !== undefined &&
-    (node.module === module || node.children.some((child) => containsModule(child, module)))
+function moduleIcon(project: IProjectModel, node: IViewNode): string {
+  const record = project.tree?.modules[node.module];
+  return icon(
+    node.namespace !== undefined
+      ? 'namespace'
+      : record?.kind === 'directory'
+        ? 'modules'
+        : /\.[cm]?jsx?$/.test(record?.file ?? '')
+          ? 'module-js'
+          : 'module-ts',
+    true,
   );
 }
 
@@ -571,7 +562,7 @@ ${kind === 'modules' ? title : ''}</div>`;
 }
 
 /**
- * @summary Writes the package bar: the documented packages, then the entry points of the current package.
+ * @summary Writes the package bar: the documented packages, then the modules of the current package.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
  * @returns {string} The HTML of the bar.
@@ -593,27 +584,28 @@ function barRegion(site: ISiteContext, shell: IShell): IPageRegion {
     shell.project?.info.name ?? '',
   );
   const project = shell.project;
-  const entries = project?.tree?.imports ?? [];
+  const entries = project === undefined ? [] : moduleTree(project);
   const tabs = entries
     .map((node) => {
       const page = project === undefined ? undefined : site.plan.modules.get(node.module);
-      const current = containsModule(node, shell.module) ? ' aria-current="true"' : '';
+      const current = moduleTrail([node], shell.module).length > 0 ? ' aria-current="true"' : '';
       return page === undefined || project === undefined
         ? ''
-        : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(entryLabel(project, node.module))}</a></li>`;
+        : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(moduleLabel(project, node))}</a></li>`;
     })
     .join('');
-  const currentEntry = entries.find((node) => containsModule(node, shell.module));
+  const trail = moduleTrail(entries, shell.module);
+  const here = trail.at(-1);
   const modules =
-    project === undefined || tabs === ''
+    project === undefined || entries.length === 0
       ? ''
       : barSectionHtml(
           'modules',
           site.i18n.t('nav.modules'),
           site.i18n.t('nav.allModules'),
           tabs,
-          moduleTreeHtml(site, shell, project, entries, true),
-          currentEntry === undefined ? '' : entryLabel(project, currentEntry.module),
+          moduleTreeHtml(site, shell, project, entries),
+          here === undefined ? '' : moduleLabel(project, here, trail.at(-2)),
         );
   return {
     label: site.i18n.text('nav.packagesAndModules'),
@@ -1554,12 +1546,15 @@ function accordionHtml(id: string, title: string, body: string): string {
 }
 
 /**
- * @summary Writes the page of a module: its overview, the barrels it reaches, and its symbols by kind.
+ * @summary Writes the page of a module: its overview, the barrels it reaches, and the symbols that it exports, by kind.
  *
  * @description
  * The page of the root entry point of a project is also the project page, so it lists the
  * other entry points of the project too. A project with no root entry point gets a page
- * with only that list.
+ * with only that list. The page of an application lists the modules of its folders.
+ *
+ * A symbol has one page, in the module that a user imports it from. The other modules that
+ * export it, such as the barrel of its folder, list it with a link to that page.
  *
  * @example
  * Example 1: Write a module page
@@ -1570,7 +1565,7 @@ function accordionHtml(id: string, title: string, body: string): string {
  * @example
  * Example 2: The page of a project with no root entry point
  * ```ts
- * modulePage(site, '@fx/lib-flat', { path, project, symbols: [] });
+ * modulePage(site, '@fx/lib-flat', { path, project, symbols: [], exports: [] });
  * ```
  *
  * @param {ISiteContext} site The site.
@@ -1607,55 +1602,48 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     );
     toc.push({ id: 'overview', label: overview });
   }
-  if (isProjectPage) {
-    const entries = (project.tree?.imports ?? [])
-      .filter((node) => node.module !== id)
-      .map((node) => {
-        const target = site.plan.modules.get(node.module);
-        return target === undefined
-          ? ''
-          : `<li><a href="${url(target.path)}">${icon('module-ts', true)}<code>${escapeHtml(node.module)}</code></a></li>`;
-      })
-      .filter((item) => item !== '');
-    if (entries.length > 0) {
+  const tree = moduleTree(project);
+  const trail = moduleTrail(tree, id);
+  const node = trail.at(-1);
+  // An application has no entry points: its page lists its modules.
+  const hasEntries = (project.tree?.imports ?? []).length > 0;
+  const lists: ReadonlyArray<
+    readonly [id: string, label: string, nodes: readonly IViewNode[], above: IViewNode | undefined]
+  > = [
+    [
+      'entry-points',
+      'section.entryPoints',
+      isProjectPage && hasEntries ? tree.filter((entry) => entry.module !== id) : [],
+      undefined,
+    ],
+    [
+      'modules',
+      'section.modules',
+      node === undefined ? (isProjectPage && !hasEntries ? tree : []) : node.children,
+      node,
+    ],
+  ];
+  for (const [listId, label, nodes, above] of lists) {
+    if (nodes.length > 0) {
       parts.push(
         accordionHtml(
-          'entry-points',
-          `${icon('modules')}${t('section.entryPoints')}`,
-          `<ul class="tdc-exports">${entries.join('')}</ul>`,
+          listId,
+          `${icon('modules')}${t(label)}`,
+          moduleListHtml(site, path, project, nodes, above),
         ),
       );
-      toc.push({ id: 'entry-points', label: site.i18n.text('section.entryPoints') });
+      toc.push({ id: listId, label: site.i18n.text(label) });
     }
   }
-  const node = findViewNode(project.tree?.imports ?? [], id);
-  const barrels = (node?.children ?? []).map((child) => {
-    const target = site.plan.modules.get(child.module);
-    const childIcon = child.namespace === undefined ? 'module-ts' : 'namespace';
-    const label = `${icon(childIcon, true)}<code>${escapeHtml(child.namespace ?? project.tree?.modules[child.module]?.file ?? child.module)}</code>`;
-    return target === undefined
-      ? `<li><span>${label}</span></li>`
-      : `<li><a href="${url(target.path)}">${label}</a></li>`;
-  });
-  if (barrels.length > 0) {
-    parts.push(
-      accordionHtml(
-        'modules',
-        `${icon('modules')}${t('section.modules')}`,
-        `<ul class="tdc-exports">${barrels.join('')}</ul>`,
-      ),
-    );
-    toc.push({ id: 'modules', label: site.i18n.text('section.modules') });
-  }
   for (const [groupId, label, groupIcon, kinds] of EXPORT_GROUPS) {
-    const group = page.symbols.filter((symbol) => kinds.includes(symbol.kind));
+    const group = page.exports.filter(({ symbol }) => kinds.includes(symbol.kind));
     if (group.length === 0) {
       continue;
     }
     toc.push({ id: groupId, label: site.i18n.text(label) });
-    const rows = group.map((symbol) => {
+    const rows = group.map(({ name: exported, symbol }) => {
       const target = site.plan.symbols.get(symbol.id);
-      const name = `${icon(symbol.kind, true)}<code>${escapeHtml(symbol.page.name)}</code>`;
+      const name = `${icon(symbol.kind, true)}<code>${escapeHtml(exported)}</code>`;
       const summary = shortSummaryHtml(
         docOf(site, symbol),
         renderContext(site, path, docFileOf(site, symbol)),
@@ -1677,7 +1665,18 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     );
     toc.push(examples.toc);
   }
-  const title = record?.importPath ?? record?.file ?? project.info.name;
+  const title = moduleTitle(project, id);
+  // The way from the package to the module. The page of the package is the first step already.
+  const steps = trail.flatMap((each, index): ICrumb[] => {
+    const at = site.plan.modules.get(each.module)?.path;
+    const label =
+      index === 0
+        ? moduleTitle(project, each.module)
+        : moduleLabel(project, each, trail[index - 1]);
+    return each.module === project.info.name
+      ? []
+      : [{ label, ...(at === undefined ? {} : { path: at }) }];
+  });
   const kindIcon = isProjectPage
     ? 'package'
     : record?.file?.endsWith('.js') === true
@@ -1692,7 +1691,10 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       { label: site.i18n.text('nav.overview'), path: site.plan.overview },
       ...(isProjectPage
         ? [{ label: project.info.name }]
-        : [{ label: project.info.name, path: site.plan.projectPath(project) }, { label: title }]),
+        : [
+            { label: project.info.name, path: site.plan.projectPath(project) },
+            ...(steps.length === 0 ? [{ label: title }] : steps),
+          ]),
     ],
     main: `<article class="tdc-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
 <header class="tdc-module-header"><p class="tdc-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
@@ -1704,22 +1706,40 @@ ${parts.join('\n')}
 }
 
 /**
- * @summary Finds the node of a module in a view.
- * @param {readonly IViewNode[]} nodes The nodes of the view.
- * @param {string} id The module id.
- * @returns {IViewNode | undefined} The node, or `undefined`.
+ * @summary Writes a list of modules, each with a link to its page and the summary of its file overview.
+ * @param {ISiteContext} site The site.
+ * @param {string} path The path of the page that has the list.
+ * @param {IProjectModel} project The project of the modules.
+ * @param {readonly IViewNode[]} nodes The nodes of the modules.
+ * @param {IViewNode} [above] The node of the page, for the short names of the modules under it.
+ * @returns {string} The HTML.
  */
-function findViewNode(nodes: readonly IViewNode[], id: string): IViewNode | undefined {
-  for (const node of nodes) {
-    if (node.module === id) {
-      return node;
+function moduleListHtml(
+  site: ISiteContext,
+  path: string,
+  project: IProjectModel,
+  nodes: readonly IViewNode[],
+  above?: IViewNode,
+): string {
+  const items = nodes.map((node) => {
+    const target = site.plan.modules.get(node.module);
+    const record = project.tree?.modules[node.module];
+    const label =
+      above === undefined ? moduleTitle(project, node.module) : moduleLabel(project, node, above);
+    const name = `${moduleIcon(project, node)}<code>${escapeHtml(label)}</code>`;
+    if (target === undefined) {
+      // A folder of an application: the modules under it are one level down.
+      const inner = moduleListHtml(site, path, project, node.children, node);
+      return `<li><span>${name}</span>${inner}</li>`;
     }
-    const found = findViewNode(node.children, id);
-    if (found !== undefined) {
-      return found;
-    }
-  }
-  return undefined;
+    const file = `${project.info.dir === '' ? '' : `${project.info.dir}/`}${record?.file ?? ''}`;
+    const summary = shortSummaryHtml(
+      site.i18n.doc(record?.doc, `mod:${node.module}`),
+      renderContext(site, path, file),
+    );
+    return `<li><a href="${escapeUrl(relativeUrl(path, target.path))}">${name}</a>${summary}</li>`;
+  });
+  return `<ul class="tdc-exports">${items.join('')}</ul>`;
 }
 
 /**

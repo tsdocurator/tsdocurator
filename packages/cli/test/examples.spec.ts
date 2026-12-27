@@ -106,10 +106,10 @@ describe('the examples in the model', () => {
 });
 
 describe('the examples on the pages', () => {
-  it('shows every example one time, on the page of its folder or of the entry point above it', () => {
-    // `text` is a namespace of the root entry point, so the root page has its examples.
-    expect(examplesOf(page('index.html'))).toEqual([
-      'example-lib-barrels-limit',
+  it('shows every example one time, on the page of its folder', () => {
+    expect(examplesOf(page('index.html'))).toEqual(['example-lib-barrels-limit']);
+    // `text` is a namespace of the root entry point. Its barrel has a page, with its examples.
+    expect(examplesOf(page('src/text/index.ts/index.html'))).toEqual([
       'example-collections-jobs-2',
     ]);
     const collections = examplesOf(page('collections/index.html'));
@@ -150,11 +150,13 @@ describe('the examples on the pages', () => {
   it('links the text of the examples to symbols, resources and other examples', () => {
     const html = page('index.html');
     expect(html).toContain('<a href="../../../resources/docs/GUIDE.html#install">guide</a>');
+    expect(html).toMatch(/<a href="limit\.html"><bdi>limit/);
     expect(html).toContain(
       '<a href="collections/index.html#examples-packages-lib-barrels-src-collections">collections</a>',
     );
-    expect(html).toMatch(/<a href="limit\.html"><bdi>limit/);
-    expect(html).toContain('<span class="tdc-unlinked"><bdi>NoSuchExample</bdi></span>');
+    expect(page('src/text/index.ts/index.html')).toContain(
+      '<span class="tdc-unlinked"><bdi>NoSuchExample</bdi></span>',
+    );
     const broken = siteProblems(site.files, site.copies).broken;
     expect(broken.filter((link) => link.includes('example'))).toEqual([]);
   });
@@ -177,8 +179,8 @@ describe('the examples on the pages', () => {
       ),
     }));
     const many = generateSite({ ...model, examples: files }, { version: '1.0.0' });
-    const html = many.files.get('1.0.0/en/api/@fx/lib-barrels/index.html') ?? '';
-    expect(html).toContain('id="example-lib-barrels-limit-1"><summary>');
+    const html = many.files.get('1.0.0/en/api/@fx/lib-barrels/collections/index.html') ?? '';
+    expect(html).toContain('id="example-collections-jobs-1"><summary>');
   });
 
   it('marks the text as not translated in another locale, and translates the labels', () => {

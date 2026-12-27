@@ -1,6 +1,6 @@
 # Examples: text
 
-The folder has no page of its own, so the page of the root entry point shows its examples.
+The root entry point exports the folder as a namespace. The page of the folder shows its examples.
 
 ## Pad a number
 

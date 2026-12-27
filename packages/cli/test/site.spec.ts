@@ -81,7 +81,7 @@ describe('the static site of the pnpm fixture', () => {
     expect(problems.broken).toEqual([]);
     expect(problems.unlinked.sort()).toEqual([
       // An example of the fixture has a reference that does not resolve, on purpose.
-      '1.0.0/en/api/@fx/lib-barrels/index.html: <bdi>NoSuchExample</bdi>',
+      '1.0.0/en/api/@fx/lib-barrels/src/text/index.ts/index.html: <bdi>NoSuchExample</bdi>',
       '1.0.0/en/api/@fx/lib-links/describe.html: <code>NoSuchThing</code>',
       '1.0.0/en/api/@fx/lib-links/index.html: <code>NoSuchThing</code>',
       // The index repeats the summary of describe().
@@ -92,6 +92,58 @@ describe('the static site of the pnpm fixture', () => {
       '1.0.0/en/resources/docs/notes/LINKS.html: missing page',
       '1.0.0/en/resources/docs/notes/LINKS.html: secret',
     ]);
+  });
+
+  it('has a link for every module in the menus, so no barrel is out of reach', () => {
+    for (const [path, html] of site.files) {
+      if (path.startsWith('1.0.0/en/api/') && path.endsWith('/index.html')) {
+        // Only a folder of an application has no page, because it has no file.
+        const plain = [...html.matchAll(/<span class="tdc-tree-label">(.*?)<\/span><\/span>/g)];
+        expect(
+          plain.filter(([, label]) => !label?.includes('tdc-i-modules')),
+          path,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('shows a barrel under its entry point, with its docs and a link to each symbol that it exports', () => {
+    const root = file('1.0.0/en/api/@fx/lib-barrels/index.html');
+    expect(root).toMatch(
+      /id="modules" open>.*<a href="src\/text\/index\.ts\/index\.html">.*<code>text<\/code><\/a><p[^>]*>Text helpers\./s,
+    );
+    const html = file('1.0.0/en/api/@fx/lib-barrels/src/text/index.ts/index.html');
+    expect(html).toContain('<h1>src/text</h1>');
+    expect(html).toContain('The root entry point exports this barrel as the namespace');
+    expect(html).toMatch(
+      /<li><a href="\.\.\/\.\.\/\.\.\/index\.html">@fx\/lib-barrels<\/a><\/li><li aria-current="page">text<\/li>/,
+    );
+    // The page of the symbol is on the entry point, with the name that a user imports.
+    expect(html).toMatch(
+      /<a href="\.\.\/\.\.\/\.\.\/text\.padStart\.html">(?:<span[^>]*><\/span>)*<code>padStart<\/code>/,
+    );
+    // The menu is open at the barrel.
+    expect(html).toContain('<span class="tdc-more-current">text</span>');
+  });
+
+  it('lists on an entry point the symbols whose page is on the root entry point', () => {
+    const html = file('1.0.0/en/api/@fx/lib-barrels/collections/index.html');
+    expect(html).toMatch(/<a href="\.\.\/PriorityQueue\.html">(?:<span[^>]*><\/span>)*<code>/);
+    // The sidebar has the same list.
+    expect(html).toMatch(/tdc-side-list">.*<a href="\.\.\/PriorityQueue\.html">/s);
+  });
+
+  it('lists the modules of an application by folder, because it has no entry points', () => {
+    const html = file('1.0.0/en/api/@fx/web-app/index.html');
+    const list = html.slice(html.indexOf('id="modules"'));
+    expect(list).toMatch(/<a href="src\/routes\/index\.ts\/index\.html">.*?<code>src\/routes</);
+    expect(list).toMatch(/<code>src\/services<\/code><\/span><ul/);
+    expect(list).toMatch(/<a href="src\/services\/greeter\.ts\/index\.html">.*?<code>greeter\.ts</);
+    expect(html).toContain('<div class="tdc-bar-section tdc-modules">');
+    expect(html).not.toContain('id="entry-points"');
+    expect(file('1.0.0/en/api/@fx/web-app/src/routes/home.ts/index.html')).toContain(
+      '<h1>src/routes/home.ts</h1>',
+    );
   });
 
   it('writes complete pages with no absolute path of the workspace', () => {

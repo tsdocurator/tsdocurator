@@ -251,8 +251,8 @@ describe('the examples', () => {
     expect(html).toMatch(
       /<div class="tdc-document tdc-example-text" lang="en" dir="ltr" data-untranslated="Non traduit"><p>Real uses/,
     );
-    // The other file on the page has none at all: one note, and labels in the page language.
-    expect(html).toMatch(
+    // The file of another folder has none at all: one note, and labels in the page language.
+    expect(page('fr/api/@fx/lib-barrels/src/text/index.ts/index.html')).toMatch(
       /<section class="tdc-example-file" id="[^"]*text" lang="en" dir="ltr" data-untranslated="Non traduit">/,
     );
     expect(page('en/api/@fx/lib-barrels/index.html')).not.toContain('data-untranslated');

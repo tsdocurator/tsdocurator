@@ -55,6 +55,7 @@ export type { ISignInOptions } from './sign-in.ts';
 export {
   isPrivate,
   planSite,
+  type IModuleExport,
   type IModulePage,
   type IPlanOptions,
   type ISitePlan,

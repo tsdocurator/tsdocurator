@@ -187,6 +187,11 @@ describe.each(TYPESCRIPTS)(
             typeOnly: false,
           },
         ]);
+        // The text under `@module` is the overview. The body of a comment is its summary.
+        const text = result.modules.find((module) => module.file === 'src/text/index.ts');
+        expect(text?.doc?.body[0]).toMatchObject({
+          text: 'Text helpers. The root entry point exports this barrel as the namespace ',
+        });
         // The internal barrel is a module of the project too.
         expect(result.modules.map((module) => module.file)).toContain(
           'src/collections/internal/index.ts',
@@ -234,6 +239,12 @@ describe.each(TYPESCRIPTS)(
         defaultValue: "'en'",
       });
       expect(format?.returnType).toEqual({ text: 'string', written: true });
+      // The text after `@fileoverview` is the overview. The text after `@module` is a name.
+      expect(result.modules.find((module) => module.file === 'src/index.js')?.doc?.body).toEqual([
+        expect.objectContaining({
+          text: 'Money helpers in plain JavaScript. The types come from JSDoc.',
+        }),
+      ]);
       expect(symbol(result, 'src/money.js:Money')).toMatchObject({
         kind: 'object',
         members: ['src/money.js:Money#amount', 'src/money.js:Money#currency'],

@@ -1388,11 +1388,63 @@ function overviewOf(context: IContext, file: TS.SourceFile): Pick<IModuleExtract
     for (const range of ts.getLeadingCommentRanges(file.text, start) ?? []) {
       const text = file.text.slice(range.pos, range.end);
       if (text.startsWith('/**') && OVERVIEW_TAG.test(text)) {
-        return { doc: parseComment(context, file, range.pos, range.end) };
+        return { doc: withOverviewText(parseComment(context, file, range.pos, range.end), file) };
       }
     }
   }
   return {};
+}
+
+/**
+ * @summary Moves the text after an overview tag to the body of the comment, when the comment has no other summary.
+ * @description
+ * JSDoc writes the overview after `@fileoverview`. After `@module`, the text of the same line is
+ * the name of the module, and the lines under it are the overview:
+ *
+ * ```text
+ *   @fileoverview Text helpers.      @module lib/text
+ *                                    Text helpers.
+ * ```
+ * @param {IDocComment} doc The comment.
+ * @param {TS.SourceFile} file The file of the comment.
+ * @returns {IDocComment} The comment, or a new one with the text in its body.
+ */
+function withOverviewText(doc: IDocComment, file: TS.SourceFile): IDocComment {
+  const hasText = (nodes: readonly IInlineNode[]): boolean =>
+    nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
+  if (
+    hasText(doc.body) ||
+    doc.blocks.some((each) => each.canonicalName === 'summary' && hasText(each.content))
+  ) {
+    return doc;
+  }
+  for (const block of doc.blocks) {
+    const [first] = block.content;
+    if (first === undefined || !OVERVIEW_TAG.test(`@${block.canonicalName}`)) {
+      continue;
+    }
+    let body = block.content;
+    if (
+      block.canonicalName === 'module' &&
+      !file.text.slice(block.nameRange.end, first.range.start).includes('\n')
+    ) {
+      // The first line is the name of the module.
+      const at = body.findIndex((node) => node.kind === 'text' && node.text.includes('\n'));
+      const line = body[at];
+      body =
+        line?.kind === 'text'
+          ? [
+              { ...line, text: line.text.slice(line.text.indexOf('\n') + 1).trimStart() },
+              ...body.slice(at + 1),
+            ]
+          : [];
+    }
+    if (hasText(body)) {
+      const blocks = doc.blocks.map((each) => (each === block ? { ...each, content: [] } : each));
+      return { ...doc, body, blocks };
+    }
+  }
+  return doc;
 }
 
 /**

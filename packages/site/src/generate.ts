@@ -67,6 +67,7 @@ import {
 import { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
 import { builtInMessages, createTranslator, type ICatalog, type ITranslator } from './i18n.ts';
 import { overviewPage } from './landing.ts';
+import { moduleLabel, moduleTitle, moduleTree } from './module-tree.ts';
 import type { INewsItem } from './news.ts';
 import { HTML_WRITER, RECORD_WRITER, type IPageWriter } from './page-writer.ts';
 import { isPrivate, planSite, type ISitePlan } from './plan.ts';
@@ -255,28 +256,30 @@ function readTree(folder: string, base: string): Array<[string, string]> {
 }
 
 /**
- * @summary Makes the sidebar data of a project from its Imports view.
+ * @summary Makes the sidebar data of a project from its module tree.
  * @param {ISitePlan} plan The plan.
  * @param {IProjectModel} project The project.
- * @param {readonly IViewNode[]} nodes The nodes of the view.
+ * @param {readonly IViewNode[]} nodes The nodes of the tree.
+ * @param {IViewNode} [above] The node above them. Not there for the nodes at the top.
  * @returns {INavNode[]} The sidebar nodes.
  */
 function navNodes(
   plan: ISitePlan,
   project: IProjectModel,
   nodes: readonly IViewNode[],
+  above?: IViewNode,
 ): INavNode[] {
   const local = (path: string): string => path.slice(plan.prefix.length + 1);
   return nodes.map((node) => {
-    const record = project.tree?.modules[node.module];
     const page = plan.modules.get(node.module);
     const symbols = (page?.symbols ?? []).flatMap((symbol): INavNode[] => {
       const path = plan.symbols.get(symbol.id)?.path;
       return path === undefined ? [] : [{ label: symbol.page.name, path: local(path) }];
     });
-    const children = [...navNodes(plan, project, node.children), ...symbols];
+    const children = [...navNodes(plan, project, node.children, node), ...symbols];
     return {
-      label: node.namespace ?? record?.importPath ?? record?.name ?? node.module,
+      label:
+        above === undefined ? moduleTitle(project, node.module) : moduleLabel(project, node, above),
       ...(page === undefined ? {} : { path: local(page.path) }),
       ...(children.length === 0 ? {} : { children }),
     };
@@ -754,7 +757,7 @@ function planPart(
   for (const project of model.projects.filter((each) => each.status === 'documented')) {
     data.set(
       `${folder}/data/nav/${navFileOf(project)}`,
-      navScript(project.info.name, navNodes(sourcePlan, project, project.tree?.imports ?? [])),
+      navScript(project.info.name, navNodes(sourcePlan, project, moduleTree(project))),
     );
   }
   return { contexts, plans, data };

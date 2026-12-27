@@ -5,7 +5,9 @@
  * {@linkcode planSite} reads the linked model once and makes a {@linkcode ISitePlan}:
  *
  * ```text
- *   documented project --> its module pages: every entry point, and every module that holds a symbol page
+ *   documented project --> its module pages: every entry point, every barrel that it reaches, and every
+ *                          module that holds a symbol page. A project with no entry points: every file
+ *                          that exports something or has a file overview
  *   top-level symbol   --> a symbol page in the folder of its page module, if the module is public
  *                          (or the project is not a library)
  *   member             --> an anchor on the page of its top-level symbol, if it is not private
@@ -38,6 +40,7 @@ import type {
   SymbolRef,
 } from '@tsdocurator/core/model';
 
+import { moduleIds, moduleTree } from './module-tree.ts';
 import { anchorFor, fileNameFor, moduleFolder } from './urls.ts';
 
 /**
@@ -54,6 +57,17 @@ export interface IPlanOptions {
 }
 
 /**
+ * @summary One name that a module page lists.
+ * @public
+ */
+export interface IModuleExport {
+  /** The name in this module. A module can export a symbol with another name than its page has. */
+  readonly name: string;
+  /** The symbol. */
+  readonly symbol: IDocSymbol;
+}
+
+/**
  * @summary One module page of the site.
  * @public
  */
@@ -66,6 +80,8 @@ export interface IModulePage {
   readonly record?: IModuleRecord;
   /** The top-level symbols whose page is in this module, in model order. */
   readonly symbols: readonly IDocSymbol[];
+  /** What the page lists: `symbols`, then the other symbols that the module exports. Their page is in another module, such as the entry point. */
+  readonly exports: readonly IModuleExport[];
 }
 
 /**
@@ -224,7 +240,8 @@ function exampleSlug(text: string): string {
  *
  * ```text
  *   packages/core/src/testing/EXAMPLES.md --> src/testing/index.ts  @webkrnl/core/testing
- *   packages/core/src/state/EXAMPLES.md   --> src/state/index.ts    no page
+ *   packages/core/src/state/EXAMPLES.md   --> src/state/index.ts    a barrel of @webkrnl/core
+ *   packages/core/src/notes/EXAMPLES.md   --> src/notes/index.ts    no page
  *                                         --> src/index.ts          @webkrnl/core
  * ```
  *
@@ -269,14 +286,38 @@ function exampleModule(
 }
 
 /**
+ * @summary Lists what a module page shows: its own symbols, then the other symbols that it exports.
+ * @param {IDocModel} model The model.
+ * @param {IModuleRecord | undefined} record The module.
+ * @param {readonly IDocSymbol[]} own The symbols whose page is in the module.
+ * @returns {IModuleExport[]} The names. A symbol is in the list one time.
+ */
+function exportsOf(
+  model: IDocModel,
+  record: IModuleRecord | undefined,
+  own: readonly IDocSymbol[],
+): IModuleExport[] {
+  const listed = new Map<SymbolRef, IModuleExport>(
+    own.map((symbol) => [symbol.id, { name: symbol.page.name, symbol }]),
+  );
+  for (const { name, target } of record?.exports ?? []) {
+    const symbol = target === undefined ? undefined : model.symbols[target];
+    if (symbol !== undefined && !listed.has(symbol.id)) {
+      listed.set(symbol.id, { name, symbol });
+    }
+  }
+  return [...listed.values()];
+}
+
+/**
  * @summary Plans the pages of the site from the linked model.
  *
  * @description
- * The function gives a page to every entry point of every documented project, to every
- * public module that holds the page of a top-level symbol, and to every top-level symbol
- * on such a module. In a project that is not a library, every module counts as public,
- * because an application has no entry points. A project with no root entry point gets a
- * project page at the folder of its name.
+ * The function gives a page to every entry point of every documented project, to every barrel
+ * that an entry point reaches, to every public module that holds the page of a top-level
+ * symbol, and to every top-level symbol on such a module. In a project that is not a library,
+ * every module counts as public, because an application has no entry points. A project with no
+ * root entry point gets a project page at the folder of its name.
  *
  * @example
  * Example 1: Count the pages
@@ -323,10 +364,11 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
         symbolsOf.set(symbol.page.module, [...(symbolsOf.get(symbol.page.module) ?? []), symbol]);
       }
     }
-    const ids = [
-      ...tree.imports.map((node) => node.module),
-      ...[...symbolsOf.keys()].filter((id) => !tree.imports.some((node) => node.module === id)),
-    ];
+    const ids = new Set<ModuleId>([
+      // A folder of an application has no page. It only holds the modules under it.
+      ...moduleIds(moduleTree(project)).filter((id) => tree.modules[id]?.kind !== 'directory'),
+      ...symbolsOf.keys(),
+    ]);
     for (const id of ids) {
       const record = tree.modules[id];
       const folder = folderPath(id);
@@ -335,6 +377,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
         project,
         ...(record === undefined ? {} : { record }),
         symbols: symbolsOf.get(id) ?? [],
+        exports: exportsOf(model, record, symbolsOf.get(id) ?? []),
       });
       if (record?.file !== undefined) {
         files.set(project.info.dir === '' ? record.file : `${project.info.dir}/${record.file}`, id);
@@ -356,6 +399,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
         path: `${folderPath(project.info.name)}/index.html`,
         project,
         symbols: [],
+        exports: [],
       });
     }
   }
