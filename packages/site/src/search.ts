@@ -212,6 +212,18 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
 export type PackedEntry = ReadonlyArray<string | number>;
 
 /**
+ * @summary One page of a packed search index: its folder, and its file name when no other part of the index has it.
+ * @description
+ * | Form             | The file                                                       |
+ * | ---------------- | -------------------------------------------------------------- |
+ * | `folder`         | has the name of the first entry of the page, as a symbol page has |
+ * | `[folder]`       | `index.html`                                                   |
+ * | `[folder, name]` | has another name, for example of a document                    |
+ * @public
+ */
+export type PackedPage = number | readonly [folder: number, name?: string];
+
+/**
  * @summary The search index as the script has it, with no text twice.
  * @public
  */
@@ -222,8 +234,8 @@ export interface IPackedSearchIndex {
   readonly kinds: readonly string[];
   /** The folders of the pages, relative to `prefix`, each with a `/` at its end. */
   readonly folders: readonly string[];
-  /** The pages: the position of the folder, and the file name with no `.html`. */
-  readonly pages: ReadonlyArray<readonly [folder: number, name: string]>;
+  /** The pages, with no `.html`. */
+  readonly pages: readonly PackedPage[];
   /** The module ids and package names. */
   readonly places: readonly string[];
   /** The owners of members and headings. The first is the empty owner. */
@@ -233,10 +245,10 @@ export interface IPackedSearchIndex {
 }
 
 /**
- * @summary Packs a search index: folders and owners become tables, and a row leaves out what it shares with the row before it.
+ * @summary Packs a search index: folders and owners become tables, a row leaves out what it shares with the row before it, and a page leaves out the name of its symbol.
  *
  * @description
- * On the WebKrnl docs the packed index has less than half of the size. The function
+ * On the WebKrnl docs the packed index has about a third of the size. The function
  * `prepare` of `assets/js/search-core.js` makes the full index again.
  *
  * @example
@@ -260,6 +272,12 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
   const folders = table();
   const owners = table();
   owners.at('');
+  const firstNames = new Map<number, string>();
+  for (const [name, , , page] of index.entries) {
+    if (!firstNames.has(page)) {
+      firstNames.set(page, name);
+    }
+  }
   let last: readonly [owner: number, page: number, place: number] = [-1, -1, -1];
   const entries = index.entries.map(([name, owner, kind, page, anchor, place]): PackedEntry => {
     const next = [owners.at(owner), page, place] as const;
@@ -275,9 +293,14 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
     prefix: index.prefix,
     kinds: index.kinds,
     folders: folders.list,
-    pages: index.pages.map((path) => {
+    pages: index.pages.map((path, page): PackedPage => {
       const slash = path.lastIndexOf('/') + 1;
-      return [folders.at(path.slice(0, slash)), path.slice(slash).replace(/\.html$/, '')] as const;
+      const folder = folders.at(path.slice(0, slash));
+      const name = path.slice(slash).replace(/\.html$/, '');
+      if (name === 'index') {
+        return [folder];
+      }
+      return name === firstNames.get(page) ? folder : [folder, name];
     }),
     places: index.places,
     owners: owners.list,

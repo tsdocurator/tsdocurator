@@ -69,6 +69,7 @@ export {
   type IPackedSearchIndex,
   type ISearchIndex,
   type PackedEntry,
+  type PackedPage,
   type SearchEntry,
 } from './search.ts';
 export type { IPlaygroundEnvironment, IPlaygroundOptions } from './playground.ts';

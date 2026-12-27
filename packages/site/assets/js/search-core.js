@@ -13,7 +13,7 @@
  *   index.prefix  "1.0.0/en"                  the folder of the pages; result paths start with it
  *   index.kinds   [kind, ...]                 icon names, for example "class"
  *   index.folders [folder, ...]               folders of the pages, relative to the prefix
- *   index.pages   [[folder, file], ...]       the pages, with no ".html"
+ *   index.pages   [folder, [folder, file], ...]  the pages, with no ".html" (PackedPage in packages/site/src/search.ts)
  *   index.places  [place, ...]                module ids and package names
  *   index.owners  [owner, ...]                owners of members and headings; the first is ""
  *   index.entries [[name, kind, ...], ...]    packed rows (PackedEntry in packages/site/src/search.ts)
@@ -102,9 +102,6 @@
    * @returns {void}
    */
   function unpack(index) {
-    index.pages = index.pages.map(function (page) {
-      return index.folders[page[0]] + page[1] + '.html';
-    });
     var last = [0, 0, 0];
     index.entries = index.entries.map(function (row) {
       if (row.length >= 5) {
@@ -119,6 +116,18 @@
         anchor = slug(name);
       }
       return [name, owner, row[1], last[1], anchor, last[2]];
+    });
+    // A page with only a folder has the name of its first entry.
+    var firstNames = [];
+    index.entries.forEach(function (entry) {
+      if (firstNames[entry[3]] === undefined) {
+        firstNames[entry[3]] = entry[0];
+      }
+    });
+    index.pages = index.pages.map(function (page, position) {
+      return typeof page === 'number'
+        ? index.folders[page] + firstNames[position] + '.html'
+        : index.folders[page[0]] + (page[1] || 'index') + '.html';
     });
     delete index.folders;
   }

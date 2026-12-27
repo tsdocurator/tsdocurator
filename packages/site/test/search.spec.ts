@@ -106,20 +106,28 @@ describe('the packed index', () => {
   it('gives the same index after the engine unpacks it', () => {
     const full: ISearchIndex = {
       ...index(),
+      pages: [...index().pages, 'docs/getting-started.html'],
       entries: [
         ...index().entries,
         ['[Symbol.iterator]', 'Queue', 5, 3, 'symbol-iterator', 1],
         ['Getting started: 1.', 'Guide', 5, 3, 'getting-started-1', 1],
         ['Again', 'Guide', 5, 3, 'again-1', 1],
         ['An example', '', 5, 3, 'example-one', 1],
+        ['Getting started', '', 5, 6, '', 0],
       ],
     };
     const packed = packSearchIndex(full);
     expect(packed.entries[3]).toEqual(['peek', 5, 1, 2, 1]);
     expect(packed.entries[9]).toEqual(['Getting started: 1.', 5, 3, 3, 1, 1]);
+    expect(packed.pages).toEqual([[0], [1], 0, 0, 0, 0, [2, 'getting-started']]);
     const unpacked = engine.prepare(JSON.parse(JSON.stringify(packed)) as ISearchIndex);
     expect(unpacked.pages).toEqual(full.pages);
     expect(unpacked.entries).toEqual(full.entries);
+  });
+
+  it('writes the name of a symbol one time', () => {
+    const text = JSON.stringify(packSearchIndex(index()));
+    expect(text.split('"ring_buffer"')).toHaveLength(2);
   });
 });
 
