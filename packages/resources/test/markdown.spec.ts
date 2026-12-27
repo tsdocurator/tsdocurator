@@ -98,7 +98,7 @@ describe('renderMarkdown', () => {
       '```ts file=main.ts\nconst a = 1 < 2;\n```\n\n| A |\n| - |\n| b |\n',
     );
     expect(out.html).toContain(
-      '<pre class="tdc-code" tabindex="0" data-language="ts"><code>const a = 1 &lt; 2;\n</code></pre>',
+      '<pre class="tdc-code" tabindex="0" data-language="ts"><code><span class="tdc-keyword">const</span> <span class="tdc-param">a</span> = <span class="tdc-number">1</span> &lt; <span class="tdc-number">2</span>;\n</code></pre>',
     );
     expect(out.html).toContain(
       '<div class="tdc-table-wrap" tabindex="0"><table class="tdc-table">',

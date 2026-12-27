@@ -134,7 +134,10 @@ describe('the examples on the pages', () => {
     expect(html).toContain('data-runtime="browser">Browser only</span>');
     expect(html).toMatch(/A <strong>scheduler<\/strong> runs the jobs in this order:<\/p>\s*<ol>/);
     expect(html).toContain('<figcaption><code>rank.ts</code></figcaption>');
-    expect(html).toContain('const jobs = new PriorityQueue&lt;number&gt;(byRank);');
+    // The spans of the colors are between the words of the code.
+    expect(html.replace(/<\/?span[^>]*>/g, '')).toContain(
+      'const jobs = new PriorityQueue&lt;number&gt;(byRank);',
+    );
     expect(html).toMatch(
       /tdc-example-output"><figcaption>Output<\/figcaption><pre[^>]*><code>1<\/code><\/pre>/,
     );

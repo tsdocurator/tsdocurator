@@ -229,6 +229,8 @@ describe('the static site of the pnpm fixture', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html).toContain('<pre class="tdc-signature" tabindex="0">');
     expect(html).toContain('<pre class="tdc-code" tabindex="0" data-language="ts">');
+    // The code of a doc comment has colors, and it is still in the page as one text.
+    expect(html).toMatch(/data-language="ts"><code>[^]*?<span class="tdc-keyword">/);
     // The module tree names the branch that its toggle opens.
     expect(html).toContain(
       '<details open><summary><span class="tdc-visually-hidden">Show what is under .</span></summary>',

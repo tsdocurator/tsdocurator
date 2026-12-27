@@ -32,7 +32,8 @@ import type MarkdownIt from 'markdown-it';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 
-import { createMarkdownIt, escape, plainText, type IRenderEnv } from './markdown.ts';
+import { escape } from './escape.ts';
+import { createMarkdownIt, plainText, type IRenderEnv } from './markdown.ts';
 
 /**
  * @summary The options of {@linkcode renderCommentMarkdown}.

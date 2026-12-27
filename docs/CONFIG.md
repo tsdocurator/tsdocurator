@@ -337,6 +337,25 @@ In CI, get the full history, because the default checkout has one commit and no 
 
 A second run builds only the releases that are new, so the command can stay in the job.
 
+## Code colors
+
+Write the language after the three backticks of a code fence, such as `ts`, `tsx`, `vue`, `json`, `yaml`, `bash` or `diff`. The build then colors the code. [The languages of Shiki](https://shiki.style/languages) has every name. Code with no language, or with one that Shiki does not have, stays plain.
+
+`theme.tokens` changes the colors:
+
+| Token           | Colors                                                       |
+| --------------- | ------------------------------------------------------------ |
+| `code.keyword`  | `const`, `class`, `true`, a tag of HTML                      |
+| `code.control`  | `import`, `return`, `if`                                     |
+| `code.type`     | A type                                                       |
+| `code.function` | A function, and a command of a shell                         |
+| `code.variable` | A variable, a key of JSON, an attribute                      |
+| `code.string`   | A string, and a removed line of a `diff`                     |
+| `code.number`   | A number, and an added line of a `diff`                      |
+| `code.comment`  | A comment                                                    |
+
+`color.code-bg` is the color of the block, and `color.code-text` is the color of all other text in it. A new color needs a contrast of 4.5:1 on the block, in all four themes.
+
 ## Landing page and sign-in
 
 ### The landing page

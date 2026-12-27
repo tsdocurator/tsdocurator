@@ -26,6 +26,17 @@ Discovery reads the README of the root and of each project and every Markdown fi
 
 The title comes from `title` in the front matter, else the first `#` heading, else the file name. The layout comes from `type` in the front matter, else the file name (`CHANGELOG.md` is a changelog), else `document`.
 
+## Color code
+
+```ts
+import { highlightCode } from '@tsdocurator/resources';
+
+const html = `<pre><code>${highlightCode('return 1;', 'ts')}</code></pre>`;
+// <span class="tdc-control">return</span> <span class="tdc-number">1</span>;
+```
+
+`renderMarkdown` does this for each code fence. [Shiki](https://shiki.style) finds the parts, and each part gets the class of its role. The CSS of `@tsdocurator/theme` has a color for each class. Code in a language that Shiki does not have stays plain, and so does code with no language.
+
 ## Render Markdown
 
 ```ts

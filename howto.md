@@ -180,6 +180,7 @@ workspace:
 | To change            | Use                                                                  |
 | -------------------- | -------------------------------------------------------------------- |
 | A color or a size    | `theme.tokens`, for example `{ base: { color.primary: '#7a3db8' } }` |
+| The colors of code   | `theme.tokens`, for example `{ base: { code.keyword: '#7a3db8' } }`  |
 | The fonts            | `theme.fonts`                                                        |
 | An icon              | `theme.iconOverrides`, or `theme.icons` for all of them              |
 | Anything else        | `theme.css`, a file with your own CSS                                |

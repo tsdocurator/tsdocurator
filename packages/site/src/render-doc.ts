@@ -8,7 +8,7 @@
  * | --------------------------------- | -------------------------------------------------------- |
  * | text                              | Markdown: paragraphs, lists, tables, emphasis, quotes and links |
  * | code span, `{@code}`              | `<code>`                                                 |
- * | code fence                        | `<pre tabindex="0"><code>` with the language in `data-language`; focusable, so a keyboard can scroll it |
+ * | code fence                        | `<pre tabindex="0"><code>` with the language in `data-language` and a class for each part of the code; focusable, so a keyboard can scroll it |
  * | `{@link}`, `{@linkplain}`, `{@linkcode}`, `{@value}` | `<a>` to the target of the model; plain text when unresolved |
  * | `{@literal}` and other text tags  | escaped text                                             |
  *

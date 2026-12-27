@@ -245,7 +245,8 @@ describe('the examples', () => {
     expect(html).toMatch(
       /Un curseur sort de ses limites\. <a href="limit\.html"><bdi>limit<\/bdi>/,
     );
-    expect(html).toContain('console.log(limit(12, 0, 10)');
+    // The spans of the colors are between the words of the code.
+    expect(html.replace(/<\/?span[^>]*>/g, '')).toContain('console.log(limit(12, 0, 10)');
     // The intro of the same file has no translation, so it has the note.
     expect(html).toMatch(
       /<div class="tdc-document tdc-example-text" lang="en" dir="ltr" data-untranslated="Non traduit"><p>Real uses/,

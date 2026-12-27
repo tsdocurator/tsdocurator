@@ -30,7 +30,8 @@ import { createHash } from 'node:crypto';
 
 import Token from 'markdown-it/lib/token.mjs';
 
-import { escape, markdownIt, plainText, type IRenderEnv } from './markdown.ts';
+import { escape } from './escape.ts';
+import { markdownIt, plainText, type IRenderEnv } from './markdown.ts';
 
 /**
  * @summary Gives the translations of the text parts of a document, and the marks of the parts that have none.

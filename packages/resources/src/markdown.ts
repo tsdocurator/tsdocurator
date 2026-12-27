@@ -10,7 +10,7 @@
  * | `[text](other.md#part)`          | the address that the caller gives, such as the page of `other.md` |
  * | `![alt](image.png)`, `<img src>` | the address of the copied file                             |
  * | `{@link Queue}`, `{@linkcode}`    | a link to the page of the symbol; text when unresolved     |
- * | a code fence                     | `<pre class="tdc-code" tabindex="0" data-language>`, as in doc comments |
+ * | a code fence                     | `<pre class="tdc-code" tabindex="0" data-language>`, with the classes of `highlightCode` |
  * | a table                          | in a focusable box that scrolls sideways                   |
  *
  * Repository Markdown is trusted, so its HTML is kept (A-09). Pass `html: false` for text
@@ -31,6 +31,8 @@ import MarkdownIt from 'markdown-it';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 
+import { escape } from './escape.ts';
+import { highlightCode } from './highlight.ts';
 import {
   alignHeadings,
   translateTokens,
@@ -168,20 +170,6 @@ const REFERENCE =
  * @type {RegExp}
  */
 const HTML_ADDRESS = /\b(src|href)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
-
-/**
- * @summary Escapes text for HTML.
- * @param {string} text The text.
- * @returns {string} The escaped text.
- * @internal
- */
-export function escape(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 /**
  * @summary Makes the id of a heading as GitHub does: lowercase, punctuation removed, spaces as `-`.
@@ -371,7 +359,7 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
     rewriteAddresses(tokens[index]?.content ?? '', env.options);
 
   const code = (content: string, language: string): string =>
-    `<pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${escape(content)}</code></pre>\n`;
+    `<pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${highlightCode(content, language)}</code></pre>\n`;
   rules['fence'] = (tokens, index) => {
     const token = tokens[index] as Token;
     return code(token.content, token.info.trim().split(/\s+/)[0] ?? '');

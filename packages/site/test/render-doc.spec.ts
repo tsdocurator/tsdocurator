@@ -48,7 +48,9 @@ describe('the Markdown of a doc comment', () => {
     const html = summaryHtml(comment, CONTEXT);
     expect(html).toMatch(/^<p>The steps:<\/p><ol class="tdc-md"><li>Make a /);
     expect(html).toContain('<a href="Queue.html"><code>Queue</code></a>');
-    expect(html).toMatch(/<pre[^>]*><code[^>]*>new Queue\(\);\s*<\/code><\/pre>/);
+    expect(html).toMatch(
+      /<pre[^>]*><code><span class="tdc-keyword">new<\/span> <span class="tdc-name">Queue<\/span>\(\);\s*<\/code><\/pre>/,
+    );
     // The code block is in the first item, so the second item is in the same list.
     expect(html.match(/<ol/g)).toHaveLength(1);
     expect(html).toContain('<li>Add a <strong>value</strong> of <code>T</code>.</li>');

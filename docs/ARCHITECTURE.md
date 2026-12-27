@@ -409,6 +409,14 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Doc comments** use the same renderer since M8.2 (`renderCommentMarkdown`): lists, tables, quotes, emphasis, links and headings. The comment tree has the tags, the code spans and the code blocks already apart, so the site writes the nodes as Markdown again, with a placeholder for each inline tag. Headings go three levels down. Formatting elements of HTML stay when each one is closed, and other tags are text, so `Promise<T>` keeps its `<T>`. The HTML of a translation is always text (R-21).
 - **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha.
 
+**Code blocks (M8.4, P-035).** `highlightCode` of `@tsdocurator/resources` writes every code block of the site: in doc comments, documents, examples and release notes.
+
+```text
+  code + language --> Shiki --> the role of each part --> <span class="tdc-string"> --> --ds-code-string
+```
+
+Shiki has a theme with a role in place of each color, so the HTML has only classes. The signatures use the same classes. With forced colors, a code block keeps its background and its colors (`forced-color-adjust: none`), because one color for all parts would remove what the colors show.
+
 ### 13.2 What M8.3 built: translated resources
 
 - **Whole file.** `NAME.<locale>.md`, or `<locale>/NAME.md` beside `NAME.md`, is the translation of `NAME.md`, also for a README. It is not a resource of its own. Its links and images are read as those of the source. It wins over the catalog, so `i18n extract` lists no parts of that resource for that locale.

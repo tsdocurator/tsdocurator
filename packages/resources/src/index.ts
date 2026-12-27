@@ -7,6 +7,7 @@
  *   discoverExamples    EXAMPLES.md + *.example.md --> the examples, diagnostics
  *   renderMarkdown      Markdown --> HTML, headings, title, unresolved {@link} tags
  *   renderCommentMarkdown   the Markdown of a doc comment --> HTML
+ *   highlightCode       code --> HTML with a class for each part, such as a keyword
  *   markdownLinks       Markdown --> the addresses and {@link} tags in it
  *   htmlLinks           HTML --> the addresses and {@link} tags in it
  *   renderHtml          HTML of a landing page --> HTML with the links of the site
@@ -30,6 +31,7 @@ export {
   renderCommentMarkdown,
   type ICommentMarkdownOptions,
 } from './comment-markdown.ts';
+export { highlightCode } from './highlight.ts';
 export {
   discoverResources,
   isSecretFile,

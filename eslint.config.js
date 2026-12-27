@@ -20,6 +20,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '.docs/**',
+      // Other checkouts of this repository. Each one has its own checks.
+      '.claude/worktrees/**',
       '.*-check/**',
       'coverage/**',
       'fixtures/**',

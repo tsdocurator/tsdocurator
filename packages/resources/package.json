@@ -25,6 +25,9 @@
     }
   },
   "dependencies": {
+    "@shikijs/core": "4.8.2",
+    "@shikijs/engine-javascript": "4.8.2",
+    "@shikijs/langs": "4.8.2",
     "@tsdocurator/core": "workspace:*",
     "@tsdocurator/workspace": "workspace:*",
     "@types/markdown-it": "14.1.2",

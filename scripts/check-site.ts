@@ -10,6 +10,8 @@
  * 2. checks that the page does not scroll sideways;
  * 3. takes a screenshot.
  *
+ * Then it checks that the code blocks have colors, also with the forced colors of Windows.
+ *
  * ```text
  *   sizes:  desktop 1920x1080 (the deck draws 4K at this size)  tablet 1024x768
  *           phone 390x844                                       watch 198x242
@@ -405,6 +407,38 @@ function writeReview(
 }
 
 /**
+ * @summary Counts the text colors of the code blocks, in a normal window and with the forced colors of Windows.
+ * @description axe checks the contrast of the colors in each theme. This finds code that has only one color.
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The pages.
+ * @returns {Promise<readonly number[]>} The two numbers. An empty list when no page has code in TypeScript or JSON.
+ */
+async function countCodeColors(
+  browser: Browser,
+  addresses: readonly string[],
+): Promise<readonly number[]> {
+  const counts: number[] = [];
+  let hasCode = false;
+  for (const forcedColors of ['none', 'active'] as const) {
+    const context = await browser.newContext({ forcedColors });
+    const page = await context.newPage();
+    const colors = new Set<string>();
+    for (const address of addresses) {
+      await page.goto(address);
+      const blocks = page.locator('.tdc-code:is([data-language="ts"], [data-language="json"])');
+      hasCode ||= (await blocks.count()) > 0;
+      const own = await blocks
+        .locator('span')
+        .evaluateAll((parts) => parts.map((part) => getComputedStyle(part).color));
+      own.forEach((color) => colors.add(color));
+    }
+    counts.push(colors.size);
+    await context.close();
+  }
+  return hasCode ? counts : [];
+}
+
+/**
  * @summary Runs the check: reads the arguments, serves the site, checks every page view, and writes the report and the review page.
  * @returns {Promise<number>} The exit code: 0 when every page view passes, 1 when one fails, 2 for wrong arguments.
  */
@@ -435,6 +469,7 @@ async function main(): Promise<number> {
   const browser = await launchChrome();
   const results: IResult[] = [];
   let search: ISearchTiming | undefined;
+  let colors: readonly number[];
   try {
     // Each size and theme has its own browser context, so a few of them can run together.
     const views = THEMES.flatMap((theme) => SIZES.map((size) => ({ theme, size })));
@@ -491,6 +526,10 @@ async function main(): Promise<number> {
         ? new Map<string, string>()
         : await renderDeck(browser, resolve(values.deck), out);
     writeReview(out, results, deck);
+    colors = await countCodeColors(
+      browser,
+      pages.map((path) => `${server.url}${path}`),
+    );
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
     search =
       searchPage === undefined
@@ -517,7 +556,14 @@ async function main(): Promise<number> {
       `${slow ? 'FAIL' : 'ok  '} search on a phone with a 4x slower CPU: median ${search.median.toFixed(1)} ms, p95 ${search.p95.toFixed(1)} ms, max ${search.max.toFixed(1)} ms (${search.queries} queries, budget ${SEARCH_BUDGET} ms)${problems === '' ? '' : `; axe with the results open: ${problems}`}`,
     );
   }
-  return failed.length > 0 || slow ? 1 : 0;
+  // A page with code has a keyword and a name, or a string, at least.
+  const isPlain = colors.some((count) => count < 2);
+  if (colors.length > 0) {
+    console.log(
+      `${isPlain ? 'FAIL' : 'ok  '} the code blocks have ${colors[0]} colors, and ${colors[1]} with forced colors`,
+    );
+  }
+  return failed.length > 0 || slow || isPlain ? 1 : 0;
 }
 
 process.exitCode = await main();

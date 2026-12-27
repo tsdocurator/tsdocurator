@@ -831,15 +831,23 @@
     text-decoration-color: currentColor;
   }
 
+  /*
+   * The parts of the code. signature.ts gives the classes to a signature, and highlight.ts of
+   * @tsdocurator/resources to a code block.
+   */
   .tdc-keyword {
     color: var(--ds-code-keyword);
+  }
+
+  .tdc-control {
+    color: var(--ds-code-control);
   }
 
   .tdc-name {
     color: var(--ds-code-function);
   }
 
-  .tdc-signature .tdc-type,
+  :is(.tdc-signature, .tdc-code) .tdc-type,
   .tdc-signature a {
     color: var(--ds-code-type);
   }
@@ -858,6 +866,17 @@
 
   .tdc-comment {
     color: var(--ds-code-comment);
+  }
+
+  /*
+   * With forced colors, a browser gives all text one color, and the parts of the code look the same.
+   * The background and the parts are pairs with enough contrast, so the code keeps both.
+   */
+  @media (forced-colors: active) {
+    .tdc-signature,
+    .tdc-code {
+      forced-color-adjust: none;
+    }
   }
 
   /* Sections that fold: the title is the summary, with an arrow that turns when the section opens. */

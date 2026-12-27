@@ -30,7 +30,12 @@
 
 import { resolveReference } from '@tsdocurator/core/linker';
 import type { IExample, IExampleFile, ModuleId } from '@tsdocurator/core/model';
-import { commentMarkdownText, renderCommentMarkdown, renderMarkdown } from '@tsdocurator/resources';
+import {
+  commentMarkdownText,
+  highlightCode,
+  renderCommentMarkdown,
+  renderMarkdown,
+} from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import { hrefOf, icon, localHrefOf, type ISiteContext, type ITocEntry } from './pages.ts';
@@ -178,7 +183,7 @@ export function examplesSection(
     code: string,
     attributes = '',
   ): string =>
-    `<figure class="tdc-example-block${className}"${attributes}><figcaption${own(file)}>${name}</figcaption><pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${escapeHtml(code)}</code></pre></figure>`;
+    `<figure class="tdc-example-block${className}"${attributes}><figcaption${own(file)}>${name}</figcaption><pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escapeHtml(language)}"`}><code>${highlightCode(code, language)}</code></pre></figure>`;
   const count = files.reduce((sum, file) => sum + file.examples.length, 0);
   const open = count <= OPEN_EXAMPLES ? ' open' : '';
   const exampleHtml = (file: IExampleFile, example: IExample): string => {
