@@ -6,7 +6,7 @@
  * HTML: no highlighter to load, and the colors also show on a page from disk.
  *
  * ```text
- *   const q = 1; --> Shiki, with THEME --> <span class="tdc-keyword">const</span> q = <span class="tdc-number">1</span>;
+ *   const q = 1; --> Shiki, with a theme of roles --> <span class="tdc-keyword">const</span> q = <span class="tdc-number">1</span>;
  *                                                        |
  *                       theme.css, .tdc-keyword --> --ds-code-keyword --> the color of the reader's theme
  * ```

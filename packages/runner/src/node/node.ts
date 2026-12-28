@@ -6,38 +6,8 @@
  * @author MathAid
  */
 
-import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { delimiter, isAbsolute, join } from 'node:path';
-
-/**
- * @summary The program that asks for the rights.
- * @type {string}
- */
-const QUESTION =
-  "process.stdout.write(['fs.read','fs.write','child'].map((right)=>String(process.permission?.has(right))).join())";
-
-/**
- * @summary The time for the answer, in milliseconds. A busy computer starts a program slowly.
- * @type {number}
- */
-const ANSWER_MS = 15_000;
-
-/**
- * @summary Asks a program whether `--permission` takes its rights away.
- * @param {string} file The path of the program.
- * @returns {Promise<boolean>} `true` when it does.
- */
-function obeysPermission(file: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile(
-      file,
-      ['--permission', '--no-warnings', '-e', QUESTION],
-      { timeout: ANSWER_MS, windowsHide: true },
-      (error, stdout) => resolve(error === null && stdout === 'false,false,false'),
-    );
-  });
-}
+import { NodeMissingError } from '../runner.error.ts';
+import { nodeFiles, obeysPermission, ownRuntime, programPath } from './node.io.ts';
 
 /**
  * @summary Returns the first Node.js that takes the rights of a program away.
@@ -58,26 +28,20 @@ function obeysPermission(file: string): Promise<boolean> {
  * @param {string} [path] The folders to search, as in the variable `PATH`.
  * @returns {Promise<string>} The path of the program.
  *
- * @throws {Error} When there is none.
+ * @throws {NodeMissingError} When there is none.
  *
  * @internal
  */
 export async function findNode(
-  own: string = process.execPath,
-  path: string = process.env['PATH'] ?? '',
+  own: string = ownRuntime(),
+  path: string = programPath(),
 ): Promise<string> {
-  const name = process.platform === 'win32' ? 'node.exe' : 'node';
-  // A relative folder on PATH depends on the working folder, so it is not a safe place.
-  const others = path
-    .split(delimiter)
-    .filter((folder) => isAbsolute(folder))
-    .map((folder) => join(folder, name));
-  for (const file of new Set([own, ...others])) {
-    if (existsSync(file) && (await obeysPermission(file))) {
+  for (const file of nodeFiles(own, path)) {
+    if (await obeysPermission(file)) {
       return file;
     }
   }
-  throw new Error(
+  throw new NodeMissingError(
     'The runner needs Node.js 22.13 or later on PATH: it runs each program with the option --permission. No other runtime takes the rights of a program away.',
   );
 }
@@ -105,7 +69,7 @@ let search: Promise<string> | undefined;
  *
  * @returns {Promise<string>} The path of the program.
  *
- * @throws {Error} When there is none.
+ * @throws {NodeMissingError} When there is none.
  *
  * @internal
  */

@@ -10,52 +10,19 @@ import { createHash } from 'node:crypto';
 
 import Token from 'markdown-it/lib/token.mjs';
 
-import { markdownIt, plainText, type IRenderEnv } from '../markdown/index.ts';
+import { markdownIt } from '../markdown-parser/markdown-parser.ts';
+import type { IRenderEnv } from '../markdown-parser/markdown-parser.types.ts';
+import { plainText } from '../markdown-parser/markdown-parser.utils.ts';
 import { escape } from '../resources.utils.ts';
-
-/**
- * @summary Gives the translations of the text parts of a document, and the marks of the parts that have none.
- * @public
- */
-export interface IMarkdownTranslation {
-  /** Returns the translation of a text part as inline Markdown, or `undefined` when it has none. */
-  readonly of: (text: string) => string | undefined;
-  /** The attributes of a part in the source language, such as `lang` and `dir`. */
-  readonly attributes: Readonly<Record<string, string>>;
-  /** The note of a part in the source language, such as `Not translated`. */
-  readonly note: string;
-}
-
-/**
- * @summary The numbers of translated and other text parts of a rendered document.
- * @public
- */
-export interface IMarkdownPartCount {
-  /** The parts that have a translation. */
-  readonly translated: number;
-  /** The parts that show the source text. */
-  readonly untranslated: number;
-}
-
-/**
- * @summary What the renderer needs to know about a heading, kept on its opening token.
- * @internal
- */
-export interface IHeadingMeta {
-  /** The source text of a translated heading: its id comes from it, so links to it work in every language. */
-  readonly source?: string;
-  /** `true` for a heading in the source language, in a document that has translations. */
-  readonly untranslated?: boolean;
-  /** The id of the same heading of the source document, for a whole-file translation. */
-  readonly id?: string;
-}
-
-/**
- * @summary A formatting element with no attributes: the slash of a closing tag, and the name.
- * @type {RegExp}
- */
-const PLAIN_TAG =
-  /^<(\/?)(b|br|code|del|em|i|ins|kbd|mark|q|s|samp|small|strong|sub|sup|u|var|wbr)\s*\/?>$/i;
+import { NAMES, PLAIN_TAG } from './translate.const.ts';
+import type {
+  IHeadingMeta,
+  IHeadingPlace,
+  ILabelMeta,
+  IMarkdownPartCount,
+  IMarkdownTranslation,
+  IPartOptions,
+} from './translate.types.ts';
 
 /**
  * @summary Writes the text of a block on one line, so a new line wrap in the source does not change a part.
@@ -90,12 +57,6 @@ export function partText(content: string): string {
 }
 
 /**
- * @summary The words that are the same in every language: package names, paths, addresses, versions and numbers.
- * @type {RegExp}
- */
-const NAMES = /\S*[/@]\S*|\bv?\d[\w.+-]*/g;
-
-/**
  * @summary Tells if inline tokens have text to translate: a word that is not in code.
  * @param {readonly Token[]} tokens The children of an inline token.
  * @returns {boolean} `false` for code, package names, versions, numbers, signs and HTML alone.
@@ -120,14 +81,6 @@ function hasText(tokens: readonly Token[]): boolean {
  */
 function isImage(tokens: readonly Token[]): boolean {
   return !tokens.some((token) => token.type !== 'image' && hasText([token]));
-}
-
-/**
- * @summary The label of a `{@link}` token.
- */
-interface ILabelMeta {
-  /** The text of the link, when the tag has one. */
-  readonly label?: string;
 }
 
 /**
@@ -172,15 +125,6 @@ export function documentParts(source: string, options: IPartOptions = {}): strin
     .filter((token) => token.type === 'inline' && hasText(token.children ?? []))
     .map((token) => partText(token.content));
   return [...new Set(parts)];
-}
-
-/**
- * @summary The options of {@linkcode documentParts}.
- * @public
- */
-export interface IPartOptions {
-  /** Leaves out a `#` heading at the start of the document, as `renderMarkdown` does. Default: `false`. */
-  readonly dropTitle?: boolean;
 }
 
 /**
@@ -448,15 +392,4 @@ export function alignHeadings(
     token.meta = { id: (source[index] as IHeadingPlace).id } satisfies IHeadingMeta;
   });
   return true;
-}
-
-/**
- * @summary The level and the id of a heading.
- * @internal
- */
-export interface IHeadingPlace {
-  /** The level, 1 to 6. */
-  readonly level: number;
-  /** The id. */
-  readonly id: string;
 }

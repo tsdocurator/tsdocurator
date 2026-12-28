@@ -16,10 +16,6 @@
  * @author MathAid
  */
 
-export {
-  compile,
-  EXAMPLE_SCHEME,
-  LANGUAGES,
-  type ICompileOptions,
-  type IPackageSources,
-} from './compile.ts';
+export { compile } from './compile.ts';
+export { EXAMPLE_SCHEME, LANGUAGES } from './compile.const.ts';
+export type { ICompileOptions, IPackageSources } from './compile.types.ts';

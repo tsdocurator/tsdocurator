@@ -4,4 +4,6 @@
  * @author MathAid
  */
 
-export { createApp, type ICreateAppOptions } from './create.ts';
+export { createApp } from './create.ts';
+export { AppFolderError } from './create.error.ts';
+export type { ICreateAppOptions } from './create.types.ts';

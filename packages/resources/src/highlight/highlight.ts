@@ -6,118 +6,36 @@
  * @author MathAid
  */
 
-import { createRequire } from 'node:module';
-
 import {
   createHighlighterCoreSync,
   type HighlighterCore,
-  type LanguageRegistration,
   type ThemeRegistration,
 } from '@shikijs/core';
 import { createJavaScriptRegexEngine } from '@shikijs/engine-javascript';
-
 import { escape } from '../resources.utils.ts';
-
-/**
- * @summary The scopes of the grammars for each role. A scope that is more exact wins, as in VS Code.
- * @description The groups follow the themes Light+ and Dark+ of VS Code. The key is also the class, after `tdc-`.
- * @type {Readonly<Record<string, readonly string[]>>}
- */
-const ROLES: Readonly<Record<string, readonly string[]>> = {
-  keyword: [
-    'keyword',
-    'storage',
-    'constant.language',
-    'variable.language',
-    'entity.name.tag',
-    'punctuation.definition.tag',
-    'markup.heading',
-    'keyword.operator.new',
-    'keyword.operator.expression',
-    'keyword.operator.logical.python',
-  ],
-  control: ['keyword.control', 'keyword.other.using', 'keyword.operator.delete'],
-  type: [
-    'entity.name.type',
-    'entity.name.class',
-    'entity.name.namespace',
-    'entity.other.inherited-class',
-    'support.type',
-    'support.class',
-    'storage.type.annotation',
-  ],
-  name: ['entity.name.function', 'support.function', 'entity.name.command'],
-  param: [
-    'variable',
-    'support.variable',
-    'support.type.property-name',
-    'entity.other.attribute-name',
-    'entity.name.tag.yaml',
-    'meta.object-literal.key',
-  ],
-  string: ['string', 'markup.deleted', 'markup.inline.raw'],
-  number: ['constant.numeric', 'keyword.other.unit', 'markup.inserted'],
-  comment: ['comment', 'punctuation.definition.comment'],
-  // These scopes are a part of a scope above, and have the color of plain text.
-  '': [
-    'keyword.operator',
-    'punctuation.definition.variable',
-    'punctuation.separator.key-value',
-    'meta.template.expression',
-    'string.unquoted.plain.out.yaml',
-  ],
-};
-
-/**
- * @summary The names of the roles. The place of a role is its color in {@linkcode THEME}.
- * @type {readonly string[]}
- */
-const NAMES: readonly string[] = ['', ...Object.keys(ROLES).filter((name) => name !== '')];
-
-/**
- * @summary Returns the color that stands for a role in {@linkcode THEME}.
- * @param {string} role The role.
- * @returns {string} A color, such as `#000003` for the role at place 3.
- */
-function colorOf(role: string): string {
-  return `#${NAMES.indexOf(role).toString(16).padStart(6, '0')}`;
-}
+import { MAX_KEPT, MAX_LINE, NAMES, ROLES } from './highlight.const.ts';
+import { readGrammar } from './highlight.io.ts';
+import { colorOf } from './highlight.utils.ts';
 
 /**
  * @summary The theme that gives a role in place of a color.
- * @type {ThemeRegistration}
+ * @returns {ThemeRegistration} The theme.
  */
-const THEME: ThemeRegistration = {
-  name: 'tsdocurator',
-  type: 'light',
-  fg: colorOf(''),
-  bg: '#ffffff',
-  settings: [
-    { settings: { foreground: colorOf(''), background: '#ffffff' } },
-    ...Object.entries(ROLES).map(([role, scope]) => ({
-      scope: [...scope],
-      settings: { foreground: colorOf(role) },
-    })),
-  ],
-};
-
-/**
- * @summary A line with more characters than this stays plain. It is data, such as a minified file.
- * @type {number}
- */
-const MAX_LINE = 2000;
-
-/**
- * @summary The most results that stay in the memory. A site writes the same code for each language, and for the search.
- * @type {number}
- */
-const MAX_KEPT = 5000;
-
-/**
- * @summary Loads a grammar at its first use. A site needs only a few of the grammars, and each one takes time.
- * @type {NodeJS.Require}
- */
-const require = createRequire(import.meta.url);
+function roleTheme(): ThemeRegistration {
+  return {
+    name: 'tsdocurator',
+    type: 'light',
+    fg: colorOf(''),
+    bg: '#ffffff',
+    settings: [
+      { settings: { foreground: colorOf(''), background: '#ffffff' } },
+      ...Object.entries(ROLES).map(([role, scope]) => ({
+        scope: [...scope],
+        settings: { foreground: colorOf(role) },
+      })),
+    ],
+  };
+}
 
 /**
  * @summary The highlighter, from the first code block.
@@ -148,11 +66,7 @@ function loadLanguage(core: HighlighterCore, language: string): boolean {
     return false;
   }
   try {
-    const { default: grammar } = require(`@shikijs/langs/${language}`) as {
-      /** The grammar, after the grammars that it uses. */
-      readonly default: LanguageRegistration[];
-    };
-    core.loadLanguageSync(grammar);
+    core.loadLanguageSync(readGrammar(language));
     return true;
   } catch {
     return false;
@@ -197,7 +111,7 @@ export function highlightCode(code: string, language: string): string {
   let html = plain;
   if (name !== '' && languages.get(name) !== false) {
     highlighter ??= createHighlighterCoreSync({
-      themes: [THEME],
+      themes: [roleTheme()],
       langs: [],
       // A grammar with an expression that JavaScript cannot have loses only that rule.
       engine: createJavaScriptRegexEngine({ forgiving: true }),

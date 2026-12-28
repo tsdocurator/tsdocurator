@@ -7,137 +7,18 @@
  */
 
 import type MarkdownIt from 'markdown-it';
-import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
-import type Token from 'markdown-it/lib/token.mjs';
 
-import { createMarkdownIt, plainText, type IRenderEnv } from '../markdown/index.ts';
-import { escape } from '../resources.utils.ts';
-
-/**
- * @summary The options of {@linkcode renderCommentMarkdown}.
- * @public
- */
-export interface ICommentMarkdownOptions {
-  /** The HTML of each placeholder, by its position. */
-  readonly parts: readonly string[];
-  /** Keeps the formatting elements of the comment. Default: `true`. Pass `false` for text from outside the repository, such as a translation. */
-  readonly html?: boolean;
-  /** Rewrites the address of a link or an image, as in `renderMarkdown`. */
-  readonly href?: (href: string, kind: 'link' | 'image') => string | null | undefined;
-  /** Attributes for each block at the top level, such as `lang` and `dir`. */
-  readonly attributes?: Readonly<Record<string, string>>;
-  /** Renders only the first block, for a row of a list. Default: `false`. */
-  readonly first?: boolean;
-}
-
-/**
- * @summary The state of one render of a comment, which markdown-it passes to the rules as `env`.
- */
-interface ICommentEnv extends IRenderEnv {
-  /** The HTML of each placeholder. */
-  readonly parts: readonly string[];
-  /** The elements of the comment that are not closed, or closed and not opened. Their tags are text. */
-  readonly unbalanced: ReadonlySet<string>;
-}
-
-/**
- * @summary The HTML elements that a doc comment can use. Others, such as `script`, are shown as text.
- * @type {ReadonlySet<string>}
- */
-const FORMATTING = new Set(
-  (
-    'a abbr b bdi bdo blockquote br caption cite code col colgroup dd del details dfn div dl dt em ' +
-    'figcaption figure h4 h5 h6 hr i img ins kbd li mark ol p picture pre q rp rt ruby s samp small ' +
-    'source span strong sub summary sup table tbody td tfoot th thead tr u ul var video wbr'
-  ).split(' '),
-);
-
-/**
- * @summary The formatting elements that have no closing tag.
- * @type {ReadonlySet<string>}
- */
-const VOID = new Set(['br', 'col', 'hr', 'img', 'source', 'wbr']);
-
-/**
- * @summary A tag in raw HTML: the slash of a closing tag, and the name.
- * @type {RegExp}
- */
-const TAG = /<(\/?)([A-Za-z][\w-]*)\b[^>]*>/g;
-
-/**
- * @summary A placeholder: `{`, a private-use character, the position, and `}`.
- * @type {RegExp}
- */
-const PLACEHOLDER = /^\{\uE000(\d+)\}/;
-
-/**
- * @summary Returns the Markdown text that stands for a part of a comment that is HTML already.
- * @param {number} index The position of the part in `parts`.
- * @returns {string} The placeholder.
- * @public
- */
-export function commentPlaceholder(index: number): string {
-  return `{\uE000${index}}`;
-}
-
-/**
- * @summary The inline rule of placeholders.
- * @param {StateInline} state The inline state.
- * @param {boolean} silent `true` to check only.
- * @returns {boolean} `true` when a placeholder starts here.
- */
-function placeholderRule(state: StateInline, silent: boolean): boolean {
-  if (state.src.charCodeAt(state.pos) !== 0x7b) {
-    return false;
-  }
-  const match = PLACEHOLDER.exec(state.src.slice(state.pos, state.pos + 16));
-  if (match === null) {
-    return false;
-  }
-  if (!silent) {
-    state.push('tdc_part', '', 0).content = match[1] as string;
-  }
-  state.pos += match[0].length;
-  return true;
-}
-
-/**
- * @summary Writes raw HTML of a comment: the tags of closed formatting elements stay, and others become text.
- * @param {string} content The raw HTML.
- * @param {ICommentEnv} env The state of the render.
- * @returns {string} The HTML.
- */
-function formattingOnly(content: string, env: ICommentEnv): string {
-  const kept = (name: string): boolean => FORMATTING.has(name) && !env.unbalanced.has(name);
-  if ([...content.matchAll(TAG)].some((match) => !kept(match[2] as string))) {
-    return escape(content);
-  }
-  return content;
-}
-
-/**
- * @summary Finds the elements whose opening and closing tags do not match in number.
- * @param {readonly Token[]} tokens The tokens of the comment.
- * @returns {Set<string>} The names of the elements.
- */
-function unbalancedElements(tokens: readonly Token[]): Set<string> {
-  const depth = new Map<string, number>();
-  const read = (list: readonly Token[]): void => {
-    for (const token of list) {
-      if (token.type === 'html_inline' || token.type === 'html_block') {
-        for (const match of token.content.matchAll(TAG)) {
-          const name = match[2] as string;
-          if (!VOID.has(name)) {
-            depth.set(name, (depth.get(name) ?? 0) + (match[1] === '/' ? -1 : 1));
-          }
-        }
-      }
-      read(token.children ?? []);
-    }
-  };
-  read(tokens);
-  return new Set([...depth].filter(([, count]) => count !== 0).map(([name]) => name));
-}
+import { createMarkdownIt } from '../markdown-parser/markdown-parser.ts';
+import type { IRenderEnv } from '../markdown-parser/markdown-parser.types.ts';
+import { plainText } from '../markdown-parser/markdown-parser.utils.ts';
+import { FORMATTING, STYLED } from './comment-markdown.const.ts';
+import type { ICommentEnv, ICommentMarkdownOptions } from './comment-markdown.types.ts';
+import {
+  firstBlockEnd,
+  formattingOnly,
+  placeholderRule,
+  unbalancedElements,
+} from './comment-markdown.utils.ts';
 
 /**
  * @summary The markdown-it instances for comments, with and without HTML.
@@ -178,34 +59,6 @@ function commentMarkdownIt(html: boolean): MarkdownIt {
   };
   instances.set(html, md);
   return md;
-}
-
-/**
- * @summary The block tokens that get the class `tdc-md`, so the style sheet can style them wherever a comment is.
- * @type {ReadonlySet<string>}
- */
-const STYLED = new Set([
-  'bullet_list_open',
-  'ordered_list_open',
-  'blockquote_open',
-  'heading_open',
-  'hr',
-]);
-
-/**
- * @summary Returns the position after the first block of a list of tokens.
- * @param {readonly Token[]} tokens The tokens.
- * @returns {number} The number of tokens of the first block.
- */
-function firstBlockEnd(tokens: readonly Token[]): number {
-  let depth = 0;
-  for (const [index, token] of tokens.entries()) {
-    depth += token.nesting;
-    if (depth === 0) {
-      return index + 1;
-    }
-  }
-  return tokens.length;
 }
 
 /**
@@ -256,7 +109,7 @@ export function renderCommentMarkdown(source: string, options: ICommentMarkdownO
     if (token.type === 'heading_open' || token.type === 'heading_close') {
       token.tag = `h${Math.min(6, Number(token.tag.slice(1)) + 3)}`;
     }
-    if (STYLED.has(token.type)) {
+    if (STYLED.includes(token.type)) {
       token.attrJoin('class', 'tdc-md');
     }
     if (token.level === 0 && token.nesting >= 0 && token.type !== 'html_block') {
@@ -314,7 +167,7 @@ export function commentMarkdownText(source: string, parts: readonly string[]): s
       token.type = 'text';
     } else if (
       token.type === 'html_inline' &&
-      !FORMATTING.has(/\w+/.exec(token.content)?.[0] ?? '')
+      !FORMATTING.includes(/\w+/.exec(token.content)?.[0] ?? '')
     ) {
       // `Promise<T>` in the text: not an element, so it stays.
       token.type = 'text';

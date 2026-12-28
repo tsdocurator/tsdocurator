@@ -17,4 +17,5 @@
  * @author MathAid
  */
 
-export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
+export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT } from './programs.const.ts';
+export type { IConformancePrograms } from './programs.types.ts';

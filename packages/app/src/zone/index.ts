@@ -15,11 +15,7 @@
  * @author MathAid
  */
 
-export {
-  checkZone,
-  CODE_FOLDER,
-  DATA_FOLDER,
-  EditedZoneError,
-  writeZone,
-  type IZoneOptions,
-} from './zone.ts';
+export { checkZone, writeZone } from './zone.ts';
+export { CODE_FOLDER, DATA_FOLDER } from './zone.const.ts';
+export { EditedZoneError } from './zone.error.ts';
+export type { IZoneOptions } from './zone.types.ts';

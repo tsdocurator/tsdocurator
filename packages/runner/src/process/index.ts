@@ -19,4 +19,5 @@
  * @author MathAid
  */
 
-export { startProgram, type IProgram, type IProgramExit, type IProgramOptions } from './process.ts';
+export { startProgram } from './process.ts';
+export type { IProgram, IProgramExit, IProgramOptions } from './process.types.ts';

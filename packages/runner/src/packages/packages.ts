@@ -8,40 +8,10 @@
 
 import { join } from 'node:path';
 
-import { discoverWorkspace, folderEntries, resolveEntryPoints } from '@tsdocurator/workspace';
+import { discoverWorkspace, resolveEntryPoints } from '@tsdocurator/workspace';
 
-import type { IPackageSources } from '../compile/index.ts';
-
-/**
- * @summary The packages of a workspace.
- * @public
- */
-export interface IWorkspacePackages extends IPackageSources {
-  /** The names of the packages. */
-  readonly names: ReadonlySet<string>;
-}
-
-/**
- * @summary Lists the source files of a folder, with no tests and no declarations.
- * @param {string} folder The folder.
- * @param {string} prefix The start of each path of the result.
- * @returns {string[]} The files, relative to the project folder.
- */
-function sourceFiles(folder: string, prefix: string): string[] {
-  let names;
-  try {
-    names = folderEntries(folder);
-  } catch {
-    return [];
-  }
-  return names.flatMap((entry) => {
-    const path = `${prefix}/${entry.name}`;
-    if (entry.isDirectory()) {
-      return entry.name === 'node_modules' ? [] : sourceFiles(join(folder, entry.name), path);
-    }
-    return /(?<!\.d)\.[cm]?[jt]sx?$/.test(entry.name) ? [path] : [];
-  });
-}
+import { sourceFiles } from './packages.io.ts';
+import type { IWorkspacePackages } from './packages.types.ts';
 
 /**
  * @summary Reads the packages of a workspace.

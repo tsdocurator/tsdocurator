@@ -69,7 +69,7 @@ async function main(): Promise<void> {
   }
   const port = Number(values.port ?? 4280);
   if (!Number.isInteger(port) || port < 0 || port > 65_535) {
-    throw new Error(`"${values.port}" is not a port.`);
+    throw new RangeError(`"${values.port}" is not a port.`);
   }
   const token = process.env['TSDOCURATOR_RUNNER_TOKEN'];
   const runner = await serveRunner({

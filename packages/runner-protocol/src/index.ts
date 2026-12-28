@@ -5,13 +5,13 @@
  * The package has no server. The reference server is `@tsdocurator/runner`.
  *
  * ```text
- *   messages.ts      the types, the version and the error codes
- *   validate.ts      the checks against schema/messages.schema.json
- *   channel.ts       WebSocket, and HTTP with server-sent events
- *   conformance.ts   the rules that a server must keep
- *   programs.ts      the programs that the rules run
- *   environment.ts   the hash of a package.json
- *   sandbox.ts       the page that runs `web` examples on an origin of its own
+ *   messages/      the types, the version and the error codes
+ *   validate/      the checks against schema/messages.schema.json
+ *   channel/       WebSocket, and HTTP with server-sent events
+ *   conformance/   the rules that a server must keep
+ *   programs/      the programs that the rules run
+ *   environment/   the hash of a package.json
+ *   sandbox/       the page that runs `web` examples on an origin of its own
  * ```
  *
  * @example
@@ -26,10 +26,12 @@
  */
 
 export {
+  ChannelError,
   openChannel,
   transportUrl,
   type IChannel,
   type IChannelOptions,
+  type TChannelErrorCode,
   type TRunnerTransport,
 } from './channel/index.ts';
 export {

@@ -24,9 +24,5 @@
  * @author MathAid
  */
 
-export {
-  CONFORMANCE_RULES,
-  runConformance,
-  type IConformanceOptions,
-  type IConformanceResult,
-} from './conformance.ts';
+export { CONFORMANCE_RULES, runConformance } from './conformance.ts';
+export type { IConformanceOptions, IConformanceResult } from './conformance.types.ts';

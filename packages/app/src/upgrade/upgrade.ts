@@ -6,128 +6,13 @@
  * @author MathAid
  */
 
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-
+import { join, resolve } from 'node:path';
 import { APP_FILE } from '@tsdocurator/workspace';
-
-import { CONFLICT_MARKS, mergeJson, mergeLines } from '../merge/index.ts';
-import { appRecordText, readAppRecord, templateFiles, type IAppRecord } from '../template/index.ts';
-
-/**
- * @summary What happened to one file of a project.
- * @public
- */
-export interface IUpgradedFile {
-  /** The path, relative to the project. */
-  readonly path: string;
-  /** What happened. The table of `upgrade.ts` explains each value. */
-  readonly state: 'updated' | 'merged' | 'added' | 'removed' | 'kept' | 'conflict';
-  /** What the user must know or do, for `kept` and `conflict`. */
-  readonly notes: readonly string[];
-}
-
-/**
- * @summary A file of the project, with the text that it gets.
- */
-interface IFileChange extends IUpgradedFile {
-  /** The new text. `null` removes the file, and `undefined` leaves it as it is. */
-  readonly text?: string | null;
-}
-
-/**
- * @summary Reads a file of the project.
- * @param {string} path The path.
- * @returns {string | undefined} The text, or `undefined` when there is no such file.
- */
-function textOf(path: string): string | undefined {
-  return statSync(path, { throwIfNoEntry: false }) === undefined
-    ? undefined
-    : readFileSync(path, 'utf8');
-}
-
-/**
- * @summary Merges the changes of a file that the user and the template changed.
- * @param {string} path The path.
- * @param {string} base The text of the template before. A file that the project did not get from the template has `''`.
- * @param {string} ours The text of the user.
- * @param {string} theirs The text of the template of today.
- * @returns {IFileChange} The file.
- */
-function mergeFile(path: string, base: string, ours: string, theirs: string): IFileChange {
-  const json = path.endsWith('.json') ? mergeJson(base || '{}', ours, theirs) : undefined;
-  if (json !== undefined) {
-    const notes = json.conflicts.map(
-      (each) =>
-        `"${each.path}": you ${each.ours === undefined ? 'removed it' : `have ${each.ours}`}, and the template ${each.theirs === undefined ? 'removed it' : `has ${each.theirs}`}. Your change stays.`,
-    );
-    return { path, state: notes.length > 0 ? 'conflict' : 'merged', notes, text: json.text };
-  }
-  const { text, conflicts } = mergeLines(base, ours, theirs);
-  return {
-    path,
-    state: conflicts > 0 ? 'conflict' : 'merged',
-    notes:
-      conflicts > 0
-        ? [
-            `${conflicts === 1 ? 'One place has' : `${conflicts} places have`} your change and the change of the template. Look for "${CONFLICT_MARKS.ours}".`,
-          ]
-        : [],
-    text,
-  };
-}
-
-/**
- * @summary Finds what must happen to a file.
- * @param {string} path The path, relative to the project.
- * @param {string | undefined} base The text of the template before.
- * @param {string | undefined} found The text of the user.
- * @param {string | undefined} theirs The text of the template of today.
- * @returns {IFileChange | undefined} The change, or `undefined` when there is nothing to do or to say.
- */
-function changeOf(
-  path: string,
-  base: string | undefined,
-  found: string | undefined,
-  theirs: string | undefined,
-): IFileChange | undefined {
-  // Git can change the line breaks, and that is no change of the user. The file keeps its own.
-  const isWindows = found?.includes('\r\n') === true;
-  const ours = found?.replace(/\r\n/g, '\n');
-  if (base === theirs || ours === theirs) {
-    return undefined;
-  }
-  if (ours === undefined) {
-    return base === undefined && theirs !== undefined
-      ? { path, state: 'added', notes: [], text: theirs }
-      : { path, state: 'kept', notes: ['You removed it, and the template has a change in it.'] };
-  }
-  if (theirs === undefined) {
-    return ours === base
-      ? { path, state: 'removed', notes: [], text: null }
-      : {
-          path,
-          state: 'kept',
-          notes: ['The template does not have it any more. It has a change of yours.'],
-        };
-  }
-  const change: IFileChange =
-    ours === base
-      ? { path, state: 'updated', notes: [], text: theirs }
-      : mergeFile(path, base ?? '', ours, theirs);
-  return isWindows && typeof change.text === 'string'
-    ? { ...change, text: change.text.replace(/\n/g, '\r\n') }
-    : change;
-}
-
-/**
- * @summary Tells if a path of the record stays in the project.
- * @param {string} path The path.
- * @returns {boolean} `false` for an absolute path, or for a path with `..`.
- */
-function isInside(path: string): boolean {
-  return !/^[/\\]|^[a-z]:|(?:^|[/\\])\.\.(?:[/\\]|$)/i.test(path);
-}
+import { readTextFile, removeFile, writeTextFile } from '../app.io.ts';
+import { appRecordText, readAppRecord, templateFiles } from '../template/index.ts';
+import type { IAppRecord } from '../template/template.types.ts';
+import type { IUpgradedFile } from './upgrade.types.ts';
+import { changeOf, isInside } from './upgrade.utils.ts';
 
 /**
  * @summary Finds the files that the template of today changes.
@@ -199,7 +84,8 @@ export function hasNewTemplate(app: string): boolean {
  * @param {string} app The folder of the project.
  * @returns {IUpgradedFile[]} The files with a change, by path. Empty when the template is the same.
  *
- * @throws {Error} When the folder has no record of its template, or when a file cannot be read or written.
+ * @throws {AppRecordError} When the folder has no record of its template.
+ * @throws {Error} When a file cannot be read or written: the error of the system.
  *
  * @public
  */
@@ -211,18 +97,17 @@ export function upgradeApp(app: string): IUpgradedFile[] {
     return [];
   }
   const changes = [...template].flatMap(
-    ([path, [base, next]]) => changeOf(path, base, textOf(join(folder, path)), next) ?? [],
+    ([path, [base, next]]) => changeOf(path, base, readTextFile(join(folder, path)), next) ?? [],
   );
   for (const { path, text } of changes) {
     const target = join(folder, path);
     if (text === null) {
-      rmSync(target);
+      removeFile(target);
     } else if (text !== undefined) {
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, text);
+      writeTextFile(target, text);
     }
   }
   const files = Object.fromEntries(templateFiles(record.framework, record.values));
-  writeFileSync(join(folder, APP_FILE), appRecordText({ ...record, files }));
+  writeTextFile(join(folder, APP_FILE), appRecordText({ ...record, files }));
   return changes.map(({ path, state, notes }) => ({ path, state, notes }));
 }

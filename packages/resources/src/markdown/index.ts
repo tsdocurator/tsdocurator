@@ -27,20 +27,12 @@
  * @author MathAid
  */
 
-export {
-  createMarkdownIt,
-  htmlLinks,
-  markdownIt,
-  markdownLinks,
-  plainText,
-  renderHtml,
-  renderMarkdown,
-  slugify,
-  type IMarkdownHeading,
-  type IMarkdownLink,
-  type IMarkdownOptions,
-  type IMarkdownReference,
-  type IMarkdownScan,
-  type IRenderedMarkdown,
-  type IRenderEnv,
-} from './markdown.ts';
+export { htmlLinks, markdownLinks, renderHtml, renderMarkdown } from './markdown.ts';
+export type {
+  IMarkdownHeading,
+  IMarkdownLink,
+  IMarkdownOptions,
+  IMarkdownReference,
+  IMarkdownScan,
+  IRenderedMarkdown,
+} from './markdown.types.ts';

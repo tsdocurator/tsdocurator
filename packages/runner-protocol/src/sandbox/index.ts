@@ -29,4 +29,5 @@
  * @author MathAid
  */
 
-export { sandboxPage, sandboxScripts } from './sandbox.ts';
+export { sandboxPage } from './sandbox.ts';
+export { sandboxScripts } from './sandbox.io.ts';

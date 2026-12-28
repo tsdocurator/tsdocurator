@@ -55,7 +55,6 @@ export {
   markdownLinks,
   renderHtml,
   renderMarkdown,
-  slugify,
   type IMarkdownHeading,
   type IMarkdownLink,
   type IMarkdownOptions,
@@ -63,6 +62,7 @@ export {
   type IMarkdownScan,
   type IRenderedMarkdown,
 } from './markdown/index.ts';
+export { slugify } from './resources.utils.ts';
 export {
   documentHash,
   documentHeading,

@@ -6,153 +6,28 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-
 import type {
   IExample,
   IExampleFile,
   IExampleSource,
   IModelDiagnostic,
-  TExampleRuntime,
 } from '@tsdocurator/core/model';
 import { folderEntries, globToRegExp } from '@tsdocurator/workspace';
 import type Token from 'markdown-it/lib/token.mjs';
-
-import type { IResourceProject } from '../discover/index.ts';
 import { splitFrontMatter } from '../front-matter/index.ts';
-import { createMarkdownIt, slugify } from '../markdown/index.ts';
-
-/**
- * @summary The options of {@linkcode discoverExamples}.
- * @public
- */
-export interface IDiscoverExamplesOptions {
-  /** The projects whose folders are read. */
-  readonly projects: readonly IResourceProject[];
-  /** Globs of files to leave out, relative to the workspace root. */
-  readonly exclude?: readonly string[];
-  /** Folders to leave out, relative to the workspace root: the resource folders, whose files are pages. */
-  readonly skip?: readonly string[];
-}
-
-/**
- * @summary What {@linkcode discoverExamples} found.
- * @public
- */
-export interface IExampleDiscovery {
-  /** The example files, in path order. */
-  readonly files: readonly IExampleFile[];
-  /** The problems of the format. */
-  readonly diagnostics: readonly IModelDiagnostic[];
-}
-
-/**
- * @summary A problem of an example file: the code, the text and the line.
- * @public
- */
-export interface IExampleProblem {
-  /** The code of the problem, such as `example-marker`. */
-  readonly code: string;
-  /** The text for the user. */
-  readonly message: string;
-  /** The line of the text, from 1. */
-  readonly line: number;
-}
-
-/**
- * @summary The result of {@linkcode parseExamples}.
- * @public
- */
-export interface IParsedExamples {
-  /** The first `#` heading, in Markdown, when there is one. */
-  readonly title?: string;
-  /** The Markdown between the title and the first example. */
-  readonly intro: string;
-  /** The examples, in order. An example with no marker has the slug of its title as id. */
-  readonly examples: readonly IExample[];
-  /** The problems of the format. */
-  readonly problems: readonly IExampleProblem[];
-}
-
-/**
- * @summary The attributes of an example marker.
- */
-interface IMarker {
-  /** The attributes, by name. */
-  readonly attributes: Readonly<Record<string, string>>;
-  /** The first line after the marker, from 0. */
-  readonly end: number;
-}
-
-/**
- * @summary A `##` section of an example file, as lines and tokens.
- */
-interface ISection {
-  /** The title, in Markdown. */
-  readonly title: string;
-  /** The line of the heading, from 0. */
-  readonly line: number;
-  /** The first line of the content, from 0. */
-  readonly start: number;
-  /** The line after the content, from 0. */
-  readonly end: number;
-  /** The blocks of the content at the top level. */
-  readonly blocks: readonly Token[];
-}
-
-/**
- * @summary The runtimes that a marker can name.
- * @type {ReadonlySet<string>}
- */
-const RUNTIMES: ReadonlySet<string> = new Set<TExampleRuntime>(['any', 'browser', 'none']);
-
-/**
- * @summary The languages of code that can be the only source file of an example with no `file=`.
- * @type {RegExp}
- */
-const CODE_LANGUAGE = /^(?:[cm]?[jt]sx?|typescript|javascript|vue|svelte|astro|html)$/i;
-
-/**
- * @summary Folders that hold no source: discovery does not walk them.
- * @type {RegExp}
- */
-const SKIPPED = /^(?:node_modules|dist|coverage|\..*)$/;
-
-/**
- * @summary The name of an example file.
- * @type {RegExp}
- */
-const EXAMPLE_FILE = /^(?:EXAMPLES|.+\.example)\.(?:md|markdown)$/i;
-
-/**
- * @summary The Markdown reader of example files.
- * @type {ReturnType<typeof createMarkdownIt>}
- */
-const markdown = createMarkdownIt(true);
-
-/**
- * @summary Finds the marker of an example: the first block, when it is a comment that starts with `example`.
- * @param {ISection} section The section.
- * @returns {IMarker | undefined} The marker.
- */
-function markerOf(section: ISection): IMarker | undefined {
-  const block = section.blocks[0];
-  const match =
-    block?.type === 'html_block' ? /^\s*<!--\s*example\b([\s\S]*?)-->/.exec(block.content) : null;
-  if (match === null || block?.map === null || block?.map === undefined) {
-    return undefined;
-  }
-  return {
-    attributes: Object.fromEntries(
-      [...(match[1] as string).matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)].map((each) => [
-        each[1] as string,
-        each[2] as string,
-      ]),
-    ),
-    end: block.map[0] + match[0].split('\n').length,
-  };
-}
+import { markdownIt } from '../markdown-parser/index.ts';
+import { readText } from '../resources.io.ts';
+import { slugify } from '../resources.utils.ts';
+import { CODE_LANGUAGE, EXAMPLE_FILE, RUNTIMES, SKIPPED } from './examples.const.ts';
+import type {
+  IDiscoverExamplesOptions,
+  IExampleDiscovery,
+  IExampleProblem,
+  IParsedExamples,
+  ISection,
+} from './examples.types.ts';
+import { markerOf } from './examples.utils.ts';
 
 /**
  * @summary Reads one example from its section.
@@ -168,7 +43,8 @@ function readExample(
 ): IExample {
   const marker = markerOf(section);
   const id = marker?.attributes['id'] ?? '';
-  const runtime = marker?.attributes['runtime'] ?? 'any';
+  const named = marker?.attributes['runtime'] ?? 'any';
+  const runtime = RUNTIMES.find((each) => each === named);
   if (marker === undefined) {
     report(
       'example-marker',
@@ -178,10 +54,10 @@ function readExample(
     if (id === '') {
       report('example-id', `The marker of the example "${section.title}" has no id.`);
     }
-    if (!RUNTIMES.has(runtime)) {
+    if (runtime === undefined) {
       report(
         'example-runtime',
-        `The runtime "${runtime}" of the example "${section.title}" is not known. Use any, browser or none.`,
+        `The runtime "${named}" of the example "${section.title}" is not known. Use any, browser or none.`,
       );
     }
   }
@@ -225,7 +101,7 @@ function readExample(
   return {
     id: id === '' ? slugify(section.title) : id,
     title: section.title,
-    runtime: RUNTIMES.has(runtime) ? (runtime as TExampleRuntime) : 'any',
+    runtime: runtime ?? 'any',
     description: parts[0] ?? '',
     files,
     ...(output === undefined ? {} : { output: output.content.replace(/\n$/, '') }),
@@ -267,7 +143,7 @@ function readExample(
 export function parseExamples(source: string, single = false): IParsedExamples {
   const text = source.replace(/\r\n?/g, '\n');
   const lines = text.split('\n');
-  const tokens = markdown.parse(text, {});
+  const tokens = markdownIt(true).parse(text, {});
   const top = tokens.filter((token) => token.level === 0 && token.nesting >= 0);
   const titleOf = (heading: Token): string => tokens[tokens.indexOf(heading) + 1]?.content ?? '';
   const first = top.find((token) => token.type === 'heading_open' && token.tag === 'h1');
@@ -356,7 +232,7 @@ export function discoverExamples(
   const ids = new Set<string>();
 
   const read = (path: string, project: string): void => {
-    const front = splitFrontMatter(readFileSync(join(root, path), 'utf8'));
+    const front = splitFrontMatter(readText(join(root, path)));
     const single = !/^EXAMPLES\./i.test(posix.basename(path));
     const parsed = parseExamples(front.body, single);
     const warn = (code: string, message: string, line: number): void => {

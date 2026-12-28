@@ -24,4 +24,5 @@
  * @author MathAid
  */
 
-export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade.ts';
+export { hasNewTemplate, upgradeApp } from './upgrade.ts';
+export type { IUpgradedFile } from './upgrade.types.ts';

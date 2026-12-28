@@ -15,8 +15,5 @@
  * @author MathAid
  */
 
-export {
-  createEnvironments,
-  type IEnvironments,
-  type IPreparedEnvironment,
-} from './environments.ts';
+export { createEnvironments } from './environments.ts';
+export type { IEnvironments, IPreparedEnvironment } from './environments.types.ts';

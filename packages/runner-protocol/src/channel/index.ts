@@ -30,10 +30,12 @@
  * @author MathAid
  */
 
-export {
-  openChannel,
-  transportUrl,
-  type IChannel,
-  type IChannelOptions,
-  type TRunnerTransport,
-} from './channel.ts';
+export { openChannel } from './channel.ts';
+export { ChannelError } from './channel.error.ts';
+export { transportUrl } from './channel.utils.ts';
+export type {
+  IChannel,
+  IChannelOptions,
+  TChannelErrorCode,
+  TRunnerTransport,
+} from './channel.types.ts';

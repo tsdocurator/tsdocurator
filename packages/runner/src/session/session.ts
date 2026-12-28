@@ -6,70 +6,32 @@
  * @author MathAid
  */
 
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-
+import { randomUUID } from 'node:crypto';
 import {
   environmentHash,
   ERROR_CODE,
-  PARAMS_DEFINITION,
-  PROTOCOL_VERSION,
-  schemaProblems,
   type ICancelParams,
   type IInitializeParams,
   type IInitializeResult,
-  type ILimits,
   type IPrepareParams,
   type IPrepareResult,
   type IRunStartParams,
   type IRunStartResult,
   type IRunStdinParams,
   type IRunStopParams,
-  type IRuntime,
+  PARAMS_DEFINITION,
+  PROTOCOL_VERSION,
+  schemaProblems,
   type TRequestId,
 } from '@tsdocurator/runner-protocol';
-
-import { compile, type IPackageSources } from '../compile/index.ts';
-import type { IEnvironments } from '../environments/index.ts';
-import { startProgram, type IProgram } from '../process/index.ts';
+import { compile } from '../compile/index.ts';
+import { startProgram } from '../process/index.ts';
+import type { IProgram } from '../process/process.types.ts';
 import { RunnerError } from '../runner.error.ts';
-
-/**
- * @summary What every session of a server shares.
- * @public
- */
-export interface IRunnerServices {
-  /** The runtimes, the preferred one first. */
-  readonly runtimes: readonly IRuntime[];
-  /** The limits of each client. */
-  readonly limits: ILimits;
-  /** The largest heap of a program, in megabytes. */
-  readonly memoryMb: number;
-  /** The environments. */
-  readonly environments: IEnvironments;
-  /** The packages for a run with no environment, or for a run in the environment folder. */
-  readonly packagesFor: (environment: string | undefined) => IPackageSources;
-  /** The token that a client must send, when there is one. */
-  readonly token?: string;
-  /** The version of the server. */
-  readonly version: string;
-  /** Takes one of the places for runs of the whole server, or returns `false` when all are taken. */
-  readonly takePlace: () => boolean;
-  /** Gives the place back. */
-  readonly freePlace: () => void;
-}
-
-/**
- * @summary A session with one client.
- * @public
- */
-export interface ISession {
-  /** Reads the text of one message. */
-  readonly receive: (text: string) => void;
-  /** Ends the runs of the client. */
-  readonly close: () => void;
-  /** Whether the client sent a valid `initialize`. */
-  readonly initialized: () => boolean;
-}
+import { logProblem } from '../runner.io.ts';
+import { isMessage, isSafeName } from './session.schema.ts';
+import type { IRunnerServices, ISession } from './session.types.ts';
+import { sameSecret } from './session.utils.ts';
 
 /**
  * @summary A request or a notification, after the check of its shape.
@@ -81,46 +43,6 @@ interface ICall {
   readonly method: string;
   /** The parameters. */
   readonly params?: unknown;
-}
-
-/**
- * @summary Compares two secrets in a time that does not depend on their text.
- * @param {string} left The first.
- * @param {string} right The second.
- * @returns {boolean} Whether they are the same.
- */
-function sameSecret(left: string, right: string): boolean {
-  const digest = (text: string): Buffer => createHash('sha256').update(text).digest();
-  return timingSafeEqual(digest(left), digest(right));
-}
-
-/**
- * @summary Whether a file name stays in the folder of the run.
- * @param {string} name The name.
- * @returns {boolean} `false` for an absolute path, a drive, a backslash, or a part that is empty, `.` or `..`.
- */
-function isSafeName(name: string): boolean {
-  return (
-    !/[\\:\0]/.test(name) && name.split('/').every((part) => part !== '' && !/^\.{1,2}$/.test(part))
-  );
-}
-
-/**
- * @summary Whether a value is a JSON-RPC message with a method, or a response.
- * @param {unknown} value The value.
- * @returns {value is Readonly<Record<string, unknown>>} Whether it is.
- */
-function isMessage(value: unknown): value is Readonly<Record<string, unknown>> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-  const message = value as Readonly<Record<string, unknown>>;
-  const id = message['id'];
-  return (
-    message['jsonrpc'] === '2.0' &&
-    (id === undefined || typeof id === 'string' || typeof id === 'number') &&
-    (typeof message['method'] === 'string' || 'result' in message || 'error' in message)
-  );
 }
 
 /**
@@ -201,9 +123,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       return { hash: params.hash, cached: (await job).cached };
     } catch (error) {
       // The log of the install has paths of the server, so the client gets no details.
-      console.error(
-        `tsdocurator-runner: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      logProblem(error instanceof Error ? error.message : String(error));
       throw new RunnerError(
         ERROR_CODE.ENVIRONMENT_FAILED,
         'The environment could not be installed.',
@@ -346,7 +266,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       if (error instanceof RunnerError) {
         fail(id, error.code, error.message, error.data);
       } else {
-        console.error('tsdocurator-runner:', error);
+        logProblem(error);
         fail(id, ERROR_CODE.INTERNAL_ERROR, 'The server failed.');
       }
     } finally {

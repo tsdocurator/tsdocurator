@@ -1,29 +1,12 @@
 /**
  * @fileoverview
- * @summary The small programs that the conformance runner sends to a server.
+ * @summary The constants of the programs of the conformance runner.
  * @description
- * The overview of the module is in `index.ts`.
+ * Each table is frozen, so a user of the package cannot change it for the others.
  * @author MathAid
  */
 
-/**
- * @summary The programs of one language: the source text of one file for each.
- * @public
- */
-export interface IConformancePrograms {
-  /** Writes {@linkcode OUTPUT_TEXT} to stdout and `problem` with a line end to stderr. */
-  readonly output: string;
-  /** Ends with the exit code 3. */
-  readonly exit: string;
-  /** Copies its input to stdout, and ends when the input ends. */
-  readonly echo: string;
-  /** Prints `ready` with a line end, then never ends. */
-  readonly loop: string;
-  /** Prints with no end. */
-  readonly flood: string;
-  /** Does not compile. */
-  readonly broken: string;
-}
+import type { IConformancePrograms } from './programs.types.ts';
 
 /**
  * @summary The line that the `output` program repeats. It has characters of two, three and four bytes.
@@ -48,21 +31,21 @@ export const OUTPUT_TEXT: string = OUTPUT_LINE.repeat(OUTPUT_LINES);
  * @summary The programs for JavaScript runtimes.
  * @type {IConformancePrograms}
  */
-const SCRIPT: IConformancePrograms = {
+export const SCRIPT: IConformancePrograms = Object.freeze({
   output: `console.error('problem');\nprocess.stdout.write(${JSON.stringify(OUTPUT_LINE)}.repeat(${OUTPUT_LINES}));\n`,
   exit: `process.exitCode = 3;\n`,
   echo: `process.stdin.pipe(process.stdout);\n`,
   loop: `console.log('ready');\nsetInterval(() => {}, 1000);\n`,
   flood: `const text = 'flood '.repeat(1000);\nconst write = () => { console.log(text); setImmediate(write); };\nwrite();\n`,
   broken: `const value = ;\nconsole.log(value);\n`,
-};
+});
 
 /**
  * @summary The programs that the conformance runner has, by language.
  * @type {Readonly<Record<string, IConformancePrograms>>}
  * @public
  */
-export const CONFORMANCE_PROGRAMS: Readonly<Record<string, IConformancePrograms>> = {
+export const CONFORMANCE_PROGRAMS: Readonly<Record<string, IConformancePrograms>> = Object.freeze({
   js: SCRIPT,
   ts: SCRIPT,
-};
+});

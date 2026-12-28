@@ -15,4 +15,5 @@
  * @author MathAid
  */
 
-export { createSession, type IRunnerServices, type ISession } from './session.ts';
+export { createSession } from './session.ts';
+export type { IRunnerServices, ISession } from './session.types.ts';

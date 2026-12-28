@@ -6,105 +6,15 @@
  * @author MathAid
  */
 
-import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
-
-import { ERROR_CODE, type IDiagnostic, type ISourceFile } from '@tsdocurator/runner-protocol';
-import { rolldown, type Plugin } from 'rolldown';
-
+import { ERROR_CODE } from '@tsdocurator/runner-protocol';
+import { type Plugin, rolldown } from 'rolldown';
 import { RunnerError } from '../runner.error.ts';
-
-/**
- * @summary The languages that the compiler reads, by file extension.
- * @type {readonly string[]}
- * @public
- */
-export const LANGUAGES: readonly string[] = ['ts', 'tsx', 'mts', 'js', 'jsx', 'mjs'];
-
-/**
- * @summary The start of the module ids of the files of a run. No file on a disk has such a path, and an example cannot import one.
- * @description The usual `\\0` of a virtual module would leave the files out of the source map.
- * @type {string}
- */
-const PREFIX = 'tsdocurator-run:/';
-
-/**
- * @summary The start of the names of the files of a run in a stack trace. The output has the names without it.
- * @type {string}
- * @public
- */
-export const EXAMPLE_SCHEME = 'example:/';
-
-/**
- * @summary Where the packages of a run come from.
- * @public
- */
-export interface IPackageSources {
-  /** The source file of each import path of the workspace, for example `@webkrnl/core/testing`. */
-  readonly entries: ReadonlyMap<string, string>;
-  /** The folders to look for other packages in, in order. Each one is the start of the search for `node_modules`. */
-  readonly folders: readonly string[];
-}
-
-/**
- * @summary The options of {@linkcode compile}.
- * @public
- */
-export interface ICompileOptions {
-  /** The source files. */
-  readonly files: readonly ISourceFile[];
-  /** The name of the first file. */
-  readonly entry: string;
-  /** `browser` for a page, else `node`. */
-  readonly platform: 'node' | 'browser';
-  /** Where the packages come from. */
-  readonly packages: IPackageSources;
-}
-
-/**
- * @summary A problem of the bundler. Only the parts that this file reads.
- */
-interface IBundleLog {
-  /** The text. */
-  readonly message?: string;
-  /** The module. */
-  readonly id?: string;
-  /** The position. */
-  readonly loc?: IBundleLocation;
-}
-
-/**
- * @summary The position of a problem of the bundler.
- */
-interface IBundleLocation {
-  /** The module. */
-  readonly file?: string;
-  /** The line, from 1. */
-  readonly line: number;
-  /** The column, from 0. */
-  readonly column: number;
-}
-
-/**
- * @summary Returns the problems of a failed bundle, with the names of the files of the run.
- * @param {unknown} error The error of the bundler.
- * @returns {IDiagnostic[]} The problems.
- */
-function diagnosticsOf(error: unknown): IDiagnostic[] {
-  const list = (error as { /** The problems. */ readonly errors?: readonly IBundleLog[] }).errors;
-  return (list ?? [error as IBundleLog]).map((log) => {
-    // The first line is the problem. A picture of the source follows, which the page has already.
-    const text = stripVTControlCharacters(log.message ?? String(error)).replaceAll(PREFIX, '');
-    const message = (text.split('\n')[0] ?? text).replace(/^\[[A-Z_]+\] /, '').trim();
-    const id = log.loc?.file ?? log.id;
-    return {
-      message,
-      ...(id?.startsWith(PREFIX) === true ? { file: id.slice(PREFIX.length) } : {}),
-      ...(log.loc === undefined ? {} : { line: log.loc.line, column: log.loc.column + 1 }),
-    };
-  });
-}
+import { LANGUAGES, PREFIX } from './compile.const.ts';
+import { ExampleImportError } from './compile.error.ts';
+import { isNodeModule } from './compile.io.ts';
+import type { ICompileOptions } from './compile.types.ts';
+import { diagnosticsOf, mapPath } from './compile.utils.ts';
 
 /**
  * @summary Makes the plugin that gives the files of a run and finds the packages.
@@ -139,16 +49,16 @@ function runFiles(options: ICompileOptions): Plugin {
         const folder = posix.dirname(importer.slice(PREFIX.length));
         const found = findFile(posix.join(folder, source));
         if (found === undefined) {
-          throw new Error(`The run has no file "${source}".`);
+          throw new ExampleImportError(`The run has no file "${source}".`);
         }
         return PREFIX + found;
       }
-      if (options.platform === 'node' && isBuiltin(source)) {
+      if (options.platform === 'node' && isNodeModule(source)) {
         return { id: source.startsWith('node:') ? source : `node:${source}`, external: true };
       }
       // The bundler reads files with the rights of the server. So only a package name goes on.
       if (!/^(?:@[\w.-]+\/)?[\w-][\w.-]*(?:\/[\w.@-]+)*$/.test(source) || source.includes('..')) {
-        throw new Error(
+        throw new ExampleImportError(
           `An example cannot import "${source}". It can import its own files and packages.`,
         );
       }
@@ -158,7 +68,7 @@ function runFiles(options: ICompileOptions): Plugin {
           return found;
         }
       }
-      throw new Error(`The server does not have the package "${source}".`);
+      throw new ExampleImportError(`The server does not have the package "${source}".`);
     },
     load(id) {
       if (!id.startsWith(PREFIX)) {
@@ -169,19 +79,6 @@ function runFiles(options: ICompileOptions): Plugin {
       return { code: files.get(name) ?? '', moduleType: type as 'ts' | 'tsx' | 'js' | 'jsx' };
     },
   };
-}
-
-/**
- * @summary Returns the name of a source file for stack traces, with no path of the server.
- * @param {string} path The path in the source map.
- * @returns {string} The name of a file of the run, or `package:/` and the last three parts of the path.
- */
-function mapPath(path: string): string {
-  const parts = path.split(/[\\/]/);
-  const at = parts.indexOf(PREFIX.slice(0, -1));
-  return at === -1
-    ? `package:/${parts.slice(-3).join('/')}`
-    : EXAMPLE_SCHEME + parts.slice(at + 1).join('/');
 }
 
 /**

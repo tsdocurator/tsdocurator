@@ -36,9 +36,11 @@ export {
   isTitle,
   partText,
   translateTokens,
-  type IHeadingMeta,
-  type IHeadingPlace,
-  type IMarkdownPartCount,
-  type IMarkdownTranslation,
-  type IPartOptions,
 } from './translate.ts';
+export type {
+  IHeadingMeta,
+  IHeadingPlace,
+  IMarkdownPartCount,
+  IMarkdownTranslation,
+  IPartOptions,
+} from './translate.types.ts';

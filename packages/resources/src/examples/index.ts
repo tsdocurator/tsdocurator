@@ -36,11 +36,10 @@
  * @author MathAid
  */
 
-export {
-  discoverExamples,
-  parseExamples,
-  type IDiscoverExamplesOptions,
-  type IExampleDiscovery,
-  type IExampleProblem,
-  type IParsedExamples,
-} from './examples.ts';
+export { discoverExamples, parseExamples } from './examples.ts';
+export type {
+  IDiscoverExamplesOptions,
+  IExampleDiscovery,
+  IExampleProblem,
+  IParsedExamples,
+} from './examples.types.ts';

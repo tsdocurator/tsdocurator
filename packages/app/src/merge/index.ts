@@ -25,11 +25,6 @@
  * @author MathAid
  */
 
-export {
-  CONFLICT_MARKS,
-  mergeJson,
-  mergeLines,
-  type IJsonConflict,
-  type IMergedJson,
-  type IMergedLines,
-} from './merge.ts';
+export { CONFLICT_MARKS } from './merge.const.ts';
+export { mergeJson, mergeLines } from './merge.ts';
+export type { IJsonConflict, IMergedJson, IMergedLines } from './merge.types.ts';

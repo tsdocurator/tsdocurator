@@ -14,4 +14,5 @@
  * @author MathAid
  */
 
-export { readWorkspacePackages, type IWorkspacePackages } from './packages.ts';
+export { readWorkspacePackages } from './packages.ts';
+export type { IWorkspacePackages } from './packages.types.ts';

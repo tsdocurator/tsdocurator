@@ -28,9 +28,6 @@
  * @author MathAid
  */
 
-export {
-  commentMarkdownText,
-  commentPlaceholder,
-  renderCommentMarkdown,
-  type ICommentMarkdownOptions,
-} from './comment-markdown.ts';
+export { commentMarkdownText, renderCommentMarkdown } from './comment-markdown.ts';
+export { commentPlaceholder } from './comment-markdown.utils.ts';
+export type { ICommentMarkdownOptions } from './comment-markdown.types.ts';

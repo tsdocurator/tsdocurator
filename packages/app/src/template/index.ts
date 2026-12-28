@@ -18,12 +18,8 @@
  * @author MathAid
  */
 
-export {
-  appRecordText,
-  FRAMEWORKS,
-  readAppRecord,
-  templateFiles,
-  type IAppRecord,
-  type ITemplateValues,
-  type TFramework,
-} from './template.ts';
+export { AppRecordError } from './template.error.ts';
+export { appRecordText } from './template.utils.ts';
+export { FRAMEWORKS } from './template.const.ts';
+export { readAppRecord, templateFiles } from './template.ts';
+export type { IAppRecord, ITemplateValues, TFramework } from './template.types.ts';

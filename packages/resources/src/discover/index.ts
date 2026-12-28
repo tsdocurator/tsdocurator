@@ -26,12 +26,12 @@
  * @author MathAid
  */
 
-export {
-  discoverResources,
-  isSecretFile,
-  resolveLocalLink,
-  type IDiscoverResourcesOptions,
-  type IResourceDiscovery,
-  type IResourceProject,
-  type IResourceReference,
-} from './discover.ts';
+export { discoverResources } from './discover.ts';
+export { isSecretFile } from './discover.schema.ts';
+export { resolveLocalLink } from './discover.utils.ts';
+export type {
+  IDiscoverResourcesOptions,
+  IResourceDiscovery,
+  IResourceProject,
+  IResourceReference,
+} from './discover.types.ts';

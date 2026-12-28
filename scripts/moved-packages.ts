@@ -16,8 +16,12 @@
  * @type {readonly string[]}
  */
 export const MOVED_PACKAGES: readonly string[] = Object.freeze([
+  'app',
   'program',
   'protected',
+  'resources',
+  'runner',
+  'runner-protocol',
   'theme',
   'workspace',
 ]);

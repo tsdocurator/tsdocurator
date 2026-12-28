@@ -22,4 +22,5 @@
  * @author MathAid
  */
 
-export { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
+export { splitFrontMatter } from './front-matter.ts';
+export type { IFrontMatter } from './front-matter.types.ts';

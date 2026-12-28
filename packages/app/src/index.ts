@@ -24,8 +24,8 @@
  * @author MathAid
  */
 
-export { createApp, type ICreateAppOptions } from './create/index.ts';
-export { FRAMEWORKS, type TFramework } from './template/index.ts';
+export { AppFolderError, createApp, type ICreateAppOptions } from './create/index.ts';
+export { AppRecordError, FRAMEWORKS, type TFramework } from './template/index.ts';
 export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade/index.ts';
 export {
   checkZone,

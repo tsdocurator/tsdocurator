@@ -6,142 +6,13 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { escapeHtml } from '@tsdocurator/site';
-import { APP_FILE, folderEntries } from '@tsdocurator/workspace';
-
-/** The folder of the templates. The path is the same from `src` and from `dist`. */
-const TEMPLATES = fileURLToPath(new URL('../../templates/', import.meta.url));
-
-/**
- * @summary What differs in the shared files, by framework.
- */
-interface IFrameworkFacts {
-  /** The extension of `src/main`. */
-  readonly entry: string;
-  /** The file with the parts of a page. */
-  readonly shell: string;
-  /** The file, or the folder, with the document of a page. */
-  readonly document: string;
-  /** The program that builds the project. */
-  readonly bundler: string;
-  /** The folders of the template. The last one wins. */
-  readonly layers: readonly string[];
-}
-
-/**
- * @summary The facts that all the frameworks on Vite share.
- */
-const ON_VITE = { document: 'index.html', entry: 'ts', bundler: 'vite' } as const;
-
-/**
- * @summary The facts of each framework.
- */
-const FACTS = {
-  /** Plain TypeScript. */
-  vanilla: { ...ON_VITE, shell: 'src/page.ts', layers: ['shared', 'vite', 'vanilla'] },
-  /** Vue. */
-  vue: { ...ON_VITE, shell: 'src/App.vue', layers: ['shared', 'vite', 'vue'] },
-  /** React. */
-  react: {
-    ...ON_VITE,
-    entry: 'tsx',
-    shell: 'src/App.tsx',
-    layers: ['shared', 'vite', 'react'],
-  },
-  /** Svelte. */
-  svelte: { ...ON_VITE, shell: 'src/App.svelte', layers: ['shared', 'vite', 'svelte'] },
-  /** Astro. Each page has a document of its own. */
-  astro: {
-    entry: 'ts',
-    shell: 'src/layouts/Docs.astro',
-    document: 'src/pages/',
-    bundler: 'vite',
-    layers: ['shared', 'astro'],
-  },
-  /** Angular, with the builder of its CLI. */
-  angular: {
-    entry: 'ts',
-    shell: 'src/app/app.html',
-    document: 'index.html',
-    bundler: 'angular-cli',
-    layers: ['shared', 'angular'],
-  },
-} as const satisfies Record<string, IFrameworkFacts>;
-
-/**
- * @summary A framework that has a template.
- * @public
- */
-export type TFramework = keyof typeof FACTS;
-
-/**
- * @summary The frameworks that have a template.
- * @type {readonly TFramework[]}
- * @public
- */
-export const FRAMEWORKS: readonly TFramework[] = Object.keys(FACTS) as TFramework[];
-
-/**
- * @summary The values that a user gave a project when they made it.
- * @internal
- */
-export interface ITemplateValues {
-  /** The title of the docs. */
-  readonly title: string;
-  /** The name in `package.json`. */
-  readonly name: string;
-  /** The path from the project to the workspace, with `/` separators. */
-  readonly root: string;
-}
-
-/**
- * @summary What a project keeps about its template: the content of `.tsdocurator/app.json`.
- * @internal
- */
-export interface IAppRecord {
-  /** The framework. */
-  readonly framework: TFramework;
-  /** The values. */
-  readonly values: ITemplateValues;
-  /** The text of each file of the template, by path, as the project got it. */
-  readonly files: Readonly<Record<string, string>>;
-}
-
-/**
- * @summary Lists the files under a folder.
- * @param {string} folder The folder.
- * @param {string} [at] The path of the folder in the result, with `/` at its end. Default: `''`.
- * @returns {string[]} The paths, with `/` separators.
- */
-function filesIn(folder: string, at = ''): string[] {
-  return folderEntries(folder).flatMap((entry) =>
-    entry.isDirectory()
-      ? filesIn(join(folder, entry.name), `${at}${entry.name}/`)
-      : [`${at}${entry.name}`],
-  );
-}
-
-/** The part of the README about servers. Each layer with a document has one. */
-const HOSTING = '_hosting.md';
-
-/**
- * @summary Writes the title of the docs for the language of a file.
- * @param {string} path The path of the file.
- * @param {string} title The title.
- * @returns {string} The title: HTML in a document, the inside of a string in a script, else as it is.
- */
-function titleIn(path: string, title: string): string {
-  if (path.endsWith('.html')) {
-    return escapeHtml(title);
-  }
-  return path.endsWith('.astro')
-    ? JSON.stringify(title).slice(1, -1).replaceAll("'", "\\'")
-    : title;
-}
+import { APP_FILE } from '@tsdocurator/workspace';
+import { FACTS, FRAMEWORKS, HOSTING } from './template.const.ts';
+import { AppRecordError } from './template.error.ts';
+import { readLayer, readRecordText } from './template.io.ts';
+import type { IAppRecord, ITemplateValues, TFramework } from './template.types.ts';
+import { titleIn } from './template.utils.ts';
 
 /**
  * @summary Makes the files of a template, with the values of a project.
@@ -169,9 +40,8 @@ export function templateFiles(framework: TFramework, values: ITemplateValues): M
   const { layers, ...facts } = FACTS[framework];
   const sources = new Map<string, string>();
   for (const layer of layers) {
-    const folder = join(TEMPLATES, layer);
-    for (const path of filesIn(folder)) {
-      sources.set(path, readFileSync(join(folder, path), 'utf8').replace(/\r\n/g, '\n'));
+    for (const [path, text] of readLayer(layer)) {
+      sources.set(path, text);
     }
   }
   const known: Readonly<Record<string, string>> = {
@@ -196,38 +66,6 @@ export function templateFiles(framework: TFramework, values: ITemplateValues): M
 }
 
 /**
- * @summary Makes the text of `.tsdocurator/app.json`.
- *
- * @example
- * Example 1: The record of a new project
- * ```ts
- * writeFileSync(join(app, APP_FILE), appRecordText({ framework: 'vue', values, files }));
- * ```
- *
- * @example
- * Example 2: Read the text again
- * ```ts
- * JSON.parse(appRecordText(record)).framework; // 'vue'
- * ```
- *
- * @param {IAppRecord} record The framework, the values and the files.
- * @returns {string} The text.
- *
- * @internal
- */
-export function appRecordText({ framework, values, files }: IAppRecord): string {
-  const record = {
-    format: 1,
-    note: 'tsdocurator made this project. "files" has the first copy of the template, for "tsdocurator upgrade-app". Commit this file, and do not change it.',
-    framework,
-    bundler: FACTS[framework].bundler,
-    values,
-    files,
-  };
-  return `${JSON.stringify(record, null, 2)}\n`;
-}
-
-/**
  * @summary Reads what a project keeps about its template.
  *
  * @example
@@ -245,7 +83,7 @@ export function appRecordText({ framework, values, files }: IAppRecord): string 
  * @param {string} app The folder of the project.
  * @returns {IAppRecord} The record.
  *
- * @throws {Error} When the file is not there, or when it does not have the format.
+ * @throws {AppRecordError} When the file is not there, or when it does not have the format.
  *
  * @internal
  */
@@ -253,11 +91,9 @@ export function readAppRecord(app: string): IAppRecord {
   const file = join(app, APP_FILE);
   let record: Partial<IAppRecord> | null;
   try {
-    record = JSON.parse(readFileSync(file, 'utf8')) as Partial<IAppRecord> | null;
+    record = JSON.parse(readRecordText(file)) as Partial<IAppRecord> | null;
   } catch (error) {
-    throw new Error(`The file ${file} cannot be read: ${(error as Error).message}`, {
-      cause: error,
-    });
+    throw new AppRecordError(file, `cannot be read: ${(error as Error).message}`, { cause: error });
   }
   const { framework, values, files } = record ?? {};
   const isText = (value: unknown): boolean => typeof value === 'string';
@@ -268,8 +104,9 @@ export function readAppRecord(app: string): IAppRecord {
     files === null ||
     !Object.values(files).every(isText)
   ) {
-    throw new Error(
-      `The file ${file} does not have the format of a framework project. Get it back from git.`,
+    throw new AppRecordError(
+      file,
+      'does not have the format of a framework project. Get it back from git.',
     );
   }
   return record as IAppRecord;

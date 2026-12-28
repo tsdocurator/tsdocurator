@@ -7,154 +7,27 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import {
-  createServer,
-  type IncomingMessage,
-  type OutgoingHttpHeaders,
-  type ServerResponse,
-} from 'node:http';
-import { createRequire } from 'node:module';
-import type { AddressInfo } from 'node:net';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-
-import { PROTOCOL_VERSION, sandboxPage, type ILimits } from '@tsdocurator/runner-protocol';
+import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
+import { type ILimits, PROTOCOL_VERSION, sandboxPage } from '@tsdocurator/runner-protocol';
 import { WebSocketServer } from 'ws';
-
 import { LANGUAGES } from '../compile/index.ts';
 import { createEnvironments } from '../environments/index.ts';
 import { programNode } from '../node/index.ts';
 import { readWorkspacePackages } from '../packages/index.ts';
-import { createSession, type IRunnerServices, type ISession } from '../session/index.ts';
-
-/**
- * @summary The version of the server, for `initialize`: the one of its package.
- * @type {string}
- */
-const VERSION: string = (
-  createRequire(import.meta.url)('../../package.json') as {
-    /** The version. */
-    readonly version: string;
-  }
-).version;
-
-/**
- * @summary The time that a new client has for `initialize`, in milliseconds.
- * @type {number}
- */
-const INITIALIZE_MS = 10_000;
-
-/**
- * @summary The time between two signs of life on an open channel, in milliseconds.
- * @type {number}
- */
-const ALIVE_MS = 25_000;
-
-/**
- * @summary The names of this computer. A browser cannot give them to another computer.
- * @type {ReadonlySet<string>}
- */
-const LOOPBACK: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]']);
-
-/**
- * @summary The host name of the sandbox page on a server for this computer. Browsers send every name under `localhost` to this computer, and such a name shares no cookies with `localhost` or `127.0.0.1`.
- * @type {string}
- */
-const SANDBOX_HOST = 'sandbox.localhost';
-
-/**
- * @summary The limits of a server when the options have none.
- * @type {ILimits}
- * @public
- */
-export const DEFAULT_LIMITS: ILimits = {
-  /** Enough for an example that waits for timers. */
-  timeoutMs: 10_000,
-  /** More than a page can show well. */
-  outputBytes: 256 * 1024,
-  /** Far more than an example. */
-  sourceBytes: 256 * 1024,
-  /** A reader looks at one or two examples. */
-  runs: 2,
-};
-
-/**
- * @summary The options of {@linkcode serveRunner}.
- * @public
- */
-export interface IRunnerOptions {
-  /** The port. `0` picks a free port. Default: 4280. */
-  readonly port?: number;
-  /** The address to listen on. Default: `127.0.0.1`, for this computer only. */
-  readonly host?: string;
-  /** The folder of the documented workspace. Its packages come from their source. */
-  readonly workspace?: string;
-  /** The `package.json` files of the environments. */
-  readonly environments?: readonly string[];
-  /** The folder for installed environments. Default: `~/.cache/tsdocurator-runner`. */
-  readonly cache?: string;
-  /** The origins of the sites that can use the server, for example `https://docs.example.com`. The sites of this computer can use a server that listens on this computer only. */
-  readonly origins?: readonly string[];
-  /** More names of the server in the `Host` header, for example `run.example.com`. */
-  readonly hosts?: readonly string[];
-  /** The public address of the sandbox page, for example `https://docs-sandbox.example.net/`. Its host name must lead to this server and have no other use. Default: `http://sandbox.localhost:<port>/` on a server for this computer, and none on others. */
-  readonly sandbox?: string;
-  /** The token that each client must send. */
-  readonly token?: string;
-  /** The limits of each client. */
-  readonly limits?: Partial<ILimits>;
-  /** The number of runs at the same time for the whole server. Default: 8. */
-  readonly maxRuns?: number;
-  /** The number of clients at the same time. Default: 64. */
-  readonly maxClients?: number;
-  /** The largest heap of a program, in megabytes. Default: 256. */
-  readonly memoryMb?: number;
-}
-
-/**
- * @summary A running server.
- * @public
- */
-export interface IRunningRunner {
-  /** The WebSocket address, for example `ws://127.0.0.1:4280/`. */
-  readonly url: string;
-  /** The address of the sandbox page, for `playground.sandbox` in the config of the docs. */
-  readonly sandbox?: string;
-  /** Ends every run and stops the server. */
-  readonly close: () => Promise<void>;
-}
-
-/**
- * @summary Returns the name in a `Host` header, with no port.
- * @param {string | undefined} header The header.
- * @returns {string} The name in lower case, or `''` when the header is not valid.
- */
-function hostName(header: string | undefined): string {
-  try {
-    return new URL(`http://${header ?? ''}`).hostname;
-  } catch {
-    return '';
-  }
-}
-
-/**
- * @summary Reads the body of a request.
- * @param {IncomingMessage} request The request.
- * @param {number} limit The largest size, in bytes.
- * @returns {Promise<string | undefined>} The text, or `undefined` when it is larger.
- */
-async function readBody(request: IncomingMessage, limit: number): Promise<string | undefined> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > limit) {
-      return undefined;
-    }
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks).toString('utf8');
-}
+import { after, every, logProblem } from '../runner.io.ts';
+import { createSession } from '../session/index.ts';
+import type { IRunnerServices, ISession } from '../session/session.types.ts';
+import { ALIVE_MS, DEFAULT_LIMITS, INITIALIZE_MS, LOOPBACK, SANDBOX_HOST } from './server.const.ts';
+import {
+  defaultCache,
+  makeHttpServer,
+  nodeVersion,
+  openPort,
+  readBody,
+  VERSION,
+} from './server.io.ts';
+import type { IRunnerOptions, IRunningRunner } from './server.types.ts';
+import { hostName, isLoopback } from './server.utils.ts';
 
 /**
  * @summary Starts the reference server.
@@ -176,7 +49,8 @@ async function readBody(request: IncomingMessage, limit: number): Promise<string
  * @returns {Promise<IRunningRunner>} The server, when it listens.
  *
  * @throws {TypeError} When an origin of the options is not an origin, or when the sandbox page has the host name of the runner or of a site.
- * @throws {Error} When the port is taken, when a manifest cannot be read, or when there is no Node.js that takes the rights of a program away.
+ * @throws {NodeMissingError} When there is no Node.js that takes the rights of a program away.
+ * @throws {Error} When the port is taken, or when a manifest cannot be read: the error of the system.
  *
  * @public
  */
@@ -184,12 +58,12 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
   // Without it no program is safe, so the server does not start.
   await programNode();
   const host = options.host ?? '127.0.0.1';
-  const local = LOOPBACK.has(host) || host === '::1';
+  const local = isLoopback(host) || host === '::1';
   const limits: ILimits = { ...DEFAULT_LIMITS, ...options.limits };
   const packages = readWorkspacePackages(options.workspace);
   const environments = await createEnvironments(
     options.environments ?? [],
-    options.cache ?? join(homedir(), '.cache', 'tsdocurator-runner'),
+    options.cache ?? defaultCache(),
     packages.names,
   );
   const maxRuns = options.maxRuns ?? 8;
@@ -197,7 +71,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
   const languages = [...LANGUAGES];
   const services: IRunnerServices = {
     runtimes: [
-      { id: 'node', kind: 'server', version: process.versions.node, languages },
+      { id: 'node', kind: 'server', version: nodeVersion(), languages },
       { id: 'web', kind: 'web', version: 'es-module', languages },
     ],
     limits,
@@ -266,7 +140,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
       return false;
     }
     const parsed = new URL(origin);
-    return origins.has(parsed.origin) || (local && LOOPBACK.has(parsed.hostname));
+    return origins.has(parsed.origin) || (local && isLoopback(parsed.hostname));
   };
 
   const maxClients = options.maxClients ?? 64;
@@ -276,11 +150,11 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
   const connect = (send: (text: string) => void, end: () => void): ISession => {
     clients += 1;
     const session = createSession(services, send);
-    const timer = setTimeout(() => {
+    const stopTimer = after(INITIALIZE_MS, () => {
       if (!session.initialized()) {
         end();
       }
-    }, INITIALIZE_MS);
+    });
     let open = true;
     return {
       ...session,
@@ -288,7 +162,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
         if (open) {
           open = false;
           clients -= 1;
-          clearTimeout(timer);
+          stopTimer();
           session.close();
         }
       },
@@ -328,15 +202,15 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
     response.write(
       `event: session\ndata: ${JSON.stringify({ post: `${path}?session=${id}` })}\n\n`,
     );
-    const alive = setInterval(() => response.write(': alive\n\n'), ALIVE_MS);
+    const stopAlive = every(ALIVE_MS, () => response.write(': alive\n\n'));
     response.on('close', () => {
-      clearInterval(alive);
+      stopAlive();
       streams.delete(id);
       session.close();
     });
   };
 
-  const server = createServer((request, response) => {
+  const server = makeHttpServer((request, response) => {
     void (async () => {
       if (sandboxHost !== undefined && hostName(request.headers.host) === sandboxHost) {
         const isGet = request.method === 'GET' || request.method === 'HEAD';
@@ -404,7 +278,7 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
       }
     })().catch((error: unknown) => {
       // The client went away, or the request was broken.
-      console.error('tsdocurator-runner:', error instanceof Error ? error.message : error);
+      logProblem(error instanceof Error ? error.message : error);
       response.destroy();
     });
   });
@@ -430,14 +304,14 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
         () => client.close(4001, 'No initialize'),
       );
       let answered = true;
-      const alive = setInterval(() => {
+      const stopAlive = every(ALIVE_MS, () => {
         if (!answered) {
           client.terminate();
           return;
         }
         answered = false;
         client.ping();
-      }, ALIVE_MS);
+      });
       client.on('pong', () => {
         answered = true;
       });
@@ -450,20 +324,13 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
       });
       client.on('error', () => client.terminate());
       client.on('close', () => {
-        clearInterval(alive);
+        stopAlive();
         session.close();
       });
     });
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port ?? 4280, host, () => {
-      server.off('error', reject);
-      resolve();
-    });
-  });
-  const { port } = server.address() as AddressInfo;
+  const port = await openPort(server, options.port ?? 4280, host);
   const sandbox =
     sandboxHost === undefined
       ? undefined

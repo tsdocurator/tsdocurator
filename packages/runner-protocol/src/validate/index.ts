@@ -19,4 +19,5 @@
  * @author MathAid
  */
 
-export { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate.ts';
+export { PARAMS_DEFINITION, RESULT_DEFINITION } from './validate.const.ts';
+export { schemaProblems } from './validate.ts';

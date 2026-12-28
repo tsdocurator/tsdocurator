@@ -6,152 +6,12 @@
  * @author MathAid
  */
 
-import { spawn } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
-import type { TExitReason, TOutputStream } from '@tsdocurator/runner-protocol';
-
-import { EXAMPLE_SCHEME } from '../compile/index.ts';
+import type { TExitReason } from '@tsdocurator/runner-protocol';
 import { programNode } from '../node/index.ts';
-
-/**
- * @summary The end of a program.
- * @public
- */
-export interface IProgramExit {
-  /** Why it ended. */
-  readonly reason: TExitReason;
-  /** The exit code, when the program ended by itself. */
-  readonly code?: number;
-  /** The time of the run, in milliseconds. */
-  readonly durationMs: number;
-  /** What went wrong, when the program did not start. */
-  readonly message?: string;
-}
-
-/**
- * @summary The options of {@linkcode startProgram}.
- * @public
- */
-export interface IProgramOptions {
-  /** The code of one ES module. */
-  readonly code: string;
-  /** The longest time, in milliseconds. */
-  readonly timeoutMs: number;
-  /** The largest output over both streams, in bytes. */
-  readonly outputBytes: number;
-  /** The largest heap, in megabytes. */
-  readonly memoryMb: number;
-  /** Gets each piece of the output, with no character cut in two. */
-  readonly onOutput: (stream: TOutputStream, text: string) => void;
-}
-
-/**
- * @summary A running program.
- * @public
- */
-export interface IProgram {
-  /** Adds input. */
-  readonly write: (text: string) => void;
-  /** Ends the input. */
-  readonly end: () => void;
-  /** Ends the program with the reason `stopped`. */
-  readonly stop: () => void;
-  /** The end of the program, after its last output. */
-  readonly done: Promise<IProgramExit>;
-}
-
-/**
- * @summary Returns the environment variables of a program.
- * @description
- * On Windows, Node.js adds variables that are missing, such as the name of the user. So they
- * have neutral values here.
- * @param {string} folder The folder of the run.
- * @returns {Record<string, string>} The variables.
- */
-function programEnvironment(folder: string): Record<string, string> {
-  if (process.platform !== 'win32') {
-    return {};
-  }
-  const root = process.env['SystemRoot'] ?? 'C:\\Windows';
-  return {
-    SystemRoot: root,
-    windir: root,
-    SystemDrive: root.slice(0, 2),
-    HOMEDRIVE: folder.slice(0, 2),
-    HOMEPATH: '\\',
-    LOGONSERVER: '',
-    PATH: '',
-    TEMP: folder,
-    USERDOMAIN: '',
-    USERNAME: 'runner',
-    USERPROFILE: folder,
-  };
-}
-
-/**
- * @summary Returns the start of a text that fits in a number of bytes, with no character cut in two.
- * @param {string} text The text.
- * @param {number} bytes The number of bytes.
- * @returns {string} The start of the text.
- */
-function cutToBytes(text: string, bytes: number): string {
-  // A decoder in stream mode leaves out the bytes of a character that is not complete.
-  return new TextDecoder().decode(Buffer.from(text, 'utf8').subarray(0, bytes), { stream: true });
-}
-
-/**
- * @summary A text that is not for the client, and what the client gets in its place.
- */
-interface IHiddenText {
-  /** The text to find. */
-  readonly find: string;
-  /** The text to show. */
-  readonly show: string;
-}
-
-/**
- * @summary Makes a function that hides the folder of the run in the output.
- * @description
- * A stack trace has the path of the file, and the path has the name of a user of the server.
- * The text comes in pieces, so the function holds back an end that can be the start of a path.
- * @param {string} folder The folder of the run.
- * @returns {(text: string, last: boolean) => string} The function. With `last`, it holds nothing back.
- */
-function hideFolder(folder: string): (text: string, last: boolean) => string {
-  const hidden: IHiddenText[] = [
-    { find: EXAMPLE_SCHEME, show: '' },
-    { find: `${pathToFileURL(folder).href}/`, show: '' },
-    { find: folder.replaceAll('\\', '\\\\'), show: '/run' },
-    { find: folder, show: '/run' },
-    { find: folder.replaceAll('\\', '/'), show: '/run' },
-  ];
-  let held = '';
-  return (text, last) => {
-    let out = held + text;
-    held = '';
-    for (const { find, show } of hidden) {
-      out = out.replaceAll(find, show);
-    }
-    if (last) {
-      return out;
-    }
-    let length = 0;
-    for (const { find } of hidden) {
-      for (let size = Math.min(find.length - 1, out.length); size > length; size -= 1) {
-        if (out.endsWith(find.slice(0, size))) {
-          length = size;
-        }
-      }
-    }
-    held = out.slice(out.length - length);
-    return out.slice(0, out.length - length);
-  };
-}
+import { after } from '../runner.io.ts';
+import { makeRunFolder, removeRunFolder, spawnProgram } from './process.io.ts';
+import type { IProgram, IProgramExit, IProgramOptions } from './process.types.ts';
+import { cutToBytes, hideFolder } from './process.utils.ts';
 
 /**
  * @summary Starts a program.
@@ -179,29 +39,16 @@ function hideFolder(folder: string): (text: string, last: boolean) => string {
  * @param {IProgramOptions} options The code, the limits and the output.
  * @returns {Promise<IProgram>} The program.
  *
- * @throws {Error} When the temporary folder cannot be made, or when there is no Node.js that takes the rights of a program away.
+ * @throws {NodeMissingError} When there is no Node.js that takes the rights of a program away.
+ * @throws {Error} When the temporary folder cannot be made: the error of the system.
  *
  * @public
  */
 export async function startProgram(options: IProgramOptions): Promise<IProgram> {
   const node = await programNode();
-  // The permission model compares real paths, and a temporary folder can be a link.
-  const folder = await mkdtemp(join(realpathSync.native(tmpdir()), 'tsdocurator-run-'));
-  const file = join(folder, 'main.mjs');
-  await writeFile(file, options.code);
+  const folder = await makeRunFolder(options.code);
   const start = performance.now();
-  const child = spawn(
-    node,
-    [
-      '--permission',
-      `--allow-fs-read=${folder}`,
-      `--max-old-space-size=${options.memoryMb}`,
-      '--no-warnings',
-      '--enable-source-maps',
-      file,
-    ],
-    { cwd: folder, env: programEnvironment(folder), stdio: 'pipe', windowsHide: true },
-  );
+  const child = spawnProgram(node, folder, options.memoryMb);
   let reason: TExitReason = 'exit';
   let message: string | undefined;
   let left = options.outputBytes;
@@ -211,7 +58,7 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
       child.kill('SIGKILL');
     }
   };
-  const timer = setTimeout(() => end('timeout'), options.timeoutMs);
+  const stopTimer = after(options.timeoutMs, () => end('timeout'));
   for (const stream of ['stdout', 'stderr'] as const) {
     const hide = hideFolder(folder);
     const emit = (text: string): void => {
@@ -242,18 +89,16 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
       message = error.message;
     });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      stopTimer();
       const durationMs = Math.round(performance.now() - start);
-      void rm(folder, { recursive: true, force: true, maxRetries: 3 })
-        .catch(() => undefined)
-        .then(() =>
-          resolve({
-            reason,
-            durationMs,
-            ...(reason === 'exit' && code !== null ? { code } : {}),
-            ...(message === undefined ? {} : { message }),
-          }),
-        );
+      void removeRunFolder(folder).then(() =>
+        resolve({
+          reason,
+          durationMs,
+          ...(reason === 'exit' && code !== null ? { code } : {}),
+          ...(message === undefined ? {} : { message }),
+        }),
+      );
     });
   });
   return {

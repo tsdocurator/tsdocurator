@@ -9,20 +9,7 @@
 import type { TJsonValue } from '@tsdocurator/core/model';
 import { parse } from 'yaml';
 
-/**
- * @summary A Markdown file, split into its front matter and its body.
- * @public
- */
-export interface IFrontMatter {
-  /** The values of the front matter, or an empty object. */
-  readonly meta: Readonly<Record<string, TJsonValue>>;
-  /** The text after the front matter. */
-  readonly body: string;
-  /** The line of the file where the body starts, from 1. */
-  readonly bodyLine: number;
-  /** The problem of the front matter, when its YAML is not valid or is not a map. */
-  readonly problem?: string;
-}
+import type { IFrontMatter } from './front-matter.types.ts';
 
 /**
  * @summary Turns a YAML value into a JSON value: dates become ISO strings, other values that JSON has no form for are left out.
