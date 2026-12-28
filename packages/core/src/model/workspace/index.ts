@@ -38,4 +38,4 @@ export type {
   TProjectRole,
   TRoleSource,
   TWorkspaceDiagnosticCode,
-} from './workspace.ts';
+} from './workspace.types.ts';

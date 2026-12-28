@@ -7,50 +7,9 @@
  */
 
 import { parseReference } from '../../doctree/reference/index.ts';
-import type { IDocModel, ILinkTarget, TSymbolRef } from '../../model/linked/index.ts';
-
-/**
- * @summary The result of {@linkcode resolveReference}.
- * @public
- */
-export interface IResolvedReference {
-  /** The target, when exactly one was found. */
-  readonly target?: ILinkTarget;
-  /** The candidates, when more than one top-level symbol has the name. */
-  readonly ambiguous?: readonly TSymbolRef[];
-}
-
-/**
- * @summary Finds a member of a symbol by name.
- * @param {IDocModel} model The model.
- * @param {TSymbolRef} ref The symbol.
- * @param {string} name The name of the member.
- * @returns {TSymbolRef | undefined} The member.
- */
-function memberOf(model: IDocModel, ref: TSymbolRef, name: string): TSymbolRef | undefined {
-  return model.symbols[ref]?.members?.find((member) => model.symbols[member]?.name === name);
-}
-
-/**
- * @summary Follows nested names, then a member, from a symbol.
- * @param {IDocModel} model The model.
- * @param {TSymbolRef} start The first symbol.
- * @param {readonly string[]} path The other names.
- * @param {string | undefined} member The member name.
- * @returns {TSymbolRef | undefined} The symbol.
- */
-function descend(
-  model: IDocModel,
-  start: TSymbolRef,
-  path: readonly string[],
-  member: string | undefined,
-): TSymbolRef | undefined {
-  let current: TSymbolRef | undefined = start;
-  for (const name of path) {
-    current = current === undefined ? undefined : memberOf(model, current, name);
-  }
-  return current === undefined || member === undefined ? current : memberOf(model, current, member);
-}
+import type { IDocModel, TSymbolRef } from '../../model/linked/linked.types.ts';
+import type { IResolvedReference } from './resolve.types.ts';
+import { descend } from './resolve.utils.ts';
 
 /**
  * @summary Resolves the text of a reference against a linked model.

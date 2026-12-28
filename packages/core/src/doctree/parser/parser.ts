@@ -9,79 +9,28 @@
 import type {
   IBlockTagNode,
   ICodeFenceNode,
-  IDocComment,
-  IDocDiagnostic,
   IInlineTagNode,
-  ISourceRange,
   ITagName,
   ITypeExpression,
-  TDocDiagnosticCode,
   TInlineNode,
 } from '../doctree.types.ts';
 import { stripComment } from '../lines/index.ts';
 import { parseReference, splitLinkContent } from '../reference/index.ts';
 import { TagRegistry } from '../tags/index.ts';
-
-/**
- * @summary The options of {@linkcode parseDocComment}.
- * @description
- * Give `start` and `end` to parse one comment inside a whole source file. The ranges of
- * the nodes are then offsets in the file.
- * @public
- */
-export interface IParseOptions {
-  /** The tag definitions to use. Default: a registry with the standard tags. */
-  readonly registry?: TagRegistry;
-  /** The offset of `/**` in the source. Default: `0`. */
-  readonly start?: number;
-  /** The offset after the closing delimiter. Default: the length of the source. */
-  readonly end?: number;
-}
-
-/**
- * @summary The result of {@linkcode parseDocComment}.
- * @public
- */
-export interface IParseResult {
-  /** The comment tree. It is empty when the text is not a doc comment. */
-  readonly comment: IDocComment;
-  /** The problems that the parser found, in the order it found them. */
-  readonly diagnostics: readonly IDocDiagnostic[];
-}
-
-/**
- * @summary The state of one parse: the stripped text, the offset map, the tags and the problems.
- */
-interface IContext {
-  /** The text of the comment, with no delimiters or line prefixes. */
-  readonly doc: string;
-  /** Maps an offset in `doc` to an offset in the source. */
-  readonly toSource: (offset: number) => number;
-  /** The tag definitions. */
-  readonly registry: TagRegistry;
-  /** The problems found so far. */
-  readonly diagnostics: IDocDiagnostic[];
-}
-
-/**
- * @summary The start of a block tag in the stripped text.
- */
-interface ITagStart {
-  /** The offset of `@` in the stripped text. */
-  readonly at: number;
-  /** The tag name, without `@`. */
-  readonly name: string;
-}
-
-/**
- * @summary The line that closes a code fence.
- */
-interface IFenceLine {
-  /** The offset of the first character of the line. */
-  readonly lineStart: number;
-  /** The offset of the end of the line. */
-  readonly lineEnd: number;
-}
+import { ESCAPABLE, FENCE, TAG_NAME } from './parser.const.ts';
+import type { IContext, IParseOptions, IParseResult, ITagStart } from './parser.types.ts';
+import {
+  backtickRun,
+  closingBrace,
+  closingFence,
+  findBlockTags,
+  firstFence,
+  lineEnd,
+  rangeOf,
+  report,
+  skipSpace,
+  trim,
+} from './parser.utils.ts';
 
 /**
  * @summary The result of {@linkcode readType}.
@@ -114,224 +63,10 @@ interface IExampleParts {
 }
 
 /**
- * @summary The registry that the parser uses when the options have none.
- * @type {TagRegistry}
+ * @summary The registry that the parser uses when the options have none. It is made on first use.
+ * @type {TagRegistry | undefined}
  */
-const DEFAULT_REGISTRY = new TagRegistry();
-
-/**
- * @summary A line that opens or closes a code fence: three or more backticks or tildes.
- * @description Group 2 is the fence, group 3 the info text after it.
- * @type {RegExp}
- */
-const FENCE = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
-
-/**
- * @summary A block tag at the start of a line, followed by white space, `{` or the end.
- * @description `@logged(` is not a tag, so a decorator in example code stays code.
- * @type {RegExp}
- */
-const BLOCK_TAG = /^([ \t]*)@([A-Za-z][\w-]*)(?=\s|\{|$)/;
-
-/**
- * @summary The pattern of a tag name.
- * @type {RegExp}
- */
-const TAG_NAME = /^[A-Za-z][\w-]*/;
-
-/**
- * @summary The characters that a backslash escapes in inline content.
- * @type {string}
- */
-const ESCAPABLE = '{}@`\\';
-
-/**
- * @summary Makes a source range from two offsets in the stripped text.
- * @param {IContext} context The parse state.
- * @param {number} start The first offset in the stripped text.
- * @param {number} end The offset after the last character in the stripped text.
- * @returns {ISourceRange} The range in the source.
- */
-function rangeOf(context: IContext, start: number, end: number): ISourceRange {
-  return { start: context.toSource(start), end: context.toSource(end) };
-}
-
-/**
- * @summary Adds a problem to the parse state.
- * @param {IContext} context The parse state.
- * @param {TDocDiagnosticCode} code The kind of problem.
- * @param {string} message The text for the user.
- * @param {number} start The first offset of the problem in the stripped text.
- * @param {number} end The offset after the problem in the stripped text.
- */
-function report(
-  context: IContext,
-  code: TDocDiagnosticCode,
-  message: string,
-  start: number,
-  end: number,
-): void {
-  const severity: IDocDiagnostic['severity'] =
-    code === 'unclosed-inline-tag' ||
-    code === 'unclosed-type' ||
-    code === 'missing-name' ||
-    code === 'not-a-doc-comment'
-      ? 'error'
-      : 'warning';
-  context.diagnostics.push({ code, severity, message, range: rangeOf(context, start, end) });
-}
-
-/**
- * @summary Returns the offset of the end of the line that holds an offset.
- * @param {string} doc The stripped text.
- * @param {number} offset An offset in the line.
- * @param {number} limit The largest offset to return.
- * @returns {number} The offset of the next `\n`, or `limit`.
- */
-function lineEnd(doc: string, offset: number, limit: number): number {
-  const newline = doc.indexOf('\n', offset);
-  return newline < 0 || newline > limit ? limit : newline;
-}
-
-/**
- * @summary Moves two offsets inward past white space.
- * @param {string} doc The stripped text.
- * @param {number} start The first offset.
- * @param {number} end The offset after the last character.
- * @returns {[number, number]} The trimmed offsets.
- */
-function trim(doc: string, start: number, end: number): [number, number] {
-  let first = start;
-  let last = end;
-  while (first < last && /\s/.test(doc[first] as string)) {
-    first += 1;
-  }
-  while (last > first && /\s/.test(doc[last - 1] as string)) {
-    last -= 1;
-  }
-  return [first, last];
-}
-
-/**
- * @summary Finds the block tags: a tag at the start of a line, outside a code fence.
- * @param {string} doc The stripped text.
- * @returns {ITagStart[]} The tag starts, in order.
- */
-function findBlockTags(doc: string): ITagStart[] {
-  const starts: ITagStart[] = [];
-  let fence: string | undefined;
-  let offset = 0;
-  for (const line of doc.split('\n')) {
-    const fenceMatch = FENCE.exec(line);
-    if (fence !== undefined) {
-      const marker = fenceMatch?.[2];
-      if (
-        marker !== undefined &&
-        marker[0] === fence[0] &&
-        marker.length >= fence.length &&
-        (fenceMatch?.[3] ?? '').trim() === ''
-      ) {
-        fence = undefined;
-      }
-    } else if (fenceMatch !== null) {
-      fence = fenceMatch[2];
-    } else {
-      const tag = BLOCK_TAG.exec(line);
-      if (tag !== null) {
-        starts.push({ at: offset + (tag[1] as string).length, name: tag[2] as string });
-      }
-    }
-    offset += line.length + 1;
-  }
-  return starts;
-}
-
-/**
- * @summary Finds the line that closes a code fence.
- * @param {string} doc The stripped text.
- * @param {number} from The offset of the first line after the opening fence.
- * @param {number} limit The offset after the last character to search.
- * @param {string} marker The opening fence, for example three backticks.
- * @returns {IFenceLine | undefined} The closing line, or `undefined`.
- */
-function closingFence(
-  doc: string,
-  from: number,
-  limit: number,
-  marker: string,
-): IFenceLine | undefined {
-  let start = from;
-  while (start <= limit) {
-    const end = lineEnd(doc, start, limit);
-    const match = FENCE.exec(doc.slice(start, end));
-    if (
-      match !== null &&
-      (match[2] as string)[0] === marker[0] &&
-      (match[2] as string).length >= marker.length &&
-      (match[3] as string).trim() === ''
-    ) {
-      return { lineStart: start, lineEnd: end };
-    }
-    if (end >= limit) {
-      return undefined;
-    }
-    start = end + 1;
-  }
-  return undefined;
-}
-
-/**
- * @summary Finds the `}` that closes the `{` at an offset.
- * @description Nested braces count. A backslash escapes the next brace.
- * @param {string} doc The stripped text.
- * @param {number} open The offset of `{`.
- * @param {number} limit The offset after the last character to search.
- * @returns {number} The offset of the closing `}`, or `-1`.
- */
-function closingBrace(doc: string, open: number, limit: number): number {
-  let depth = 0;
-  for (let index = open; index < limit; index += 1) {
-    const char = doc[index];
-    if (char === '\\') {
-      index += 1;
-    } else if (char === '{') {
-      depth += 1;
-    } else if (char === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        return index;
-      }
-    }
-  }
-  return -1;
-}
-
-/**
- * @summary Finds the next run of exactly `count` backticks.
- * @param {string} doc The stripped text.
- * @param {number} from The offset to start at.
- * @param {number} limit The offset after the last character to search.
- * @param {number} count The length of the run.
- * @returns {number} The offset of the run, or `-1`.
- */
-function backtickRun(doc: string, from: number, limit: number, count: number): number {
-  let index = from;
-  while (index < limit) {
-    if (doc[index] === '`') {
-      let run = 0;
-      while (index + run < limit && doc[index + run] === '`') {
-        run += 1;
-      }
-      if (run === count) {
-        return index;
-      }
-      index += run;
-    } else {
-      index += 1;
-    }
-  }
-  return -1;
-}
+let standardRegistry: TagRegistry | undefined;
 
 /**
  * @summary Reads an inline tag from `{@` to its `}`.
@@ -510,21 +245,6 @@ function parseInline(context: IContext, start: number, end: number): TInlineNode
 }
 
 /**
- * @summary Skips spaces and tabs, and also line breaks when `lines` is `true`.
- * @param {string} doc The stripped text.
- * @param {number} offset The offset to start at.
- * @param {number} limit The largest offset to return.
- * @returns {number} The offset of the first other character, or `limit`.
- */
-function skipSpace(doc: string, offset: number, limit: number): number {
-  let index = offset;
-  while (index < limit && /\s/.test(doc[index] as string)) {
-    index += 1;
-  }
-  return index;
-}
-
-/**
  * @summary Reads an optional type expression in braces, such as `{string}`.
  * @description `{@` starts an inline tag, not a type, so it is not read here.
  * @param {IContext} context The parse state.
@@ -608,25 +328,6 @@ function readTagName(context: IContext, offset: number, limit: number): INameRea
     next = separator + 1;
   }
   return name === undefined ? { next } : { name, next };
-}
-
-/**
- * @summary Finds the first line in a range that opens a code fence.
- * @param {string} doc The stripped text.
- * @param {number} start The first offset.
- * @param {number} end The offset after the range.
- * @returns {number} The offset of the fence line, or `-1`.
- */
-function firstFence(doc: string, start: number, end: number): number {
-  let index = start;
-  while (index < end) {
-    const end0 = lineEnd(doc, index, end);
-    if (FENCE.test(doc.slice(index, end0))) {
-      return index;
-    }
-    index = end0 + 1;
-  }
-  return -1;
 }
 
 /**
@@ -874,7 +575,7 @@ export function parseDocComment(source: string, options: IParseOptions = {}): IP
   const context: IContext = {
     doc: stripped.text,
     toSource: stripped.toSource,
-    registry: options.registry ?? DEFAULT_REGISTRY,
+    registry: options.registry ?? (standardRegistry ??= new TagRegistry()),
     diagnostics: [],
   };
   const tags = findBlockTags(context.doc);

@@ -27,4 +27,4 @@
  * @author MathAid
  */
 
-export type { IExample, IExampleFile, IExampleSource, TExampleRuntime } from './examples.ts';
+export type { IExample, IExampleFile, IExampleSource, TExampleRuntime } from './examples.types.ts';

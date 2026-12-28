@@ -31,4 +31,5 @@
  * @author MathAid
  */
 
-export { parseDocComment, type IParseOptions, type IParseResult } from './parser.ts';
+export { parseDocComment } from './parser.ts';
+export type { IParseOptions, IParseResult } from './parser.types.ts';

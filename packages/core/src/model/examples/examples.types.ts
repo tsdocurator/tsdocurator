@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary The types of the example files of the model: the examples of `EXAMPLES.md` and `*.example.md` (milestone M8).
+ * @summary The types of the examples of the model.
  * @description
- * The overview of the module is in `index.ts`.
+ * The file has no run-time code, so an import of it closes no cycle.
  * @author MathAid
  */
 

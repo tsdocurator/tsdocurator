@@ -22,4 +22,5 @@
  * @author MathAid
  */
 
-export { printDocComment, printInline, type IPrintOptions } from './printer.ts';
+export { printDocComment, printInline } from './printer.ts';
+export type { IPrintOptions } from './printer.types.ts';

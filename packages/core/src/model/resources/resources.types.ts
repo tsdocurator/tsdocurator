@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary The types of the resources of the model: the Markdown documents of a workspace and the local files they link to (milestone M8).
+ * @summary The types of the resources of the model.
  * @description
- * The overview of the module is in `index.ts`.
+ * The file has no run-time code, so an import of it closes no cycle.
  * @author MathAid
  */
 

@@ -21,4 +21,5 @@
  * @author MathAid
  */
 
-export { resolveReference, type IResolvedReference } from './resolve.ts';
+export { resolveReference } from './resolve.ts';
+export type { IResolvedReference } from './resolve.types.ts';

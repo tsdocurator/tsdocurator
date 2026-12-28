@@ -1,15 +1,15 @@
 /**
  * @fileoverview
- * @summary The types of the linked documentation model: the output of `tsdocurator json` (milestone M4).
+ * @summary The types of the linked model.
  * @description
- * The overview of the module is in `index.ts`.
+ * The file has no run-time code, so an import of it closes no cycle.
  * @author MathAid
  */
 
-import type { IExampleFile } from '../examples/index.ts';
+import type { IExampleFile } from '../examples/examples.types.ts';
 import type { IProjectExtraction, ITypeData } from '../model.types.ts';
-import type { ILandingFile, IResource } from '../resources/index.ts';
-import type { IModuleTree, IProjectInfo, TModuleId } from '../workspace/index.ts';
+import type { ILandingFile, IResource } from '../resources/resources.types.ts';
+import type { IModuleTree, IProjectInfo, TModuleId } from '../workspace/workspace.types.ts';
 
 /**
  * @summary The id of a symbol in the linked model: a reference in the Javadoc form, such as `@fx/lib:PriorityQueue#peek`.

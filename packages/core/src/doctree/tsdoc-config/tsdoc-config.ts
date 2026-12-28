@@ -6,63 +6,15 @@
  * @author MathAid
  */
 
-import type { IPlugin } from '../../plugin/index.ts';
-import type { ITagDefinition, TTagPlacement, TTagSyntax } from '../doctree.types.ts';
+import { isRecord } from '../../core.schema.ts';
+import type { ITagDefinition } from '../doctree.types.ts';
 import { STANDARD_TAGS, TagRegistry } from '../tags/index.ts';
-
-/**
- * @summary The tags that a `tsdoc.json` file (and the files it extends) defines.
- * @public
- */
-export interface ITsdocConfig {
-  /** The tag definitions, in the order the files define them. */
-  readonly definitions: readonly ITagDefinition[];
-  /** `true` when a file sets `noStandardTags`: the registry then has no standard tags. */
-  readonly noStandardTags: boolean;
-  /** The problems in the files, one message each. */
-  readonly problems: readonly string[];
-}
-
-/**
- * @summary Reads a file that an `extends` entry names.
- * @description
- * The function gets the entry as written and returns the parsed JSON of the file. It
- * throws when the file cannot be read.
- * @public
- */
-export type TTsdocConfigLoader = (specifier: string) => unknown;
-
-/**
- * @summary The syntax and placements that one TSDoc `syntaxKind` gives.
- */
-interface ITagShape {
-  /** How the parser reads the content of the tag. */
-  readonly syntax: TTagSyntax;
-  /** Where the tag can stand. */
-  readonly placements: readonly TTagPlacement[];
-}
-
-/**
- * @summary The syntax and placements for each TSDoc `syntaxKind`.
- * @type {Readonly<Record<string, ITagShape>>}
- */
-const KINDS: Readonly<Record<string, ITagShape>> = {
-  /** A block tag with text content. */
-  block: { syntax: 'text', placements: ['block'] },
-  /** An inline tag with text content. */
-  inline: { syntax: 'text', placements: ['inline'] },
-  /** A block tag with no content. */
-  modifier: { syntax: 'modifier', placements: ['block'] },
-};
-
-/**
- * @summary Tells if a value is a plain object.
- * @param {unknown} value The value to examine.
- * @returns {boolean} `true` when `value` is an object that is not an array or `null`.
- */
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { KINDS } from './tsdoc-config.const.ts';
+import type {
+  ICreateRegistryOptions,
+  ITsdocConfig,
+  TTsdocConfigLoader,
+} from './tsdoc-config.types.ts';
 
 /**
  * @summary Reads the tag definitions of a `tsdoc.json` file and of the files it extends.
@@ -158,17 +110,6 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
 
   visit(config, 'The tsdoc.json file');
   return { definitions, noStandardTags, problems };
-}
-
-/**
- * @summary The options of {@linkcode createTagRegistry}.
- * @public
- */
-export interface ICreateRegistryOptions {
-  /** The tags of a `tsdoc.json` file, from {@linkcode readTsdocConfig}. */
-  readonly tsdoc?: ITsdocConfig;
-  /** The plugins whose `tag` hooks add definitions, in the order of the config. */
-  readonly plugins?: readonly IPlugin[];
 }
 
 /**

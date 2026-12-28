@@ -7,43 +7,8 @@
  */
 
 import type { IBlockTagNode, IDocComment, TInlineNode } from '../doctree.types.ts';
-
-/**
- * @summary The options of {@linkcode printDocComment}.
- * @public
- */
-export interface IPrintOptions {
-  /** The white space before each line after the first, for a comment inside a class. Default: none. */
-  readonly indent?: string;
-}
-
-/**
- * @summary Escapes text so the parser reads it as the same text.
- * @param {string} text The text of a text node.
- * @returns {string} The escaped text.
- */
-function escapeText(text: string): string {
-  return text
-    .replace(/\\(?=[{}@`\\])/g, '\\\\')
-    .replace(/\{@/g, '\\{@')
-    .replace(/`/g, '\\`')
-    .replace(/(^|\n)([ \t]*)@/g, '$1$2\\@');
-}
-
-/**
- * @summary Writes a code span with enough backticks for the code inside.
- * @param {string} code The code.
- * @returns {string} The code span.
- */
-function printCodeSpan(code: string): string {
-  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = '`'.repeat(longest + 1);
-  const pad =
-    code.startsWith('`') ||
-    code.endsWith('`') ||
-    (code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '');
-  return pad ? `${fence} ${code} ${fence}` : `${fence}${code}${fence}`;
-}
+import type { IPrintOptions } from './printer.types.ts';
+import { escapeText, printCodeSpan } from './printer.utils.ts';
 
 /**
  * @summary Writes inline nodes as the text of a doc comment, so the parser reads the same nodes back.

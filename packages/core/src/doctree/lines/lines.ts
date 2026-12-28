@@ -6,19 +6,7 @@
  * @author MathAid
  */
 
-/**
- * @summary The text of a doc comment with no delimiters or prefixes, and its offset map.
- * @description
- * `text` joins the lines with `\n`. `toSource` maps an offset in `text` to an offset in
- * the source that {@linkcode stripComment} got.
- * @public
- */
-export interface ICommentText {
-  /** The text of the comment, with no delimiters or line prefixes. */
-  readonly text: string;
-  /** Maps an offset in `text` to an offset in the source. */
-  readonly toSource: (offset: number) => number;
-}
+import type { ICommentText } from './lines.types.ts';
 
 /**
  * @summary One line of the stripped text and the source offset of its first character.

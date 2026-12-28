@@ -26,4 +26,5 @@
  * @author MathAid
  */
 
-export { stripComment, type ICommentText } from './lines.ts';
+export { stripComment } from './lines.ts';
+export type { ICommentText } from './lines.types.ts';

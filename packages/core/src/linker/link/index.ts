@@ -28,4 +28,5 @@
  * @author MathAid
  */
 
-export { linkModel, type ILinkInput } from './link.ts';
+export { linkModel } from './link.ts';
+export type { ILinkInput } from './link.types.ts';

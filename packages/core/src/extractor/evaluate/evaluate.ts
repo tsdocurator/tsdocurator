@@ -9,13 +9,7 @@
 import type * as TS from 'typescript';
 
 import type { TJsonValue } from '../../model/model.types.ts';
-
-/**
- * @summary How deep the evaluator follows `const` references before it stops.
- * @description The limit stops a cycle such as `const a = b; const b = a;`.
- * @type {number}
- */
-const MAX_DEPTH = 8;
+import { MAX_DEPTH } from './evaluate.const.ts';
 
 /**
  * @summary Computes the static value of an expression, or returns `undefined`.

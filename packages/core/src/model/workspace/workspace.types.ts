@@ -1,8 +1,8 @@
 /**
  * @fileoverview
- * @summary The types of the workspace and the module tree: projects, roles, entry points, views and canonical places.
+ * @summary The types of the workspace of the model.
  * @description
- * The overview of the module is in `index.ts`.
+ * The file has no run-time code, so an import of it closes no cycle.
  * @author MathAid
  */
 

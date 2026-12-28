@@ -14,20 +14,17 @@
  * @author MathAid
  */
 
-export {
-  MODEL_SCHEMA_VERSION,
-  PLUGIN_HOOK_KINDS,
-  PluginError,
-  assertPlugin,
-  definePlugin,
-  isSchemaCompatible,
-  validatePlugin,
-  type IPlugin,
-  type IPluginHook,
-  type TPluginHooks,
-  type ITagHook,
-  type IWorkspaceHook,
-  type IWorkspaceLayout,
-  type TPluginErrorCode,
-  type TPluginHookKind,
-} from './plugin.ts';
+export { MODEL_SCHEMA_VERSION, PLUGIN_HOOK_KINDS } from './plugin.const.ts';
+export { PluginError } from './plugin.error.ts';
+export { assertPlugin, isSchemaCompatible, validatePlugin } from './plugin.schema.ts';
+export { definePlugin } from './plugin.ts';
+export type {
+  IPlugin,
+  IPluginHook,
+  TPluginHooks,
+  ITagHook,
+  IWorkspaceHook,
+  IWorkspaceLayout,
+  TPluginErrorCode,
+  TPluginHookKind,
+} from './plugin.types.ts';

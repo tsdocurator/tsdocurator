@@ -7,42 +7,8 @@
  */
 
 import { formatReference, parseReference } from '../../doctree/reference/index.ts';
-import type { IDocModel, IDocSymbol, IModelDiagnostic } from '../../model/linked/index.ts';
-
-/**
- * @summary Tells if a symbol is public: its page is an entry point.
- * @param {IDocSymbol} symbol The symbol.
- * @returns {boolean} `true` for a symbol on an entry point page.
- */
-function isPublic(symbol: IDocSymbol): boolean {
-  return symbol.page.reason === 'entry' || symbol.page.reason === 'namespace';
-}
-
-/**
- * @summary Makes a lint diagnostic at the place of a symbol.
- * @param {IDocSymbol} symbol The symbol.
- * @param {string} code The code.
- * @param {IModelDiagnostic['severity']} severity The severity.
- * @param {string} message The text for the user.
- * @returns {IModelDiagnostic} The diagnostic.
- */
-function at(
-  symbol: IDocSymbol,
-  code: string,
-  severity: IModelDiagnostic['severity'],
-  message: string,
-): IModelDiagnostic {
-  return {
-    source: 'lint',
-    code,
-    severity,
-    message,
-    project: symbol.project,
-    file: symbol.source.file,
-    line: symbol.source.line,
-    column: symbol.source.column,
-  };
-}
+import type { IDocModel, IModelDiagnostic } from '../../model/linked/linked.types.ts';
+import { at, isPublic } from './lint.utils.ts';
 
 /**
  * @summary Runs the lint rules on a linked model.

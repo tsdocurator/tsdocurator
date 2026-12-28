@@ -26,10 +26,9 @@
  * @author MathAid
  */
 
-export {
-  createTagRegistry,
-  readTsdocConfig,
-  type ICreateRegistryOptions,
-  type ITsdocConfig,
-  type TTsdocConfigLoader,
-} from './tsdoc-config.ts';
+export { createTagRegistry, readTsdocConfig } from './tsdoc-config.ts';
+export type {
+  ICreateRegistryOptions,
+  ITsdocConfig,
+  TTsdocConfigLoader,
+} from './tsdoc-config.types.ts';

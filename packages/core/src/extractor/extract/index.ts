@@ -30,4 +30,5 @@
  * @author MathAid
  */
 
-export { extractProgram, type IExtractOptions, type TProgramContents } from './extract.ts';
+export { extractProgram } from './extract.ts';
+export type { IExtractOptions, TProgramContents } from './extract.types.ts';

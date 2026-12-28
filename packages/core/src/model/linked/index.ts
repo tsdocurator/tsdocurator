@@ -47,4 +47,4 @@ export type {
   IProjectModel,
   TDiagnosticSource,
   TSymbolRef,
-} from './linked.ts';
+} from './linked.types.ts';

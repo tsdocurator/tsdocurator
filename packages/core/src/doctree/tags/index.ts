@@ -31,4 +31,6 @@
  * @author MathAid
  */
 
-export { STANDARD_TAGS, TagRegistry, validateTagDefinition } from './tags.ts';
+export { STANDARD_TAGS } from './tags.const.ts';
+export { TagRegistry } from './tags.ts';
+export { validateTagDefinition } from './tags.schema.ts';

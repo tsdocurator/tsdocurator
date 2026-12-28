@@ -37,10 +37,5 @@
  * @author MathAid
  */
 
-export {
-  formatReference,
-  parseReference,
-  splitLinkContent,
-  type ILinkContent,
-  type IReferenceResult,
-} from './reference.ts';
+export { formatReference, parseReference, splitLinkContent } from './reference.ts';
+export type { ILinkContent, IReferenceResult } from './reference.types.ts';

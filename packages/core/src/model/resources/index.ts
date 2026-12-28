@@ -30,4 +30,4 @@ export type {
   IResourceTranslation,
   TResourceType,
   TTranslationState,
-} from './resources.ts';
+} from './resources.types.ts';
