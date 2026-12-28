@@ -35,7 +35,7 @@ import {
   STANDARD_TAGS,
   type IBlockTagNode,
   type IDocComment,
-  type IInlineNode,
+  type TInlineNode,
   type IInlineTagNode,
 } from '@tsdocurator/core/doctree';
 import type { ILinkTarget, ITypeText } from '@tsdocurator/core/model';
@@ -64,7 +64,7 @@ export interface IRenderContext {
   /** The locale of the page. In another locale than `sourceLocale`, a comment with a translation comes from outside the repository, so its HTML is text (R-21). */
   readonly locale?: string;
   /** Tells if inline nodes are a fallback to the source text of a translation. Not there in the source locale. */
-  readonly untranslated?: (nodes: readonly IInlineNode[]) => boolean;
+  readonly untranslated?: (nodes: readonly TInlineNode[]) => boolean;
   /** The source locale, for the `lang` of a fallback. */
   readonly sourceLocale?: string;
   /** The note of a fallback, such as "Not translated", in the language of the page. */
@@ -94,12 +94,12 @@ function codeSpanMarkdown(code: string): string {
  * @description
  * The parser removed the backslash of `\{`, `\@` and `` \` ``, so a backtick or a `{@` in a
  * text node is plain text. The function writes the backslash again.
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @param {(tag: IInlineTagNode) => string} part Returns the content of the placeholder of a tag.
  * @returns {[source: string, parts: string[]]} The Markdown, and the content of each placeholder.
  */
 function markdownOf(
-  nodes: readonly IInlineNode[],
+  nodes: readonly TInlineNode[],
   part: (tag: IInlineTagNode) => string,
 ): [source: string, parts: string[]] {
   let source = '';
@@ -151,7 +151,7 @@ function markdownOf(
  * inlineHtml(doc.body, context, true); // '<p>The steps:</p>'
  * ```
  *
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @param {IRenderContext} context The link context.
  * @param {boolean} [first] Writes only the first block. Default: `false`.
  * @returns {string} The HTML, or `''` when there is no content.
@@ -159,7 +159,7 @@ function markdownOf(
  * @public
  */
 export function inlineHtml(
-  nodes: readonly IInlineNode[],
+  nodes: readonly TInlineNode[],
   context: IRenderContext,
   first = false,
 ): string {
@@ -297,10 +297,10 @@ export function otherBlocks(doc: IDocComment | undefined): Map<string, IBlockTag
 
 /**
  * @summary Tells if inline nodes have any text other than white space.
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @returns {boolean} `true` when there is content.
  */
-function hasContent(nodes: readonly IInlineNode[]): boolean {
+function hasContent(nodes: readonly TInlineNode[]): boolean {
   return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
 }
 
@@ -318,9 +318,9 @@ export function summaryHtml(doc: IDocComment | undefined, context: IRenderContex
 /**
  * @summary Returns the nodes of the summary of a comment: the body, else the `@summary` block.
  * @param {IDocComment | undefined} doc The comment.
- * @returns {readonly IInlineNode[]} The nodes, or an empty array.
+ * @returns {readonly TInlineNode[]} The nodes, or an empty array.
  */
-function summaryNodes(doc: IDocComment | undefined): readonly IInlineNode[] {
+function summaryNodes(doc: IDocComment | undefined): readonly TInlineNode[] {
   if (doc === undefined) {
     return [];
   }

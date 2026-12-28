@@ -73,19 +73,19 @@ export const ERROR_CODE = {
  * @summary The id of a request. A response has the same id.
  * @public
  */
-export type RequestId = string | number;
+export type TRequestId = string | number;
 
 /**
  * @summary Where the program runs: on the server, or in the page of the reader.
  * @public
  */
-export type RuntimeKind = 'server' | 'web';
+export type TRuntimeKind = 'server' | 'web';
 
 /**
  * @summary The stream of an output message.
  * @public
  */
-export type OutputStream = 'stdout' | 'stderr';
+export type TOutputStream = 'stdout' | 'stderr';
 
 /**
  * @summary Why a run ended.
@@ -94,7 +94,7 @@ export type OutputStream = 'stdout' | 'stderr';
  * `output-limit`: the server ended it. `failed`: the server could not start it.
  * @public
  */
-export type ExitReason = 'exit' | 'stopped' | 'timeout' | 'output-limit' | 'failed';
+export type TExitReason = 'exit' | 'stopped' | 'timeout' | 'output-limit' | 'failed';
 
 /**
  * @summary The name and the version of a client or a server.
@@ -115,7 +115,7 @@ export interface IRuntime {
   /** The id, for example `node` or `web`. It is the `runtime` of `run/start`. */
   readonly id: string;
   /** Where the program runs. */
-  readonly kind: RuntimeKind;
+  readonly kind: TRuntimeKind;
   /** The version for the reader, for example `24.16.0`. */
   readonly version: string;
   /** The languages of the source files, by file extension, for example `["ts", "js"]`. */
@@ -184,7 +184,7 @@ export interface IInitializeResult {
   /** Whether a program can read input from `run/stdin`. */
   readonly stdin: boolean;
   /** The hashes of the environments that are ready, so the client does not have to prepare them. */
-  readonly environments: readonly EnvironmentHash[];
+  readonly environments: readonly TEnvironmentHash[];
 }
 
 /**
@@ -192,7 +192,7 @@ export interface IInitializeResult {
  * @pattern ^sha256-[0-9a-f]{64}$
  * @public
  */
-export type EnvironmentHash = string;
+export type TEnvironmentHash = string;
 
 /**
  * @summary The parameters of `environment/prepare`.
@@ -200,7 +200,7 @@ export type EnvironmentHash = string;
  */
 export interface IPrepareParams {
   /** The hash of `manifest`. The server computes it again and refuses another value. */
-  readonly hash: EnvironmentHash;
+  readonly hash: TEnvironmentHash;
   /** The text of the `package.json`, or of the manifest of another language. It is text, so that every language gets the same hash. */
   readonly manifest: string;
 }
@@ -211,7 +211,7 @@ export interface IPrepareParams {
  */
 export interface IPrepareResult {
   /** The hash, for `run/start`. */
-  readonly hash: EnvironmentHash;
+  readonly hash: TEnvironmentHash;
   /** Whether the environment was ready before the request. */
   readonly cached: boolean;
 }
@@ -242,7 +242,7 @@ export interface IRunStartParams {
   /** The name of the file to run. */
   readonly entry: string;
   /** The hash of a prepared environment. With none, the server uses its own packages. */
-  readonly environment?: EnvironmentHash;
+  readonly environment?: TEnvironmentHash;
   /**
    * The longest time of this run. The server uses its own limit when this is larger.
    * @minimum 1
@@ -309,7 +309,7 @@ export interface IRunOutputParams {
    */
   readonly seq: number;
   /** The stream. */
-  readonly stream: OutputStream;
+  readonly stream: TOutputStream;
   /** The text. The server does not cut a character in two. */
   readonly data: string;
 }
@@ -322,7 +322,7 @@ export interface IRunExitParams {
   /** The run. */
   readonly runId: string;
   /** Why the run ended. */
-  readonly reason: ExitReason;
+  readonly reason: TExitReason;
   /**
    * The exit code, when `reason` is `exit` and the program has one.
    * @asType integer
@@ -343,7 +343,7 @@ export interface IRunExitParams {
  */
 export interface ICancelParams {
   /** The id of a request with no response yet. The server still answers it. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
 }
 
 /**
@@ -409,7 +409,7 @@ export interface IInitializeRequest {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id. The response has the same. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
   /** The method. */
   readonly method: 'initialize';
   /** The parameters. */
@@ -424,7 +424,7 @@ export interface IPrepareRequest {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id. The response has the same. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
   /** The method. */
   readonly method: 'environment/prepare';
   /** The parameters. */
@@ -439,7 +439,7 @@ export interface IRunStartRequest {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id. The response has the same. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
   /** The method. */
   readonly method: 'run/start';
   /** The parameters. */
@@ -519,7 +519,7 @@ export interface IPingRequest {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
   /** The method. */
   readonly method: 'ping';
 }
@@ -532,7 +532,7 @@ export interface IResultResponse {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id of the request. */
-  readonly id: RequestId;
+  readonly id: TRequestId;
   /** The result. */
   readonly result: Readonly<Record<string, unknown>>;
 }
@@ -545,7 +545,7 @@ export interface IErrorResponse {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
   /** The id of the request, or `null` when the server could not read it. */
-  readonly id: RequestId | null;
+  readonly id: TRequestId | null;
   /** The error. */
   readonly error: IRpcError;
 }
@@ -554,7 +554,7 @@ export interface IErrorResponse {
  * @summary A message from the client to the server.
  * @public
  */
-export type IClientMessage =
+export type TClientMessage =
   | IInitializeRequest
   | IPrepareRequest
   | IRunStartRequest
@@ -568,5 +568,5 @@ export type IClientMessage =
  * @summary A message from the server to the client.
  * @public
  */
-export type IServerMessage =
+export type TServerMessage =
   IRunOutputNotification | IRunExitNotification | IPingRequest | IResultResponse | IErrorResponse;

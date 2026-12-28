@@ -31,22 +31,22 @@
  * @author MathAid
  */
 
-import type { ITagDefinition, TagPlacement, TagStandard, TagSyntax } from './types.ts';
+import type { ITagDefinition, TTagPlacement, TTagStandard, TTagSyntax } from './types.ts';
 
 /**
  * @summary Makes a list of tag definitions that share a syntax, placements and standards.
  * @description
  * Each entry of `names` is a name, or a pair of an alias and its main tag.
- * @param {TagSyntax} syntax The syntax of every tag in the list.
- * @param {readonly TagPlacement[]} placements Where the tags can stand.
- * @param {readonly TagStandard[]} standards The standards that define the tags.
+ * @param {TTagSyntax} syntax The syntax of every tag in the list.
+ * @param {readonly TTagPlacement[]} placements Where the tags can stand.
+ * @param {readonly TTagStandard[]} standards The standards that define the tags.
  * @param {ReadonlyArray<string | readonly [string, string]>} names The names and aliases.
  * @returns {ITagDefinition[]} One definition for each name.
  */
 function group(
-  syntax: TagSyntax,
-  placements: readonly TagPlacement[],
-  standards: readonly TagStandard[],
+  syntax: TTagSyntax,
+  placements: readonly TTagPlacement[],
+  standards: readonly TTagStandard[],
   names: ReadonlyArray<string | readonly [alias: string, canonical: string]>,
 ): ITagDefinition[] {
   return names.map((entry) =>
@@ -58,21 +58,21 @@ function group(
 
 /**
  * @summary The placements of a tag that stands only at the start of a line.
- * @type {readonly TagPlacement[]}
+ * @type {readonly TTagPlacement[]}
  */
-const BLOCK: readonly TagPlacement[] = ['block'];
+const BLOCK: readonly TTagPlacement[] = ['block'];
 
 /**
  * @summary The placements of a tag that stands only inside text.
- * @type {readonly TagPlacement[]}
+ * @type {readonly TTagPlacement[]}
  */
-const INLINE: readonly TagPlacement[] = ['inline'];
+const INLINE: readonly TTagPlacement[] = ['inline'];
 
 /**
  * @summary The placements of a tag that can stand in both places, such as `@inheritDoc`.
- * @type {readonly TagPlacement[]}
+ * @type {readonly TTagPlacement[]}
  */
-const BOTH: readonly TagPlacement[] = ['block', 'inline'];
+const BOTH: readonly TTagPlacement[] = ['block', 'inline'];
 
 /**
  * @summary The tags that tsdocurator knows with no configuration.
@@ -245,10 +245,10 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = [
 ];
 
 /**
- * @summary The values of {@linkcode TagSyntax}, for checks at run time.
- * @type {readonly TagSyntax[]}
+ * @summary The values of {@linkcode TTagSyntax}, for checks at run time.
+ * @type {readonly TTagSyntax[]}
  */
-const SYNTAXES: readonly TagSyntax[] = [
+const SYNTAXES: readonly TTagSyntax[] = [
   'modifier',
   'text',
   'parameter',
@@ -262,17 +262,17 @@ const SYNTAXES: readonly TagSyntax[] = [
 ];
 
 /**
- * @summary The values of {@linkcode TagStandard}, for checks at run time.
- * @type {readonly TagStandard[]}
+ * @summary The values of {@linkcode TTagStandard}, for checks at run time.
+ * @type {readonly TTagStandard[]}
  */
-const STANDARDS: readonly TagStandard[] = ['javadoc', 'jsdoc', 'tsdoc', 'tsdocurator', 'custom'];
+const STANDARDS: readonly TTagStandard[] = ['javadoc', 'jsdoc', 'tsdoc', 'tsdocurator', 'custom'];
 
 /**
  * @summary Finds every problem in a value that should be a tag definition.
  *
  * @description
  * The function checks that `name` is a tag name with no `@`, that `syntax` is a
- * {@linkcode TagSyntax}, that `placements` lists `block` or `inline` or both, that
+ * {@linkcode TTagSyntax}, that `placements` lists `block` or `inline` or both, that
  * `standards` lists known standards, and that `canonical`, when it is there, is a name.
  * It returns one message for each problem, or an empty array. It does not throw.
  *
@@ -309,7 +309,7 @@ export function validateTagDefinition(value: unknown): string[] {
       `The tag name ${JSON.stringify(name)} is not valid. Write it with no "@", for example "route".`,
     );
   }
-  if (!SYNTAXES.includes(syntax as TagSyntax)) {
+  if (!SYNTAXES.includes(syntax as TTagSyntax)) {
     problems.push(
       `The syntax ${JSON.stringify(syntax)} is not known. Use one of: ${SYNTAXES.join(', ')}.`,
     );
@@ -323,7 +323,7 @@ export function validateTagDefinition(value: unknown): string[] {
   }
   if (
     !Array.isArray(standards) ||
-    !standards.every((standard) => STANDARDS.includes(standard as TagStandard))
+    !standards.every((standard) => STANDARDS.includes(standard as TTagStandard))
   ) {
     problems.push(`"standards" must list only: ${STANDARDS.join(', ')}.`);
   }

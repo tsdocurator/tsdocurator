@@ -10,7 +10,7 @@ import {
   TagRegistry,
   parseDocComment,
   type IBlockTagNode,
-  type IInlineNode,
+  type TInlineNode,
   type ISourceRange,
 } from '../../src/doctree/index.ts';
 import { comment, parseLines, withoutRanges } from './helpers.ts';
@@ -42,10 +42,10 @@ function firstBlock(...lines: string[]): IBlockTagNode {
 
 /**
  * @summary Returns the text of inline nodes, with code spans in backticks.
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @returns {string} The text.
  */
-function plain(nodes: readonly IInlineNode[]): string {
+function plain(nodes: readonly TInlineNode[]): string {
   return nodes
     .map((node) =>
       node.kind === 'text'

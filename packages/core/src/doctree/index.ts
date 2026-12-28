@@ -44,6 +44,6 @@ export {
   readTsdocConfig,
   type ICreateRegistryOptions,
   type ITsdocConfig,
-  type TsdocConfigLoader,
+  type TTsdocConfigLoader,
 } from './tsdoc-config.ts';
 export type * from './types.ts';

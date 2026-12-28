@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import type { JsonValue } from '@tsdocurator/core/model';
+import type { TJsonValue } from '@tsdocurator/core/model';
 import { parse } from 'yaml';
 
 /**
@@ -31,7 +31,7 @@ import { parse } from 'yaml';
  */
 export interface IFrontMatter {
   /** The values of the front matter, or an empty object. */
-  readonly meta: Readonly<Record<string, JsonValue>>;
+  readonly meta: Readonly<Record<string, TJsonValue>>;
   /** The text after the front matter. */
   readonly body: string;
   /** The line of the file where the body starts, from 1. */
@@ -43,9 +43,9 @@ export interface IFrontMatter {
 /**
  * @summary Turns a YAML value into a JSON value: dates become ISO strings, other values that JSON has no form for are left out.
  * @param {unknown} value The YAML value.
- * @returns {JsonValue | undefined} The JSON value.
+ * @returns {TJsonValue | undefined} The JSON value.
  */
-function toJson(value: unknown): JsonValue | undefined {
+function toJson(value: unknown): TJsonValue | undefined {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') {
     return value;
   }
@@ -56,10 +56,10 @@ function toJson(value: unknown): JsonValue | undefined {
     return Number.isNaN(value.getTime()) ? undefined : value.toISOString().slice(0, 10);
   }
   if (Array.isArray(value)) {
-    return value.map(toJson).filter((each): each is JsonValue => each !== undefined);
+    return value.map(toJson).filter((each): each is TJsonValue => each !== undefined);
   }
   if (typeof value === 'object') {
-    const out: Record<string, JsonValue> = {};
+    const out: Record<string, TJsonValue> = {};
     for (const [key, each] of Object.entries(value as Record<string, unknown>)) {
       const json = toJson(each);
       if (json !== undefined) {
@@ -124,5 +124,5 @@ export function splitFrontMatter(text: string): IFrontMatter {
       problem: 'The front matter is not a map of names to values.',
     };
   }
-  return { meta: meta as Record<string, JsonValue>, body, bodyLine };
+  return { meta: meta as Record<string, TJsonValue>, body, bodyLine };
 }

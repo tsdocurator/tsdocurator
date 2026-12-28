@@ -2,10 +2,10 @@
  * @fileoverview
  * @summary The ESLint flat config of the repository.
  * @description
- * The config applies the recommended JavaScript and TypeScript rules, type-aware linting
- * through the TypeScript project service, and the internal rules of
- * `@tsdocurator/eslint-plugin-internal`. The fixtures and the rule-test fixture are test
- * inputs, so the config does not lint them.
+ * The config applies the recommended JavaScript and TypeScript rules, the naming convention
+ * (`docs/CONVENTIONS.md` 2.1), and the internal rules of `@tsdocurator/eslint-plugin-internal`.
+ * No rule needs the types of the compiler, so ESLint makes no TypeScript program. The fixtures
+ * are test inputs, so the config does not lint them.
  * @author MathAid
  */
 
@@ -26,7 +26,6 @@ export default tseslint.config(
       'coverage/**',
       'fixtures/**',
       'docs/**',
-      'tools/*/test/fixture/**',
       // The templates are projects of their own, with their own TypeScript config.
       'packages/app/templates/**',
     ],
@@ -34,21 +33,9 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    languageOptions: {
-      parserOptions: {
-        projectService: {
-          allowDefaultProject: ['eslint.config.js'],
-        },
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
-  {
     // The browser scripts of the site are classic scripts, outside the TypeScript project.
     files: ['packages/*/assets/**/*.js'],
-    ...tseslint.configs.disableTypeChecked,
     languageOptions: {
-      ...tseslint.configs.disableTypeChecked.languageOptions,
       sourceType: 'script',
       globals: {
         window: 'readonly',
@@ -122,8 +109,18 @@ export default tseslint.config(
     files: ['**/*.ts'],
     plugins: { internal },
     rules: {
-      'internal/i-prefix': 'error',
       'internal/field-docs': 'error',
+      // `I` for an interface, `T` for a type alias and for a type parameter.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { selector: 'interface', format: ['PascalCase'], prefix: ['I'] },
+        { selector: 'typeAlias', format: ['PascalCase'], prefix: ['T'] },
+        {
+          selector: 'typeParameter',
+          format: ['PascalCase'],
+          custom: { regex: '^T([A-Z]|$)', match: true },
+        },
+      ],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },

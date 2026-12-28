@@ -80,7 +80,7 @@ import { resourceIndexPage, resourcePage } from './resource-pages.ts';
 import { searchIndexScript } from './search.ts';
 import { HANDLERS_FILE, lockAddresses, lockedPage, type ISignInOptions } from './sign-in.ts';
 import { vendorFiles } from './vendor.ts';
-import { visibleModel, type Visibility } from './visibility.ts';
+import { visibleModel, type TVisibility } from './visibility.ts';
 import type { IRelease } from './releases.ts';
 import { rootPages } from './version-pages.ts';
 import {
@@ -135,7 +135,7 @@ export interface IGenerateOptions {
   /** The options of the landing page. Default: the README of the root and the table of the packages. */
   readonly landing?: ILandingOptions;
   /** `public`: only what a user of a library can import, with no `@internal` symbol. `all`: also the symbols that only the package uses. Default: `all`. */
-  readonly visibility?: Visibility;
+  readonly visibility?: TVisibility;
   /** The logo and the favicon. Default: the first letter of the title, and no favicon. */
   readonly brand?: IBrandOptions;
   /** The repository that the places in the source link to. Default: none, and the pages show the path of the file. */

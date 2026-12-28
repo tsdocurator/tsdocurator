@@ -16,7 +16,7 @@
  * ```text
  *   IDocModel
  *   +-- projects: IProjectModel[]      info, status, module tree, overview links
- *   +-- symbols: Record<SymbolRef, IDocSymbol>
+ *   +-- symbols: Record<TSymbolRef, IDocSymbol>
  *   |       +-- page, since, inheritedFrom, links (resolved)
  *   +-- resources: IResource[]         Markdown documents (M8)
  *   +-- assets: string[]                local files that the resources link to
@@ -39,13 +39,13 @@
 import type { IExampleFile } from './examples.ts';
 import type { ILandingFile, IResource } from './resources.ts';
 import type { IProjectExtraction, ITypeData } from './types.ts';
-import type { IModuleTree, IProjectInfo, ModuleId } from './workspace.ts';
+import type { IModuleTree, IProjectInfo, TModuleId } from './workspace.ts';
 
 /**
  * @summary The id of a symbol in the linked model: a reference in the Javadoc form, such as `@fx/lib:PriorityQueue#peek`.
  * @public
  */
-export type SymbolRef = string;
+export type TSymbolRef = string;
 
 /**
  * @summary What a reference in a doc comment points to.
@@ -54,9 +54,9 @@ export type SymbolRef = string;
  */
 export interface ILinkTarget {
   /** A symbol of the workspace. */
-  readonly ref?: SymbolRef;
+  readonly ref?: TSymbolRef;
   /** A module of the workspace, for a reference such as `@fx/lib:`. */
-  readonly module?: ModuleId;
+  readonly module?: TModuleId;
   /** A web address. */
   readonly url?: string;
   /** The package path of a declaration outside the workspace, for example `typescript/lib/lib.es5.d.ts`. */
@@ -92,7 +92,7 @@ export interface ILinkedReference {
  */
 export interface IPage {
   /** The id of the module of the page. */
-  readonly module: ModuleId;
+  readonly module: TModuleId;
   /** The name of the symbol in that module, for example `limit` or `text.padStart`. */
   readonly name: string;
   /** Why this module was chosen. Members have the reason of their top-level symbol. */
@@ -105,7 +105,7 @@ export interface IPage {
  * @description
  * The symbol has the members of {@linkcode ITypeData}, with these changes: `id`,
  * `parent`, `members`, decorator targets and type reference targets hold symbol references
- * (`SymbolRef`), and file paths are relative to the workspace root. `links` holds the
+ * (`TSymbolRef`), and file paths are relative to the workspace root. `links` holds the
  * resolved references of the doc comments, `page` the page of the symbol, `since` the text
  * of its `@since` tag, and `inheritedFrom` the symbol that its doc comes from with
  * `{@inheritDoc}`, or by the Javadoc rule for an override with no doc.
@@ -132,7 +132,7 @@ export interface IDocSymbol extends Omit<ITypeData, 'links'> {
   /** The text of the `@since` tag, when there is one. */
   readonly since?: string;
   /** The symbol that the doc comment comes from, when it is inherited. */
-  readonly inheritedFrom?: SymbolRef;
+  readonly inheritedFrom?: TSymbolRef;
   /** The references of the doc comments, with their targets. */
   readonly links: readonly ILinkedReference[];
 }
@@ -151,7 +151,7 @@ export interface IProjectModel {
   /** The module tree, with symbol references in place of provisional ids, for a documented project. */
   readonly tree?: IModuleTree;
   /** The references of the file overviews, by module id. */
-  readonly moduleLinks?: Readonly<Record<ModuleId, readonly ILinkedReference[]>>;
+  readonly moduleLinks?: Readonly<Record<TModuleId, readonly ILinkedReference[]>>;
 }
 
 /**
@@ -162,7 +162,7 @@ export interface IProjectModel {
  * links. `example`: the example files, their format and their links.
  * @public
  */
-export type DiagnosticSource =
+export type TDiagnosticSource =
   'program' | 'doc' | 'workspace' | 'link' | 'lint' | 'resource' | 'example';
 
 /**
@@ -171,7 +171,7 @@ export type DiagnosticSource =
  */
 export interface IModelDiagnostic {
   /** Where the problem comes from. */
-  readonly source: DiagnosticSource;
+  readonly source: TDiagnosticSource;
   /** The code of the problem, for example `unresolved-link` or `TS2322`. */
   readonly code: string;
   /** `error`, `warning`, or `info` for a suggestion. */
@@ -200,7 +200,7 @@ export interface IDocModel {
   /** The projects, in the order of discovery. */
   readonly projects: readonly IProjectModel[];
   /** The symbols of all documented projects, by symbol reference. */
-  readonly symbols: Readonly<Record<SymbolRef, IDocSymbol>>;
+  readonly symbols: Readonly<Record<TSymbolRef, IDocSymbol>>;
   /** The resources: READMEs and the Markdown files of the resource folders, in path order. */
   readonly resources?: readonly IResource[];
   /** The local files that the resources link to, such as images, relative to the workspace root. The site copies them. */

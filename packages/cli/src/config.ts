@@ -39,7 +39,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { ProjectRole } from '@tsdocurator/core/model';
+import type { TProjectRole } from '@tsdocurator/core/model';
 import type { IHeaderLink, ISocialLinks } from '@tsdocurator/site';
 import type { IAccent } from '@tsdocurator/theme';
 import Ajv from 'ajv';
@@ -51,7 +51,7 @@ import { parse as parseYaml } from 'yaml';
  */
 export interface IWorkspaceConfig {
   /** The role of the project folders that match a glob, for example `{ "examples/*": "ignored" }`. It wins over every other source of a role. */
-  readonly roles?: Readonly<Record<string, ProjectRole>>;
+  readonly roles?: Readonly<Record<string, TProjectRole>>;
   /** The tsconfig or jsconfig of a project folder, both relative to the workspace root, for a project whose config is not found. */
   readonly configs?: Readonly<Record<string, string>>;
 }

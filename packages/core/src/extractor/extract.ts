@@ -34,7 +34,7 @@ import type * as TS from 'typescript';
 
 import { parseDocComment } from '../doctree/parser.ts';
 import type { TagRegistry } from '../doctree/tags.ts';
-import type { IBlockTagNode, IDocComment, IDocDiagnostic, IInlineNode } from '../doctree/types.ts';
+import type { IBlockTagNode, IDocComment, IDocDiagnostic, TInlineNode } from '../doctree/types.ts';
 import type {
   IDecoratorUsage,
   IDocProblem,
@@ -51,9 +51,9 @@ import type {
   ITypeParameter,
   ITypeReference,
   ITypeText,
-  Modifier,
-  SymbolId,
-  SymbolKind,
+  TModifier,
+  TSymbolId,
+  TSymbolKind,
 } from '../model/types.ts';
 import { evaluate } from './evaluate.ts';
 
@@ -75,7 +75,7 @@ export interface IExtractOptions {
  * @description The program package adds the project path, the TypeScript version, the status and the compile errors.
  * @public
  */
-export type IProgramContents = Pick<IProjectExtraction, 'modules' | 'symbols' | 'docProblems'>;
+export type TProgramContents = Pick<IProjectExtraction, 'modules' | 'symbols' | 'docProblems'>;
 
 /**
  * @summary The state of one extraction.
@@ -92,9 +92,9 @@ interface IContext {
   /** The tag definitions for the doc comments. */
   readonly registry: TagRegistry | undefined;
   /** The symbols found so far, by id. */
-  readonly symbols: Map<SymbolId, ITypeData>;
+  readonly symbols: Map<TSymbolId, ITypeData>;
   /** The ids that the extractor has started, so a cycle does not loop. */
-  readonly started: Set<SymbolId>;
+  readonly started: Set<TSymbolId>;
   /** The doc comment problems found so far. */
   readonly docProblems: IDocProblem[];
   /** What the checker found for each link tag, by file name and source offset (`file#offset`). */
@@ -110,7 +110,7 @@ interface IContext {
  */
 interface ICheckerTarget {
   /** The symbol, when the project declares it. */
-  readonly target?: SymbolId;
+  readonly target?: TSymbolId;
   /** The package path of the declaration, when it is outside the project. */
   readonly external?: string;
   /** The provisional id of a declaration in another project of the workspace, with an absolute path. */
@@ -118,10 +118,10 @@ interface ICheckerTarget {
 }
 
 /**
- * @summary The order of the modifiers in a symbol, the order of the {@linkcode Modifier} type.
- * @type {readonly Modifier[]}
+ * @summary The order of the modifiers in a symbol, the order of the {@linkcode TModifier} type.
+ * @type {readonly TModifier[]}
  */
-const MODIFIER_ORDER: readonly Modifier[] = [
+const MODIFIER_ORDER: readonly TModifier[] = [
   'private',
   'protected',
   'public',
@@ -223,9 +223,9 @@ function isStatic(context: IContext, declaration: TS.Declaration): boolean {
  * A parameter property belongs to its class.
  * @param {IContext} context The extraction state.
  * @param {TS.Declaration} declaration The declaration.
- * @returns {SymbolId} The id.
+ * @returns {TSymbolId} The id.
  */
-function idOf(context: IContext, declaration: TS.Declaration): SymbolId {
+function idOf(context: IContext, declaration: TS.Declaration): TSymbolId {
   const { ts } = context;
   const name = nameOf(context, declaration);
   const parent = declaration.parent;
@@ -359,7 +359,7 @@ function withoutOverviewTag(context: IContext, doc: IDocComment, file: TS.Source
     message: `The tag "@${tag.name}" describes a file, and this comment describes a symbol. The docs show the text as the description of the symbol. Remove the tag.`,
     range: tag.nameRange,
   });
-  const separator: readonly IInlineNode[] =
+  const separator: readonly TInlineNode[] =
     doc.body.length === 0 || tag.content.length === 0
       ? []
       : [{ kind: 'text', text: '\n\n', range: tag.nameRange }];
@@ -563,7 +563,7 @@ function linksOf(
       ...(found?.foreign === undefined ? {} : { foreign: found.foreign }),
     });
   };
-  const inline = (nodes: readonly IInlineNode[]): void => {
+  const inline = (nodes: readonly TInlineNode[]): void => {
     for (const node of nodes) {
       if (
         node.kind === 'inlineTag' &&
@@ -863,18 +863,18 @@ function decoratorsOf(context: IContext, node: TS.Node): IDecoratorUsage[] {
  * @param {IContext} context The extraction state.
  * @param {TS.Declaration} declaration The declaration.
  * @param {boolean} exported `true` when the module or the namespace exports the symbol.
- * @param {readonly Modifier[]} [extra=[]] More modifiers, such as `readonly` for a getter with no setter.
- * @returns {Modifier[]} The modifiers, in the order of the {@linkcode Modifier} type.
+ * @param {readonly TModifier[]} [extra=[]] More modifiers, such as `readonly` for a getter with no setter.
+ * @returns {TModifier[]} The modifiers, in the order of the {@linkcode TModifier} type.
  */
 function modifiersOf(
   context: IContext,
   declaration: TS.Declaration,
   exported: boolean,
-  extra: readonly Modifier[] = [],
-): Modifier[] {
+  extra: readonly TModifier[] = [],
+): TModifier[] {
   const { ts } = context;
   const flags = ts.getCombinedModifierFlags(declaration);
-  const found = new Set<Modifier>(extra);
+  const found = new Set<TModifier>(extra);
   const name = ts.getNameOfDeclaration(declaration);
   if (
     (flags & ts.ModifierFlags.Private) !== 0 ||
@@ -984,11 +984,11 @@ interface ISymbolParts {
   /** The name. */
   readonly name: string;
   /** The kind. */
-  readonly kind: SymbolKind;
+  readonly kind: TSymbolKind;
   /** The modifiers. */
-  readonly modifiers: readonly Modifier[];
+  readonly modifiers: readonly TModifier[];
   /** The id of the parent symbol. */
-  readonly parent: SymbolId | undefined;
+  readonly parent: TSymbolId | undefined;
   /** The declaration whose text, place, doc and decorators the symbol gets. */
   readonly declaration: TS.Node;
   /** The other members of {@linkcode ITypeData}, such as `signatures` or `type`. */
@@ -998,11 +998,11 @@ interface ISymbolParts {
 /**
  * @summary Adds a symbol to the extraction state.
  * @param {IContext} context The extraction state.
- * @param {SymbolId} id The id of the symbol.
+ * @param {TSymbolId} id The id of the symbol.
  * @param {ISymbolParts} parts The parts of the symbol.
- * @returns {SymbolId} The id.
+ * @returns {TSymbolId} The id.
  */
-function addSymbol(context: IContext, id: SymbolId, parts: ISymbolParts): SymbolId {
+function addSymbol(context: IContext, id: TSymbolId, parts: ISymbolParts): TSymbolId {
   const doc = parts.extra.doc ?? docOf(context, parts.declaration);
   const symbol: ITypeData = {
     id,
@@ -1032,15 +1032,15 @@ function addSymbol(context: IContext, id: SymbolId, parts: ISymbolParts): Symbol
  * become fields. A field whose type is an object type, such as `commands: { … }`, has the
  * members of that type. Index signatures, static blocks and semicolons are skipped.
  * @param {IContext} context The extraction state.
- * @param {SymbolId} parentId The id of the class, the interface or the type alias.
+ * @param {TSymbolId} parentId The id of the class, the interface or the type alias.
  * @param {readonly TS.Node[]} members The member nodes, in source order.
- * @returns {SymbolId[]} The ids of the members, in source order.
+ * @returns {TSymbolId[]} The ids of the members, in source order.
  */
 function readMembers(
   context: IContext,
-  parentId: SymbolId,
+  parentId: TSymbolId,
   members: readonly TS.Node[],
-): SymbolId[] {
+): TSymbolId[] {
   const { ts } = context;
   const groups = new Map<string, TS.Declaration[]>();
   for (const member of members) {
@@ -1067,7 +1067,7 @@ function readMembers(
       }
     }
   }
-  const ids: SymbolId[] = [];
+  const ids: TSymbolId[] = [];
   for (const declarations of groups.values()) {
     const first = declarations[0] as TS.Declaration;
     const id = idOf(context, first);
@@ -1208,15 +1208,15 @@ function isSimpleValue(context: IContext, expression: TS.Expression): boolean {
  * @param {IContext} context The extraction state.
  * @param {TS.Symbol} symbol The symbol, with aliases already resolved.
  * @param {boolean} exported `true` when the module or the namespace exports the symbol.
- * @param {SymbolId} [parent] The id of the namespace that holds the symbol.
- * @returns {SymbolId | undefined} The id, or `undefined` for a symbol with no declaration in the project.
+ * @param {TSymbolId} [parent] The id of the namespace that holds the symbol.
+ * @returns {TSymbolId | undefined} The id, or `undefined` for a symbol with no declaration in the project.
  */
 function readSymbol(
   context: IContext,
   symbol: TS.Symbol,
   exported: boolean,
-  parent?: SymbolId,
-): SymbolId | undefined {
+  parent?: TSymbolId,
+): TSymbolId | undefined {
   const { ts, checker } = context;
   const declarations = (symbol.declarations ?? []).filter((declaration) =>
     inProject(context, declaration.getSourceFile()),
@@ -1235,9 +1235,9 @@ function readSymbol(
     declarations.find(test) as T | undefined;
   const base = (
     declaration: TS.Declaration,
-    kind: SymbolKind,
+    kind: TSymbolKind,
     extra: Partial<ITypeData>,
-  ): SymbolId =>
+  ): TSymbolId =>
     addSymbol(context, id, {
       name,
       kind,
@@ -1248,7 +1248,7 @@ function readSymbol(
     });
 
   // Namespace members, also for a function or class merged with a namespace.
-  const namespaceMembers = (): SymbolId[] => {
+  const namespaceMembers = (): TSymbolId[] => {
     const namespaces = declarations.filter((declaration) => ts.isModuleDeclaration(declaration));
     if (namespaces.length === 0) {
       return [];
@@ -1256,7 +1256,7 @@ function readSymbol(
     return checker
       .getExportsOfModule(symbol)
       .map((member) => readSymbol(context, resolveAlias(context, member), true, id))
-      .filter((memberId): memberId is SymbolId => memberId !== undefined);
+      .filter((memberId): memberId is TSymbolId => memberId !== undefined);
   };
 
   const classNode = find(ts.isClassLike);
@@ -1311,7 +1311,7 @@ function readSymbol(
     while (ts.isParenthesizedTypeNode(typeNode)) {
       typeNode = typeNode.type;
     }
-    const kind: SymbolKind = ts.isUnionTypeNode(typeNode)
+    const kind: TSymbolKind = ts.isUnionTypeNode(typeNode)
       ? 'union'
       : ts.isTypeLiteralNode(typeNode) || ts.isMappedTypeNode(typeNode)
         ? 'object'
@@ -1331,7 +1331,7 @@ function readSymbol(
   if (functionNode !== undefined) {
     const doc = overloadedDocOf(context, functions);
     const decorator = doc?.blocks.some((block) => block.canonicalName === 'decorator') === true;
-    const kind: SymbolKind =
+    const kind: TSymbolKind =
       functionNode.asteriskToken !== undefined ? 'generator' : decorator ? 'decorator' : 'function';
     const members = namespaceMembers();
     return base(functionNode, kind, {
@@ -1357,7 +1357,7 @@ function readSymbol(
   }
   const assignment = find(ts.isExportAssignment);
   if (assignment !== undefined) {
-    const kind: SymbolKind = ts.isObjectLiteralExpression(assignment.expression)
+    const kind: TSymbolKind = ts.isObjectLiteralExpression(assignment.expression)
       ? 'object'
       : ts.isArrayLiteralExpression(assignment.expression)
         ? 'array'
@@ -1376,21 +1376,21 @@ function readSymbol(
  * typedefs and callbacks are type aliases. The doc comment of the symbol is the comment
  * that holds the tag.
  * @param {IContext} context The extraction state.
- * @param {SymbolId} id The id of the symbol.
+ * @param {TSymbolId} id The id of the symbol.
  * @param {string} name The name of the symbol.
  * @param {TS.JSDocTypedefTag | TS.JSDocCallbackTag} tag The tag.
  * @param {boolean} exported `true` when the module exports the type.
- * @param {SymbolId | undefined} parent The id of the namespace that holds the symbol.
- * @returns {SymbolId} The id.
+ * @param {TSymbolId | undefined} parent The id of the namespace that holds the symbol.
+ * @returns {TSymbolId} The id.
  */
 function readTypedef(
   context: IContext,
-  id: SymbolId,
+  id: TSymbolId,
   name: string,
   tag: TS.JSDocTypedefTag | TS.JSDocCallbackTag,
   exported: boolean,
-  parent: SymbolId | undefined,
-): SymbolId {
+  parent: TSymbolId | undefined,
+): TSymbolId {
   const { ts, checker } = context;
   const expression = tag.typeExpression;
   const properties =
@@ -1442,13 +1442,13 @@ function readTypedef(
  * @param {IContext} context The extraction state.
  * @param {TS.VariableDeclaration} node The declaration.
  * @param {Function} base Adds the symbol with its kind and extra members.
- * @returns {SymbolId} The id.
+ * @returns {TSymbolId} The id.
  */
 function readVariable(
   context: IContext,
   node: TS.VariableDeclaration,
-  base: (declaration: TS.Declaration, kind: SymbolKind, extra: Partial<ITypeData>) => SymbolId,
-): SymbolId {
+  base: (declaration: TS.Declaration, kind: TSymbolKind, extra: Partial<ITypeData>) => TSymbolId,
+): TSymbolId {
   const { ts, checker } = context;
   let initializer = node.initializer;
   while (
@@ -1472,7 +1472,7 @@ function readVariable(
   const type = typeOf(context, node, node.type);
   const checkerType = checker.getTypeAtLocation(node);
   const typeNode = node.type;
-  const kind: SymbolKind =
+  const kind: TSymbolKind =
     (initializer !== undefined && ts.isArrayLiteralExpression(initializer)) ||
     (typeNode !== undefined && (ts.isArrayTypeNode(typeNode) || ts.isTupleTypeNode(typeNode))) ||
     checker.isArrayType(checkerType) ||
@@ -1672,7 +1672,7 @@ function overviewStart(context: IContext, file: TS.SourceFile): number | undefin
  * @returns {IDocComment} The comment, or a new one with the text in its body.
  */
 function withOverviewText(doc: IDocComment, file: TS.SourceFile): IDocComment {
-  const hasText = (nodes: readonly IInlineNode[]): boolean =>
+  const hasText = (nodes: readonly TInlineNode[]): boolean =>
     nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
   if (
     hasText(doc.body) ||
@@ -1778,7 +1778,7 @@ function reexportsOf(context: IContext, file: TS.SourceFile): IReexport[] {
  * @param {typeof TS} ts The TypeScript module of the project.
  * @param {TS.Program} program A program with no compile errors.
  * @param {IExtractOptions} options The project folder and the options.
- * @returns {IProgramContents} The modules, the symbols and the doc comment problems.
+ * @returns {TProgramContents} The modules, the symbols and the doc comment problems.
  *
  * @public
  */
@@ -1786,7 +1786,7 @@ export function extractProgram(
   ts: typeof TS,
   program: TS.Program,
   options: IExtractOptions,
-): IProgramContents {
+): TProgramContents {
   const root = `${options.projectDir.replace(/\\/g, '/').replace(/\/$/, '')}/`;
   const context: IContext = {
     ts,

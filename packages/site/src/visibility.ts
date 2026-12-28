@@ -27,8 +27,8 @@ import type {
   IDocModel,
   IDocSymbol,
   IProjectModel,
-  ModuleId,
-  SymbolRef,
+  TModuleId,
+  TSymbolRef,
 } from '@tsdocurator/core/model';
 
 import { withoutIds } from './protected.ts';
@@ -37,7 +37,7 @@ import { withoutIds } from './protected.ts';
  * @summary Which parts of a library a site shows.
  * @public
  */
-export type Visibility = 'public' | 'all';
+export type TVisibility = 'public' | 'all';
 
 /**
  * @summary Tells if a project has entry points, so its users can import only a part of it.
@@ -70,17 +70,17 @@ function hasEntries(project: IProjectModel | undefined): boolean {
  * ```
  *
  * @param {IDocModel} model The linked model.
- * @param {Visibility} visibility The parts to show.
+ * @param {TVisibility} visibility The parts to show.
  * @returns {IDocModel} The model. The one that you give does not change.
  *
  * @public
  */
-export function visibleModel(model: IDocModel, visibility: Visibility): IDocModel {
+export function visibleModel(model: IDocModel, visibility: TVisibility): IDocModel {
   if (visibility === 'all') {
     return model;
   }
   const projects = new Map(model.projects.map((project) => [project.info.name, project]));
-  const modules = new Set<ModuleId>();
+  const modules = new Set<TModuleId>();
   for (const project of model.projects.filter(hasEntries)) {
     for (const record of Object.values(project.tree?.modules ?? {})) {
       if (
@@ -91,7 +91,7 @@ export function visibleModel(model: IDocModel, visibility: Visibility): IDocMode
       }
     }
   }
-  const known = new Map<SymbolRef, boolean>();
+  const known = new Map<TSymbolRef, boolean>();
   const isHidden = (symbol: IDocSymbol): boolean => {
     let hidden = known.get(symbol.id);
     if (hidden === undefined) {

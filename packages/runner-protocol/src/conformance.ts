@@ -26,7 +26,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { openChannel, type IChannel, type RunnerTransport } from './channel.ts';
+import { openChannel, type IChannel, type TRunnerTransport } from './channel.ts';
 import {
   ERROR_CODE,
   PROTOCOL_VERSION,
@@ -38,7 +38,7 @@ import {
   type IRunStartParams,
   type IRunStartResult,
   type IRuntime,
-  type RequestId,
+  type TRequestId,
 } from './messages.ts';
 import { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
 import { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate.ts';
@@ -51,7 +51,7 @@ export interface IConformanceOptions {
   /** The address of the server, with any of the schemes `ws`, `wss`, `http` and `https`. */
   readonly url: string;
   /** The transports to check. Default: both. */
-  readonly transports?: readonly RunnerTransport[];
+  readonly transports?: readonly TRunnerTransport[];
   /** The token, when the server needs one. */
   readonly token?: string;
   /** Programs for languages that the conformance runner does not have, by language. */
@@ -72,7 +72,7 @@ export interface IConformanceResult {
   /** The name of the rule. */
   readonly rule: string;
   /** The transport. */
-  readonly transport: RunnerTransport;
+  readonly transport: TRunnerTransport;
   /** `skip` means that the server does not have the part that the rule checks. */
   readonly status: 'pass' | 'fail' | 'skip';
   /** Why the rule failed or was skipped. */
@@ -84,7 +84,7 @@ export interface IConformanceResult {
  */
 interface IRawMessage {
   /** The id of a response or a request. */
-  readonly id?: RequestId | null;
+  readonly id?: TRequestId | null;
   /** The method of a request or a notification. */
   readonly method?: string;
   /** The parameters. */
@@ -156,7 +156,7 @@ class Probe {
   #channel: IChannel | undefined;
 
   /** The methods of the requests that were sent, by id. */
-  readonly #methods = new Map<RequestId, string>();
+  readonly #methods = new Map<TRequestId, string>();
 
   /** What waits for the next message. */
   readonly #waiting = new Set<() => void>();
@@ -175,13 +175,13 @@ class Probe {
   /**
    * @summary Opens the channel.
    * @param {string} url The address.
-   * @param {RunnerTransport} transport The transport.
+   * @param {TRunnerTransport} transport The transport.
    * @param {string | undefined} origin The `Origin` header.
    * @returns {Promise<void>}
    */
   async connect(
     url: string,
-    transport: RunnerTransport,
+    transport: TRunnerTransport,
     origin: string | undefined,
   ): Promise<void> {
     this.#channel = await openChannel(url, {
@@ -951,7 +951,7 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
   }
   const timeoutMs = options.timeoutMs ?? 10_000;
 
-  const check = async (rule: string, transport: RunnerTransport): Promise<IConformanceResult> => {
+  const check = async (rule: string, transport: TRunnerTransport): Promise<IConformanceResult> => {
     const probes: Probe[] = [];
     const open = async (origin?: string): Promise<Probe> => {
       const probe = new Probe(timeoutMs);

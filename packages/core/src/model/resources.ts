@@ -23,7 +23,7 @@
  * @author MathAid
  */
 
-import type { JsonValue } from './types.ts';
+import type { TJsonValue } from './types.ts';
 
 /**
  * @summary The layout of a resource page, from the `type` of its front matter or from its file name.
@@ -34,7 +34,7 @@ import type { JsonValue } from './types.ts';
  * version.
  * @public
  */
-export type ResourceType =
+export type TResourceType =
   | 'document'
   | 'architecture'
   | 'plan'
@@ -52,7 +52,7 @@ export type ResourceType =
  * source changed after the translation. `unknown`: the front matter has no `sourceHash`.
  * @public
  */
-export type TranslationState = 'current' | 'outdated' | 'unknown';
+export type TTranslationState = 'current' | 'outdated' | 'unknown';
 
 /**
  * @summary A translation of a whole resource: `NAME.<locale>.md`, or `<locale>/NAME.md`.
@@ -68,7 +68,7 @@ export interface IResourceTranslation {
   /** The line of the file where the body starts, from 1. */
   readonly bodyLine: number;
   /** Tells if the source changed after the translation. */
-  readonly state: TranslationState;
+  readonly state: TTranslationState;
 }
 
 /**
@@ -85,9 +85,9 @@ export interface IResource {
   /** The title: `title` in the front matter, else the first `#` heading, else the file name. */
   readonly title: string;
   /** The layout of the page. */
-  readonly type: ResourceType;
+  readonly type: TResourceType;
   /** The front matter, or an empty object. */
-  readonly meta: Readonly<Record<string, JsonValue>>;
+  readonly meta: Readonly<Record<string, TJsonValue>>;
   /** The Markdown text after the front matter. */
   readonly body: string;
   /** The line of the file where the body starts, from 1. */

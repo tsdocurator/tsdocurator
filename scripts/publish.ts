@@ -96,7 +96,7 @@ export interface IProgramAnswer {
 /**
  * @summary Runs `gh` with arguments, and returns its answer.
  */
-export type RunGh = (args: readonly string[]) => IProgramAnswer;
+export type TRunGh = (args: readonly string[]) => IProgramAnswer;
 
 /**
  * @summary Finds the token for a registry.
@@ -121,14 +121,14 @@ export type RunGh = (args: readonly string[]) => IProgramAnswer;
  *
  * @param {IRegistry} registry The registry.
  * @param {Readonly<Record<string, string | undefined>>} env The environment.
- * @param {RunGh} gh Runs `gh`.
+ * @param {TRunGh} gh Runs `gh`.
  * @returns {string | undefined} The token, or `undefined` when pnpm finds the login itself.
  * @throws {Error} When GitHub Packages needs a token and there is none, or when the token of `gh` cannot write packages.
  */
 export function findToken(
   registry: IRegistry,
   env: Readonly<Record<string, string | undefined>>,
-  gh: RunGh,
+  gh: TRunGh,
 ): string | undefined {
   const first = (...names: readonly string[]): string | undefined =>
     names.map((name) => env[name]?.trim()).find((value) => value !== undefined && value !== '');

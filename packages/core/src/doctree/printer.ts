@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import type { IBlockTagNode, IDocComment, IInlineNode } from './types.ts';
+import type { IBlockTagNode, IDocComment, TInlineNode } from './types.ts';
 
 /**
  * @summary The options of {@linkcode printDocComment}.
@@ -82,12 +82,12 @@ function printCodeSpan(code: string): string {
  * parseDocComment(`/** ${printInline(nodes)} *\/`).comment.body; // the same nodes
  * ```
  *
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @returns {string} The text.
  *
  * @public
  */
-export function printInline(nodes: readonly IInlineNode[]): string {
+export function printInline(nodes: readonly TInlineNode[]): string {
   let out = '';
   for (const node of nodes) {
     switch (node.kind) {

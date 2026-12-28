@@ -9,7 +9,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { APP_FILE } from '@tsdocurator/workspace';
 
-import { appRecordText, templateFiles, type Framework } from './template.ts';
+import { appRecordText, templateFiles, type TFramework } from './template.ts';
 
 /**
  * @summary The options of {@linkcode createApp}.
@@ -21,7 +21,7 @@ export interface ICreateAppOptions {
   /** The root of the workspace that the docs come from. */
   readonly root: string;
   /** The framework. */
-  readonly framework: Framework;
+  readonly framework: TFramework;
   /** The title of the docs. */
   readonly title: string;
 }

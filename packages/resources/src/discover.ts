@@ -35,8 +35,8 @@ import type {
   IModelDiagnostic,
   IResource,
   IResourceTranslation,
-  JsonValue,
-  ResourceType,
+  TJsonValue,
+  TResourceType,
 } from '@tsdocurator/core/model';
 import { globToRegExp, isAppProject } from '@tsdocurator/workspace';
 
@@ -110,9 +110,9 @@ export interface IResourceDiscovery {
 
 /**
  * @summary The layouts that front matter can name.
- * @type {ReadonlySet<ResourceType>}
+ * @type {ReadonlySet<TResourceType>}
  */
-const TYPES: ReadonlySet<ResourceType> = new Set<ResourceType>([
+const TYPES: ReadonlySet<TResourceType> = new Set<TResourceType>([
   'document',
   'architecture',
   'plan',
@@ -126,9 +126,9 @@ const TYPES: ReadonlySet<ResourceType> = new Set<ResourceType>([
 
 /**
  * @summary The layout of a file with no `type` in its front matter, by its name in capitals.
- * @type {Readonly<Record<string, ResourceType>>}
+ * @type {Readonly<Record<string, TResourceType>>}
  */
-const TYPE_BY_NAME: Readonly<Record<string, ResourceType>> = {
+const TYPE_BY_NAME: Readonly<Record<string, TResourceType>> = {
   /** `ARCHITECTURE.md`. */
   ARCHITECTURE: 'architecture',
   /** `PLAN.md`. */
@@ -618,15 +618,15 @@ export function discoverResources(
     }
     const front = readFront(path);
     const named = front.meta['type'];
-    let type: ResourceType =
+    let type: TResourceType =
       TYPE_BY_NAME[
         posix
           .basename(path)
           .replace(/\.(md|markdown)$/i, '')
           .toUpperCase()
       ] ?? 'document';
-    if (typeof named === 'string' && TYPES.has(named as ResourceType)) {
-      type = named as ResourceType;
+    if (typeof named === 'string' && TYPES.has(named as TResourceType)) {
+      type = named as TResourceType;
     } else if (named !== undefined) {
       diagnostics.push({
         source: 'resource',
@@ -649,7 +649,7 @@ export function discoverResources(
       ...(project === undefined ? {} : { project }),
       title,
       type,
-      meta: front.meta as Readonly<Record<string, JsonValue>>,
+      meta: front.meta as Readonly<Record<string, TJsonValue>>,
       body: front.body,
       bodyLine: front.bodyLine,
       translations: translationsOf(path, title, front.body, project),

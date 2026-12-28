@@ -43,7 +43,7 @@ const GITHUB_PAGES = 10;
 /**
  * @summary A value of a JSON answer whose fields are not known.
  */
-type IJson = Readonly<Record<string, unknown>>;
+type TJson = Readonly<Record<string, unknown>>;
 
 /**
  * @summary The result of a git command.
@@ -236,10 +236,10 @@ interface IPackageVersion extends INpmVersion {
 /**
  * @summary Returns a value as an object, or an empty one. An answer from the network can have any form.
  * @param {unknown} value The value.
- * @returns {IJson} The object.
+ * @returns {TJson} The object.
  */
-function objectOf(value: unknown): IJson {
-  return typeof value === 'object' && value !== null ? (value as IJson) : {};
+function objectOf(value: unknown): TJson {
+  return typeof value === 'object' && value !== null ? (value as TJson) : {};
 }
 
 /**

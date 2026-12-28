@@ -49,7 +49,7 @@ import {
  * @summary A source of releases.
  * @public
  */
-export type ReleaseSource = 'config' | 'git' | 'npm' | 'github';
+export type TReleaseSource = 'config' | 'git' | 'npm' | 'github';
 
 /**
  * @summary A past release, with the place of its code.
@@ -57,7 +57,7 @@ export type ReleaseSource = 'config' | 'git' | 'npm' | 'github';
  */
 export interface IFoundRelease extends IRelease {
   /** The sources that know the release. */
-  readonly sources: readonly ReleaseSource[];
+  readonly sources: readonly TReleaseSource[];
   /** The commit of the release, when the clone has it. */
   readonly commit?: string;
   /** Why the docs of the release cannot be built. Missing for a release with a commit. */
@@ -89,7 +89,7 @@ export interface IReleaseSearch {
   /** The problems of the sources, for the user. */
   readonly warnings: readonly string[];
   /** The sources on the network that did not answer. */
-  readonly failed: ReadonlySet<ReleaseSource>;
+  readonly failed: ReadonlySet<TReleaseSource>;
 }
 
 /**
@@ -177,13 +177,13 @@ const NO_GITHUB: IGitHubResult = { releases: [] };
 /**
  * @summary A release while the sources add to it.
  */
-type IDraft = {
+type TDraft = {
   -readonly [Key in keyof IFoundRelease]?: IFoundRelease[Key] | undefined;
 } & {
   /** The version. */
   readonly version: string;
   /** The sources so far. */
-  readonly sources: ReleaseSource[];
+  readonly sources: TReleaseSource[];
 };
 
 /**
@@ -224,9 +224,9 @@ export async function findReleases(
 ): Promise<IReleaseSearch> {
   const { packages = [], config = {}, github, env = process.env } = options;
   const warnings: string[] = [];
-  const failed = new Set<ReleaseSource>();
-  const drafts = new Map<string, IDraft>();
-  const draftOf = (version: string, source: ReleaseSource): IDraft => {
+  const failed = new Set<TReleaseSource>();
+  const drafts = new Map<string, TDraft>();
+  const draftOf = (version: string, source: TReleaseSource): TDraft => {
     const draft = drafts.get(version) ?? { version, sources: [] };
     drafts.set(version, draft);
     if (!draft.sources.includes(source)) {
@@ -328,10 +328,10 @@ export async function findReleases(
 
 /**
  * @summary Completes a release: its kind, and the reason when it can have no docs.
- * @param {IDraft} draft The release.
+ * @param {TDraft} draft The release.
  * @returns {IFoundRelease} The release.
  */
-function finish(draft: IDraft): IFoundRelease {
+function finish(draft: TDraft): IFoundRelease {
   const { version, sources, date, npm, github, kind = versionKind(version) } = draft;
   let { commit, problem } = draft;
   try {
@@ -366,7 +366,7 @@ function finish(draft: IDraft): IFoundRelease {
  * - `no-commit`: its docs cannot be built.
  * @public
  */
-export type ReleaseState = 'built' | 'chosen' | 'left-out' | 'no-commit';
+export type TReleaseState = 'built' | 'chosen' | 'left-out' | 'no-commit';
 
 /**
  * @summary A release, with what the site does with it.
@@ -376,7 +376,7 @@ export interface IReleaseStatus {
   /** The release. */
   readonly release: IFoundRelease;
   /** What the site does with it. */
-  readonly state: ReleaseState;
+  readonly state: TReleaseState;
   /** The reason, for `left-out` and `no-commit`. */
   readonly reason?: string;
 }

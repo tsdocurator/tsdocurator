@@ -37,7 +37,7 @@
  * @author MathAid
  */
 
-import type { IReference, ReferenceSyntax } from './types.ts';
+import type { IReference, TReferenceSyntax } from './types.ts';
 
 /**
  * @summary The result of {@linkcode parseReference}.
@@ -56,7 +56,7 @@ export interface IReferenceResult {
  * @summary The parts of a reference, before the parser adds its syntax, text and range.
  * @description The same members as {@linkcode IReference}, with no `syntax`, `text` or `range`.
  */
-type IReferenceParts = Omit<IReference, 'syntax' | 'text' | 'range'>;
+type TReferenceParts = Omit<IReference, 'syntax' | 'text' | 'range'>;
 
 /**
  * @summary The pattern of a JavaScript identifier.
@@ -184,10 +184,10 @@ function writeName(name: string, allowBrackets: boolean): string {
 /**
  * @summary Reads a member with an optional parameter list, such as `enqueue(T, number)`.
  * @param {string} text The text after `#`.
- * @returns {Pick<IReferenceParts, 'member' | 'parameters'> | string} The member and its
+ * @returns {Pick<TReferenceParts, 'member' | 'parameters'> | string} The member and its
  * parameter types, or a problem message.
  */
-function readMember(text: string): Pick<IReferenceParts, 'member' | 'parameters'> | string {
+function readMember(text: string): Pick<TReferenceParts, 'member' | 'parameters'> | string {
   let nameText = text;
   let parameters: string[] | undefined;
   const start = text.indexOf('(');
@@ -210,9 +210,9 @@ function readMember(text: string): Pick<IReferenceParts, 'member' | 'parameters'
 /**
  * @summary Reads a reference in the Javadoc form of tsdocurator.
  * @param {string} text The reference.
- * @returns {IReferenceParts | string} The parts, or a problem message.
+ * @returns {TReferenceParts | string} The parts, or a problem message.
  */
-function parseJavadoc(text: string): IReferenceParts | string {
+function parseJavadoc(text: string): TReferenceParts | string {
   const colons = topLevel(text, ':');
   if (colons === undefined) {
     return `The reference "${text}" has a quote, bracket or parenthesis that is not closed.`;
@@ -272,9 +272,9 @@ function parseJavadoc(text: string): IReferenceParts | string {
  * selector, such as `:1` or `:member(1)`, becomes the overload number. Parentheses around
  * a component, such as `(bar:instance)`, are removed.
  * @param {string} text The reference.
- * @returns {IReferenceParts | string} The parts, or a problem message.
+ * @returns {TReferenceParts | string} The parts, or a problem message.
  */
-function parseTsdoc(text: string): IReferenceParts | string {
+function parseTsdoc(text: string): TReferenceParts | string {
   const bang = text.indexOf('!');
   const importPath = text.slice(0, bang);
   const rest = text
@@ -318,9 +318,9 @@ function parseTsdoc(text: string): IReferenceParts | string {
  * `module:name` becomes the module specifier. The `.` (static) and `~` (inner)
  * separators become steps of the path, and the name after the last `#` becomes the member.
  * @param {string} text The namepath.
- * @returns {IReferenceParts | string} The parts, or a problem message.
+ * @returns {TReferenceParts | string} The parts, or a problem message.
  */
-function parseJsdoc(text: string): IReferenceParts | string {
+function parseJsdoc(text: string): TReferenceParts | string {
   let rest = text;
   let importPath: string | undefined;
   if (rest.startsWith('module:')) {
@@ -355,9 +355,9 @@ function parseJsdoc(text: string): IReferenceParts | string {
 /**
  * @summary Tells which syntax a reference text uses.
  * @param {string} text The reference.
- * @returns {ReferenceSyntax} The syntax.
+ * @returns {TReferenceSyntax} The syntax.
  */
-function syntaxOf(text: string): ReferenceSyntax {
+function syntaxOf(text: string): TReferenceSyntax {
   if (URL_PATTERN.test(text)) {
     return 'url';
   }

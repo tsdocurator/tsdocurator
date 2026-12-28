@@ -43,13 +43,13 @@ import { relativeUrl } from './urls.ts';
  * @summary The kind of a version.
  * @public
  */
-export type VersionKind = 'release' | 'prerelease' | 'channel';
+export type TVersionKind = 'release' | 'prerelease' | 'channel';
 
 /**
  * @summary The pages of a version: the names with no `.html`, by folder. Every locale of the version has the same pages.
  * @public
  */
-export type IVersionPages = Readonly<Record<string, readonly string[]>>;
+export type TVersionPages = Readonly<Record<string, readonly string[]>>;
 
 /**
  * @summary One version in the list of the site.
@@ -61,7 +61,7 @@ export interface IVersionEntry {
   /** The version of the documented code, for example `1.2.0`. */
   readonly version: string;
   /** The kind of the version. */
-  readonly kind: VersionKind;
+  readonly kind: TVersionKind;
   /** The date of the version, `YYYY-MM-DD`. */
   readonly date?: string;
   /** The locales of the version, the source first. */
@@ -78,9 +78,9 @@ export interface IVersionRecord extends IVersionEntry {
   /** The format of the record. */
   readonly format: 1;
   /** The pages. */
-  readonly pages: IVersionPages;
+  readonly pages: TVersionPages;
   /** The pages that an earlier build of this folder had, and this one does not. The build writes a redirect for each one. */
-  readonly moved: IVersionPages;
+  readonly moved: TVersionPages;
   /** The logo and the favicon of the version. The pages of the root show the ones of the newest version. */
   readonly brand?: IBrandRecord;
 }
@@ -171,10 +171,10 @@ export function versionFolder(name: string): string {
  * @description A version with a prerelease part, such as `2.0.0-beta.1`, is a prerelease. A
  * name with no numbers, such as `main`, is a channel.
  * @param {string} version The version.
- * @returns {VersionKind} The kind.
+ * @returns {TVersionKind} The kind.
  * @public
  */
-export function versionKind(version: string): VersionKind {
+export function versionKind(version: string): TVersionKind {
   const parts = VERSION.exec(version);
   return parts === null
     ? /^v?\d/.test(version)
@@ -326,7 +326,7 @@ export function versionList(entries: readonly IVersionEntry[]): IVersionList {
  * @param {unknown} value The value.
  * @returns {boolean} `true` for page names by folder.
  */
-function isPages(value: unknown): value is IVersionPages {
+function isPages(value: unknown): value is TVersionPages {
   const safe = (path: unknown): boolean =>
     typeof path === 'string' && !/[\\:]|^\/|(?:^|\/)\.\.?(?:\/|$)/.test(path);
   return (
@@ -423,10 +423,10 @@ export function readVersions(
 /**
  * @summary Packs page paths by their folder.
  * @param {Iterable<string>} paths The paths, relative to the folder of the locale, such as `api/@x/core/Queue.html`.
- * @returns {IVersionPages} The names, by folder, both in order.
+ * @returns {TVersionPages} The names, by folder, both in order.
  * @internal
  */
-export function packPages(paths: Iterable<string>): IVersionPages {
+export function packPages(paths: Iterable<string>): TVersionPages {
   const folders = new Map<string, string[]>();
   for (const path of [...paths].sort()) {
     const at = path.lastIndexOf('/');
@@ -441,11 +441,11 @@ export function packPages(paths: Iterable<string>): IVersionPages {
 
 /**
  * @summary Lists the page paths of packed pages.
- * @param {IVersionPages} pages The packed pages.
+ * @param {TVersionPages} pages The packed pages.
  * @returns {string[]} The paths, relative to the folder of the locale.
  * @public
  */
-export function pagePaths(pages: IVersionPages): string[] {
+export function pagePaths(pages: TVersionPages): string[] {
   return Object.entries(pages).flatMap(([folder, names]) =>
     names.map((name) => `${folder === '' ? '' : `${folder}/`}${name}.html`),
   );
@@ -456,7 +456,7 @@ export function pagePaths(pages: IVersionPages): string[] {
  */
 interface IPageMatch {
   /** Finds a page in the pages of another version, or the nearest one. */
-  readonly nearestPage: (pages: IVersionPages, path: string) => string;
+  readonly nearestPage: (pages: TVersionPages, path: string) => string;
 }
 
 /**
@@ -478,12 +478,12 @@ const MATCH: IPageMatch = (() => {
 /**
  * @summary Finds a page in the pages of another version, or the page that is nearest to it.
  * @description The steps are in `assets/js/versions.js`: the picker uses the same function.
- * @param {IVersionPages} pages The pages of the other version.
+ * @param {TVersionPages} pages The pages of the other version.
  * @param {string} path The page, relative to the folder of its locale.
  * @returns {string} The page to open.
  * @internal
  */
-export function nearestPage(pages: IVersionPages, path: string): string {
+export function nearestPage(pages: TVersionPages, path: string): string {
   return MATCH.nearestPage(pages, path);
 }
 
@@ -539,14 +539,14 @@ export function movedFiles(
  * A page whose name differs from a new one only by its case is left out: on Windows and
  * macOS, its redirect would replace the new page.
  * @param {IVersionRecord | undefined} before The record of the earlier build of the folder.
- * @param {IVersionPages} pages The pages of the new build.
- * @returns {IVersionPages} The pages that need a redirect.
+ * @param {TVersionPages} pages The pages of the new build.
+ * @returns {TVersionPages} The pages that need a redirect.
  * @internal
  */
 export function movedPages(
   before: IVersionRecord | undefined,
-  pages: IVersionPages,
-): IVersionPages {
+  pages: TVersionPages,
+): TVersionPages {
   if (before === undefined) {
     return {};
   }

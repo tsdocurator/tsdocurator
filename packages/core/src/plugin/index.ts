@@ -24,10 +24,10 @@ export {
   validatePlugin,
   type IPlugin,
   type IPluginHook,
-  type IPluginHooks,
+  type TPluginHooks,
   type ITagHook,
   type IWorkspaceHook,
   type IWorkspaceLayout,
-  type PluginErrorCode,
-  type PluginHookKind,
+  type TPluginErrorCode,
+  type TPluginHookKind,
 } from './plugin.ts';

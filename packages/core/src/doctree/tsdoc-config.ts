@@ -28,7 +28,7 @@
 
 import type { IPlugin } from '../plugin/plugin.ts';
 import { STANDARD_TAGS, TagRegistry } from './tags.ts';
-import type { ITagDefinition, TagPlacement, TagSyntax } from './types.ts';
+import type { ITagDefinition, TTagPlacement, TTagSyntax } from './types.ts';
 
 /**
  * @summary The tags that a `tsdoc.json` file (and the files it extends) defines.
@@ -50,16 +50,16 @@ export interface ITsdocConfig {
  * throws when the file cannot be read.
  * @public
  */
-export type TsdocConfigLoader = (specifier: string) => unknown;
+export type TTsdocConfigLoader = (specifier: string) => unknown;
 
 /**
  * @summary The syntax and placements that one TSDoc `syntaxKind` gives.
  */
 interface ITagShape {
   /** How the parser reads the content of the tag. */
-  readonly syntax: TagSyntax;
+  readonly syntax: TTagSyntax;
   /** Where the tag can stand. */
-  readonly placements: readonly TagPlacement[];
+  readonly placements: readonly TTagPlacement[];
 }
 
 /**
@@ -108,13 +108,13 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
  * ```
  *
  * @param {unknown} config The parsed JSON of the file.
- * @param {TsdocConfigLoader} [load] Reads a file that `extends` names. Without it, an
+ * @param {TTsdocConfigLoader} [load] Reads a file that `extends` names. Without it, an
  * `extends` entry is a problem.
  * @returns {ITsdocConfig} The definitions, the `noStandardTags` flag and the problems.
  *
  * @public
  */
-export function readTsdocConfig(config: unknown, load?: TsdocConfigLoader): ITsdocConfig {
+export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITsdocConfig {
   const definitions: ITagDefinition[] = [];
   const problems: string[] = [];
   const seen = new Set<string>();

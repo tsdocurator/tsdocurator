@@ -66,7 +66,7 @@ export interface ILoadOptions {
  * resolves has no compiler API, as with TypeScript 7 (R-53).
  * @public
  */
-export type TypeScriptLoadErrorCode = 'not-found' | 'no-compiler-api';
+export type TTypeScriptLoadErrorCode = 'not-found' | 'no-compiler-api';
 
 /**
  * @summary The error that {@linkcode loadTypeScript} throws.
@@ -96,9 +96,9 @@ export type TypeScriptLoadErrorCode = 'not-found' | 'no-compiler-api';
 export class TypeScriptLoadError extends Error {
   /**
    * @summary The cause of the error.
-   * @type {TypeScriptLoadErrorCode}
+   * @type {TTypeScriptLoadErrorCode}
    */
-  readonly code: TypeScriptLoadErrorCode;
+  readonly code: TTypeScriptLoadErrorCode;
 
   /**
    * @summary The version of the TypeScript that was found, when one was found.
@@ -108,11 +108,11 @@ export class TypeScriptLoadError extends Error {
 
   /**
    * @summary Makes a load error.
-   * @param {TypeScriptLoadErrorCode} code The cause.
+   * @param {TTypeScriptLoadErrorCode} code The cause.
    * @param {string} message The text for the user.
    * @param {string} [version] The version that was found.
    */
-  constructor(code: TypeScriptLoadErrorCode, message: string, version?: string) {
+  constructor(code: TTypeScriptLoadErrorCode, message: string, version?: string) {
     super(message);
     this.name = 'TypeScriptLoadError';
     this.code = code;

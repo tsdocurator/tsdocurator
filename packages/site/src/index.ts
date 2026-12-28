@@ -65,7 +65,7 @@ export type {
 } from './page-writer.ts';
 export { navFileOf, type ILandingOptions, type ISiteContext } from './pages.ts';
 export { protection, publicModel, type IProtection } from './protected.ts';
-export { visibleModel, type Visibility } from './visibility.ts';
+export { visibleModel, type TVisibility } from './visibility.ts';
 export type { ISignInOptions } from './sign-in.ts';
 export {
   isPrivate,
@@ -83,9 +83,9 @@ export {
   searchIndexScript,
   type IPackedSearchIndex,
   type ISearchIndex,
-  type PackedEntry,
-  type PackedPage,
-  type SearchEntry,
+  type TPackedEntry,
+  type TPackedPage,
+  type TSearchEntry,
 } from './search.ts';
 export type { IPlaygroundEnvironment, IPlaygroundOptions } from './playground.ts';
 export {
@@ -111,7 +111,7 @@ export {
   type IVersionEntry,
   type IVersionList,
   type IVersionRecord,
-  type VersionKind,
-  type IVersionPages,
+  type TVersionKind,
+  type TVersionPages,
 } from './versions.ts';
 export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';

@@ -56,8 +56,8 @@ export {
   type IFoundRelease,
   type IReleaseSearch,
   type IReleaseStatus,
-  type ReleaseSource,
-  type ReleaseState,
+  type TReleaseSource,
+  type TReleaseState,
 } from './releases.ts';
 export { NPM_REGISTRY, type INpmPackage } from './release-sources.ts';
 export { siteOptions, type ISiteOptions } from './site-options.ts';

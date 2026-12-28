@@ -36,5 +36,5 @@ export {
 export {
   protectedContent,
   type IProtectedContentOptions,
-  type ProtectedContentHandler,
+  type TProtectedContentHandler,
 } from './middleware.ts';

@@ -34,7 +34,7 @@
  * API. `none`: it is only for reading, for example because it needs a server.
  * @public
  */
-export type ExampleRuntime = 'any' | 'browser' | 'none';
+export type TExampleRuntime = 'any' | 'browser' | 'none';
 
 /**
  * @summary One source file of an example.
@@ -59,7 +59,7 @@ export interface IExample {
   /** The title, in Markdown. */
   readonly title: string;
   /** The runtime of the marker. Default: `any`. */
-  readonly runtime: ExampleRuntime;
+  readonly runtime: TExampleRuntime;
   /** The Markdown before the code. */
   readonly description: string;
   /** The source files. The first is the entry point, `main.ts` in the WebKrnl format. */

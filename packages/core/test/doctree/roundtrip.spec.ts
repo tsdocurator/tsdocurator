@@ -15,15 +15,15 @@ import {
   parseDocComment,
   printDocComment,
   type ITagDefinition,
-  type TagSyntax,
+  type TTagSyntax,
 } from '../../src/doctree/index.ts';
 import { comment, withoutRanges } from './helpers.ts';
 
 /**
  * @summary Sample content for a block tag of each syntax.
- * @type {Readonly<Record<TagSyntax, readonly string[]>>}
+ * @type {Readonly<Record<TTagSyntax, readonly string[]>>}
  */
-const BLOCK_SAMPLES: Readonly<Record<TagSyntax, readonly string[]>> = {
+const BLOCK_SAMPLES: Readonly<Record<TTagSyntax, readonly string[]>> = {
   /** No content. */
   modifier: [''],
   /** Text with an inline link and a code span. */
@@ -48,9 +48,9 @@ const BLOCK_SAMPLES: Readonly<Record<TagSyntax, readonly string[]>> = {
 
 /**
  * @summary Sample content for an inline tag of each syntax.
- * @type {Readonly<Record<TagSyntax, string>>}
+ * @type {Readonly<Record<TTagSyntax, string>>}
  */
-const INLINE_SAMPLES: Readonly<Record<TagSyntax, string>> = {
+const INLINE_SAMPLES: Readonly<Record<TTagSyntax, string>> = {
   /** No content. */
   modifier: '',
   /** Plain text. */

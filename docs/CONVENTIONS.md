@@ -2,7 +2,7 @@
 
 Rules for the source code of tsdocurator. A lint rule enforces each rule where one exists.
 
-> **The conventions change before the first release (Q-45, 2026-12-28).** The target is in the project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md): module folders with role files, `T` for type aliases, typed errors and frozen constants. This document has the rules that the lint enforces today. [`conflicts.md`](../.claude/skills/tsdocurator-conventions/references/conflicts.md) says where the two differ. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
+> **The conventions change before the first release (Q-45, 2026-12-28).** The project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md) has all the rules: module folders with role files, typed errors and frozen constants also. A refactor brings the code to them, one package at a time ([`MILESTONES.md`](MILESTONES.md#refactor-to-the-conventions)). `pnpm check:structure` checks each package that has moved. This document has the rules that are true for all the code today. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
 
 ## 1. Package manager
 
@@ -10,34 +10,24 @@ The repository uses **pnpm** (workspace in `pnpm-workspace.yaml`). Do not commit
 
 ## 2. Naming
 
-### 2.1 The `I` prefix
+### 2.1 The prefixes `I` and `T`
 
-An **interface** or **type alias** whose type is an *object shape* gets the `I` prefix: `IJSDoclet`, `ITypeData`, `IDocModel`, `IRunnerSession`.
+| Thing          | Prefix                       | Example                                                          |
+| -------------- | ---------------------------- | ---------------------------------------------------------------- |
+| Interface      | `I`                          | `interface IDocModel { … }`                                      |
+| Type alias     | `T`, for each kind of type   | `type TSymbolKind = 'class' \| 'interface'`, `type TInlineNode = ILinkNode \| ITextNode` |
+| Type parameter | `T` alone, or `T` and a name | `<T>`, `<TKey, TValue>`                                          |
+| Class          | none                         | `class JSDocParser`                                              |
 
-An object shape is a type assignable to `Record<PropertyKey, unknown>`: it has named properties. (The planning discussion said `Record<unknown, unknown>`. That is not a valid TypeScript type, because a key must extend `PropertyKey`, so the rule uses `PropertyKey`.)
+The prefix says how the type is declared, and not what it is. So a reader and a lint rule see it with no type checker. The key of a mapped type (`[K in TKind]`) and an inferred type (`infer U`) are free.
 
-No prefix for:
+**Enforcement.** The rule `@typescript-eslint/naming-convention`, in `eslint.config.js`. The test `tools/eslint-plugin/test/config.spec.ts` checks the config with one line of code for each case.
 
-| Kind                               | Example                                             |
-| ---------------------------------- | --------------------------------------------------- |
-| Function types                     | `type Emit = (path: string, data: Uint8Array) => void` |
-| Array and tuple types              | `type Diagnostics = readonly IDiagnostic[]`         |
-| Unions of literals and primitives  | `type SymbolKind = 'class' \| 'interface' \| …`     |
-| Branded or aliased primitives      | `type SymbolId = string & { readonly __brand: 'SymbolId' }` |
-| Classes                            | `class JSDocParser`, `class BlockJSDoc`             |
-
-Edge cases:
-
-- An interface with a call signature *and* properties (a callable object) is an object shape: `ITagRenderer`.
-- A union of object shapes is an object shape: `type IInlineNode = ILinkNode | ICodeNode | ITextNode`.
-- A mapped or `Record<K, V>` alias is an object shape: `type ISymbolTable = Record<SymbolId, ITypeData>`.
-- A generic alias takes the prefix from what it resolves to for the usual arguments.
-
-**Enforcement.** The internal lint rule `internal/i-prefix` (in `tools/eslint-plugin`) enforces the prefix on interfaces and type aliases. It reads the resolved type, because the built-in `@typescript-eslint/naming-convention` rule cannot tell an object alias from a function alias or a union alias. It also reports the prefix on a type that is not an object shape.
+Until 2026-12-28, an alias of an object shape had `I`, and another alias had no prefix (Q-45). That rule needed the type checker, so the repository had its own lint rule, `internal/i-prefix`. Both are gone.
 
 ### 2.2 Other names
 
-- Classes, enums and type parameters: `PascalCase`. Functions and variables: `camelCase`. Constants that are part of the public API: `UPPER_SNAKE_CASE`.
+- Classes: `PascalCase`. Functions and variables: `camelCase`. Constants that are part of the public API: `UPPER_SNAKE_CASE`.
 - Plugin packages: `@tsdocurator/plugin-<name>` (for example `@tsdocurator/plugin-vue`, `@tsdocurator/plugin-nx`).
 - Custom element tags in the site: the `tdc-` prefix, from **t**s**d**o**c**urator.
 - Design tokens: dotted, lower case, the WebKrnl rule (`color.surface` → `--ds-color-surface`).

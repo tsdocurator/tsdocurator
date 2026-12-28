@@ -33,5 +33,5 @@
     "scripts/**/*",
     "vitest.config.ts"
   ],
-  "exclude": ["node_modules", "**/dist", "fixtures", "tools/*/test/fixture"]
+  "exclude": ["node_modules", "**/dist", "fixtures"]
 }

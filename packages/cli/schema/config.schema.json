@@ -142,7 +142,7 @@
         "roles": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/ProjectRole"
+            "$ref": "#/definitions/TProjectRole"
           },
           "description": "The role of the project folders that match a glob, for example `{ \"examples/*\": \"ignored\" }`. It wins over every other source of a role."
         },
@@ -156,7 +156,7 @@
       },
       "additionalProperties": false
     },
-    "ProjectRole": {
+    "TProjectRole": {
       "type": "string",
       "enum": [
         "library",

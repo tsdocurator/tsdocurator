@@ -6,10 +6,10 @@
  *
  * ```text
  *   IWorkspace                       IModuleTree (one for each project)
- *   +-- manager: 'pnpm'              +-- modules: Record<ModuleId, IModuleRecord>
+ *   +-- manager: 'pnpm'              +-- modules: Record<TModuleId, IModuleRecord>
  *   +-- projects: IProjectInfo[]     +-- imports: IViewNode[]   entry points --> barrels
  *       +-- dir, role, config        +-- files: IViewNode       folders --> files
- *       +-- manifest                 +-- canonical: Record<SymbolId, ICanonicalPlace>
+ *       +-- manifest                 +-- canonical: Record<TSymbolId, ICanonicalPlace>
  * ```
  *
  * The module records hold the data. The two views hold only the structure, because one
@@ -24,7 +24,7 @@
  */
 
 import type { IDocComment } from '../doctree/types.ts';
-import type { IExportEntry, JsonValue, SymbolId } from './types.ts';
+import type { IExportEntry, TJsonValue, TSymbolId } from './types.ts';
 
 /**
  * @summary The id of a module record.
@@ -34,7 +34,7 @@ import type { IExportEntry, JsonValue, SymbolId } from './types.ts';
  * `@scope/pkg/src/text/index.ts`. A folder has the same form with a `/` at the end.
  * @public
  */
-export type ModuleId = string;
+export type TModuleId = string;
 
 /**
  * @summary The role of a project in the workspace (P-012).
@@ -44,7 +44,7 @@ export type ModuleId = string;
  * documented.
  * @public
  */
-export type ProjectRole = 'library' | 'application' | 'tool' | 'ignored';
+export type TProjectRole = 'library' | 'application' | 'tool' | 'ignored';
 
 /**
  * @summary Where the role of a project came from.
@@ -54,7 +54,7 @@ export type ProjectRole = 'library' | 'application' | 'tool' | 'ignored';
  * (hints in `package.json`).
  * @public
  */
-export type RoleSource = 'config' | 'plugin' | 'folder' | 'manifest';
+export type TRoleSource = 'config' | 'plugin' | 'folder' | 'manifest';
 
 /**
  * @summary The parts of `package.json` that tsdocurator reads.
@@ -70,7 +70,7 @@ export interface IPackageManifest {
   /** `true` for a package that is not published. */
   readonly private?: boolean;
   /** The `exports` map, as written. */
-  readonly exports?: JsonValue;
+  readonly exports?: TJsonValue;
   /** The `main` entry point. */
   readonly main?: string;
   /** The `module` entry point. */
@@ -78,7 +78,7 @@ export interface IPackageManifest {
   /** The `types` (or `typings`) entry point. */
   readonly types?: string;
   /** The `bin` field, as written. */
-  readonly bin?: JsonValue;
+  readonly bin?: TJsonValue;
 }
 
 /**
@@ -91,9 +91,9 @@ export interface IProjectInfo {
   /** The folder of the project, relative to the workspace root, with `/` separators. Empty for the root. */
   readonly dir: string;
   /** The role of the project. */
-  readonly role: ProjectRole;
+  readonly role: TProjectRole;
   /** Where the role came from. */
-  readonly roleSource: RoleSource;
+  readonly roleSource: TRoleSource;
   /** The `tsconfig.json` or `jsconfig.json` of the project, relative to the workspace root. Several projects can share one config. */
   readonly config?: string;
   /** The parts of `package.json` that tsdocurator reads. */
@@ -115,7 +115,7 @@ export interface IProjectInfo {
  * | `unknown-canonical`| A `@canonical` tag names an import path that is not an entry point     |
  * @public
  */
-export type WorkspaceDiagnosticCode =
+export type TWorkspaceDiagnosticCode =
   | 'no-manifest'
   | 'no-config'
   | 'pnp-resolution'
@@ -131,7 +131,7 @@ export type WorkspaceDiagnosticCode =
  */
 export interface IWorkspaceDiagnostic {
   /** The kind of problem. */
-  readonly code: WorkspaceDiagnosticCode;
+  readonly code: TWorkspaceDiagnosticCode;
   /** `error` when tsdocurator cannot document a part, `warning` when the result is still usable. */
   readonly severity: 'error' | 'warning';
   /** The text for the user. */
@@ -164,7 +164,7 @@ export interface IWorkspace {
  * files. `file`: any other source file. `directory`: a folder with no barrel.
  * @public
  */
-export type ModuleKind = 'entry' | 'barrel' | 'file' | 'directory';
+export type TModuleKind = 'entry' | 'barrel' | 'file' | 'directory';
 
 /**
  * @summary One module of a project: an entry point, a barrel, a file or a folder.
@@ -172,9 +172,9 @@ export type ModuleKind = 'entry' | 'barrel' | 'file' | 'directory';
  */
 export interface IModuleRecord {
   /** The id of the record. */
-  readonly id: ModuleId;
+  readonly id: TModuleId;
   /** The kind of the record. */
-  readonly kind: ModuleKind;
+  readonly kind: TModuleKind;
   /** The name to show: the import path of an entry point, the name of a file or a folder. */
   readonly name: string;
   /** The import path that users write, for an entry point. */
@@ -195,7 +195,7 @@ export interface IModuleRecord {
  */
 export interface IViewNode {
   /** The id of the module record. */
-  readonly module: ModuleId;
+  readonly module: TModuleId;
   /** The namespace name, for a barrel that its parent exports with `export * as name`. */
   readonly namespace?: string;
   /** The children, in order. */
@@ -208,7 +208,7 @@ export interface IViewNode {
  */
 export interface IAlsoExported {
   /** The id of the module. */
-  readonly module: ModuleId;
+  readonly module: TModuleId;
   /** The name there, for example `limit` for `clamp`, or `text.padStart` for a namespace export. */
   readonly name: string;
 }
@@ -219,7 +219,7 @@ export interface IAlsoExported {
  */
 export interface ICanonicalPlace {
   /** The id of the module of the page. */
-  readonly module: ModuleId;
+  readonly module: TModuleId;
   /** The name of the symbol in that module. */
   readonly name: string;
   /** Why this module was chosen. */
@@ -236,13 +236,13 @@ export interface IModuleTree {
   /** The name of the project. */
   readonly project: string;
   /** The module records, by id. */
-  readonly modules: Readonly<Record<ModuleId, IModuleRecord>>;
+  readonly modules: Readonly<Record<TModuleId, IModuleRecord>>;
   /** The Imports view: the entry points and the barrels each one reaches. */
   readonly imports: readonly IViewNode[];
   /** The Files view: the root folder of the project and everything under it. */
   readonly files: IViewNode;
   /** The page of each top-level symbol of the project, by symbol id. */
-  readonly canonical: Readonly<Record<SymbolId, ICanonicalPlace>>;
+  readonly canonical: Readonly<Record<TSymbolId, ICanonicalPlace>>;
   /** The problems found while building the tree. */
   readonly diagnostics: readonly IWorkspaceDiagnostic[];
 }

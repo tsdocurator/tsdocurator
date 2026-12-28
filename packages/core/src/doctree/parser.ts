@@ -35,12 +35,12 @@ import { stripComment } from './lines.ts';
 import { parseReference, splitLinkContent } from './reference.ts';
 import { TagRegistry } from './tags.ts';
 import type {
-  DocDiagnosticCode,
+  TDocDiagnosticCode,
   IBlockTagNode,
   ICodeFenceNode,
   IDocComment,
   IDocDiagnostic,
-  IInlineNode,
+  TInlineNode,
   IInlineTagNode,
   ISourceRange,
   ITagName,
@@ -135,7 +135,7 @@ interface IExampleParts {
   /** The title, when there is one. */
   readonly title?: string;
   /** The code and the text after the title. */
-  readonly content: IInlineNode[];
+  readonly content: TInlineNode[];
 }
 
 /**
@@ -184,14 +184,14 @@ function rangeOf(context: IContext, start: number, end: number): ISourceRange {
 /**
  * @summary Adds a problem to the parse state.
  * @param {IContext} context The parse state.
- * @param {DocDiagnosticCode} code The kind of problem.
+ * @param {TDocDiagnosticCode} code The kind of problem.
  * @param {string} message The text for the user.
  * @param {number} start The first offset of the problem in the stripped text.
  * @param {number} end The offset after the problem in the stripped text.
  */
 function report(
   context: IContext,
-  code: DocDiagnosticCode,
+  code: TDocDiagnosticCode,
   message: string,
   start: number,
   end: number,
@@ -363,9 +363,9 @@ function backtickRun(doc: string, from: number, limit: number, count: number): n
  * @param {IContext} context The parse state.
  * @param {number} open The offset of `{`.
  * @param {number} close The offset of the closing `}`.
- * @returns {IInlineNode} The inline tag, or a text node when the tag has no name.
+ * @returns {TInlineNode} The inline tag, or a text node when the tag has no name.
  */
-function parseInlineTag(context: IContext, open: number, close: number): IInlineNode {
+function parseInlineTag(context: IContext, open: number, close: number): TInlineNode {
   const { doc, registry } = context;
   const name = TAG_NAME.exec(doc.slice(open + 2, close))?.[0];
   if (name === undefined) {
@@ -430,11 +430,11 @@ function parseInlineTag(context: IContext, open: number, close: number): IInline
  * @param {IContext} context The parse state.
  * @param {number} start The first offset of the content.
  * @param {number} end The offset after the content.
- * @returns {IInlineNode[]} The nodes, in order.
+ * @returns {TInlineNode[]} The nodes, in order.
  */
-function parseInline(context: IContext, start: number, end: number): IInlineNode[] {
+function parseInline(context: IContext, start: number, end: number): TInlineNode[] {
   const { doc } = context;
-  const nodes: IInlineNode[] = [];
+  const nodes: TInlineNode[] = [];
   let buffer = '';
   let bufferStart = start;
   const append = (text: string, at: number): void => {
@@ -692,7 +692,7 @@ function parseBlock(context: IContext, tag: ITagStart, sectionEnd: number): IBlo
     range: rangeOf(context, tag.at, Math.max(contentEnd, nameEnd)),
     nameRange: rangeOf(context, tag.at, nameEnd),
   };
-  const inline = (from: number): IInlineNode[] => {
+  const inline = (from: number): TInlineNode[] => {
     const [first, last] = trim(doc, from, contentEnd);
     return parseInline(context, first, last);
   };
@@ -764,7 +764,7 @@ function parseExample(context: IContext, start: number, end: number): IExamplePa
     codeStart = start + caption[0].length;
   }
   const [first, last] = trim(doc, codeStart, end);
-  const content: IInlineNode[] =
+  const content: TInlineNode[] =
     first < last
       ? [
           {
@@ -790,7 +790,7 @@ function parseExample(context: IContext, start: number, end: number): IExamplePa
  * @param {ITagStart} tag The tag start.
  * @param {number} start The first offset of the content.
  * @param {number} end The offset after the content.
- * @returns {{ reference?: IReference, content: IInlineNode[] }} The reference and the content.
+ * @returns {{ reference?: IReference, content: TInlineNode[] }} The reference and the content.
  */
 function parseReferenceBlock(
   context: IContext,

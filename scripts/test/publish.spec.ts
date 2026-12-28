@@ -13,7 +13,7 @@ import {
   registryOf,
   tagOf,
   type IProgramAnswer,
-  type RunGh,
+  type TRunGh,
 } from '../publish.ts';
 import type { IManifest, IWorkspacePackage } from '../workspace-packages.ts';
 
@@ -27,14 +27,14 @@ const NPM = registryOf('npm');
  * @summary Makes a `gh` that is signed in, or not.
  * @param {string} scopes The line with the scopes.
  * @param {number} [status] The exit code of `gh auth status`.
- * @returns {{ gh: RunGh, calls: string[] }} The program, and the calls that it got.
+ * @returns {{ gh: TRunGh, calls: string[] }} The program, and the calls that it got.
  */
 function fakeGh(
   scopes: string,
   status = 0,
 ): Readonly<{
   /** The program. */
-  gh: RunGh;
+  gh: TRunGh;
   /** The calls. */
   calls: string[];
 }> {

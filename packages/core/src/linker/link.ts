@@ -29,7 +29,7 @@
  */
 
 import { parseReference } from '../doctree/reference.ts';
-import type { IBlockTagNode, IDocComment, IInlineNode, IReference } from '../doctree/types.ts';
+import type { IBlockTagNode, IDocComment, TInlineNode, IReference } from '../doctree/types.ts';
 import type {
   IDocModel,
   IDocSymbol,
@@ -39,7 +39,7 @@ import type {
   IModelDiagnostic,
   IPage,
   IProjectModel,
-  SymbolRef,
+  TSymbolRef,
 } from '../model/linked.ts';
 import type {
   IDecoratorUsage,
@@ -48,14 +48,14 @@ import type {
   ISignature,
   ITypeData,
   ITypeText,
-  SymbolId,
+  TSymbolId,
 } from '../model/types.ts';
 import type {
   ICanonicalPlace,
   IModuleRecord,
   IModuleTree,
   IWorkspaceDiagnostic,
-  ModuleId,
+  TModuleId,
 } from '../model/workspace.ts';
 import { MODEL_SCHEMA_VERSION } from '../plugin/plugin.ts';
 
@@ -97,11 +97,11 @@ interface IState {
   /** The workspace root in lower case, for comparisons of absolute paths. */
   readonly rootKey: string;
   /** The reference of each provisional symbol, by `configDir|id`. */
-  readonly refs: Map<string, SymbolRef>;
+  readonly refs: Map<string, TSymbolRef>;
   /** The provisional symbols, by reference. */
-  readonly owned: Map<SymbolRef, IOwned>;
+  readonly owned: Map<TSymbolRef, IOwned>;
   /** The linked symbols, by reference. */
-  readonly symbols: Map<SymbolRef, IDocSymbol>;
+  readonly symbols: Map<TSymbolRef, IDocSymbol>;
   /** The config folders of the projects, longest first, to map absolute paths. */
   readonly configDirs: readonly string[];
   /** The problems found so far. */
@@ -184,10 +184,10 @@ function formatName(name: string): string {
 /**
  * @summary Makes the key of a provisional id.
  * @param {string} configDir The config folder.
- * @param {SymbolId} id The provisional id.
+ * @param {TSymbolId} id The provisional id.
  * @returns {string} The key.
  */
-function keyOf(configDir: string, id: SymbolId): string {
+function keyOf(configDir: string, id: TSymbolId): string {
   return `${configDir}|${id}`;
 }
 
@@ -195,9 +195,9 @@ function keyOf(configDir: string, id: SymbolId): string {
  * @summary Turns a provisional id of another project, with an absolute path, into a reference.
  * @param {IState} state The link state.
  * @param {string} foreign The id with an absolute file path.
- * @returns {SymbolRef | undefined} The reference, or `undefined`.
+ * @returns {TSymbolRef | undefined} The reference, or `undefined`.
  */
-function mapForeign(state: IState, foreign: string): SymbolRef | undefined {
+function mapForeign(state: IState, foreign: string): TSymbolRef | undefined {
   const parts = ID_PARTS.exec(foreign);
   if (parts === null) {
     return undefined;
@@ -223,16 +223,16 @@ function mapForeign(state: IState, foreign: string): SymbolRef | undefined {
  * @summary Turns a provisional target and a foreign id into a reference.
  * @param {IState} state The link state.
  * @param {string} configDir The config folder of the provisional id.
- * @param {SymbolId | undefined} target The provisional id.
+ * @param {TSymbolId | undefined} target The provisional id.
  * @param {string | undefined} foreign The foreign id.
- * @returns {SymbolRef | undefined} The reference, or `undefined`.
+ * @returns {TSymbolRef | undefined} The reference, or `undefined`.
  */
 function mapTarget(
   state: IState,
   configDir: string,
-  target: SymbolId | undefined,
+  target: TSymbolId | undefined,
   foreign: string | undefined,
-): SymbolRef | undefined {
+): TSymbolRef | undefined {
   return (
     (target === undefined ? undefined : state.refs.get(keyOf(configDir, target))) ??
     (foreign === undefined ? undefined : mapForeign(state, foreign))
@@ -273,16 +273,16 @@ function convertType(state: IState, configDir: string, type: ITypeText): ITypeTe
  * @param {IState} state The link state.
  * @param {ILinkProject} project The project.
  * @param {string} configDir The config folder.
- * @param {SymbolId} id The provisional id.
- * @param {SymbolRef} ref The reference to give.
+ * @param {TSymbolId} id The provisional id.
+ * @param {TSymbolRef} ref The reference to give.
  * @param {IPage} page The page.
  */
 function assign(
   state: IState,
   project: ILinkProject,
   configDir: string,
-  id: SymbolId,
-  ref: SymbolRef,
+  id: TSymbolId,
+  ref: TSymbolRef,
   page: IPage,
 ): void {
   const symbol = project.extraction?.symbols[id];
@@ -331,13 +331,13 @@ function assign(
 /**
  * @summary Converts a provisional symbol into a linked symbol with no links yet.
  * @param {IState} state The link state.
- * @param {SymbolRef} ref The reference of the symbol.
+ * @param {TSymbolRef} ref The reference of the symbol.
  * @param {IOwned} owned The provisional symbol and its project.
  * @returns {IDocSymbol} The linked symbol.
  */
-function convertSymbol(state: IState, ref: SymbolRef, owned: IOwned): IDocSymbol {
+function convertSymbol(state: IState, ref: TSymbolRef, owned: IOwned): IDocSymbol {
   const { configDir, symbol } = owned;
-  const map = (id: SymbolId | undefined): SymbolRef | undefined =>
+  const map = (id: TSymbolId | undefined): TSymbolRef | undefined =>
     id === undefined ? undefined : state.refs.get(keyOf(configDir, id));
   const type = (text: ITypeText): ITypeText => convertType(state, configDir, text);
   const decorators: IDecoratorUsage[] = symbol.decorators.map((decorator) => {
@@ -364,7 +364,7 @@ function convertSymbol(state: IState, ref: SymbolRef, owned: IOwned): IDocSymbol
   const parent = map(symbol.parent);
   const members = symbol.members
     ?.map(map)
-    .filter((member): member is SymbolRef => member !== undefined);
+    .filter((member): member is TSymbolRef => member !== undefined);
   const since = symbol.doc === undefined ? undefined : textOfBlock(symbol.doc, 'since');
   const { links: _links, ...rest } = symbol;
   return {
@@ -405,11 +405,11 @@ function textOfBlock(doc: IDocComment, name: string): string | undefined {
 /**
  * @summary Finds a member of a symbol by name.
  * @param {IState} state The link state.
- * @param {SymbolRef} ref The symbol.
+ * @param {TSymbolRef} ref The symbol.
  * @param {string} name The name of the member.
- * @returns {SymbolRef | undefined} The member, or `undefined`.
+ * @returns {TSymbolRef | undefined} The member, or `undefined`.
  */
-function memberOf(state: IState, ref: SymbolRef, name: string): SymbolRef | undefined {
+function memberOf(state: IState, ref: TSymbolRef, name: string): TSymbolRef | undefined {
   return state.symbols
     .get(ref)
     ?.members?.find((member) => state.symbols.get(member)?.name === name);
@@ -418,18 +418,18 @@ function memberOf(state: IState, ref: SymbolRef, name: string): SymbolRef | unde
 /**
  * @summary Follows the rest of a reference from a symbol: nested names, then a member.
  * @param {IState} state The link state.
- * @param {SymbolRef} start The first symbol.
+ * @param {TSymbolRef} start The first symbol.
  * @param {readonly string[]} path The other names, after the first one.
  * @param {string | undefined} member The member name.
- * @returns {SymbolRef | undefined} The symbol, or `undefined`.
+ * @returns {TSymbolRef | undefined} The symbol, or `undefined`.
  */
 function descend(
   state: IState,
-  start: SymbolRef,
+  start: TSymbolRef,
   path: readonly string[],
   member: string | undefined,
-): SymbolRef | undefined {
-  let current: SymbolRef | undefined = start;
+): TSymbolRef | undefined {
+  let current: TSymbolRef | undefined = start;
   for (const name of path) {
     current = current === undefined ? undefined : memberOf(state, current, name);
   }
@@ -483,7 +483,7 @@ interface IFound {
   /** The target, when exactly one was found. */
   readonly target?: ILinkTarget;
   /** The candidates, when more than one was found. */
-  readonly ambiguous?: readonly SymbolRef[];
+  readonly ambiguous?: readonly TSymbolRef[];
 }
 
 /**
@@ -547,9 +547,9 @@ function resolveByName(state: IState, reference: IReference, scope: IScope): IFo
   ]) {
     const refs = [
       ...new Set(candidates.map((symbol) => descend(state, symbol.id, rest, reference.member))),
-    ].filter((ref): ref is SymbolRef => ref !== undefined);
+    ].filter((ref): ref is TSymbolRef => ref !== undefined);
     if (refs.length === 1) {
-      return { target: { ref: refs[0] as SymbolRef } };
+      return { target: { ref: refs[0] as TSymbolRef } };
     }
     if (refs.length > 1) {
       return { ambiguous: refs };
@@ -561,13 +561,13 @@ function resolveByName(state: IState, reference: IReference, scope: IScope): IFo
 /**
  * @summary Picks the overload that a parameter list or an overload number names.
  * @param {IState} state The link state.
- * @param {SymbolRef} ref The target symbol.
+ * @param {TSymbolRef} ref The target symbol.
  * @param {IReference | undefined} reference The parsed reference.
  * @returns {number | undefined} The position of the signature, or `undefined` when the reference names none or none matches.
  */
 function signatureOf(
   state: IState,
-  ref: SymbolRef,
+  ref: TSymbolRef,
   reference: IReference | undefined,
 ): number | undefined {
   const signatures = state.symbols.get(ref)?.signatures ?? [];
@@ -674,11 +674,11 @@ function resolveLinks(
  * @summary Finds the member that a member overrides or implements, in the `extends` and `implements` types of its parent.
  * @param {IState} state The link state.
  * @param {IDocSymbol} symbol The member.
- * @returns {SymbolRef | undefined} The member of a base type with the same name, or `undefined`.
+ * @returns {TSymbolRef | undefined} The member of a base type with the same name, or `undefined`.
  */
-function overridden(state: IState, symbol: IDocSymbol): SymbolRef | undefined {
+function overridden(state: IState, symbol: IDocSymbol): TSymbolRef | undefined {
   const parent = symbol.parent === undefined ? undefined : state.symbols.get(symbol.parent);
-  const queue: SymbolRef[] = [];
+  const queue: TSymbolRef[] = [];
   const bases = (owner: IDocSymbol | undefined): void => {
     for (const type of [
       ...(owner?.heritage?.extends ?? []),
@@ -691,9 +691,9 @@ function overridden(state: IState, symbol: IDocSymbol): SymbolRef | undefined {
     }
   };
   bases(parent);
-  const seen = new Set<SymbolRef>();
+  const seen = new Set<TSymbolRef>();
   while (queue.length > 0) {
-    const base = queue.shift() as SymbolRef;
+    const base = queue.shift() as TSymbolRef;
     if (seen.has(base)) {
       continue;
     }
@@ -724,7 +724,7 @@ function mergeDoc(own: IDocComment | undefined, source: IDocComment): IDocCommen
   if (own === undefined) {
     return source;
   }
-  const isInherit = (node: IInlineNode): boolean =>
+  const isInherit = (node: TInlineNode): boolean =>
     node.kind === 'inlineTag' && node.canonicalName === 'inheritDoc';
   const meaningful = own.body.some(
     (node) => !(node.kind === 'text' && node.text.trim() === '') && !isInherit(node),
@@ -753,8 +753,8 @@ function mergeDoc(own: IDocComment | undefined, source: IDocComment): IDocCommen
  * @param {IState} state The link state.
  */
 function inheritDocs(state: IState): void {
-  const done = new Set<SymbolRef>();
-  const visit = (ref: SymbolRef, stack: Set<SymbolRef>): void => {
+  const done = new Set<TSymbolRef>();
+  const visit = (ref: TSymbolRef, stack: Set<TSymbolRef>): void => {
     if (done.has(ref) || stack.has(ref)) {
       return;
     }
@@ -812,7 +812,7 @@ function inheritDocs(state: IState): void {
  * @returns {IModuleTree} The converted tree.
  */
 function convertTree(state: IState, tree: IModuleTree, configDir: string): IModuleTree {
-  const map = (id: SymbolId | undefined): SymbolRef | undefined =>
+  const map = (id: TSymbolId | undefined): TSymbolRef | undefined =>
     id === undefined ? undefined : state.refs.get(keyOf(configDir, id));
   const modules = Object.fromEntries(
     Object.entries(tree.modules).map(([id, record]) => [
@@ -827,7 +827,7 @@ function convertTree(state: IState, tree: IModuleTree, configDir: string): IModu
       },
     ]),
   );
-  const canonical: Record<SymbolRef, ICanonicalPlace> = {};
+  const canonical: Record<TSymbolRef, ICanonicalPlace> = {};
   for (const [id, place] of Object.entries(tree.canonical)) {
     const ref = map(id);
     if (ref !== undefined) {
@@ -1007,7 +1007,7 @@ export function linkModel(input: ILinkInput): IDocModel {
         ...(entry.file === undefined ? {} : { file: join(projectDir, entry.file) }),
       });
     }
-    const moduleLinks: Record<ModuleId, ILinkedReference[]> = {};
+    const moduleLinks: Record<TModuleId, ILinkedReference[]> = {};
     for (const record of Object.values(tree.modules)) {
       if (record.kind === 'entry' || record.file === undefined) {
         continue;

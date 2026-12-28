@@ -30,7 +30,7 @@ export {
   transportUrl,
   type IChannel,
   type IChannelOptions,
-  type RunnerTransport,
+  type TRunnerTransport,
 } from './channel.ts';
 export {
   CONFORMANCE_RULES,
@@ -42,9 +42,9 @@ export { environmentHash, manifestText } from './environment.ts';
 export {
   ERROR_CODE,
   PROTOCOL_VERSION,
-  type IClientMessage,
-  type EnvironmentHash,
-  type ExitReason,
+  type TClientMessage,
+  type TEnvironmentHash,
+  type TExitReason,
   type ICancelNotification,
   type ICancelParams,
   type IDiagnostic,
@@ -75,10 +75,10 @@ export {
   type IRuntime,
   type ISourceFile,
   type IWebModule,
-  type OutputStream,
-  type RequestId,
-  type RuntimeKind,
-  type IServerMessage,
+  type TOutputStream,
+  type TRequestId,
+  type TRuntimeKind,
+  type TServerMessage,
 } from './messages.ts';
 export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
 export { sandboxPage, sandboxScripts } from './sandbox.ts';

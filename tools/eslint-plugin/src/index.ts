@@ -7,7 +7,6 @@
  *
  * | Rule                  | Convention                         |
  * | --------------------- | ---------------------------------- |
- * | `internal/i-prefix`   | Section 2.1, the `I` prefix         |
  * | `internal/field-docs` | Section 3, a doc comment on every field |
  *
  * @example
@@ -15,15 +14,14 @@
  * ```js
  * import internal from '@tsdocurator/eslint-plugin-internal';
  *
- * export default [{ plugins: { internal }, rules: { 'internal/i-prefix': 'error' } }];
+ * export default [{ plugins: { internal }, rules: { 'internal/field-docs': 'error' } }];
  * ```
  *
- * @see {@linkcode iPrefix}
+ * @see {@linkcode fieldDocs}
  * @author MathAid
  */
 
 import { fieldDocs } from './rules/field-docs.ts';
-import { iPrefix } from './rules/i-prefix.ts';
 
 /**
  * @summary The plugin object that ESLint loads.
@@ -38,12 +36,10 @@ const plugin = {
   meta: { name: '@tsdocurator/eslint-plugin-internal' },
   /** The rules of the plugin, by name. */
   rules: {
-    /** Section 2.1 of the conventions: the `I` prefix. */
-    'i-prefix': iPrefix,
     /** Section 3 of the conventions: a doc comment on every field. */
     'field-docs': fieldDocs,
   },
 };
 
 export default plugin;
-export { fieldDocs, iPrefix };
+export { fieldDocs };

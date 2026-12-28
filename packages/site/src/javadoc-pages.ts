@@ -22,7 +22,7 @@
  * @author MathAid
  */
 
-import type { IDocSymbol, IProjectModel, SymbolRef } from '@tsdocurator/core/model';
+import type { IDocSymbol, IProjectModel, TSymbolRef } from '@tsdocurator/core/model';
 
 import { escapeHtml, escapeUrl } from './html.ts';
 import {
@@ -37,16 +37,16 @@ import {
   type ITocEntry,
 } from './pages.ts';
 import { isPrivate } from './plan.ts';
-import type { UseKind } from './relations.ts';
+import type { TUseKind } from './relations.ts';
 import { blocksOf, inlineHtml, shortSummaryHtml } from './render-doc.ts';
 import { anchorFor, relativeUrl } from './urls.ts';
 import { compareVersions } from './versions.ts';
 
 /**
  * @summary The sections of a "Use" page, in order: the kind of use and the message key of its title.
- * @type {ReadonlyArray<[UseKind, string]>}
+ * @type {ReadonlyArray<[TUseKind, string]>}
  */
-const USE_SECTIONS: ReadonlyArray<readonly [kind: UseKind, title: string]> = [
+const USE_SECTIONS: ReadonlyArray<readonly [kind: TUseKind, title: string]> = [
   ['heritage', 'use.heritage'],
   ['parameter', 'use.parameter'],
   ['return', 'use.return'],
@@ -183,7 +183,7 @@ export function treePage(site: ISiteContext): string {
   const relations = site.relations;
   const tops = shownSymbols(site).filter((entry) => entry.symbol === entry.top);
   const byRef = new Map(tops.map((entry) => [entry.symbol.id, entry]));
-  const branch = (ref: SymbolRef, visited: ReadonlySet<SymbolRef>): string => {
+  const branch = (ref: TSymbolRef, visited: ReadonlySet<TSymbolRef>): string => {
     const entry = byRef.get(ref);
     if (entry === undefined) {
       return '';
@@ -503,12 +503,12 @@ ${sinceHtml(site, since.versions)}${sections.join('\n')}
  * ```
  *
  * @param {ISiteContext} site The site.
- * @param {SymbolRef} ref The type.
+ * @param {TSymbolRef} ref The type.
  * @returns {string | undefined} The HTML document, or `undefined` when the type has no page or no uses.
  *
  * @public
  */
-export function usePage(site: ISiteContext, ref: SymbolRef): string | undefined {
+export function usePage(site: ISiteContext, ref: TSymbolRef): string | undefined {
   const symbol = site.model.symbols[ref];
   const page = site.plan.symbols.get(ref);
   const path = site.plan.usePathOf(ref);

@@ -25,7 +25,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { compareVersions, versionFolder, type VersionKind } from './versions.ts';
+import { compareVersions, versionFolder, type TVersionKind } from './versions.ts';
 
 /**
  * @summary What the npm registry says about a release.
@@ -59,7 +59,7 @@ export interface IRelease {
   /** The version, for example `1.2.0`. A GitHub release with a tag that has no version uses the tag. */
   readonly version: string;
   /** The kind of the release. `channel` is a release whose name is not a version. */
-  readonly kind: VersionKind;
+  readonly kind: TVersionKind;
   /** The date of the release, `YYYY-MM-DD`. */
   readonly date?: string;
   /** The state on npm. Missing for a release that npm does not have. */

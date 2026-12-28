@@ -30,7 +30,7 @@ import type {
   IModelDiagnostic,
   ILinkProject,
   IProjectExtraction,
-  ProjectRole,
+  TProjectRole,
 } from '@tsdocurator/core/model';
 import type { IPlugin } from '@tsdocurator/core/plugin';
 import { extractProjects, type IProjectRequest } from '@tsdocurator/program';
@@ -49,7 +49,7 @@ export interface ICreateModelOptions {
   /** The folder that `typescript` resolves from. Default: the workspace root. */
   readonly typescriptFrom?: string;
   /** Glob of project folders to role, as in `discoverWorkspace`. */
-  readonly roles?: Readonly<Record<string, ProjectRole>>;
+  readonly roles?: Readonly<Record<string, TProjectRole>>;
   /** Project folder to tsconfig or jsconfig, both relative to the root, for projects whose config is not found. */
   readonly configs?: Readonly<Record<string, string>>;
   /** Plugins with workspace hooks or tag hooks. */

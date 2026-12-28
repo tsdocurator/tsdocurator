@@ -36,8 +36,8 @@ import type {
   IModuleRecord,
   IProjectModel,
   IResource,
-  ModuleId,
-  SymbolRef,
+  TModuleId,
+  TSymbolRef,
 } from '@tsdocurator/core/model';
 
 import { moduleIds, moduleTree } from './module-tree.ts';
@@ -94,7 +94,7 @@ export interface ISymbolPage {
   /** The top-level symbol of the page. */
   readonly symbol: IDocSymbol;
   /** The id of the module of the page. */
-  readonly module: ModuleId;
+  readonly module: TModuleId;
 }
 
 /**
@@ -117,15 +117,15 @@ export interface ISitePlan {
   /** The path of the A–Z index of every symbol and member. */
   readonly index: string;
   /** The module pages, by module id. The page of a project with no root entry point has the project name as id. */
-  readonly modules: ReadonlyMap<ModuleId, IModulePage>;
+  readonly modules: ReadonlyMap<TModuleId, IModulePage>;
   /** The symbol pages, by the reference of their top-level symbol. */
-  readonly symbols: ReadonlyMap<SymbolRef, ISymbolPage>;
+  readonly symbols: ReadonlyMap<TSymbolRef, ISymbolPage>;
   /** Returns the output path of a target, with an anchor for a member, or `undefined` when it has no page. */
   readonly pathOf: (target: ILinkTarget) => string | undefined;
   /** Returns the path of the page of a project. */
   readonly projectPath: (project: IProjectModel) => string;
   /** Returns the path of the "Use" page of a top-level symbol, or `undefined` when the symbol has no page. */
-  readonly usePathOf: (ref: SymbolRef) => string | undefined;
+  readonly usePathOf: (ref: TSymbolRef) => string | undefined;
   /** The resource pages, by the path of the resource. */
   readonly resources: ReadonlyMap<string, IResourcePage>;
   /** The whole-file translations, by their path: the resource and the locale (M8.3). */
@@ -139,11 +139,11 @@ export interface ISitePlan {
   /** The assets of the site, by their path in the workspace. */
   readonly assets: ReadonlySet<string>;
   /** The example files of each module page, by module id: the files of its folder first. */
-  readonly examples: ReadonlyMap<ModuleId, readonly IExampleFile[]>;
+  readonly examples: ReadonlyMap<TModuleId, readonly IExampleFile[]>;
   /** Returns the path and the anchor of the examples of an example file, or `undefined` when no page shows them. */
   readonly examplesPath: (file: string) => string | undefined;
   /** Returns the module page of a source file, by its path in the workspace, when the file has one. */
-  readonly fileModule: (path: string) => ModuleId | undefined;
+  readonly fileModule: (path: string) => TModuleId | undefined;
 }
 
 /**
@@ -248,17 +248,17 @@ function exampleSlug(text: string): string {
  * At the folder of the project, the file belongs to the page of the project.
  * @param {IExampleFile} file The file.
  * @param {readonly IProjectModel[]} projects The projects.
- * @param {ReadonlyMap<string, ModuleId>} files The module pages, by source file.
- * @param {ReadonlyMap<ModuleId, IModulePage>} modules The module pages, by id.
- * @returns {ModuleId | undefined} The module, or `undefined` when the project has no pages.
+ * @param {ReadonlyMap<string, TModuleId>} files The module pages, by source file.
+ * @param {ReadonlyMap<TModuleId, IModulePage>} modules The module pages, by id.
+ * @returns {TModuleId | undefined} The module, or `undefined` when the project has no pages.
  */
 function exampleModule(
   file: IExampleFile,
   projects: readonly IProjectModel[],
-  files: ReadonlyMap<string, ModuleId>,
-  modules: ReadonlyMap<ModuleId, IModulePage>,
-): ModuleId | undefined {
-  const find = (base: string): ModuleId | undefined => {
+  files: ReadonlyMap<string, TModuleId>,
+  modules: ReadonlyMap<TModuleId, IModulePage>,
+): TModuleId | undefined {
+  const find = (base: string): TModuleId | undefined => {
     for (const extension of ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']) {
       const id = files.get(`${base}.${extension}`);
       if (id !== undefined) {
@@ -297,7 +297,7 @@ function exportsOf(
   record: IModuleRecord | undefined,
   own: readonly IDocSymbol[],
 ): IModuleExport[] {
-  const listed = new Map<SymbolRef, IModuleExport>(
+  const listed = new Map<TSymbolRef, IModuleExport>(
     own.map((symbol) => [symbol.id, { name: symbol.page.name, symbol }]),
   );
   for (const { name, target } of record?.exports ?? []) {
@@ -340,11 +340,11 @@ function exportsOf(
  */
 export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
   const prefix = `${options.version}/${options.locale}`;
-  const modules = new Map<ModuleId, IModulePage>();
-  const files = new Map<string, ModuleId>();
-  const symbols = new Map<SymbolRef, ISymbolPage>();
+  const modules = new Map<TModuleId, IModulePage>();
+  const files = new Map<string, TModuleId>();
+  const symbols = new Map<TSymbolRef, ISymbolPage>();
   const usedNames = new Map<string, Set<string>>();
-  const folderPath = (id: ModuleId): string => `${prefix}/api/${moduleFolder(id)}`;
+  const folderPath = (id: TModuleId): string => `${prefix}/api/${moduleFolder(id)}`;
 
   for (const project of model.projects) {
     const tree = project.tree;
@@ -354,7 +354,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     const library = project.info.role === 'library';
     const pageable = (record: IModuleRecord | undefined): boolean =>
       record !== undefined && (!library || record.visibility === 'public');
-    const symbolsOf = new Map<ModuleId, IDocSymbol[]>();
+    const symbolsOf = new Map<TModuleId, IDocSymbol[]>();
     for (const symbol of Object.values(model.symbols)) {
       if (
         symbol.project === project.info.name &&
@@ -364,7 +364,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
         symbolsOf.set(symbol.page.module, [...(symbolsOf.get(symbol.page.module) ?? []), symbol]);
       }
     }
-    const ids = new Set<ModuleId>([
+    const ids = new Set<TModuleId>([
       // A folder of an application has no page. It only holds the modules under it.
       ...moduleIds(moduleTree(project)).filter((id) => tree.modules[id]?.kind !== 'directory'),
       ...symbolsOf.keys(),
@@ -422,7 +422,7 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     ),
   );
 
-  const examples = new Map<ModuleId, IExampleFile[]>();
+  const examples = new Map<TModuleId, IExampleFile[]>();
   const examplePages = new Map<string, string>();
   for (const file of model.examples ?? []) {
     const id = exampleModule(file, model.projects, files, modules);

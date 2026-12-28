@@ -17,4 +17,4 @@
  */
 
 export { evaluate } from './evaluate.ts';
-export { extractProgram, type IExtractOptions, type IProgramContents } from './extract.ts';
+export { extractProgram, type IExtractOptions, type TProgramContents } from './extract.ts';

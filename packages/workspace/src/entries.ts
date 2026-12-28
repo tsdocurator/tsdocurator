@@ -32,7 +32,7 @@ import type {
   ICompilerLayout,
   IPackageManifest,
   IWorkspaceDiagnostic,
-  JsonValue,
+  TJsonValue,
 } from '@tsdocurator/core/model';
 
 /**
@@ -114,21 +114,21 @@ const STAR = '\u0000';
  * A string is one target. An array gives its targets in order. An object gives the
  * targets of its preferred conditions first, then of its other conditions in the written
  * order. `null` gives no target.
- * @param {JsonValue | undefined} value The value of one subpath.
+ * @param {TJsonValue | undefined} value The value of one subpath.
  * @param {readonly string[]} conditions The preferred conditions.
  * @returns {string[]} The targets.
  */
-function targetsOf(value: JsonValue | undefined, conditions: readonly string[]): string[] {
+function targetsOf(value: TJsonValue | undefined, conditions: readonly string[]): string[] {
   if (typeof value === 'string') {
     return [value];
   }
   if (Array.isArray(value)) {
-    return value.flatMap((item: JsonValue) => targetsOf(item, conditions));
+    return value.flatMap((item: TJsonValue) => targetsOf(item, conditions));
   }
   if (value === null || value === undefined || typeof value !== 'object') {
     return [];
   }
-  const record = value as Readonly<Record<string, JsonValue>>;
+  const record = value as Readonly<Record<string, TJsonValue>>;
   const keys = Object.keys(record);
   const ordered = [
     ...conditions.filter((condition) => keys.includes(condition)),
@@ -144,9 +144,9 @@ function targetsOf(value: JsonValue | undefined, conditions: readonly string[]):
  * `.` is a set of conditions for `.`. With no `exports`, `types`, `module` and `main` give
  * the targets of `.`. With none of them, the package has no entry point.
  * @param {IPackageManifest} manifest The manifest.
- * @returns {Array<[string, JsonValue]>} The subpaths and their values.
+ * @returns {Array<[string, TJsonValue]>} The subpaths and their values.
  */
-function subpathsOf(manifest: IPackageManifest): Array<[string, JsonValue]> {
+function subpathsOf(manifest: IPackageManifest): Array<[string, TJsonValue]> {
   const exports = manifest.exports;
   if (exports === undefined) {
     const fields = [manifest.types, manifest.module, manifest.main].filter(
@@ -162,12 +162,12 @@ function subpathsOf(manifest: IPackageManifest): Array<[string, JsonValue]> {
   ) {
     return [['.', exports]];
   }
-  const record = exports as Readonly<Record<string, JsonValue>>;
+  const record = exports as Readonly<Record<string, TJsonValue>>;
   const keys = Object.keys(record);
   if (!keys.every((key) => key.startsWith('.'))) {
     return [['.', exports]];
   }
-  return keys.map((key) => [key, record[key] as JsonValue]);
+  return keys.map((key) => [key, record[key] as TJsonValue]);
 }
 
 /**

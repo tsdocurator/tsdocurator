@@ -34,8 +34,8 @@ import type {
   IProjectInfo,
   IWorkspace,
   IWorkspaceDiagnostic,
-  JsonValue,
-  ProjectRole,
+  TJsonValue,
+  TProjectRole,
 } from '@tsdocurator/core/model';
 import type { IPlugin, IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
@@ -51,16 +51,16 @@ export interface IDiscoverOptions {
   /** Plugins with `workspace` hooks. They are asked before the built-in package managers. */
   readonly plugins?: readonly IPlugin[];
   /** Glob of project folders to role. This has precedence over every other source of a role. */
-  readonly roles?: Readonly<Record<string, ProjectRole>>;
+  readonly roles?: Readonly<Record<string, TProjectRole>>;
   /** Project folder to config path, both relative to the root, for projects whose config is not found. */
   readonly configs?: Readonly<Record<string, string>>;
 }
 
 /**
  * @summary The first folder names that give a role by convention (section 6.2 of the architecture).
- * @type {Readonly<Record<string, ProjectRole>>}
+ * @type {Readonly<Record<string, TProjectRole>>}
  */
-const FOLDER_ROLES: Readonly<Record<string, ProjectRole>> = {
+const FOLDER_ROLES: Readonly<Record<string, TProjectRole>> = {
   /** Applications. */
   apps: 'application',
   /** Applications. */
@@ -107,11 +107,11 @@ function manifestOf(value: unknown): IPackageManifest {
     ...(version === undefined ? {} : { version }),
     ...(description === undefined ? {} : { description }),
     ...(typeof value['private'] === 'boolean' ? { private: value['private'] } : {}),
-    ...(value['exports'] === undefined ? {} : { exports: value['exports'] as JsonValue }),
+    ...(value['exports'] === undefined ? {} : { exports: value['exports'] as TJsonValue }),
     ...(main === undefined ? {} : { main }),
     ...(module === undefined ? {} : { module }),
     ...(types === undefined ? {} : { types }),
-    ...(value['bin'] === undefined ? {} : { bin: value['bin'] as JsonValue }),
+    ...(value['bin'] === undefined ? {} : { bin: value['bin'] as TJsonValue }),
   };
 }
 
@@ -164,7 +164,7 @@ function roleOf(
   }
   const first = dir.split('/')[0] ?? '';
   if (dir !== '' && Object.hasOwn(FOLDER_ROLES, first)) {
-    return { role: FOLDER_ROLES[first] as ProjectRole, roleSource: 'folder' };
+    return { role: FOLDER_ROLES[first] as TProjectRole, roleSource: 'folder' };
   }
   if (manifest.bin !== undefined) {
     return { role: 'tool', roleSource: 'manifest' };

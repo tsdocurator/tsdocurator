@@ -166,12 +166,12 @@ Draft shapes:
 
 ```ts
 interface IDocModel { schemaVersion; projects; modules; symbols; surfaces; resources; diagnostics }
-interface IProject  { name; version; role: ProjectRole; readme?; modules: ModuleId[]; surfaces: SurfaceId[]; status: 'documented' | 'failed' }
+interface IProject  { name; version; role: TProjectRole; readme?; modules: TModuleId[]; surfaces: SurfaceId[]; status: 'documented' | 'failed' }
 interface IJSModule { id; project; importPath?; sourceFile; kind: 'entry' | 'barrel' | 'file' | 'directory'; visibility; doc?; exports; children }
-interface ITypeData { id: SymbolRef; name; kind: SymbolKind; modifiers: Modifier[]; signature: ISignature; decorators: IDecoratorUsage[];
+interface ITypeData { id: TSymbolRef; name; kind: TSymbolKind; modifiers: TModifier[]; signature: ISignature; decorators: IDecoratorUsage[];
                       typeParameters?; heritage?; members?; overloads?; doc?; source; canonicalModule; alsoExportedFrom; since? }
 interface IParameter { name; type; optional; defaultValue?: string; doc? }    // defaults come from the source
-interface IDecoratorUsage { decorator: SymbolRef; args: IArgValue[] }
+interface IDecoratorUsage { decorator: TSymbolRef; args: IArgValue[] }
 ```
 
 ### 7.1 Symbol references (Javadoc style)

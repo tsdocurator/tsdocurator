@@ -29,7 +29,7 @@
  */
 
 import { resolveReference } from '@tsdocurator/core/linker';
-import type { IExample, IExampleFile, ModuleId } from '@tsdocurator/core/model';
+import type { IExample, IExampleFile, TModuleId } from '@tsdocurator/core/model';
 import {
   commentMarkdownText,
   highlightCode,
@@ -118,7 +118,7 @@ function placeOf(site: ISiteContext, file: IExampleFile): string {
  * ```
  *
  * @param {ISiteContext} site The site.
- * @param {ModuleId} id The module of the page.
+ * @param {TModuleId} id The module of the page.
  * @param {string} path The output path of the page.
  * @returns {IExamplesSection | undefined} The section, or `undefined` when the page has no examples.
  *
@@ -126,7 +126,7 @@ function placeOf(site: ISiteContext, file: IExampleFile): string {
  */
 export function examplesSection(
   site: ISiteContext,
-  id: ModuleId,
+  id: TModuleId,
   path: string,
 ): IExamplesSection | undefined {
   const files = (site.plan.examples.get(id) ?? []).filter((file) => file.examples.length > 0);

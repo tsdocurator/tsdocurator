@@ -1,7 +1,7 @@
 [
   {
     "name": "no version of JSON-RPC",
-    "definition": "IClientMessage",
+    "definition": "TClientMessage",
     "value": {
       "id": 1,
       "method": "ping"
@@ -9,7 +9,7 @@
   },
   {
     "name": "a batch",
-    "definition": "IClientMessage",
+    "definition": "TClientMessage",
     "value": [
       {
         "jsonrpc": "2.0",

@@ -101,7 +101,7 @@ function validatorOf(definition: string): ValidateFunction {
  * schemaProblems('IRunStopParams', {}); // ["must have required property 'runId'."]
  * ```
  *
- * @param {string} definition The name of the definition, such as `IRunStartParams` or `IServerMessage`.
+ * @param {string} definition The name of the definition, such as `IRunStartParams` or `TServerMessage`.
  * @param {unknown} value The value.
  * @returns {string[]} One sentence for each problem. Empty when the value is valid.
  *

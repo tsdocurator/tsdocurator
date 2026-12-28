@@ -39,7 +39,7 @@
 
 import { validateTagDefinition } from '../doctree/tags.ts';
 import type { ITagDefinition } from '../doctree/types.ts';
-import type { ProjectRole } from '../model/workspace.ts';
+import type { TProjectRole } from '../model/workspace.ts';
 
 /**
  * @summary The version of the model schema that this release of tsdocurator makes.
@@ -55,7 +55,7 @@ export const MODEL_SCHEMA_VERSION = '0.1.0';
 /**
  * @summary The names of all extension points that a plugin can use.
  * @description
- * Each name is a key of {@linkcode IPluginHooks}. The list follows the table in section 4
+ * Each name is a key of {@linkcode TPluginHooks}. The list follows the table in section 4
  * of `docs/ARCHITECTURE.md`.
  *
  * | Kind              | Extension point                                   |
@@ -71,7 +71,7 @@ export const MODEL_SCHEMA_VERSION = '0.1.0';
  * | `runnerTransport` | Carry runner protocol messages                    |
  * | `theme`           | Give or extend the design system                  |
  *
- * @type {readonly PluginHookKind[]}
+ * @type {readonly TPluginHookKind[]}
  * @public
  */
 export const PLUGIN_HOOK_KINDS = [
@@ -93,7 +93,7 @@ export const PLUGIN_HOOK_KINDS = [
  * A union of the names in {@linkcode PLUGIN_HOOK_KINDS}.
  * @public
  */
-export type PluginHookKind = (typeof PLUGIN_HOOK_KINDS)[number];
+export type TPluginHookKind = (typeof PLUGIN_HOOK_KINDS)[number];
 
 /**
  * @summary The object that a plugin gives for one extension point.
@@ -148,7 +148,7 @@ export interface IWorkspaceLayout {
   /** The globs of the project folders, relative to the root, as in `pnpm-workspace.yaml`. A `!` before a glob excludes folders. */
   readonly patterns: readonly string[];
   /** The role of each project folder that the tool knows, for example from the Nx `projectType`. */
-  readonly roles?: Readonly<Record<string, ProjectRole>>;
+  readonly roles?: Readonly<Record<string, TProjectRole>>;
 }
 
 /**
@@ -194,12 +194,12 @@ export interface IWorkspaceHook {
  * {@linkcode ITagHook}. The other hooks get their shapes in later milestones.
  * @public
  */
-export type IPluginHooks = {
+export type TPluginHooks = {
   /** Tag definitions (milestone M1). */
   readonly tag?: ITagHook;
   /** Workspace discovery (milestone M3). */
   readonly workspace?: IWorkspaceHook;
-} & { readonly [K in Exclude<PluginHookKind, 'tag' | 'workspace'>]?: IPluginHook };
+} & { readonly [K in Exclude<TPluginHookKind, 'tag' | 'workspace'>]?: IPluginHook };
 
 /**
  * @summary A tsdocurator plugin.
@@ -241,7 +241,7 @@ export interface IPlugin {
   /** The version of the model schema that the plugin supports, for example `0.1.0`. */
   readonly schemaVersion: string;
   /** One hook object for each extension point that the plugin uses. */
-  readonly hooks: IPluginHooks;
+  readonly hooks: TPluginHooks;
 }
 
 /**
@@ -251,7 +251,7 @@ export interface IPlugin {
  * `incompatible-schema`: the schema version of the plugin does not match this release.
  * @public
  */
-export type PluginErrorCode = 'invalid-plugin' | 'incompatible-schema';
+export type TPluginErrorCode = 'invalid-plugin' | 'incompatible-schema';
 
 /**
  * @summary The error that tsdocurator throws when it cannot use a plugin.
@@ -281,10 +281,10 @@ export type PluginErrorCode = 'invalid-plugin' | 'incompatible-schema';
 export class PluginError extends Error {
   /**
    * @summary The cause of the error.
-   * @description One of the values of {@linkcode PluginErrorCode}.
-   * @type {PluginErrorCode}
+   * @description One of the values of {@linkcode TPluginErrorCode}.
+   * @type {TPluginErrorCode}
    */
-  readonly code: PluginErrorCode;
+  readonly code: TPluginErrorCode;
 
   /**
    * @summary The name of the plugin, when it is known.
@@ -296,11 +296,11 @@ export class PluginError extends Error {
   /**
    * @summary Makes a plugin error.
    * @description Sets the code, the message and the optional plugin name.
-   * @param {PluginErrorCode} code The cause of the error.
+   * @param {TPluginErrorCode} code The cause of the error.
    * @param {string} message The text for the user.
    * @param {string} [plugin] The name of the plugin, when it is known.
    */
-  constructor(code: PluginErrorCode, message: string, plugin?: string) {
+  constructor(code: TPluginErrorCode, message: string, plugin?: string) {
     super(message);
     this.name = 'PluginError';
     this.code = code;
@@ -312,7 +312,7 @@ export class PluginError extends Error {
  * @summary The parts of a version string: major, minor and patch.
  * @description The parse result of {@linkcode parseVersion}. A pre-release suffix is ignored.
  */
-type Version = readonly [major: number, minor: number, patch: number];
+type TVersion = readonly [major: number, minor: number, patch: number];
 
 /**
  * @summary The pattern of a version string, for example `1.2.3` or `0.1.0-rc.1`.
@@ -326,9 +326,9 @@ const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/;
  * Returns the major, minor and patch numbers. Returns `undefined` when the text does not
  * match the pattern `major.minor.patch` with an optional pre-release suffix.
  * @param {string} text The version string.
- * @returns {Version | undefined} The three numbers, or `undefined`.
+ * @returns {TVersion | undefined} The three numbers, or `undefined`.
  */
-function parseVersion(text: string): Version | undefined {
+function parseVersion(text: string): TVersion | undefined {
   const match = VERSION.exec(text);
   if (match === null) {
     return undefined;
@@ -496,7 +496,7 @@ export function validatePlugin(value: unknown): string[] {
  * ```ts
  * const candidate: unknown = (await import(specifier)).default;
  * assertPlugin(candidate);
- * candidate.hooks; // typed as IPluginHooks
+ * candidate.hooks; // typed as TPluginHooks
  * ```
  *
  * @example

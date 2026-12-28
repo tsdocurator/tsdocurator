@@ -13,7 +13,7 @@
  *   +-- modules: IModuleExtraction[]      one for each source file
  *   |   +-- exports: IExportEntry[]       name --> symbol id (or an outside module)
  *   |   +-- reexports: IReexport[]        export * / export {..} from / export * as ns
- *   +-- symbols: Record<SymbolId, ITypeData>
+ *   +-- symbols: Record<TSymbolId, ITypeData>
  *       +-- kind, modifiers, signatures, type, members, decorators, doc, source
  * ```
  *
@@ -40,7 +40,7 @@ import type { IDocComment, IDocDiagnostic } from '../doctree/types.ts';
  * members follow `#`. Static members, namespace members and enum members follow `.`.
  * @public
  */
-export type SymbolId = string;
+export type TSymbolId = string;
 
 /**
  * @summary The kind of a symbol, from the symbol legend of the design.
@@ -52,7 +52,7 @@ export type SymbolId = string;
  * variable with an object value is an `object`.
  * @public
  */
-export type SymbolKind =
+export type TSymbolKind =
   | 'package'
   | 'module-ts'
   | 'module-js'
@@ -86,7 +86,7 @@ export type SymbolKind =
  * module exports.
  * @public
  */
-export type Modifier =
+export type TModifier =
   'private' | 'protected' | 'public' | 'static' | 'readonly' | 'abstract' | 'async' | 'exported';
 
 /**
@@ -129,7 +129,7 @@ export interface ITypeReference {
   /** The offset after the last character of the name in the type text. */
   readonly end: number;
   /** The symbol, when the project declares it. */
-  readonly target?: SymbolId;
+  readonly target?: TSymbolId;
   /** The package path of the declaration, when it is outside the project. */
   readonly external?: string;
   /** The provisional id of a symbol in another project of the workspace, with an absolute file path. The linker turns it into a reference and removes it. */
@@ -157,7 +157,7 @@ export interface ILinkResolution {
   /** The reference as written. */
   readonly text: string;
   /** The symbol that the checker resolved, when the project declares it. */
-  readonly target?: SymbolId;
+  readonly target?: TSymbolId;
   /** The package path of the declaration that the checker resolved, when it is outside the project. */
   readonly external?: string;
   /** The provisional id of a symbol in another project of the workspace, with an absolute file path. The linker turns it into a reference and removes it. */
@@ -181,7 +181,7 @@ export interface ITypeParameter {
  * @summary A JSON value: the static value of a decorator argument.
  * @public
  */
-export type JsonValue = string | number | boolean | null | readonly JsonValue[] | IJsonObject;
+export type TJsonValue = string | number | boolean | null | readonly TJsonValue[] | IJsonObject;
 
 /**
  * @summary A JSON object: the static value of an object literal.
@@ -189,7 +189,7 @@ export type JsonValue = string | number | boolean | null | readonly JsonValue[] 
  */
 export interface IJsonObject {
   /** The value of each key. */
-  readonly [key: string]: JsonValue;
+  readonly [key: string]: TJsonValue;
 }
 
 /**
@@ -200,7 +200,7 @@ export interface IDecoratorArgument {
   /** The argument as written. */
   readonly text: string;
   /** The value, when the extractor can compute it without running the code. */
-  readonly value?: JsonValue;
+  readonly value?: TJsonValue;
 }
 
 /**
@@ -211,7 +211,7 @@ export interface IDecoratorUsage {
   /** The decorator expression as written, without `@` and without the arguments, for example `Component`. */
   readonly name: string;
   /** The id of the declaration of the decorator, when it is in the project. */
-  readonly target?: SymbolId;
+  readonly target?: TSymbolId;
   /** The arguments, when the decorator is a call. Empty for a decorator with no call. */
   readonly arguments: readonly IDecoratorArgument[];
 }
@@ -291,15 +291,15 @@ export interface IHeritage {
  */
 export interface ITypeData {
   /** The id of the symbol. */
-  readonly id: SymbolId;
+  readonly id: TSymbolId;
   /** The name of the symbol, for example `enqueue`. */
   readonly name: string;
   /** The kind of the symbol. */
-  readonly kind: SymbolKind;
-  /** The modifiers, in the order of the {@linkcode Modifier} type. */
-  readonly modifiers: readonly Modifier[];
+  readonly kind: TSymbolKind;
+  /** The modifiers, in the order of the {@linkcode TModifier} type. */
+  readonly modifiers: readonly TModifier[];
   /** The id of the symbol that holds this one: the class of a member, the namespace of a function. */
-  readonly parent?: SymbolId;
+  readonly parent?: TSymbolId;
   /** The type parameters of a class, an interface or a type alias. */
   readonly typeParameters?: readonly ITypeParameter[];
   /** The signatures of a function, a method or a constructor, and the call signatures of an interface. */
@@ -311,7 +311,7 @@ export interface ITypeData {
   /** The `extends` and `implements` clauses of a class or an interface. */
   readonly heritage?: IHeritage;
   /** The ids of the members, in source order. */
-  readonly members?: readonly SymbolId[];
+  readonly members?: readonly TSymbolId[];
   /** The decorators of the declaration. */
   readonly decorators: readonly IDecoratorUsage[];
   /** The parsed doc comment of the declaration. */
@@ -332,7 +332,7 @@ export interface IExportEntry {
   /** The exported name. `default` for a default export. */
   readonly name: string;
   /** The id of the symbol, when it is declared in the project. */
-  readonly target?: SymbolId;
+  readonly target?: TSymbolId;
   /** The module that declares the symbol, when it is outside the project, for example `node:fs`. */
   readonly external?: string;
   /** The project file of a whole module that the name exports, as in `export * as text from './text.ts'`. */
@@ -470,7 +470,7 @@ export interface IProjectExtraction {
   /** The source files of the project, in the order of the program. */
   readonly modules: readonly IModuleExtraction[];
   /** The symbols, by id. */
-  readonly symbols: Readonly<Record<SymbolId, ITypeData>>;
+  readonly symbols: Readonly<Record<TSymbolId, ITypeData>>;
   /** The folders of the compiler options, to map built entry points back to source (milestone M3). */
   readonly layout: ICompilerLayout;
 }

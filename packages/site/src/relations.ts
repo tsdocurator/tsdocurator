@@ -24,7 +24,7 @@
  * @author MathAid
  */
 
-import type { IDocModel, IDocSymbol, ITypeText, SymbolRef } from '@tsdocurator/core/model';
+import type { IDocModel, IDocSymbol, ITypeText, TSymbolRef } from '@tsdocurator/core/model';
 
 import { isPrivate, type ISitePlan } from './plan.ts';
 
@@ -36,7 +36,7 @@ import { isPrivate, type ISitePlan } from './plan.ts';
  * `extends` or `implements` clause.
  * @public
  */
-export type UseKind = 'parameter' | 'return' | 'member' | 'definition' | 'heritage';
+export type TUseKind = 'parameter' | 'return' | 'member' | 'definition' | 'heritage';
 
 /**
  * @summary One use of a type: the symbol that uses it, and how.
@@ -44,9 +44,9 @@ export type UseKind = 'parameter' | 'return' | 'member' | 'definition' | 'herita
  */
 export interface IUse {
   /** The symbol whose signature, type or heritage names the type. */
-  readonly by: SymbolRef;
+  readonly by: TSymbolRef;
   /** How the symbol uses the type. */
-  readonly kind: UseKind;
+  readonly kind: TUseKind;
 }
 
 /**
@@ -55,15 +55,15 @@ export interface IUse {
  */
 export interface IRelations {
   /** The base classes and the base interfaces that a type extends, by type: workspace references, or the text of an outside type. */
-  readonly extends: ReadonlyMap<SymbolRef, readonly IHeritageLink[]>;
+  readonly extends: ReadonlyMap<TSymbolRef, readonly IHeritageLink[]>;
   /** The interfaces that a class implements, by class. */
-  readonly implements: ReadonlyMap<SymbolRef, readonly IHeritageLink[]>;
+  readonly implements: ReadonlyMap<TSymbolRef, readonly IHeritageLink[]>;
   /** The direct subclasses of a class, or the interfaces that extend an interface. */
-  readonly subtypes: ReadonlyMap<SymbolRef, readonly SymbolRef[]>;
+  readonly subtypes: ReadonlyMap<TSymbolRef, readonly TSymbolRef[]>;
   /** The classes that implement an interface directly. */
-  readonly implementers: ReadonlyMap<SymbolRef, readonly SymbolRef[]>;
+  readonly implementers: ReadonlyMap<TSymbolRef, readonly TSymbolRef[]>;
   /** The uses of each type, in model order. */
-  readonly uses: ReadonlyMap<SymbolRef, readonly IUse[]>;
+  readonly uses: ReadonlyMap<TSymbolRef, readonly IUse[]>;
 }
 
 /**
@@ -72,7 +72,7 @@ export interface IRelations {
  */
 export interface IHeritageLink {
   /** The workspace symbol, when the clause names one with a page. */
-  readonly ref?: SymbolRef;
+  readonly ref?: TSymbolRef;
   /** The text of the clause entry, for example `Error` or `Map<string, T>`. */
   readonly text: string;
 }
@@ -80,10 +80,10 @@ export interface IHeritageLink {
 /**
  * @summary Returns the first reference of a type text that names a symbol with a page.
  * @param {ITypeText} type The type text.
- * @param {(ref: SymbolRef) => boolean} paged Tells if a symbol has a page.
- * @returns {SymbolRef | undefined} The reference.
+ * @param {(ref: TSymbolRef) => boolean} paged Tells if a symbol has a page.
+ * @returns {TSymbolRef | undefined} The reference.
  */
-function headRef(type: ITypeText, paged: (ref: SymbolRef) => boolean): SymbolRef | undefined {
+function headRef(type: ITypeText, paged: (ref: TSymbolRef) => boolean): TSymbolRef | undefined {
   const first = [...(type.references ?? [])].sort((a, b) => a.start - b.start)[0];
   // Only the head of the clause names the base type: `Base<Other>` extends Base, not Other.
   return first !== undefined &&
@@ -96,14 +96,14 @@ function headRef(type: ITypeText, paged: (ref: SymbolRef) => boolean): SymbolRef
 
 /**
  * @summary Adds a value to the list of a key of a map.
- * @template K The key type.
- * @template V The value type.
- * @param {Map<K, V[]>} map The map.
- * @param {K} key The key.
- * @param {V} value The value.
+ * @template TKey The key type.
+ * @template TValue The value type.
+ * @param {Map<TKey, TValue[]>} map The map.
+ * @param {TKey} key The key.
+ * @param {TValue} value The value.
  * @returns {void}
  */
-function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+function add<TKey, TValue>(map: Map<TKey, TValue[]>, key: TKey, value: TValue): void {
   const list = map.get(key);
   if (list === undefined) {
     map.set(key, [value]);
@@ -141,17 +141,17 @@ function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
  * @public
  */
 export function findRelations(model: IDocModel, plan: ISitePlan): IRelations {
-  const paged = (ref: SymbolRef): boolean => plan.symbols.has(ref);
+  const paged = (ref: TSymbolRef): boolean => plan.symbols.has(ref);
   const shown = (symbol: IDocSymbol): boolean =>
     plan.pathOf({ ref: symbol.id }) !== undefined && !isPrivate(symbol);
-  const extendsMap = new Map<SymbolRef, IHeritageLink[]>();
-  const implementsMap = new Map<SymbolRef, IHeritageLink[]>();
-  const subtypes = new Map<SymbolRef, SymbolRef[]>();
-  const implementers = new Map<SymbolRef, SymbolRef[]>();
-  const uses = new Map<SymbolRef, IUse[]>();
+  const extendsMap = new Map<TSymbolRef, IHeritageLink[]>();
+  const implementsMap = new Map<TSymbolRef, IHeritageLink[]>();
+  const subtypes = new Map<TSymbolRef, TSymbolRef[]>();
+  const implementers = new Map<TSymbolRef, TSymbolRef[]>();
+  const uses = new Map<TSymbolRef, IUse[]>();
   const seen = new Set<string>();
 
-  const use = (type: ITypeText | undefined, by: IDocSymbol, kind: UseKind): void => {
+  const use = (type: ITypeText | undefined, by: IDocSymbol, kind: TUseKind): void => {
     for (const reference of type?.references ?? []) {
       const target = reference.target;
       const key = `${target}\0${by.id}\0${kind}`;

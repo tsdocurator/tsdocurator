@@ -9,14 +9,14 @@ import type {
   IInitializeResult,
   IRunExitParams,
   IRunStartParams,
-  OutputStream,
+  TOutputStream,
 } from '@tsdocurator/runner-protocol';
 
 /**
  * @summary What stopped a request or a run.
  * @public
  */
-export type RunnerProblem = 'unreachable' | 'lost' | 'refused';
+export type TRunnerProblem = 'unreachable' | 'lost' | 'refused';
 
 /**
  * @summary A problem that the page shows to the reader.
@@ -24,13 +24,13 @@ export type RunnerProblem = 'unreachable' | 'lost' | 'refused';
  */
 export class RunnerClientError extends Error {
   /** What happened: no server, a connection that ended, or an error of the server. */
-  readonly kind: RunnerProblem;
+  readonly kind: TRunnerProblem;
   /** The error code of the protocol, for `refused`. */
   readonly code?: number;
   /** The details of the protocol. */
   readonly data: IErrorData;
   /** Makes the error. */
-  constructor(kind: RunnerProblem, message: string, code?: number, data?: IErrorData);
+  constructor(kind: TRunnerProblem, message: string, code?: number, data?: IErrorData);
 }
 
 /**
@@ -82,7 +82,7 @@ export interface IRunHandlers {
   /** Cancels a run that did not start. */
   readonly signal?: AbortSignal;
   /** Gets a piece of the output. */
-  readonly onOutput: (stream: OutputStream, text: string) => void;
+  readonly onOutput: (stream: TOutputStream, text: string) => void;
   /** Gets the end of the run. */
   readonly onExit: (exit: IRunExitParams) => void;
   /** Gets the error when the connection ends during the run. */

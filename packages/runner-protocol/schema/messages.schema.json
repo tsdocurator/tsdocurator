@@ -3,27 +3,27 @@
   "title": "tsdocurator Runner Protocol, version 1",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
-    "RequestId": {
+    "TRequestId": {
       "type": [
         "string",
         "number"
       ]
     },
-    "RuntimeKind": {
+    "TRuntimeKind": {
       "type": "string",
       "enum": [
         "server",
         "web"
       ]
     },
-    "OutputStream": {
+    "TOutputStream": {
       "type": "string",
       "enum": [
         "stdout",
         "stderr"
       ]
     },
-    "ExitReason": {
+    "TExitReason": {
       "type": "string",
       "enum": [
         "exit",
@@ -59,7 +59,7 @@
           "description": "The id, for example `node` or `web`. It is the `runtime` of `run/start`."
         },
         "kind": {
-          "$ref": "#/definitions/RuntimeKind",
+          "$ref": "#/definitions/TRuntimeKind",
           "description": "Where the program runs."
         },
         "version": {
@@ -162,7 +162,7 @@
         "environments": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/EnvironmentHash"
+            "$ref": "#/definitions/TEnvironmentHash"
           },
           "description": "The hashes of the environments that are ready, so the client does not have to prepare them."
         }
@@ -176,7 +176,7 @@
         "environments"
       ]
     },
-    "EnvironmentHash": {
+    "TEnvironmentHash": {
       "type": "string",
       "pattern": "^sha256-[0-9a-f]{64}$"
     },
@@ -184,7 +184,7 @@
       "type": "object",
       "properties": {
         "hash": {
-          "$ref": "#/definitions/EnvironmentHash",
+          "$ref": "#/definitions/TEnvironmentHash",
           "description": "The hash of `manifest`. The server computes it again and refuses another value."
         },
         "manifest": {
@@ -201,7 +201,7 @@
       "type": "object",
       "properties": {
         "hash": {
-          "$ref": "#/definitions/EnvironmentHash",
+          "$ref": "#/definitions/TEnvironmentHash",
           "description": "The hash, for `run/start`."
         },
         "cached": {
@@ -251,7 +251,7 @@
           "description": "The name of the file to run."
         },
         "environment": {
-          "$ref": "#/definitions/EnvironmentHash",
+          "$ref": "#/definitions/TEnvironmentHash",
           "description": "The hash of a prepared environment. With none, the server uses its own packages."
         },
         "timeoutMs": {
@@ -340,7 +340,7 @@
           "minimum": 0
         },
         "stream": {
-          "$ref": "#/definitions/OutputStream",
+          "$ref": "#/definitions/TOutputStream",
           "description": "The stream."
         },
         "data": {
@@ -363,7 +363,7 @@
           "description": "The run."
         },
         "reason": {
-          "$ref": "#/definitions/ExitReason",
+          "$ref": "#/definitions/TExitReason",
           "description": "Why the run ended."
         },
         "code": {
@@ -390,7 +390,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id of a request with no response yet. The server still answers it."
         }
       },
@@ -478,7 +478,7 @@
           "description": "The version of JSON-RPC."
         },
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id. The response has the same."
         },
         "method": {
@@ -507,7 +507,7 @@
           "description": "The version of JSON-RPC."
         },
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id. The response has the same."
         },
         "method": {
@@ -536,7 +536,7 @@
           "description": "The version of JSON-RPC."
         },
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id. The response has the same."
         },
         "method": {
@@ -685,7 +685,7 @@
           "description": "The version of JSON-RPC."
         },
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id."
         },
         "method": {
@@ -709,7 +709,7 @@
           "description": "The version of JSON-RPC."
         },
         "id": {
-          "$ref": "#/definitions/RequestId",
+          "$ref": "#/definitions/TRequestId",
           "description": "The id of the request."
         },
         "result": {
@@ -735,7 +735,7 @@
         "id": {
           "anyOf": [
             {
-              "$ref": "#/definitions/RequestId"
+              "$ref": "#/definitions/TRequestId"
             },
             {
               "type": "null"
@@ -754,7 +754,7 @@
         "error"
       ]
     },
-    "IClientMessage": {
+    "TClientMessage": {
       "anyOf": [
         {
           "$ref": "#/definitions/IInitializeRequest"
@@ -782,7 +782,7 @@
         }
       ]
     },
-    "IServerMessage": {
+    "TServerMessage": {
       "anyOf": [
         {
           "$ref": "#/definitions/IRunOutputNotification"

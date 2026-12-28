@@ -22,7 +22,7 @@
  */
 
 import { parseReference } from '../doctree/reference.ts';
-import type { IDocModel, ILinkTarget, SymbolRef } from '../model/index.ts';
+import type { IDocModel, ILinkTarget, TSymbolRef } from '../model/index.ts';
 
 /**
  * @summary The result of {@linkcode resolveReference}.
@@ -32,35 +32,35 @@ export interface IResolvedReference {
   /** The target, when exactly one was found. */
   readonly target?: ILinkTarget;
   /** The candidates, when more than one top-level symbol has the name. */
-  readonly ambiguous?: readonly SymbolRef[];
+  readonly ambiguous?: readonly TSymbolRef[];
 }
 
 /**
  * @summary Finds a member of a symbol by name.
  * @param {IDocModel} model The model.
- * @param {SymbolRef} ref The symbol.
+ * @param {TSymbolRef} ref The symbol.
  * @param {string} name The name of the member.
- * @returns {SymbolRef | undefined} The member.
+ * @returns {TSymbolRef | undefined} The member.
  */
-function memberOf(model: IDocModel, ref: SymbolRef, name: string): SymbolRef | undefined {
+function memberOf(model: IDocModel, ref: TSymbolRef, name: string): TSymbolRef | undefined {
   return model.symbols[ref]?.members?.find((member) => model.symbols[member]?.name === name);
 }
 
 /**
  * @summary Follows nested names, then a member, from a symbol.
  * @param {IDocModel} model The model.
- * @param {SymbolRef} start The first symbol.
+ * @param {TSymbolRef} start The first symbol.
  * @param {readonly string[]} path The other names.
  * @param {string | undefined} member The member name.
- * @returns {SymbolRef | undefined} The symbol.
+ * @returns {TSymbolRef | undefined} The symbol.
  */
 function descend(
   model: IDocModel,
-  start: SymbolRef,
+  start: TSymbolRef,
   path: readonly string[],
   member: string | undefined,
-): SymbolRef | undefined {
-  let current: SymbolRef | undefined = start;
+): TSymbolRef | undefined {
+  let current: TSymbolRef | undefined = start;
   for (const name of path) {
     current = current === undefined ? undefined : memberOf(model, current, name);
   }
@@ -139,7 +139,7 @@ export function resolveReference(
   }
   // A reader writes the name that an entry point exports, which can differ from the
   // declared name (`export { clamp as limit }`), so both count.
-  const starts = (only?: string): SymbolRef[] => {
+  const starts = (only?: string): TSymbolRef[] => {
     const found = Object.values(model.symbols)
       .filter((symbol) => symbol.parent === undefined && symbol.name === first)
       .filter((symbol) => only === undefined || symbol.project === only)
@@ -163,9 +163,9 @@ export function resolveReference(
   for (const candidates of [project === undefined ? [] : starts(project), starts()]) {
     const refs = [
       ...new Set(candidates.map((start) => descend(model, start, rest, reference.member))),
-    ].filter((ref): ref is SymbolRef => ref !== undefined);
+    ].filter((ref): ref is TSymbolRef => ref !== undefined);
     if (refs.length === 1) {
-      return { target: { ref: refs[0] as SymbolRef } };
+      return { target: { ref: refs[0] as TSymbolRef } };
     }
     if (refs.length > 1) {
       return { ambiguous: refs };

@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseDocComment, printInline } from '@tsdocurator/core/doctree';
-import type { IDocComment, IInlineNode } from '@tsdocurator/core/doctree';
+import type { IDocComment, TInlineNode } from '@tsdocurator/core/doctree';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -239,7 +239,7 @@ describe('content translation', () => {
     const fr = createTranslator({ locale: 'fr', source: 'en' });
     const part = commentParts(fr.doc(comment, 'sym:x')).find((each) => each.suffix === '#returns');
     const html = inlineHtml(
-      part?.nodes as readonly IInlineNode[],
+      part?.nodes as readonly TInlineNode[],
       {
         resolve: () => undefined,
         untranslated: fr.untranslated,

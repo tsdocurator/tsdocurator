@@ -35,8 +35,8 @@ import type {
   ILinkTarget,
   IProjectModel,
   IViewNode,
-  ModuleId,
-  SymbolRef,
+  TModuleId,
+  TSymbolRef,
 } from '@tsdocurator/core/model';
 
 import { resolveLocalLink } from '@tsdocurator/resources';
@@ -191,9 +191,9 @@ export interface IShell {
   /** The project of the page, for the package bar and the module tree. */
   readonly project?: IProjectModel;
   /** The module of the page, for the module tab and the symbols of the sidebar. */
-  readonly module?: ModuleId;
+  readonly module?: TModuleId;
   /** The symbol of the page, to mark it in the sidebar. */
-  readonly symbol?: SymbolRef;
+  readonly symbol?: TSymbolRef;
   /** The breadcrumbs, from the overview to the page. */
   readonly crumbs: readonly ICrumb[];
   /** The HTML of the main part. */
@@ -1413,10 +1413,10 @@ export function heritageLinkHtml(site: ISiteContext, path: string, link: IHerita
  * @summary Writes links to symbols by reference, with the kind icon of each, sorted by name.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
- * @param {readonly SymbolRef[]} refs The symbol references.
+ * @param {readonly TSymbolRef[]} refs The symbol references.
  * @returns {string} The HTML of the list items.
  */
-function symbolLinksHtml(site: ISiteContext, path: string, refs: readonly SymbolRef[]): string {
+function symbolLinksHtml(site: ISiteContext, path: string, refs: readonly TSymbolRef[]): string {
   return refs
     .flatMap((ref) => {
       const symbol = site.model.symbols[ref];
@@ -1453,7 +1453,7 @@ function hierarchyHtml(
     if (symbol.kind === 'class') {
       // Follow the base classes up, so the reader sees the whole chain, as in Javadoc.
       items = [];
-      const visited = new Set<SymbolRef>([symbol.id]);
+      const visited = new Set<TSymbolRef>([symbol.id]);
       let base: IHeritageLink | undefined = bases[0];
       while (base !== undefined) {
         items.push(heritageLinkHtml(site, path, base));
@@ -1521,7 +1521,7 @@ function inheritedHtml(
   const membersOf = (owner: IDocSymbol | undefined): IDocSymbol[] =>
     (owner?.members ?? []).flatMap((ref) => model.symbols[ref] ?? []);
   const known = new Set(membersOf(symbol).map(keyOf));
-  const visited = new Set<SymbolRef>([symbol.id]);
+  const visited = new Set<TSymbolRef>([symbol.id]);
   const bases = [...(relations.extends.get(symbol.id) ?? [])];
   const rows: string[] = [];
   // The list grows while the loop reads it: the bases of a base come after it.

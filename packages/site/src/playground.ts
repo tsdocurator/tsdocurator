@@ -25,7 +25,7 @@
  * @author MathAid
  */
 
-import type { ExampleRuntime } from '@tsdocurator/core/model';
+import type { TExampleRuntime } from '@tsdocurator/core/model';
 import { environmentHash, manifestText } from '@tsdocurator/runner-protocol';
 import { globToRegExp } from '@tsdocurator/workspace';
 
@@ -80,7 +80,7 @@ export interface IPlaygroundPlan {
   /** The environments, in the order of the options. */
   readonly environments: readonly IPlannedEnvironment[];
   /** Returns the runtimes for an example with a runtime of the model. Empty when it cannot run. */
-  readonly runtimesOf: (runtime: ExampleRuntime) => readonly string[];
+  readonly runtimesOf: (runtime: TExampleRuntime) => readonly string[];
   /** Returns the environment of an example file, or `undefined` for the packages of the server. */
   readonly environmentOf: (file: string) => IPlannedEnvironment | undefined;
 }

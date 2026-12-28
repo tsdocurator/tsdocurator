@@ -26,7 +26,7 @@
  * @author MathAid
  */
 
-export { runDoctor, type DoctorCode, type IDoctorFinding } from './doctor.ts';
+export { runDoctor, type TDoctorCode, type IDoctorFinding } from './doctor.ts';
 export { extractProject, type IProjectRequest } from './extract-project.ts';
 export { extractProjects, type IPoolOptions } from './pool.ts';
 export { createProjectProgram, type IProjectProgram } from './program.ts';
@@ -41,6 +41,6 @@ export {
   loadTypeScript,
   type ILoadOptions,
   type ILoadedTypeScript,
-  type TypeScriptLoadErrorCode,
+  type TTypeScriptLoadErrorCode,
 } from './typescript.ts';
 export type { IWorkerReply, IWorkerTask } from './worker.ts';

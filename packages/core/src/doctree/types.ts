@@ -9,7 +9,7 @@
  *
  * ```text
  *   IDocComment
- *   +-- body: IInlineNode[]          text, code spans, code fences, {@inline tags}
+ *   +-- body: TInlineNode[]          text, code spans, code fences, {@inline tags}
  *   +-- blocks: IBlockTagNode[]
  *       +-- @param {type} name ...   type, parameter, content
  *       +-- @see Reference ...       reference, content
@@ -64,7 +64,7 @@ export interface ISourceRange {
  * | `code`           | Text as written, with no inline tags       | `{@code}`, `{@literal}`          |
  * @public
  */
-export type TagSyntax =
+export type TTagSyntax =
   | 'modifier'
   | 'text'
   | 'parameter'
@@ -81,14 +81,14 @@ export type TagSyntax =
  * @description `block`: at the start of a line, `@name`. `inline`: inside text, `{@name}`.
  * @public
  */
-export type TagPlacement = 'block' | 'inline';
+export type TTagPlacement = 'block' | 'inline';
 
 /**
  * @summary The standard that defines a tag.
  * @description `custom` is for tags from a `tsdoc.json` file or from a tag plugin.
  * @public
  */
-export type TagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'tsdocurator' | 'custom';
+export type TTagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'tsdocurator' | 'custom';
 
 /**
  * @summary The definition of one tag: its name, syntax and placements.
@@ -131,11 +131,11 @@ export interface ITagDefinition {
   /** The name without `@`, for example `param`. */
   readonly name: string;
   /** How the parser reads the content. */
-  readonly syntax: TagSyntax;
+  readonly syntax: TTagSyntax;
   /** Where the tag can stand. */
-  readonly placements: readonly TagPlacement[];
+  readonly placements: readonly TTagPlacement[];
   /** The standards that define the tag. */
-  readonly standards: readonly TagStandard[];
+  readonly standards: readonly TTagStandard[];
   /** The main tag of an alias, for example `returns` for `return`. */
   readonly canonical?: string;
 }
@@ -147,7 +147,7 @@ export interface ITagDefinition {
  * `jsdoc` are the other forms that the parser converts. `url` is a web address.
  * @public
  */
-export type ReferenceSyntax = 'javadoc' | 'tsdoc' | 'jsdoc' | 'url';
+export type TReferenceSyntax = 'javadoc' | 'tsdoc' | 'jsdoc' | 'url';
 
 /**
  * @summary A reference to a symbol, a module or a web page, from a `{@link}` or a `@see`.
@@ -185,7 +185,7 @@ export type ReferenceSyntax = 'javadoc' | 'tsdoc' | 'jsdoc' | 'url';
  */
 export interface IReference {
   /** The syntax that the reference was written in. */
-  readonly syntax: ReferenceSyntax;
+  readonly syntax: TReferenceSyntax;
   /** The reference as written. */
   readonly text: string;
   /** The place of the reference in the source text. */
@@ -307,7 +307,7 @@ export interface IInlineTagNode {
  * @description A union of the four inline node shapes. Use `kind` to tell them apart.
  * @public
  */
-export type IInlineNode = ITextNode | ICodeSpanNode | ICodeFenceNode | IInlineTagNode;
+export type TInlineNode = ITextNode | ICodeSpanNode | ICodeFenceNode | IInlineTagNode;
 
 /**
  * @summary A type expression between braces, such as the `{string}` of `@param {string} x`.
@@ -387,7 +387,7 @@ export interface IBlockTagNode {
   /** The title, for the `example` syntax. */
   readonly title?: string;
   /** The rest of the tag, as inline nodes. */
-  readonly content: readonly IInlineNode[];
+  readonly content: readonly TInlineNode[];
   /** The place of the tag in the source, from `@` to the end of its content. */
   readonly range: ISourceRange;
   /** The place of `@` and the name in the source. */
@@ -406,7 +406,7 @@ export interface IDocComment {
   /** The kind of the node. Always `docComment`. */
   readonly kind: 'docComment';
   /** The inline content before the first block tag. */
-  readonly body: readonly IInlineNode[];
+  readonly body: readonly TInlineNode[];
   /** The block tags, in the order they were written. */
   readonly blocks: readonly IBlockTagNode[];
   /** The place of the comment in the source, with its delimiters. */
@@ -431,7 +431,7 @@ export interface IDocComment {
  * | `hidden-comment`      | warning  | The comment of an overloaded function is on its implementation (the extractor finds it) |
  * @public
  */
-export type DocDiagnosticCode =
+export type TDocDiagnosticCode =
   | 'not-a-doc-comment'
   | 'unknown-tag'
   | 'wrong-placement'
@@ -453,7 +453,7 @@ export type DocDiagnosticCode =
  */
 export interface IDocDiagnostic {
   /** The kind of problem. */
-  readonly code: DocDiagnosticCode;
+  readonly code: TDocDiagnosticCode;
   /** `error` when the parser had to guess, `warning` when the result is still usable. */
   readonly severity: 'error' | 'warning';
   /** The text for the user. */

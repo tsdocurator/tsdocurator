@@ -35,8 +35,8 @@ import type {
   IProjectInfo,
   IViewNode,
   IWorkspaceDiagnostic,
-  ModuleId,
-  SymbolId,
+  TModuleId,
+  TSymbolId,
 } from '@tsdocurator/core/model';
 
 import { DEFAULT_CONDITIONS, resolveEntryPoints, type IEntryPoint } from './entries.ts';
@@ -54,7 +54,7 @@ export interface ITreeOptions {
   /** The preferred `exports` conditions. Default: `DEFAULT_CONDITIONS`. */
   readonly conditions?: readonly string[];
   /** Symbol id to module id: the page of a symbol, set in the config. */
-  readonly canonical?: Readonly<Record<SymbolId, ModuleId>>;
+  readonly canonical?: Readonly<Record<TSymbolId, TModuleId>>;
   /** Globs of files, relative to the project folder, that the tree leaves out. Default: {@linkcode DEFAULT_EXCLUDES}. */
   readonly exclude?: readonly string[];
 }
@@ -123,10 +123,10 @@ function folderOf(path: string): string {
 
 /**
  * @summary Returns the file part of a symbol id: the text before the first `:`.
- * @param {SymbolId} id The symbol id.
+ * @param {TSymbolId} id The symbol id.
  * @returns {string} The file, relative to the folder of the config.
  */
-function fileOfId(id: SymbolId): string {
+function fileOfId(id: TSymbolId): string {
   return id.slice(0, id.indexOf(':'));
 }
 
@@ -259,9 +259,9 @@ export function buildModuleTree(
   }
 
   // Module records: entry points, files and folders.
-  const records: Record<ModuleId, IModuleRecord> = {};
-  const fileId = (file: string): ModuleId => `${project.name}/${file}`;
-  const folderId = (folder: string): ModuleId =>
+  const records: Record<TModuleId, IModuleRecord> = {};
+  const fileId = (file: string): TModuleId => `${project.name}/${file}`;
+  const folderId = (folder: string): TModuleId =>
     folder === '' ? `${project.name}/` : `${project.name}/${folder}/`;
   const recordOf = (
     base: Omit<IModuleRecord, 'exports' | 'doc'>,
@@ -379,8 +379,8 @@ export function buildModuleTree(
   };
 
   // 5. Canonical pages.
-  const candidates = new Map<SymbolId, ICandidate[]>();
-  const add = (id: SymbolId, candidate: ICandidate): void => {
+  const candidates = new Map<TSymbolId, ICandidate[]>();
+  const add = (id: TSymbolId, candidate: ICandidate): void => {
     candidates.set(id, [...(candidates.get(id) ?? []), candidate]);
   };
   entries.forEach((entry: IEntryPoint) => {
@@ -409,14 +409,14 @@ export function buildModuleTree(
       }
     }
   });
-  const canonical: Record<SymbolId, ICanonicalPlace> = {};
+  const canonical: Record<TSymbolId, ICanonicalPlace> = {};
   for (const symbol of Object.values(extraction.symbols)) {
     const file = local(fileOfId(symbol.id));
     if (symbol.parent !== undefined || file === undefined || !modules.has(file)) {
       continue;
     }
     const found = [...(candidates.get(symbol.id) ?? [])].sort((a, b) => a.rank - b.rank);
-    const also = (chosen: ModuleId): IAlsoExported[] =>
+    const also = (chosen: TModuleId): IAlsoExported[] =>
       found
         .filter((candidate) => candidate.module !== chosen)
         .map(({ module, name }) => ({ module, name }));

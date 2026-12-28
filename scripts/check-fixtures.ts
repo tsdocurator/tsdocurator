@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url';
  * @summary The package managers that the fixtures use.
  * @description Yarn has two entries because Yarn 1 and Yarn 4 install in different ways.
  */
-type Manager = 'pnpm' | 'npm' | 'yarn-classic' | 'yarn-berry' | 'bun';
+type TManager = 'pnpm' | 'npm' | 'yarn-classic' | 'yarn-berry' | 'bun';
 
 /**
  * @summary The result that a type check of one project must give.
@@ -51,7 +51,7 @@ type Manager = 'pnpm' | 'npm' | 'yarn-classic' | 'yarn-berry' | 'bun';
  * `clean`: no errors. `errors`: a deliberate compile error. `pnp`: needs Plug'n'Play
  * resolution, so the script does not check it.
  */
-type Expectation = 'clean' | 'errors' | 'pnp';
+type TExpectation = 'clean' | 'errors' | 'pnp';
 
 /**
  * @summary One entry of `fixtures/fixtures.json`.
@@ -59,9 +59,9 @@ type Expectation = 'clean' | 'errors' | 'pnp';
  */
 interface IFixture {
   /** The package manager that installs the fixture. */
-  readonly manager: Manager;
+  readonly manager: TManager;
   /** The path of each project config, relative to the fixture, and its expected result. */
-  readonly projects: Readonly<Record<string, Expectation>>;
+  readonly projects: Readonly<Record<string, TExpectation>>;
 }
 
 /**
@@ -84,9 +84,9 @@ interface IManagerCommand {
  * @description
  * The fixtures have no external dependencies, so every install works without the network.
  * Yarn 1 and Yarn 4 share the `yarn` command, so the version tells them apart.
- * @type {Readonly<Record<Manager, IManagerCommand>>}
+ * @type {Readonly<Record<TManager, IManagerCommand>>}
  */
-const MANAGERS: Readonly<Record<Manager, IManagerCommand>> = {
+const MANAGERS: Readonly<Record<TManager, IManagerCommand>> = {
   pnpm: { command: 'pnpm', accepts: () => true, install: ['install', '--offline'] },
   npm: {
     command: 'npm',
@@ -234,7 +234,7 @@ for (const [name, fixture] of Object.entries(fixtures)) {
         continue;
       }
       const check = run(process.execPath, [TSC, '-p', project, '--noEmit'], copy, false);
-      const actual: Expectation = check.status === 0 ? 'clean' : 'errors';
+      const actual: TExpectation = check.status === 0 ? 'clean' : 'errors';
       if (actual === expected) {
         lines.push(`PASS  ${name}/${project}: ${actual}`);
       } else {

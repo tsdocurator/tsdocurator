@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { ExitReason, OutputStream } from '@tsdocurator/runner-protocol';
+import type { TExitReason, TOutputStream } from '@tsdocurator/runner-protocol';
 
 import { EXAMPLE_SCHEME } from './compile.ts';
 import { programNode } from './node.ts';
@@ -37,7 +37,7 @@ import { programNode } from './node.ts';
  */
 export interface IProgramExit {
   /** Why it ended. */
-  readonly reason: ExitReason;
+  readonly reason: TExitReason;
   /** The exit code, when the program ended by itself. */
   readonly code?: number;
   /** The time of the run, in milliseconds. */
@@ -60,7 +60,7 @@ export interface IProgramOptions {
   /** The largest heap, in megabytes. */
   readonly memoryMb: number;
   /** Gets each piece of the output, with no character cut in two. */
-  readonly onOutput: (stream: OutputStream, text: string) => void;
+  readonly onOutput: (stream: TOutputStream, text: string) => void;
 }
 
 /**
@@ -215,10 +215,10 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
     ],
     { cwd: folder, env: programEnvironment(folder), stdio: 'pipe', windowsHide: true },
   );
-  let reason: ExitReason = 'exit';
+  let reason: TExitReason = 'exit';
   let message: string | undefined;
   let left = options.outputBytes;
-  const end = (why: ExitReason): void => {
+  const end = (why: TExitReason): void => {
     if (reason === 'exit' && child.exitCode === null) {
       reason = why;
       child.kill('SIGKILL');

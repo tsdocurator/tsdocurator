@@ -11,7 +11,7 @@ import {
   type IRunExitParams,
   type IRunOutputParams,
   type IRunStartResult,
-  type RunnerTransport,
+  type TRunnerTransport,
 } from '@tsdocurator/runner-protocol';
 
 /** What a run gave. */
@@ -62,10 +62,10 @@ export interface ITestResponse {
 /**
  * @summary Connects to a server and sends `initialize`.
  * @param {string} url The address.
- * @param {RunnerTransport} [transport] The transport.
+ * @param {TRunnerTransport} [transport] The transport.
  * @returns {Promise<ITestClient>} The client.
  */
-export async function connect(url: string, transport?: RunnerTransport): Promise<ITestClient> {
+export async function connect(url: string, transport?: TRunnerTransport): Promise<ITestClient> {
   const responses = new Map<unknown, (response: ITestResponse) => void>();
   const output: IRunOutputParams[] = [];
   const exits = new Map<string, IRunExitParams>();

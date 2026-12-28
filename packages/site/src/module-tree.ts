@@ -18,7 +18,7 @@
  * @author MathAid
  */
 
-import type { IModuleRecord, IProjectModel, IViewNode, ModuleId } from '@tsdocurator/core/model';
+import type { IModuleRecord, IProjectModel, IViewNode, TModuleId } from '@tsdocurator/core/model';
 
 /**
  * @summary The end of the path of an index file.
@@ -55,12 +55,12 @@ function folderOf(record: IModuleRecord, project: string): string {
  * ```
  *
  * @param {IProjectModel} project The project.
- * @param {ModuleId} id The id of the module.
+ * @param {TModuleId} id The id of the module.
  * @returns {string} The import path of an entry point, the folder of a barrel, or the path of a file.
  *
  * @internal
  */
-export function moduleTitle(project: IProjectModel, id: ModuleId): string {
+export function moduleTitle(project: IProjectModel, id: TModuleId): string {
   const record = project.tree?.modules[id];
   if (record === undefined) {
     return id;
@@ -212,12 +212,12 @@ export function moduleTree(project: IProjectModel): readonly IViewNode[] {
  * ```
  *
  * @param {readonly IViewNode[]} nodes The nodes at the top.
- * @param {ModuleId | undefined} id The id of the module.
+ * @param {TModuleId | undefined} id The id of the module.
  * @returns {IViewNode[]} The nodes, with the module at the end, or an empty list.
  *
  * @internal
  */
-export function moduleTrail(nodes: readonly IViewNode[], id: ModuleId | undefined): IViewNode[] {
+export function moduleTrail(nodes: readonly IViewNode[], id: TModuleId | undefined): IViewNode[] {
   for (const node of nodes) {
     if (node.module === id) {
       return [node];
@@ -246,11 +246,11 @@ export function moduleTrail(nodes: readonly IViewNode[], id: ModuleId | undefine
  * ```
  *
  * @param {readonly IViewNode[]} nodes The nodes at the top.
- * @returns {ModuleId[]} The ids.
+ * @returns {TModuleId[]} The ids.
  *
  * @internal
  */
-export function moduleIds(nodes: readonly IViewNode[]): ModuleId[] {
+export function moduleIds(nodes: readonly IViewNode[]): TModuleId[] {
   return [
     ...nodes.map((node) => node.module),
     ...nodes.flatMap((node) => moduleIds(node.children)),

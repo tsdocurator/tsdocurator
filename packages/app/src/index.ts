@@ -25,7 +25,7 @@
  */
 
 export { createApp, type ICreateAppOptions } from './create.ts';
-export { FRAMEWORKS, type Framework } from './template.ts';
+export { FRAMEWORKS, type TFramework } from './template.ts';
 export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade.ts';
 export {
   checkZone,

@@ -39,8 +39,8 @@ import type {
   IResource,
   IResourceTranslation,
   IViewNode,
-  ModuleId,
-  SymbolRef,
+  TModuleId,
+  TSymbolRef,
 } from '@tsdocurator/core/model';
 import { htmlLinks, markdownLinks, resolveLocalLink } from '@tsdocurator/resources';
 import { globToRegExp } from '@tsdocurator/workspace';
@@ -116,9 +116,9 @@ export interface IHidden {
   /** The names of the projects. */
   readonly projects: ReadonlySet<string>;
   /** The ids of the modules. */
-  readonly modules: ReadonlySet<ModuleId>;
+  readonly modules: ReadonlySet<TModuleId>;
   /** The references of the symbols, with their members. */
-  readonly symbols: ReadonlySet<SymbolRef>;
+  readonly symbols: ReadonlySet<TSymbolRef>;
 }
 
 /**
@@ -129,8 +129,8 @@ export interface IHidden {
  */
 function hiddenOf(model: IDocModel, covers: (path: string) => boolean): IHidden {
   const projects = new Set<string>();
-  const modules = new Set<ModuleId>();
-  const symbols = new Set<SymbolRef>();
+  const modules = new Set<TModuleId>();
+  const symbols = new Set<TSymbolRef>();
   for (const project of model.projects) {
     const { dir, name } = project.info;
     if (covers(inProject(dir, 'package.json'))) {
@@ -282,7 +282,7 @@ export function withoutIds(
   const symbols = Object.fromEntries(
     Object.values(model.symbols)
       .filter((symbol) => !hidden.symbols.has(symbol.id))
-      .map((symbol): [SymbolRef, IDocSymbol] => {
+      .map((symbol): [TSymbolRef, IDocSymbol] => {
         const { doc, inheritedFrom, ...rest } = symbol;
         const borrowed =
           !keepsDocs && inheritedFrom !== undefined && hidden.symbols.has(inheritedFrom);

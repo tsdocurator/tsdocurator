@@ -34,7 +34,7 @@
  * @summary The two transports of the protocol.
  * @public
  */
-export type RunnerTransport = 'websocket' | 'http';
+export type TRunnerTransport = 'websocket' | 'http';
 
 /**
  * @summary The options of {@linkcode openChannel}.
@@ -42,7 +42,7 @@ export type RunnerTransport = 'websocket' | 'http';
  */
 export interface IChannelOptions {
   /** The transport. Default: `websocket`. */
-  readonly transport?: RunnerTransport;
+  readonly transport?: TRunnerTransport;
   /** Gets the text of each message of the server. */
   readonly onMessage: (text: string) => void;
   /** Runs one time, when the channel closes after it was open. */
@@ -80,14 +80,14 @@ export interface IChannel {
  * ```
  *
  * @param {string} url The address, with `ws`, `wss`, `http` or `https`.
- * @param {RunnerTransport} transport The transport.
+ * @param {TRunnerTransport} transport The transport.
  * @returns {string} The address.
  *
  * @throws {TypeError} When the address is not valid, or has another scheme.
  *
  * @public
  */
-export function transportUrl(url: string, transport: RunnerTransport): string {
+export function transportUrl(url: string, transport: TRunnerTransport): string {
   const parsed = new URL(url);
   if (!/^(?:ws|http)s?:$/.test(parsed.protocol)) {
     throw new TypeError(`The address "${url}" is not a ws, wss, http or https address.`);

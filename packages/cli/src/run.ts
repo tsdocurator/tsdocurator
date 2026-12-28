@@ -39,11 +39,11 @@ import {
   hasNewTemplate,
   upgradeApp,
   writeZone,
-  type Framework,
+  type TFramework,
   type IUpgradedFile,
 } from '@tsdocurator/app';
 import { lintModel } from '@tsdocurator/core/linker';
-import type { IModelDiagnostic, TranslationState } from '@tsdocurator/core/model';
+import type { IModelDiagnostic, TTranslationState } from '@tsdocurator/core/model';
 import { runDoctor } from '@tsdocurator/program';
 import { documentHash } from '@tsdocurator/resources';
 import { sandboxPage } from '@tsdocurator/runner-protocol';
@@ -98,9 +98,9 @@ export interface IOutput {
 
 /**
  * @summary What `i18n extract` says about a whole-file translation, by its state, with the hash of the source.
- * @type {Readonly<Record<TranslationState, (hash: string) => string>>}
+ * @type {Readonly<Record<TTranslationState, (hash: string) => string>>}
  */
-const WHOLE_FILE: Readonly<Record<TranslationState, (hash: string) => string>> = {
+const WHOLE_FILE: Readonly<Record<TTranslationState, (hash: string) => string>> = {
   /** The source did not change. */
   current: () => ' is up to date.',
   /** The source changed. */
@@ -642,7 +642,7 @@ export async function run(argv: readonly string[], output: IOutput): Promise<num
         }
         const copies = inRoot(site.copies);
         if (app !== undefined && isNew) {
-          const framework = values.framework as Framework;
+          const framework = values.framework as TFramework;
           const files = createApp({ app, root, framework, title: title ?? 'Documentation' });
           output.stderr.write(`Wrote a ${framework} project (${files.length} files) to ${app}.\n`);
         }

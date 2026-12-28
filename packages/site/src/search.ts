@@ -37,7 +37,7 @@ import { renderResource } from './resource-pages.ts';
  * @summary One row of the search index: name, owner, kind, page, anchor and place.
  * @public
  */
-export type SearchEntry = readonly [
+export type TSearchEntry = readonly [
   name: string,
   owner: string,
   kind: number,
@@ -60,7 +60,7 @@ export interface ISearchIndex {
   /** The module ids and package names that the entries belong to. */
   readonly places: readonly string[];
   /** The entries. */
-  readonly entries: readonly SearchEntry[];
+  readonly entries: readonly TSearchEntry[];
 }
 
 /**
@@ -121,7 +121,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
   const kinds = table();
   const pages = table();
   const places = table();
-  const entries: SearchEntry[] = [];
+  const entries: TSearchEntry[] = [];
   const add = (name: string, owner: string, kind: string, path: string, place: string): void => {
     const [page = '', anchor = ''] = path.split('#');
     entries.push([
@@ -209,7 +209,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
  * anchor `1` means the slug of the name, for the headings of documents.
  * @public
  */
-export type PackedEntry = ReadonlyArray<string | number>;
+export type TPackedEntry = ReadonlyArray<string | number>;
 
 /**
  * @summary One page of a packed search index: its folder, and its file name when no other part of the index has it.
@@ -221,7 +221,7 @@ export type PackedEntry = ReadonlyArray<string | number>;
  * | `[folder, name]` | has another name, for example of a document                    |
  * @public
  */
-export type PackedPage = number | readonly [folder: number, name?: string];
+export type TPackedPage = number | readonly [folder: number, name?: string];
 
 /**
  * @summary The search index as the script has it, with no text twice.
@@ -235,13 +235,13 @@ export interface IPackedSearchIndex {
   /** The folders of the pages, relative to `prefix`, each with a `/` at its end. */
   readonly folders: readonly string[];
   /** The pages, with no `.html`. */
-  readonly pages: readonly PackedPage[];
+  readonly pages: readonly TPackedPage[];
   /** The module ids and package names. */
   readonly places: readonly string[];
   /** The owners of members and headings. The first is the empty owner. */
   readonly owners: readonly string[];
   /** The rows. */
-  readonly entries: readonly PackedEntry[];
+  readonly entries: readonly TPackedEntry[];
 }
 
 /**
@@ -279,7 +279,7 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
     }
   }
   let last: readonly [owner: number, page: number, place: number] = [-1, -1, -1];
-  const entries = index.entries.map(([name, owner, kind, page, anchor, place]): PackedEntry => {
+  const entries = index.entries.map(([name, owner, kind, page, anchor, place]): TPackedEntry => {
     const next = [owners.at(owner), page, place] as const;
     const same = next.every((value, position) => value === last[position]);
     last = next;
@@ -293,7 +293,7 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
     prefix: index.prefix,
     kinds: index.kinds,
     folders: folders.list,
-    pages: index.pages.map((path, page): PackedPage => {
+    pages: index.pages.map((path, page): TPackedPage => {
       const slash = path.lastIndexOf('/') + 1;
       const folder = folders.at(path.slice(0, slash));
       const name = path.slice(slash).replace(/\.html$/, '');

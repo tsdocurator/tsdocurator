@@ -41,7 +41,7 @@ import {
   printInline,
   type IBlockTagNode,
   type IDocComment,
-  type IInlineNode,
+  type TInlineNode,
 } from '@tsdocurator/core/doctree';
 
 import { escapeHtml } from './html.ts';
@@ -127,7 +127,7 @@ export interface ITranslator {
    */
   readonly markdown: (path: string, text: string) => string | undefined;
   /** Tells if inline nodes are a fallback to the source text: the site marks them. */
-  readonly untranslated: (nodes: readonly IInlineNode[]) => boolean;
+  readonly untranslated: (nodes: readonly TInlineNode[]) => boolean;
 }
 
 /**
@@ -202,7 +202,7 @@ export interface ICommentPart {
   /** The suffix of the key, such as `#summary`, `#param:item` or `#description.2`. */
   readonly suffix: string;
   /** The inline nodes of the part. */
-  readonly nodes: readonly IInlineNode[];
+  readonly nodes: readonly TInlineNode[];
 }
 
 /**
@@ -227,10 +227,10 @@ const NAMED_BLOCKS: readonly string[] = ['param', 'template'];
 
 /**
  * @summary Tells if inline nodes have any text other than white space.
- * @param {readonly IInlineNode[]} nodes The nodes.
+ * @param {readonly TInlineNode[]} nodes The nodes.
  * @returns {boolean} `true` when there is content.
  */
-function hasContent(nodes: readonly IInlineNode[]): boolean {
+function hasContent(nodes: readonly TInlineNode[]): boolean {
   return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
 }
 
@@ -308,12 +308,12 @@ export function commentParts(comment: IDocComment | undefined): ICommentPart[] {
 /**
  * @summary Returns a comment with some parts replaced, by key suffix.
  * @param {IDocComment} comment The comment.
- * @param {ReadonlyMap<string, readonly IInlineNode[]>} replace The new nodes of the parts, by suffix.
+ * @param {ReadonlyMap<string, readonly TInlineNode[]>} replace The new nodes of the parts, by suffix.
  * @returns {IDocComment} A new comment. The parts that are not in `replace` are the same objects.
  */
 function withParts(
   comment: IDocComment,
-  replace: ReadonlyMap<string, readonly IInlineNode[]>,
+  replace: ReadonlyMap<string, readonly TInlineNode[]>,
 ): IDocComment {
   const summary = replace.get('#summary');
   const bodyIsSummary = hasContent(comment.body);
@@ -352,17 +352,17 @@ function withParts(
  * as plain text.
  *
  * @param {string} text The translated text.
- * @param {readonly IInlineNode[]} source The nodes of the source part.
- * @returns {IInlineNode[]} The translated nodes.
+ * @param {readonly TInlineNode[]} source The nodes of the source part.
+ * @returns {TInlineNode[]} The translated nodes.
  */
-function parseTranslation(text: string, source: readonly IInlineNode[]): IInlineNode[] {
+function parseTranslation(text: string, source: readonly TInlineNode[]): TInlineNode[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const comment = parseDocComment(
     `/**\n${lines.map((line) => ` * ${line}`).join('\n')}\n */`,
   ).comment;
   const links = source.filter((node) => node.kind === 'inlineTag' && node.reference !== undefined);
-  const used = new Set<IInlineNode>();
-  return comment.body.map((node): IInlineNode => {
+  const used = new Set<TInlineNode>();
+  return comment.body.map((node): TInlineNode => {
     if (node.kind !== 'inlineTag') {
       return node;
     }
@@ -417,7 +417,7 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
   const chain = chainOf(locale, source);
   const compiledCache = new Map<string, TCompiledMessage>();
   const context = createFormatContext(locale);
-  const untranslatedNodes = new WeakSet<readonly IInlineNode[]>();
+  const untranslatedNodes = new WeakSet<readonly TInlineNode[]>();
   const lookup = (key: string): string => {
     const own = options.catalog?.ui?.[key];
     if (own !== undefined && own !== '') {
@@ -468,7 +468,7 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
     if (cached !== undefined) {
       return cached;
     }
-    const replace = new Map<string, readonly IInlineNode[]>();
+    const replace = new Map<string, readonly TInlineNode[]>();
     for (const part of commentParts(comment)) {
       const entry = options.catalog?.content?.[`${base}${part.suffix}`];
       const current = printInline(part.nodes);

@@ -28,7 +28,7 @@
 
 import type * as TS from 'typescript';
 
-import type { JsonValue } from '../model/types.ts';
+import type { TJsonValue } from '../model/types.ts';
 
 /**
  * @summary How deep the evaluator follows `const` references before it stops.
@@ -42,7 +42,7 @@ const MAX_DEPTH = 8;
  *
  * @description
  * The function reads the expression with the type checker and does not run any code. It
- * returns a {@linkcode JsonValue} for the expressions in the table of this file and
+ * returns a {@linkcode TJsonValue} for the expressions in the table of this file and
  * `undefined` for every other expression. An array or object with one part that has no
  * value has no value.
  *
@@ -66,7 +66,7 @@ const MAX_DEPTH = 8;
  * @param {TS.TypeChecker} checker The type checker of the program.
  * @param {TS.Expression} expression The expression.
  * @param {number} [depth=0] How many `const` references the evaluator has followed.
- * @returns {JsonValue | undefined} The value, or `undefined`.
+ * @returns {TJsonValue | undefined} The value, or `undefined`.
  *
  * @public
  */
@@ -75,7 +75,7 @@ export function evaluate(
   checker: TS.TypeChecker,
   expression: TS.Expression,
   depth = 0,
-): JsonValue | undefined {
+): TJsonValue | undefined {
   if (depth > MAX_DEPTH) {
     return undefined;
   }
@@ -109,7 +109,7 @@ export function evaluate(
     return -Number(expression.operand.text);
   }
   if (ts.isArrayLiteralExpression(expression)) {
-    const values: JsonValue[] = [];
+    const values: TJsonValue[] = [];
     for (const element of expression.elements) {
       const value = evaluate(ts, checker, element, depth);
       if (value === undefined) {
@@ -138,18 +138,18 @@ export function evaluate(
  * @param {TS.TypeChecker} checker The type checker.
  * @param {TS.ObjectLiteralExpression} expression The object literal.
  * @param {number} depth How many `const` references the evaluator has followed.
- * @returns {JsonValue | undefined} The object, or `undefined` when a part has no value.
+ * @returns {TJsonValue | undefined} The object, or `undefined` when a part has no value.
  */
 function evaluateObject(
   ts: typeof TS,
   checker: TS.TypeChecker,
   expression: TS.ObjectLiteralExpression,
   depth: number,
-): JsonValue | undefined {
-  const result: Record<string, JsonValue> = {};
+): TJsonValue | undefined {
+  const result: Record<string, TJsonValue> = {};
   for (const property of expression.properties) {
     let key: string | undefined;
-    let value: JsonValue | undefined;
+    let value: TJsonValue | undefined;
     if (ts.isPropertyAssignment(property)) {
       const name = property.name;
       key =
@@ -175,14 +175,14 @@ function evaluateObject(
  * @param {TS.TypeChecker} checker The type checker.
  * @param {TS.Identifier} identifier The name.
  * @param {number} depth How many `const` references the evaluator has followed.
- * @returns {JsonValue | undefined} The value, or `undefined`.
+ * @returns {TJsonValue | undefined} The value, or `undefined`.
  */
 function evaluateIdentifier(
   ts: typeof TS,
   checker: TS.TypeChecker,
   identifier: TS.Identifier,
   depth: number,
-): JsonValue | undefined {
+): TJsonValue | undefined {
   if (identifier.text === 'undefined') {
     return undefined;
   }

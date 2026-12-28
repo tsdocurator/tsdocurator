@@ -36,7 +36,7 @@ import { TypeScriptLoadError, loadTypeScript } from './typescript.ts';
  * @summary The code of a doctor finding.
  * @public
  */
-export type DoctorCode = 'ok' | 'no-typescript' | 'no-compiler-api' | 'compile-errors';
+export type TDoctorCode = 'ok' | 'no-typescript' | 'no-compiler-api' | 'compile-errors';
 
 /**
  * @summary One result of the doctor for one project.
@@ -46,7 +46,7 @@ export interface IDoctorFinding {
   /** The path of the project config, as the request gave it. */
   readonly project: string;
   /** The kind of finding. */
-  readonly code: DoctorCode;
+  readonly code: TDoctorCode;
   /** `ok` when the project is ready, `error` when tsdocurator cannot document it. */
   readonly severity: 'ok' | 'error';
   /** What the doctor found and what to change, for the user. */
@@ -97,7 +97,7 @@ export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[
       if (!(error instanceof TypeScriptLoadError)) {
         throw error;
       }
-      const code: DoctorCode = error.code === 'not-found' ? 'no-typescript' : 'no-compiler-api';
+      const code: TDoctorCode = error.code === 'not-found' ? 'no-typescript' : 'no-compiler-api';
       return { project, code, severity: 'error', message: error.message };
     }
     const { program, diagnostics } = createProjectProgram(loaded.ts, config);

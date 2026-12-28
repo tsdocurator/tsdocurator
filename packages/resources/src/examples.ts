@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import type {
-  ExampleRuntime,
+  TExampleRuntime,
   IExample,
   IExampleFile,
   IExampleSource,
@@ -135,7 +135,7 @@ interface ISection {
  * @summary The runtimes that a marker can name.
  * @type {ReadonlySet<string>}
  */
-const RUNTIMES: ReadonlySet<string> = new Set<ExampleRuntime>(['any', 'browser', 'none']);
+const RUNTIMES: ReadonlySet<string> = new Set<TExampleRuntime>(['any', 'browser', 'none']);
 
 /**
  * @summary The languages of code that can be the only source file of an example with no `file=`.
@@ -255,7 +255,7 @@ function readExample(
   return {
     id: id === '' ? slugify(section.title) : id,
     title: section.title,
-    runtime: RUNTIMES.has(runtime) ? (runtime as ExampleRuntime) : 'any',
+    runtime: RUNTIMES.has(runtime) ? (runtime as TExampleRuntime) : 'any',
     description: parts[0] ?? '',
     files,
     ...(output === undefined ? {} : { output: output.content.replace(/\n$/, '') }),

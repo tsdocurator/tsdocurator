@@ -88,14 +88,14 @@ const FACTS = {
  * @summary A framework that has a template.
  * @public
  */
-export type Framework = keyof typeof FACTS;
+export type TFramework = keyof typeof FACTS;
 
 /**
  * @summary The frameworks that have a template.
- * @type {readonly Framework[]}
+ * @type {readonly TFramework[]}
  * @public
  */
-export const FRAMEWORKS: readonly Framework[] = Object.keys(FACTS) as Framework[];
+export const FRAMEWORKS: readonly TFramework[] = Object.keys(FACTS) as TFramework[];
 
 /**
  * @summary The values that a user gave a project when they made it.
@@ -116,7 +116,7 @@ export interface ITemplateValues {
  */
 export interface IAppRecord {
   /** The framework. */
-  readonly framework: Framework;
+  readonly framework: TFramework;
   /** The values. */
   readonly values: ITemplateValues;
   /** The text of each file of the template, by path, as the project got it. */
@@ -171,13 +171,13 @@ function titleIn(path: string, title: string): string {
  * templateFiles('react', values).get('package.json')?.includes('"name": "docs-app"'); // true
  * ```
  *
- * @param {Framework} framework The framework.
+ * @param {TFramework} framework The framework.
  * @param {ITemplateValues} values The values.
  * @returns {Map<string, string>} The text of each file, by path, in the order of the paths.
  *
  * @internal
  */
-export function templateFiles(framework: Framework, values: ITemplateValues): Map<string, string> {
+export function templateFiles(framework: TFramework, values: ITemplateValues): Map<string, string> {
   const { layers, ...facts } = FACTS[framework];
   const sources = new Map<string, string>();
   for (const layer of layers) {

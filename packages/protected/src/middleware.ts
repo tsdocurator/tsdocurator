@@ -87,7 +87,7 @@ export interface IProtectedContentOptions<TReader> {
  * @summary A request handler for `http.createServer`, Express or Connect. It answers each request.
  * @public
  */
-export type ProtectedContentHandler = (
+export type TProtectedContentHandler = (
   request: IncomingMessage,
   response: ServerResponse,
 ) => Promise<void>;
@@ -183,7 +183,7 @@ function fileOf(
  *
  * @template TReader The type of a reader: what `verify` returns and `allow` gets.
  * @param {IProtectedContentOptions<TReader>} options The folder, the checks and the origins.
- * @returns {ProtectedContentHandler} The handler.
+ * @returns {TProtectedContentHandler} The handler.
  *
  * @throws {RangeError} When an origin is not an origin, such as an address with a path or `*`.
  *
@@ -191,7 +191,7 @@ function fileOf(
  */
 export function protectedContent<TReader>(
   options: IProtectedContentOptions<TReader>,
-): ProtectedContentHandler {
+): TProtectedContentHandler {
   const root = resolve(options.folder);
   const origins = new Set(options.origins ?? []);
   for (const origin of origins) {

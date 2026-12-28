@@ -108,10 +108,10 @@
           "type": "string"
         },
         "role": {
-          "$ref": "#/definitions/ProjectRole"
+          "$ref": "#/definitions/TProjectRole"
         },
         "roleSource": {
-          "$ref": "#/definitions/RoleSource"
+          "$ref": "#/definitions/TRoleSource"
         },
         "config": {
           "type": "string"
@@ -129,7 +129,7 @@
       ],
       "additionalProperties": false
     },
-    "ProjectRole": {
+    "TProjectRole": {
       "type": "string",
       "enum": [
         "library",
@@ -139,7 +139,7 @@
       ],
       "description": "`library`: documented by its public API. `application`: documented by its source\nfolders. `tool`: like an application, with CLI commands after alpha. `ignored`: not\ndocumented."
     },
-    "RoleSource": {
+    "TRoleSource": {
       "type": "string",
       "enum": [
         "config",
@@ -165,7 +165,7 @@
           "type": "boolean"
         },
         "exports": {
-          "$ref": "#/definitions/JsonValue"
+          "$ref": "#/definitions/TJsonValue"
         },
         "main": {
           "type": "string"
@@ -177,12 +177,12 @@
           "type": "string"
         },
         "bin": {
-          "$ref": "#/definitions/JsonValue"
+          "$ref": "#/definitions/TJsonValue"
         }
       },
       "additionalProperties": false
     },
-    "JsonValue": {
+    "TJsonValue": {
       "anyOf": [
         {
           "type": "string"
@@ -199,7 +199,7 @@
         {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/JsonValue"
+            "$ref": "#/definitions/TJsonValue"
           }
         },
         {
@@ -210,7 +210,7 @@
     "IJsonObject": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/definitions/JsonValue"
+        "$ref": "#/definitions/TJsonValue"
       }
     },
     "IModuleTree": {
@@ -261,10 +261,10 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "kind": {
-          "$ref": "#/definitions/ModuleKind"
+          "$ref": "#/definitions/TModuleKind"
         },
         "name": {
           "type": "string"
@@ -301,11 +301,11 @@
       ],
       "additionalProperties": false
     },
-    "ModuleId": {
+    "TModuleId": {
       "type": "string",
       "description": "An entry point has its import path as id, for example `@scope/pkg/collections`. A\nfile has the package name and its path in the project, for example\n`@scope/pkg/src/text/index.ts`. A folder has the same form with a `/` at the end."
     },
-    "ModuleKind": {
+    "TModuleKind": {
       "type": "string",
       "enum": [
         "entry",
@@ -322,7 +322,7 @@
           "type": "string"
         },
         "target": {
-          "$ref": "#/definitions/SymbolId"
+          "$ref": "#/definitions/TSymbolId"
         },
         "external": {
           "type": "string"
@@ -340,7 +340,7 @@
       ],
       "additionalProperties": false
     },
-    "SymbolId": {
+    "TSymbolId": {
       "type": "string",
       "description": "In milestone M2 the module part is the path of the declaring file, relative to the\nproject, for example `src/collections/priority-queue.ts:PriorityQueue#enqueue`. Instance\nmembers follow `#`. Static members, namespace members and enum members follow `.`."
     },
@@ -354,7 +354,7 @@
         "body": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/IInlineNode"
+            "$ref": "#/definitions/TInlineNode"
           }
         },
         "blocks": {
@@ -376,7 +376,7 @@
       "additionalProperties": false,
       "description": "`body` is the inline content before the first block tag: the main description in\nJavadoc. `blocks` holds the block tags in the order they were written. `range` covers\nthe comment from `/**` to the closing delimiter."
     },
-    "IInlineNode": {
+    "TInlineNode": {
       "anyOf": [
         {
           "$ref": "#/definitions/ITextNode"
@@ -535,7 +535,7 @@
       "type": "object",
       "properties": {
         "syntax": {
-          "$ref": "#/definitions/ReferenceSyntax"
+          "$ref": "#/definitions/TReferenceSyntax"
         },
         "text": {
           "type": "string"
@@ -577,7 +577,7 @@
       "additionalProperties": false,
       "description": "The parser reads the reference text into parts. It does not resolve the reference to a\nsymbol: the linker does that with the type checker (milestone M4). The parts follow the\nJavadoc form of section 7.1 of `docs/ARCHITECTURE.md`:\n\n```text"
     },
-    "ReferenceSyntax": {
+    "TReferenceSyntax": {
       "type": "string",
       "enum": [
         "javadoc",
@@ -618,7 +618,7 @@
         "content": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/IInlineNode"
+            "$ref": "#/definitions/TInlineNode"
           }
         },
         "range": {
@@ -685,7 +685,7 @@
       "type": "object",
       "properties": {
         "module": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "namespace": {
           "type": "string"
@@ -707,7 +707,7 @@
       "type": "object",
       "properties": {
         "module": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "name": {
           "type": "string"
@@ -742,7 +742,7 @@
       "type": "object",
       "properties": {
         "module": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "name": {
           "type": "string"
@@ -758,7 +758,7 @@
       "type": "object",
       "properties": {
         "code": {
-          "$ref": "#/definitions/WorkspaceDiagnosticCode"
+          "$ref": "#/definitions/TWorkspaceDiagnosticCode"
         },
         "severity": {
           "type": "string",
@@ -784,7 +784,7 @@
       ],
       "additionalProperties": false
     },
-    "WorkspaceDiagnosticCode": {
+    "TWorkspaceDiagnosticCode": {
       "type": "string",
       "enum": [
         "no-manifest",
@@ -840,10 +840,10 @@
       "type": "object",
       "properties": {
         "ref": {
-          "$ref": "#/definitions/SymbolRef"
+          "$ref": "#/definitions/TSymbolRef"
         },
         "module": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "url": {
           "type": "string"
@@ -858,29 +858,29 @@
       "additionalProperties": false,
       "description": "Exactly one of `ref`, `module`, `url` and `external` is set."
     },
-    "SymbolRef": {
+    "TSymbolRef": {
       "type": "string"
     },
     "IDocSymbol": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/definitions/SymbolId"
+          "$ref": "#/definitions/TSymbolId"
         },
         "name": {
           "type": "string"
         },
         "kind": {
-          "$ref": "#/definitions/SymbolKind"
+          "$ref": "#/definitions/TSymbolKind"
         },
         "modifiers": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/Modifier"
+            "$ref": "#/definitions/TModifier"
           }
         },
         "parent": {
-          "$ref": "#/definitions/SymbolId"
+          "$ref": "#/definitions/TSymbolId"
         },
         "typeParameters": {
           "type": "array",
@@ -906,7 +906,7 @@
         "members": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/SymbolId"
+            "$ref": "#/definitions/TSymbolId"
           }
         },
         "decorators": {
@@ -934,7 +934,7 @@
           "type": "string"
         },
         "inheritedFrom": {
-          "$ref": "#/definitions/SymbolRef"
+          "$ref": "#/definitions/TSymbolRef"
         },
         "links": {
           "type": "array",
@@ -956,9 +956,9 @@
         "text"
       ],
       "additionalProperties": false,
-      "description": "The symbol has the members of {@linkcode ITypeData }, with these changes: `id`,\n`parent`, `members`, decorator targets and type reference targets hold symbol references\n(`SymbolRef`), and file paths are relative to the workspace root. `links` holds the\nresolved references of the doc comments, `page` the page of the symbol, `since` the text\nof its `@since` tag, and `inheritedFrom` the symbol that its doc comes from with\n`{@inheritDoc}`, or by the Javadoc rule for an override with no doc."
+      "description": "The symbol has the members of {@linkcode ITypeData }, with these changes: `id`,\n`parent`, `members`, decorator targets and type reference targets hold symbol references\n(`TSymbolRef`), and file paths are relative to the workspace root. `links` holds the\nresolved references of the doc comments, `page` the page of the symbol, `since` the text\nof its `@since` tag, and `inheritedFrom` the symbol that its doc comes from with\n`{@inheritDoc}`, or by the Javadoc rule for an override with no doc."
     },
-    "SymbolKind": {
+    "TSymbolKind": {
       "type": "string",
       "enum": [
         "package",
@@ -988,7 +988,7 @@
       ],
       "description": "The extractor makes all kinds except `package`, `module-ts`, `module-js`, `directory`\nand `keyword`: the module tree (milestone M3) makes the first four, and the site uses\n`keyword` for keywords in code. A type alias of a union is a `union`, and a type alias\nof an object type is an `object`. A variable with an array value is an `array`, and a\nvariable with an object value is an `object`."
     },
-    "Modifier": {
+    "TModifier": {
       "type": "string",
       "enum": [
         "private",
@@ -1122,7 +1122,7 @@
           "type": "number"
         },
         "target": {
-          "$ref": "#/definitions/SymbolId"
+          "$ref": "#/definitions/TSymbolId"
         },
         "external": {
           "type": "string"
@@ -1145,7 +1145,7 @@
           "type": "string"
         },
         "target": {
-          "$ref": "#/definitions/SymbolId"
+          "$ref": "#/definitions/TSymbolId"
         },
         "arguments": {
           "type": "array",
@@ -1167,7 +1167,7 @@
           "type": "string"
         },
         "value": {
-          "$ref": "#/definitions/JsonValue"
+          "$ref": "#/definitions/TJsonValue"
         }
       },
       "required": [
@@ -1221,7 +1221,7 @@
       "type": "object",
       "properties": {
         "module": {
-          "$ref": "#/definitions/ModuleId"
+          "$ref": "#/definitions/TModuleId"
         },
         "name": {
           "type": "string"
@@ -1266,12 +1266,12 @@
           "type": "string"
         },
         "type": {
-          "$ref": "#/definitions/ResourceType"
+          "$ref": "#/definitions/TResourceType"
         },
         "meta": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/JsonValue"
+            "$ref": "#/definitions/TJsonValue"
           }
         },
         "body": {
@@ -1299,7 +1299,7 @@
       ],
       "additionalProperties": false
     },
-    "ResourceType": {
+    "TResourceType": {
       "type": "string",
       "enum": [
         "document",
@@ -1330,7 +1330,7 @@
           "type": "number"
         },
         "state": {
-          "$ref": "#/definitions/TranslationState"
+          "$ref": "#/definitions/TTranslationState"
         }
       },
       "required": [
@@ -1342,7 +1342,7 @@
       ],
       "additionalProperties": false
     },
-    "TranslationState": {
+    "TTranslationState": {
       "type": "string",
       "enum": [
         "current",
@@ -1392,7 +1392,7 @@
           "type": "string"
         },
         "runtime": {
-          "$ref": "#/definitions/ExampleRuntime"
+          "$ref": "#/definitions/TExampleRuntime"
         },
         "description": {
           "type": "string"
@@ -1423,7 +1423,7 @@
       ],
       "additionalProperties": false
     },
-    "ExampleRuntime": {
+    "TExampleRuntime": {
       "type": "string",
       "enum": [
         "any",
@@ -1503,7 +1503,7 @@
       "type": "object",
       "properties": {
         "source": {
-          "$ref": "#/definitions/DiagnosticSource"
+          "$ref": "#/definitions/TDiagnosticSource"
         },
         "code": {
           "type": "string"
@@ -1540,7 +1540,7 @@
       ],
       "additionalProperties": false
     },
-    "DiagnosticSource": {
+    "TDiagnosticSource": {
       "type": "string",
       "enum": [
         "program",

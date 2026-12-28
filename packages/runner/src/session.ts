@@ -34,7 +34,7 @@ import {
   type IRunStdinParams,
   type IRunStopParams,
   type IRuntime,
-  type RequestId,
+  type TRequestId,
 } from '@tsdocurator/runner-protocol';
 
 import { compile, type IPackageSources } from './compile.ts';
@@ -85,7 +85,7 @@ export interface ISession {
  */
 interface ICall {
   /** The id. A notification has none. */
-  readonly id?: RequestId;
+  readonly id?: TRequestId;
   /** The method. */
   readonly method: string;
   /** The parameters. */
@@ -159,7 +159,7 @@ function isMessage(value: unknown): value is Readonly<Record<string, unknown>> {
 export function createSession(services: IRunnerServices, send: (text: string) => void): ISession {
   const runs = new Map<string, IProgram>();
   /** The requests with no response yet, and whether the client canceled them. */
-  const pending = new Map<RequestId, AbortController>();
+  const pending = new Map<TRequestId, AbortController>();
   /** The runs of this client, with those that compile. */
   let places = 0;
   let ready = false;
@@ -170,7 +170,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       send(JSON.stringify({ jsonrpc: '2.0', ...message }));
     }
   };
-  const fail = (id: RequestId | null, code: number, message: string, data?: unknown): void =>
+  const fail = (id: TRequestId | null, code: number, message: string, data?: unknown): void =>
     post({ id, error: { code, message, ...(data === undefined ? {} : { data }) } });
 
   const initialize = (params: IInitializeParams): IInitializeResult => {
@@ -334,7 +334,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
     }
   };
 
-  const request = async (id: RequestId, call: ICall): Promise<void> => {
+  const request = async (id: TRequestId, call: ICall): Promise<void> => {
     const abort = new AbortController();
     pending.set(id, abort);
     try {
