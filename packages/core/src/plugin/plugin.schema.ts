@@ -38,7 +38,7 @@ function parseVersion(text: string): TVersion | undefined {
  * not a version is never compatible.
  *
  * tsdocurator calls this function before it loads a plugin, so a plugin made for another
- * schema fails early with a clear message (R-08 in `docs/RISKS.md`).
+ * schema fails early with a clear message (R-08).
  *
  * @example
  * Example 1: Versions before 1.0.0 need the same minor number

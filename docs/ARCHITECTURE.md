@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: revision 5 (2026-10-11).** [`MILESTONES.md`](MILESTONES.md) says which parts are built. Revision 5 makes tsdocurator **program-first**: it builds one TypeScript program per project through the compiler API and reads the model from the checker that already ran, as TypeDoc does. It replaces the declaration-first design of revision 4 (no declaration emit, no native parser, no own binder). The owner's resolutions are in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md#decided); the newest round (R5) is the single source of truth where documents conflict. Assumptions are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md), risks in [`RISKS.md`](RISKS.md), proposals **(P-nnn)** in [`PROPOSALS.md`](PROPOSALS.md). Names follow [`CONVENTIONS.md`](CONVENTIONS.md).
+> **Status: revision 5 (2026-10-11).** Revision 5 makes tsdocurator **program-first**: it builds one TypeScript program per project through the compiler API and reads the model from the checker that already ran, as TypeDoc does. It replaces the declaration-first design of revision 4 (no declaration emit, no native parser, no own binder). The numbers of decisions (`Q-nn`, `R5-n`), assumptions (`A-nn`), risks (`R-nn`) and proposals (`P-nnn`) are numbers of entries in the internal documents of the project. Names follow [`CONVENTIONS.md`](CONVENTIONS.md).
 
 ## 1. Goals
 
@@ -18,7 +18,7 @@
 
 - Languages outside the JavaScript ecosystem as *documented* languages. (The runner protocol is language-neutral, so servers may be written in any language.)
 - A hosted service.
-- A long-running language-server or daemon architecture (Option B in [`ALTERNATIVES.md`](ALTERNATIVES.md), rejected).
+- A long-running language-server or daemon architecture (it was an option, and the owner rejected it).
 - Compiling or running examples. Example code is shown as source; a server the user supplies compiles and runs it (§14, §15).
 
 ## 2. Javadoc as the model

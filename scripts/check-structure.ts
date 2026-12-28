@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Checks the files of each `packages/<name>/src` folder: what a file has, where it stands and what it imports.
  * @description
- * The rules are in the project skill `tsdocurator-conventions`. Two groups of rules exist:
+ * The short form of the rules is in `docs/CONVENTIONS.md`. Two groups of rules exist:
  *
  * ```text
  *   common rules   one file at a time   a @fileoverview, code in each file, ".ts" in a relative import,

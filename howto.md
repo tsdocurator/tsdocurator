@@ -399,7 +399,7 @@ A job starts with an empty folder, so it must get the published site first, buil
   ```
 
 - To read the docs of tsdocurator itself, run `pnpm self:docs`.
-- [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose. [Milestones](docs/MILESTONES.md) has the plan.
+- [Conventions](docs/CONVENTIONS.md) has the rules for names, comments and prose.
 
 ## Release tsdocurator
 

@@ -3,7 +3,7 @@
  * @summary The plugin interface of tsdocurator: plugin objects, hook kinds and their checks.
  * @description
  * A plugin is an object with a name, the model schema version that it supports, and one
- * hook object for each extension point that it uses (P-013 in `docs/PROPOSALS.md`). This
+ * hook object for each extension point that it uses (P-013). This
  * file defines that shape and the functions that check a plugin before tsdocurator uses it.
  *
  * ```text
@@ -32,7 +32,6 @@
  *
  * @throws {PluginError} When a plugin has a wrong shape or an incompatible schema version.
  *
- * @see [P-013: one plugin system](/docs/PROPOSALS.md)
  * @see [Section 4: Plugins](/docs/ARCHITECTURE.md)
  * @author MathAid
  */

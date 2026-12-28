@@ -2,7 +2,7 @@
 
 Rules for the source code of tsdocurator. A lint rule enforces each rule where one exists.
 
-> The project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md) has all the rules: module folders with role files, typed errors and frozen constants also (Q-45). `pnpm check:structure` checks them. This document has the short form. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
+> This document has the short form of the rules. `pnpm check:structure` checks the layout: module folders with role files, typed errors and frozen constants (Q-45). Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
 
 ## 1. Package manager
 
@@ -41,9 +41,9 @@ Until 2026-12-28, an alias of an object shape had `I`, and another alias had no 
 ## 4. Documents
 
 - Each package has a `README.md` (what it is, and its reference) and a `getting-started.md` (one small task, from start to end). The root has a `howto.md` with a short answer for each task. `packages/cli/test/guides.spec.ts` runs the code of the guides and compares the output with the guide.
-- Proposals: `P-nnn` in [`PROPOSALS.md`](PROPOSALS.md). Questions: `Q-nn` in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md). Bugs: `B-nnn` in [`BUGS.md`](BUGS.md). Fixes: `F-nnn` in [`FIXES.md`](FIXES.md). Milestones: `M<n>` in [`MILESTONES.md`](MILESTONES.md).
+- The plan, the decisions and the risks are internal documents. A number is the number of an entry there: a proposal is `P-nnn`, a question is `Q-nn`, an assumption is `A-nn`, a risk is `R-nn`, a bug is `B-nnn`, a fix is `F-nnn`, and a milestone is `M<n>`.
 - Dates are ISO 8601 (`2026-10-10`).
 
 ## 5. The project name
 
-The project is **tsdocurator**, always in lower case (Q-21, owner, 2026-12-26). The packages are in the scope `@tsdocurator`. The short form in CSS classes, elements and layers is `tdc`. Before this date the project had the placeholder name `altjsdoc` and the prefix `ajd-`, which older commits still show. [`NAMES.md`](NAMES.md) has the history.
+The project is **tsdocurator**, always in lower case (Q-21, owner, 2026-12-26). The packages are in the scope `@tsdocurator`. The short form in CSS classes, elements and layers is `tdc`. Before this date the project had the placeholder name `altjsdoc` and the prefix `ajd-`, which older commits still show.

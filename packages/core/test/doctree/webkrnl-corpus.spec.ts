@@ -6,7 +6,7 @@
  * the doc comments of the source. It parses every doc comment with the standard tags and
  * checks two things:
  *
- * 1. No comment has an `unknown-tag` diagnostic (the exit criterion in `docs/MILESTONES.md`).
+ * 1. No comment has an `unknown-tag` diagnostic (the exit criterion of milestone M1).
  * 2. Each comment survives a round trip: parse, print, parse gives the same tree.
  *
  * The packages are dev dependencies of `@tsdocurator/core`, at the canary of the `webkrnl`

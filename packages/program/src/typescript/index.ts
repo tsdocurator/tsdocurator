@@ -26,7 +26,6 @@
  * ```
  *
  * @throws {TypeScriptLoadError} When no TypeScript is found or it has no compiler API.
- * @see [R-53: TypeScript 7 only](/docs/RISKS.md)
  * @author MathAid
  */
 

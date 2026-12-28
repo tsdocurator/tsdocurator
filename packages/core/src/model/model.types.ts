@@ -419,7 +419,7 @@ export interface IDocProblem {
  * @description
  * `status` is `failed` when the program has compile errors. A failed project has its
  * errors in `diagnostics` and no modules or symbols: tsdocurator documents only clean
- * projects (A-03 in `docs/ASSUMPTIONS.md`).
+ * projects (A-03).
  *
  * @example
  * Example 1: Report a failed project

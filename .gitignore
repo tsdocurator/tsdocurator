@@ -44,3 +44,8 @@ coverage/
 
 # Generated docs of tsdocurator itself (pnpm self:docs)
 .docs/
+
+# The internal documents and the project skill. They are in a private repository, tsdocurator/internal-docs,
+# and never in this one. .claude/skills/tsdocurator-conventions is a link to docs/internal/skills/.
+/docs/internal/
+/.claude/

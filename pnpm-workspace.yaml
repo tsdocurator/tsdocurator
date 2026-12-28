@@ -5,7 +5,7 @@ packages:
 # The fixtures in fixtures/ are test inputs with their own package managers.
 # They are not part of this workspace.
 
-# All @webkrnl/* packages come from one canary build of WebKrnl (docs/ASSUMPTIONS.md A-36).
+# All @webkrnl/* packages come from one canary build of WebKrnl (A-36).
 # Their peer dependencies pin the exact same version, so change the tag of every URL together,
 # and the commit in .github/workflows/ci.yml with it. The newest tag and its commit are in
 # https://github.com/tonyoruovo/WebKrnl/releases/download/canary/manifest.json

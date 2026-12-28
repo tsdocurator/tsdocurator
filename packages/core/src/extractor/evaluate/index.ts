@@ -4,7 +4,7 @@
  * @description
  * A decorator such as `@Component({ selector: 'app-root', standalone: true })` has an
  * argument whose value is known without running the code. The model keeps that value,
- * so a framework plugin can read the selector (P-015 in `docs/PROPOSALS.md`). This file
+ * so a framework plugin can read the selector (P-015). This file
  * computes it for these expressions:
  *
  * | Expression                                   | Value                         |

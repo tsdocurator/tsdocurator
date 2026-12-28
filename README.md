@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo.svg" alt="tsdocurator" height="64"></picture>
 
-> **Status: in development.** The milestones up to M12 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+> **Status: in development.** The milestones up to M12 are built. The packages are not published yet.
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
@@ -64,26 +64,19 @@ Each package has a README and a guide:
 
 ## Documents
 
-| Document                                           | Contents                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols           |
-| [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site                       |
-| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                                   |
-| [`docs/DOC-COMMENTS.md`](docs/DOC-COMMENTS.md)     | JS/TSDoc: a manifesto and a convention for doc comments       |
-| [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                               |
-| [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations                |
-| [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared                     |
-| [`docs/PROPOSALS.md`](docs/PROPOSALS.md)           | Design proposals and their status                             |
-| [`docs/MILESTONES.md`](docs/MILESTONES.md)         | Milestones and exit criteria                                  |
-| [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md) | Open and decided questions                                    |
-| [`docs/NAMES.md`](docs/NAMES.md)                   | How the project got its name                                  |
-| [`docs/BUGS.md`](docs/BUGS.md)                     | Known bugs                                                    |
-| [`docs/FIXES.md`](docs/FIXES.md)                   | Fixes, each linked to a bug                                   |
-| [`docs/CONFIG.md`](docs/CONFIG.md)                 | The config file: formats, VS Code completion, options         |
-| [`docs/RELEASING.md`](docs/RELEASING.md)           | How to push, release and publish                              |
-| [`docs/WEBKRNL.md`](docs/WEBKRNL.md)               | How WebKrnl uses tsdocurator, and the comparison with TypeDoc |
+| Document                                       | Contents                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Packages, plugins, pipeline, model, site, protocols           |
+| [`docs/DESIGN.md`](docs/DESIGN.md)             | The visual design of the generated site                       |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)   | Code and naming conventions                                   |
+| [`docs/DOC-COMMENTS.md`](docs/DOC-COMMENTS.md) | JS/TSDoc: a manifesto and a convention for doc comments       |
+| [`docs/CONFIG.md`](docs/CONFIG.md)             | The config file: formats, VS Code completion, options         |
+| [`docs/RELEASING.md`](docs/RELEASING.md)       | How to push, release and publish                              |
+| [`docs/WEBKRNL.md`](docs/WEBKRNL.md)           | How WebKrnl uses tsdocurator, and the comparison with TypeDoc |
 
-Precedence when documents disagree: a decision in `OPEN-QUESTIONS.md` > an accepted proposal in `PROPOSALS.md` > `ARCHITECTURE.md` > `DESIGN.md`.
+When `ARCHITECTURE.md` and `DESIGN.md` disagree, `ARCHITECTURE.md` is right.
+
+The plan, the decisions and the risks are internal documents. A number such as `Q-45`, `P-030` or `R-06` in a comment or in a document is the number of an entry there.
 
 ## Development
 

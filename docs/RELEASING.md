@@ -15,7 +15,7 @@ The repository is [tsdocurator/tsdocurator](https://github.com/tsdocurator/tsdoc
 
 - **The organization has the name of the scope.** GitHub Packages takes `@tsdocurator/*` only from an owner with the name `tsdocurator`.
 - **Every package has the address of the repository** in `repository`. GitHub Packages and npm compare it with the repository of the workflow, so change both together.
-- **The owner checked the name** on 2026-12-28, in trademarks and in code ([`NAMES.md`](NAMES.md)).
+- **The owner checked the name** on 2026-12-28, in trademarks and in code.
 
 ## Before each publish
 

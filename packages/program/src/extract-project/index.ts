@@ -5,7 +5,7 @@
  * {@linkcode extractProject} runs steps 2 to 4 of the pipeline for one project and always
  * returns an {@linkcode IProjectExtraction}. A project that cannot load TypeScript or that
  * has compile errors gets the status `failed` with its problems, so one bad project does
- * not stop the others (A-03 in `docs/ASSUMPTIONS.md`).
+ * not stop the others (A-03).
  *
  * ```text
  *   request --loadTypeScript--> ts --createProjectProgram--> program + errors

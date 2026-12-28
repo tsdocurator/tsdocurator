@@ -3,7 +3,7 @@
  * @summary The standard tag definitions and the tag registry.
  * @description
  * This file lists the tags that tsdocurator knows with no configuration: the Javadoc tags
- * first (P-030 in `docs/PROPOSALS.md`), then the JSDoc and TSDoc tags that existing code
+ * first (P-030), then the JSDoc and TSDoc tags that existing code
  * uses, then the tags of tsdocurator. It also holds {@linkcode TagRegistry}, the lookup table
  * that the parser uses.
  *

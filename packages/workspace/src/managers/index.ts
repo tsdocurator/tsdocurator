@@ -3,7 +3,7 @@
  * @summary The built-in workspace hooks: pnpm, npm, Yarn 1, Yarn 2 and later, Bun, TypeScript project references, and a single package.
  * @description
  * Each built-in package manager is a {@linkcode IWorkspaceHook}, the same shape that a
- * workspace plugin gives (P-023 in `docs/PROPOSALS.md`). `discoverWorkspace` asks the
+ * workspace plugin gives (P-023). `discoverWorkspace` asks the
  * plugins first, then these hooks in this order:
  *
  * ```text
