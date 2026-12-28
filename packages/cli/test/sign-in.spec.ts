@@ -100,7 +100,8 @@ beforeAll(async () => {
 afterAll(() => {
   fixture?.remove();
   rmSync(place, { recursive: true, force: true });
-});
+  // The folders have many files, and Windows needs more than the ten seconds of Vitest for them.
+}, 60_000);
 
 describe('the landing page', () => {
   it('shows the HTML file of the owner, with the addresses of the site', () => {

@@ -30,8 +30,8 @@ export {
   commentPlaceholder,
   renderCommentMarkdown,
   type ICommentMarkdownOptions,
-} from './comment-markdown.ts';
-export { highlightCode } from './highlight.ts';
+} from './comment-markdown/index.ts';
+export { highlightCode } from './highlight/index.ts';
 export {
   discoverResources,
   isSecretFile,
@@ -40,7 +40,7 @@ export {
   type IResourceDiscovery,
   type IResourceProject,
   type IResourceReference,
-} from './discover.ts';
+} from './discover/index.ts';
 export {
   discoverExamples,
   parseExamples,
@@ -48,8 +48,8 @@ export {
   type IExampleDiscovery,
   type IExampleProblem,
   type IParsedExamples,
-} from './examples.ts';
-export { splitFrontMatter, type IFrontMatter } from './front-matter.ts';
+} from './examples/index.ts';
+export { splitFrontMatter, type IFrontMatter } from './front-matter/index.ts';
 export {
   htmlLinks,
   markdownLinks,
@@ -62,7 +62,7 @@ export {
   type IMarkdownReference,
   type IMarkdownScan,
   type IRenderedMarkdown,
-} from './markdown.ts';
+} from './markdown/index.ts';
 export {
   documentHash,
   documentHeading,
@@ -73,4 +73,4 @@ export {
   type IMarkdownPartCount,
   type IMarkdownTranslation,
   type IPartOptions,
-} from './translate.ts';
+} from './translate/index.ts';

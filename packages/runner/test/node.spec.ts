@@ -10,7 +10,7 @@ import { delimiter, dirname, join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { findNode, programNode } from '../src/node.ts';
+import { findNode, programNode } from '../src/node/index.ts';
 
 /** A folder for the tests. */
 const work = mkdtempSync(join(tmpdir(), 'tsdocurator-node-'));

@@ -37,6 +37,8 @@ export interface IManifest {
     /** The folder of the package. */
     readonly directory?: string;
   };
+  /** The programs: the file of each command. */
+  readonly bin?: Readonly<Record<string, string>>;
   /** The packages that a user gets with it. */
   readonly dependencies?: Readonly<Record<string, string>>;
   /** The packages that only the work on the package needs. */
@@ -112,4 +114,22 @@ export function runProgram(
     shell: needsShell,
     maxBuffer: 64 * 1024 * 1024,
   });
+}
+
+/**
+ * @summary Returns the file of the program of a package, as its `package.json` names it.
+ * @description
+ * A script does not write this path itself, so a program can move. In an installed package it is
+ * the compiled file, and in the repository it is the source.
+ * @param {string} folder The folder of the package. It must have exactly one program.
+ * @returns {string} The full path of the file.
+ * @throws {Error} When the package does not have exactly one program.
+ */
+export function programOf(folder: string): string {
+  const { bin = {} } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as IManifest;
+  const [file, ...others] = Object.values(bin);
+  if (file === undefined || others.length > 0) {
+    throw new Error(`The package in ${folder} does not have exactly one program.`);
+  }
+  return join(folder, file);
 }

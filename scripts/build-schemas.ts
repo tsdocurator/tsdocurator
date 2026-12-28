@@ -9,7 +9,7 @@
  * | ----------------- | ------------------------------------------ | ---------------------------------------------------- |
  * | `IDocModel`       | `packages/core/src/model/index.ts`         | `packages/core/schema/model.schema.json`             |
  * | `ITsdocuratorConfig` | `packages/cli/src/config.ts`               | `packages/cli/schema/config.schema.json`             |
- * | every type        | `packages/runner-protocol/src/messages.ts` | `packages/runner-protocol/schema/messages.schema.json` |
+ * | every type        | `packages/runner-protocol/src/messages/messages.ts` | `packages/runner-protocol/schema/messages.schema.json` |
  *
  * With `--check`, the script writes nothing and exits with code 1 when a file is not what
  * the types give. `pnpm check` runs the check.
@@ -87,7 +87,7 @@ const TARGETS: readonly ISchemaTarget[] = [
   {
     // Every type is a definition: a response does not say which result it has.
     type: '*',
-    source: join(ROOT, 'packages', 'runner-protocol', 'src', 'messages.ts'),
+    source: join(ROOT, 'packages', 'runner-protocol', 'src', 'messages', 'messages.ts'),
     output: join(ROOT, 'packages', 'runner-protocol', 'schema', 'messages.schema.json'),
     id: 'https://tsdocurator.invalid/schema/runner-messages.schema.json',
     title: 'tsdocurator Runner Protocol, version 1',

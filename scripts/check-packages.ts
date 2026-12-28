@@ -44,7 +44,7 @@ import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 import { start, startRegistry, type ITestRegistry } from './test-registry.ts';
-import { releasePackages, ROOT } from './workspace-packages.ts';
+import { programOf, releasePackages, ROOT } from './workspace-packages.ts';
 
 /** The checks that failed. */
 const failures: string[] = [];
@@ -252,22 +252,14 @@ async function checkUse(dir: string): Promise<void> {
   const node = process.execPath;
   const installed = join(dir, 'node_modules', '@tsdocurator');
   const env = { ...process.env, SOURCE_DATE_EPOCH: '1767225600' };
+  const command = programOf(join(installed, 'cli'));
+  const commandOfSource = programOf(join(ROOT, 'packages', 'cli'));
   const [load, types, built, source, help] = await Promise.all([
     start(node, ['load.mjs'], dir),
     start(node, ['node_modules/typescript/lib/tsc.js', '-p', 'types'], dir),
-    start(
-      node,
-      [join(installed, 'cli', 'dist', 'bin.js'), 'build', '.', '--out', 'site'],
-      dir,
-      env,
-    ),
-    start(
-      node,
-      [join(ROOT, 'packages', 'cli', 'src', 'bin.ts'), 'build', '.', '--out', 'site-of-source'],
-      dir,
-      env,
-    ),
-    start(node, [join(installed, 'runner', 'dist', 'bin.js'), '--help'], dir),
+    start(node, [command, 'build', '.', '--out', 'site'], dir, env),
+    start(node, [commandOfSource, 'build', '.', '--out', 'site-of-source'], dir, env),
+    start(node, [programOf(join(installed, 'runner')), '--help'], dir),
   ]);
   record('every entry point loads', load.status === 0, load.text);
   record(
@@ -277,11 +269,8 @@ async function checkUse(dir: string): Promise<void> {
   );
   record('the command builds a site, with worker threads', built.status === 0, built.text);
   record('tsdocurator-runner starts', help.status === 0 && help.text.includes('Usage:'), help.text);
-  for (const command of ['tsdocurator', 'tsdocurator-runner']) {
-    record(
-      `the command ${command} is there`,
-      existsSync(join(dir, 'node_modules', '.bin', command)),
-    );
+  for (const name of ['tsdocurator', 'tsdocurator-runner']) {
+    record(`the command ${name} is there`, existsSync(join(dir, 'node_modules', '.bin', name)));
   }
   if (built.status === 0 && source.status === 0) {
     for (const part of ['', '-protected']) {
@@ -302,10 +291,7 @@ async function checkUse(dir: string): Promise<void> {
 
   // npm leaves some files out of a package, such as .gitignore, so the templates can differ.
   const places = ['app-of-package', 'app-of-source'];
-  const bins = [
-    join(installed, 'cli', 'dist', 'bin.js'),
-    join(ROOT, 'packages', 'cli', 'src', 'bin.ts'),
-  ];
+  const bins = [command, commandOfSource];
   const apps = await Promise.all(
     bins.map((bin, index) =>
       start(

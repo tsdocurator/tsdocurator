@@ -22,4 +22,9 @@
  * @author MathAid
  */
 
-export { DEFAULT_LIMITS, serveRunner, type IRunnerOptions, type IRunningRunner } from './server.ts';
+export {
+  DEFAULT_LIMITS,
+  serveRunner,
+  type IRunnerOptions,
+  type IRunningRunner,
+} from './server/index.ts';

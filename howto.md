@@ -246,7 +246,7 @@ tsdocurator never runs your code. A server that you supply does. To try it on yo
 1. Start the reference server. Give it your project:
 
    ```bash
-   node packages/runner/src/bin.ts --workspace ../my-project
+   node packages/runner/src/bin/bin.ts --workspace ../my-project
    ```
 
 2. Put its address in the config of your project, and build again:

@@ -31,14 +31,14 @@ export {
   type IChannel,
   type IChannelOptions,
   type TRunnerTransport,
-} from './channel.ts';
+} from './channel/index.ts';
 export {
   CONFORMANCE_RULES,
   runConformance,
   type IConformanceOptions,
   type IConformanceResult,
-} from './conformance.ts';
-export { environmentHash, manifestText } from './environment.ts';
+} from './conformance/index.ts';
+export { environmentHash, manifestText } from './environment/index.ts';
 export {
   ERROR_CODE,
   PROTOCOL_VERSION,
@@ -79,7 +79,7 @@ export {
   type TRequestId,
   type TRuntimeKind,
   type TServerMessage,
-} from './messages.ts';
-export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs.ts';
-export { sandboxPage, sandboxScripts } from './sandbox.ts';
-export { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate.ts';
+} from './messages/index.ts';
+export { CONFORMANCE_PROGRAMS, OUTPUT_TEXT, type IConformancePrograms } from './programs/index.ts';
+export { sandboxPage, sandboxScripts } from './sandbox/index.ts';
+export { PARAMS_DEFINITION, RESULT_DEFINITION, schemaProblems } from './validate/index.ts';

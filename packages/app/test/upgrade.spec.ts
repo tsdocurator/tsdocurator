@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp, FRAMEWORKS, hasNewTemplate, upgradeApp } from '../src/index.ts';
-import { mergeJson, mergeLines } from '../src/merge.ts';
+import { mergeJson, mergeLines } from '../src/merge/index.ts';
 
 /** The file with the first copy of the template. */
 const RECORD = '.tsdocurator/app.json';

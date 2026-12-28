@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { escape } from '../src/escape.ts';
+import { escape } from '../src/resources.utils.ts';
 import { highlightCode, renderMarkdown } from '../src/index.ts';
 
 /**

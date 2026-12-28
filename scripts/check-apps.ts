@@ -84,6 +84,7 @@ import {
   type IReport,
   type IServers,
 } from './sign-in-checks.ts';
+import { programOf, ROOT } from './workspace-packages.ts';
 
 /** The pages of the fixture to compare: one of each kind. The paths are relative to `1.1.0/en/`. */
 const PAGES: readonly string[] = [
@@ -101,7 +102,7 @@ const PAGES: readonly string[] = [
 ];
 
 /** The command `tsdocurator`. */
-const CLI = join(import.meta.dirname, '..', 'packages', 'cli', 'src', 'bin.ts');
+const CLI = programOf(join(ROOT, 'packages', 'cli'));
 
 /** The port of the runner. The pages have its address, so it cannot change after the build. */
 const RUNNER_PORT = 4286;

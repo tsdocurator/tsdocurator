@@ -24,9 +24,9 @@
  * @author MathAid
  */
 
-export { createApp, type ICreateAppOptions } from './create.ts';
-export { FRAMEWORKS, type TFramework } from './template.ts';
-export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade.ts';
+export { createApp, type ICreateAppOptions } from './create/index.ts';
+export { FRAMEWORKS, type TFramework } from './template/index.ts';
+export { hasNewTemplate, upgradeApp, type IUpgradedFile } from './upgrade/index.ts';
 export {
   checkZone,
   CODE_FOLDER,
@@ -34,4 +34,4 @@ export {
   EditedZoneError,
   writeZone,
   type IZoneOptions,
-} from './zone.ts';
+} from './zone/index.ts';
