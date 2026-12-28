@@ -1,0 +1,65 @@
+# Publishes the website of tsdocurator on Cloudflare (tools/docs-site/README.md).
+#
+#   release.yml                                 calls it for each release
+#   gh workflow run docs.yml --ref v0.1.0       publishes the site of that release again
+#
+# It does nothing until the variable DEPLOY_DOCS is "true". Each deploy replaces all files of the site,
+# so the job builds the docs of the past releases too.
+
+name: Docs
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    if: vars.DEPLOY_DOCS == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The internal documents. The key can only read this one repository.
+      - uses: actions/checkout@v7
+        with:
+          repository: tsdocurator/internal-docs
+          ssh-key: ${{ secrets.INTERNAL_DOCS_KEY }}
+          path: docs/internal
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:build
+      - run: pnpm site:releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # Stops here when an internal text is in a public file.
+      - run: pnpm site:prepare
+      - run: pnpm site:deploy
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DOCS_GITHUB_CLIENT_ID: ${{ secrets.DOCS_GITHUB_CLIENT_ID }}
+          DOCS_GITHUB_CLIENT_SECRET: ${{ secrets.DOCS_GITHUB_CLIENT_SECRET }}
+          DOCS_SESSION_KEY: ${{ secrets.DOCS_SESSION_KEY }}
+          DOCS_READERS: ${{ secrets.DOCS_READERS }}
+      # The live site must refuse a reader with no account.
+      - run: pnpm site:live "$DOCS_URL"
+        env:
+          DOCS_URL: ${{ vars.DOCS_URL }}

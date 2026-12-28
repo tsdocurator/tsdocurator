@@ -21,6 +21,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '.docs/**',
+      '**/.wrangler/**',
       // Other checkouts of this repository. Each one has its own checks.
       '.claude/worktrees/**',
       '.*-check/**',
@@ -98,6 +99,11 @@ export default tseslint.config(
         ResizeObserver: 'readonly',
       },
     },
+  },
+  {
+    // The sign-in of the website of tsdocurator. It runs in the browser.
+    files: ['tools/docs-site/sign-in.js'],
+    languageOptions: { globals: { fetch: 'readonly', location: 'readonly' } },
   },
   {
     // The search worker is a classic worker script.

@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "summary": "Gives the protected files of a docs site to a reader with a valid token.",
     "description": "A site with sign-in keeps its protected pages on a server of their own. The script of the site asks this server for a file, with the token of the reader. Any server that keeps these rules works. `checkContentServer` of `@tsdocurator/protected` checks them.\n\nThe server checks the token before it looks for the file, so a reader without a token does not learn which files exist.",
-    "license": { "name": "UNLICENSED", "identifier": "LicenseRef-UNLICENSED" }
+    "license": { "name": "ISC", "identifier": "ISC" }
   },
   "servers": [
     {

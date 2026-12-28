@@ -1,10 +1,16 @@
 # Releasing
 
-How the repository goes to GitHub, and how the packages go to GitHub Packages and to npm.
+How the packages go to GitHub Packages and to npm, how the docs go to the website, and who hears about it.
 
 ```text
  pnpm build --> packages/*/dist --> pnpm release:publish --+--> GitHub Packages   GITHUB_TOKEN of the workflow
                                                            +--> npm               trusted publishing, no token
+```
+
+```text
+ git push origin v0.1.0
+   --> release.yml   Check --> GitHub Packages, npm --> GitHub Release --> Docs (the website)
+         --> notify.yml   the summary to Telegram, the details to Zulip
 ```
 
 Nothing is published yet. The scripts are tested against a registry on the computer (`pnpm check:packages`), and not against the two real ones.
@@ -39,10 +45,12 @@ The license is ISC, as in WebKrnl. It is in the root and in each published packa
 Push a tag with the version. The workflow [`release.yml`](../.github/workflows/release.yml) checks and publishes:
 
 ```bash
-git tag v0.1.0
+git tag -a v0.1.0 -m "The first release."
 git push origin v0.1.0
 ```
 
+- **The message of the tag is the text of the GitHub release.** The packages and the commits since the last release follow it. So write there what a user must know. A tag without a message works too.
+- A registry that fails stops the GitHub release and the docs. Correct the problem, and start the failed jobs again. The publish skips a version that the registry has already.
 - The workflow uses the `GITHUB_TOKEN` that GitHub makes for each run. You do not make a secret.
 - The first version of a package is private. To let other people install it, open the settings of the package on GitHub and change its visibility. GitHub does not let you make it private again.
 - A prerelease, such as `0.1.0-rc.1`, gets the npm tag `next`. Every other version gets `latest`.
@@ -91,6 +99,110 @@ npm trusts a workflow only for a package that exists. So the first version goes 
 
 There is no `NPM_TOKEN` in this plan. npm ends the direct publish with such a token on 2027-02-28. The script still reads `NPM_TOKEN` when the environment has one.
 
+## The secrets
+
+The workflows read their secrets from GitHub. GitHub never shows a secret again, so keep a copy of each one in a password manager. Never write one in a file that Git has, in an issue, or in a chat.
+
+The file `.env.example` in the root has the names. Set one secret at a time, and `gh` asks for the value:
+
+```bash
+gh secret set TELEGRAM_BOT_TOKEN
+```
+
+Or copy `.env.example` to `.env`, write the values there, and send all of them. Git ignores `.env`. Delete it after this command:
+
+```bash
+gh secret set --env-file .env
+```
+
+If somebody sees a secret, make a new one at the service, and set it again. For the bot of Telegram, send `/revoke` to @BotFather.
+
+## The website
+
+[`docs.yml`](../.github/workflows/docs.yml) publishes the docs of each release on Cloudflare Workers, with the docs of the past releases. Everybody can read them. The internal documents ask for a sign-in with GitHub. [`tools/docs-site`](../tools/docs-site/README.md) says how it works, and it costs nothing.
+
+The address is `https://tsdocurator.<subdomain>.workers.dev`. The subdomain belongs to the account of Cloudflare. A domain is not necessary.
+
+The setup, one time:
+
+1. **Cloudflare.** Make an [API token](https://dash.cloudflare.com/profile/api-tokens) from the template "Edit Cloudflare Workers". The page "Workers & Pages" shows the account id.
+
+   ```bash
+   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_ACCOUNT_ID
+   ```
+
+2. **The sign-in.** Make an [OAuth app](https://github.com/organizations/tsdocurator/settings/applications/new) of GitHub. Its homepage is the address of the site. Its callback is the same address with `/auth/callback`. Then make a client secret.
+
+   ```bash
+   gh secret set DOCS_GITHUB_CLIENT_ID
+   gh secret set DOCS_GITHUB_CLIENT_SECRET
+   node -p "require('node:crypto').randomBytes(32).toString('base64url')" | gh secret set DOCS_SESSION_KEY
+   ```
+
+3. **The readers.** The list has the numbers of GitHub accounts, with a comma between them. This command shows the number of an account:
+
+   ```bash
+   gh api users/NAME --jq .id
+   gh secret set DOCS_READERS
+   ```
+
+4. **The internal documents.** The workflow reads them with a key for that one repository. First allow deploy keys in the [settings of the organization](https://github.com/organizations/tsdocurator/settings/member_privileges), because a new organization does not. The command `ssh-keygen` asks for a passphrase two times. Leave it empty.
+
+   ```bash
+   ssh-keygen -t ed25519 -C docs.yml -f ~/internal-docs-key
+   gh repo deploy-key add ~/internal-docs-key.pub --repo tsdocurator/internal-docs --title docs.yml
+   gh secret set INTERNAL_DOCS_KEY < ~/internal-docs-key
+   rm ~/internal-docs-key ~/internal-docs-key.pub
+   ```
+
+5. **Turn it on**, and publish the docs of `main` for a test:
+
+   ```bash
+   gh variable set DOCS_URL --body https://tsdocurator.SUBDOMAIN.workers.dev
+   gh variable set DEPLOY_DOCS --body true
+   gh workflow run docs.yml
+   ```
+
+To add or remove a reader, set `DOCS_READERS` again and start `docs.yml` for the last release: `gh workflow run docs.yml --ref v0.1.0`. To sign out every reader, do the same with a new `DOCS_SESSION_KEY`.
+
+## The messages
+
+[`notify.yml`](../.github/workflows/notify.yml) runs after each build of `main`, each release, and each deploy of the docs, passed or failed. A pull request sends nothing.
+
+| Service  | Gets                                                                                                                                              | Where                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Telegram | The summary: the result, the commit, the jobs that failed, and the links                                                                          | A chat with your bot                           |
+| Zulip    | The details: each package with its links, the release notes, the docs, each job with its time, the commits, and the log of each job that failed | The topic `releases`, or `main: CI` for a build |
+
+A service without secrets gets no message, and that is not an error.
+
+1. **Telegram.** Send `/newbot` to [@BotFather](https://t.me/BotFather), and send one message to the new bot. A bot cannot write to a person first. The chat id is in the answer of `https://api.telegram.org/bot<token>/getUpdates`.
+
+   ```bash
+   gh secret set TELEGRAM_BOT_TOKEN
+   gh secret set TELEGRAM_CHAT_ID
+   ```
+
+2. **Zulip.** Make the channel `tsdocurator`. Under "Personal settings", "Bots", add a bot of the type "Incoming webhook". This type can only send messages. Its file `zuliprc` has the three values:
+
+   ```bash
+   gh secret set ZULIP_SITE
+   gh secret set ZULIP_BOT_EMAIL
+   gh secret set ZULIP_API_KEY
+   ```
+
+   The variable `ZULIP_CHANNEL` names another channel.
+
+3. **Test it** with a run that is complete. The first command shows the ids:
+
+   ```bash
+   gh run list
+   gh workflow run notify.yml -f run=ID
+   ```
+
+To see the messages of a run and send nothing, use `node scripts/notify.ts --run ID --dry-run`. It needs `GITHUB_REPOSITORY`, and `GITHUB_TOKEN` for the logs.
+
 ## Tokens and `.npmrc`
 
 `pnpm release:publish` finds the token, publishes, and leaves nothing behind.
@@ -132,4 +244,4 @@ It ends with exit code 1 while something is not ready, such as a version that is
 | `pnpm self:docs:serve` | Serves `.docs/tsdocurator/`                                  |
 | `pnpm self:docs:lint`  | Finds the problems of the comments and the documents         |
 
-The config is `tsdocurator.config.yaml` in the root, and its `out` is the folder of the site. The site is in `.docs/` and not in `docs/`, because `docs/` has these documents.
+The website has a config of its own, `tsdocurator.site.ts`. The config of the local docs is `tsdocurator.config.yaml` in the root, and its `out` is the folder of the site. The site is in `.docs/` and not in `docs/`, because `docs/` has these documents.

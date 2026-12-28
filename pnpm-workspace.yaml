@@ -21,3 +21,8 @@ catalogs:
 
 minimumReleaseAgeExclude:
   - prettier@3.9.10
+
+# Wrangler works without the install scripts of these packages: their programs are packages too.
+allowBuilds:
+  esbuild: false
+  workerd: false

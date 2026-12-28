@@ -1,10 +1,12 @@
-# Publishes the packages to GitHub Packages and to npm (docs/RELEASING.md).
+# Publishes a release (docs/RELEASING.md).
 #
-#   a tag such as v0.1.0     GitHub Packages, and npm when the variable PUBLISH_TO_NPM is "true"
+#   a tag such as v0.1.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true",
+#                            the GitHub release, and the website when DEPLOY_DOCS is "true"
 #   gh workflow run          the registry that you name. A dry run by default.
 #
-# No job has a token of yours. GitHub makes GITHUB_TOKEN for each run, and npm trusts this
-# workflow file (trusted publishing). npm knows the name of the file, so do not rename it.
+# The jobs that publish packages have no token of yours. GitHub makes GITHUB_TOKEN for each run, and
+# npm trusts this workflow file (trusted publishing). npm knows the name of the file, so do not rename
+# it. notify.yml knows the name of the workflow and of the jobs, and tells the owner how it went.
 
 name: Release
 
@@ -90,3 +92,44 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm release:publish --registry npm ${{ inputs.dry-run && '--dry-run' || '' }}
+
+  release:
+    name: GitHub Release
+    needs: [github, npm]
+    # npm is skipped until PUBLISH_TO_NPM is on. A registry that failed stops the release.
+    if: >-
+      !cancelled() && github.event_name == 'push' && needs.github.result == 'success' &&
+      (needs.npm.result == 'success' || needs.npm.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      DOCS_URL: ${{ vars.DEPLOY_DOCS == 'true' && vars.DOCS_URL || '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      # The checkout keeps only the commit of the tag. This brings the message of the tag back.
+      - run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+      - run: node scripts/release-notes.ts "$TAG" > "$RUNNER_TEMP/notes.md"
+      # A second attempt of the job finds the release of the first one, and writes the notes again.
+      - name: Write the release
+        run: |
+          case "$TAG" in *-*) kind=--prerelease ;; *) kind=--prerelease=false ;; esac
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "$kind"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "$kind"
+          fi
+
+  docs:
+    name: Docs
+    needs: release
+    if: "!cancelled() && needs.release.result == 'success'"
+    uses: ./.github/workflows/docs.yml
+    secrets: inherit

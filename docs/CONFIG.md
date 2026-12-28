@@ -422,6 +422,8 @@ A static host gives every file to every reader, so a sign-in alone protects noth
 | `docs-out/`           | The public site. The page of a protected file only asks for a sign-in.     | Your static host, as before           |
 | `docs-out-protected/` | The complete version of each page that shows something protected.           | A content server, which checks a token |
 
+The website of tsdocurator works like this on Cloudflare, with a sign-in through GitHub: [`tools/docs-site`](../tools/docs-site/README.md).
+
 For a framework project (`--app docs-app`), the public part goes into the project, and the protected folder is `docs-app-protected/`. It is beside the project, so a copy of the project does not have it.
 
 ```yaml

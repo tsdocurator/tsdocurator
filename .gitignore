@@ -42,6 +42,10 @@ coverage/
 /packages/site/model.json
 /packages/site/site/
 
+# The local files of Wrangler, and the secrets for a local run
+.wrangler/
+.dev.vars*
+
 # Generated docs of tsdocurator itself (pnpm self:docs)
 .docs/
 
