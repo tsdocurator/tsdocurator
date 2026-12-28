@@ -69,6 +69,7 @@ Each package has a README and a guide:
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Packages, plugins, pipeline, model, site, protocols           |
 | [`docs/DESIGN.md`](docs/DESIGN.md)                 | The visual design of the generated site                       |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)       | Code and naming conventions                                   |
+| [`docs/DOC-COMMENTS.md`](docs/DOC-COMMENTS.md)     | JS/TSDoc: a manifesto and a convention for doc comments       |
 | [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md)       | Assumptions the design rests on                               |
 | [`docs/RISKS.md`](docs/RISKS.md)                   | What could fail in production, and mitigations                |
 | [`docs/ALTERNATIVES.md`](docs/ALTERNATIVES.md)     | Three alternative architectures, compared                     |

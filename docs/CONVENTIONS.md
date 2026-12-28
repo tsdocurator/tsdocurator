@@ -2,6 +2,8 @@
 
 Rules for the source code of tsdocurator. A lint rule enforces each rule where one exists.
 
+> **The conventions change before the first release (Q-45, 2026-12-28).** The target is in the project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md): module folders with role files, `T` for type aliases, typed errors and frozen constants. This document has the rules that the lint enforces today. [`conflicts.md`](../.claude/skills/tsdocurator-conventions/references/conflicts.md) says where the two differ. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
+
 ## 1. Package manager
 
 The repository uses **pnpm** (workspace in `pnpm-workspace.yaml`). Do not commit `package-lock.json` or `yarn.lock`.
