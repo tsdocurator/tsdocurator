@@ -704,9 +704,7 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   await shareFonts(context);
   const page = await context.newPage();
   const read = (): Promise<IAppearance> =>
-    page.evaluate(async () => {
-      // The page hears of a change of the device before the next frame.
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    page.evaluate(() => {
       const isOn = (name: string): boolean | undefined =>
         document.querySelector<HTMLInputElement>(`input[data-option="${name}"]`)?.checked;
       const style = getComputedStyle(document.documentElement);
@@ -735,15 +733,36 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
     });
   const pick = (value: string): Promise<void> =>
     page.locator(`label:has([data-option="colorScheme"][value="${value}"])`).click();
-  const same = (what: string, found: unknown, wanted: unknown): void => {
-    if (JSON.stringify(found) !== JSON.stringify(wanted)) {
-      problems.push(`${what}: ${JSON.stringify(found)}, not ${JSON.stringify(wanted)}`);
+  // The panel, WebKrnl and the colors do not change in the same frame, and a slow computer needs
+  // more time. So this waits for the wanted state, and for a state that does not change any more.
+  const expect = async (
+    what: string,
+    wanted: unknown,
+    part: (state: IAppearance) => unknown = (state) => state,
+  ): Promise<IAppearance> => {
+    const end = Date.now() + 10_000;
+    let state = await read();
+    for (;;) {
+      await page.waitForTimeout(200);
+      const next = await read();
+      const isStill = JSON.stringify(next) === JSON.stringify(state);
+      state = next;
+      const found = JSON.stringify(part(state));
+      if (isStill && found === JSON.stringify(wanted)) {
+        return state;
+      }
+      if (Date.now() > end) {
+        problems.push(`${what}: ${found}, not ${JSON.stringify(wanted)}`);
+        return state;
+      }
     }
   };
   await openPage(page, address);
-  const start = await read();
-  same('the first choice', [start.scheme, start.contrast, start.glass], ['system', false, false]);
-  same('no gradient without glass', [start.gradient, start.under], [false, false]);
+  const start = await expect(
+    'the first choice, with no gradient',
+    ['system', false, false, false, false],
+    (state) => [state.scheme, state.contrast, state.glass, state.gradient, state.under],
+  );
   const hints = await page
     .locator('label:has([data-option="colorScheme"][value="system"])')
     .evaluate((label) => [
@@ -755,57 +774,81 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   }
 
   await page.emulateMedia({ contrast: 'more' });
-  const high = await read();
-  same('high contrast on the device', [high.contrast, high.colors !== start.colors], [true, true]);
+  const high = await expect(
+    'high contrast on the device, with no shadows',
+    [true, true, 'outlined', false, false],
+    (state) => [
+      state.contrast,
+      state.colors !== start.colors,
+      state.surfaces,
+      state.canRaise,
+      state.shadow,
+    ],
+  );
   await page.emulateMedia({ contrast: 'no-preference' });
+  await expect('normal contrast again', start);
 
   // Another accent, raised surfaces and liquid glass, which high contrast must not have.
   await page.locator('.tdc-swatches label').last().click();
   await page.locator('label:has([data-option="surfaces"][value="raised"])').click();
   await page.locator('input[data-option="glass"]').click();
-  const glass = await read();
-  same('liquid glass', [glass.scheme, glass.contrast, glass.glass], ['system', false, true]);
-  same('the gradient and the page under the glass', [glass.gradient, glass.under], [true, true]);
-  same('raised', [glass.surfaces, glass.canRaise, glass.shadow], ['raised', true, true]);
-  await page.emulateMedia({ contrast: 'more' });
-  same(
-    'high contrast on the device wins over the accent, the shadow and the glass',
-    await read(),
-    high,
+  const glass = await expect(
+    'liquid glass, with the gradient and the page under it',
+    ['system', false, true, true, true, true],
+    (state) => [
+      state.scheme,
+      state.contrast,
+      state.glass,
+      state.gradient,
+      state.under,
+      state.colors !== start.colors,
+    ],
   );
-  same('no shadows', [high.surfaces, high.canRaise, high.shadow], ['outlined', false, false]);
+  await expect('raised', ['raised', true, true], (state) => [
+    state.surfaces,
+    state.canRaise,
+    state.shadow,
+  ]);
+  await page.emulateMedia({ contrast: 'more' });
+  await expect('high contrast on the device wins over the accent, the shadow and the glass', high);
   await page.emulateMedia({ contrast: 'no-preference' });
-  same('normal contrast on the device', await read(), glass);
+  await expect('normal contrast on the device', glass);
 
   await pick('dark');
-  const dark = await read();
-  same('dark', [dark.scheme, dark.colors !== glass.colors], ['dark', true]);
+  const dark = await expect('dark', ['dark', true], (state) => [
+    state.scheme,
+    state.colors !== glass.colors,
+  ]);
   await page.emulateMedia({ colorScheme: 'dark' });
   await pick('light');
-  same('light on a dark device', await read(), { ...glass, scheme: 'light' });
+  await expect('light on a dark device', { ...glass, scheme: 'light' });
   await openPage(page);
-  same('light on the next page', (await read()).scheme, 'light');
+  await expect('light on the next page', 'light', (state) => state.scheme);
 
   // "System" gives the contrast back to the device too. High contrast turned the glass off.
   await page.locator('input[data-option="contrast"]').click();
-  same('high contrast', (await read()).contrast, true);
+  await expect('high contrast', true, (state) => state.contrast);
   await pick('system');
-  const system = await read();
-  same('system', [system.scheme, system.contrast], ['system', false]);
-  same('system on a dark device', system.colors, dark.colors);
-  same(
-    'dark with no glass has no gradient',
-    [system.glass, system.gradient, system.under],
-    [false, false, false],
+  const system = await expect(
+    'system on a dark device, with no glass and no gradient',
+    ['system', false, dark.colors, false, false, false],
+    (state) => [
+      state.scheme,
+      state.contrast,
+      state.colors,
+      state.glass,
+      state.gradient,
+      state.under,
+    ],
   );
   await openPage(page);
-  same('system on the next page', await read(), system);
+  await expect('system on the next page', system);
 
   // Dark has glass by default, but not when the device asks for less transparency.
   await page.evaluate(() => localStorage.clear());
   await openPage(page);
-  const first = await read();
-  same('dark by default', [first.glass, first.gradient, first.under], [true, true, true]);
+  const plain = (state: IAppearance): unknown => [state.glass, state.gradient, state.under];
+  await expect('dark by default', [true, true, true], plain);
   const session = await context.newCDPSession(page);
   await session.send('Emulation.setEmulatedMedia', {
     features: [
@@ -814,11 +857,9 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
       { name: 'prefers-reduced-transparency', value: 'reduce' },
     ],
   });
-  const plain = await read();
-  same('less transparency', [plain.glass, plain.gradient, plain.under], [false, false, false]);
+  await expect('less transparency', [false, false, false], plain);
   await page.locator('input[data-option="glass"]').click();
-  const asked = await read();
-  same('glass that the reader asks for', [asked.glass, asked.gradient], [true, true]);
+  await expect('glass that the reader asks for', [true, true, true], plain);
   await context.close();
   return problems;
 }
