@@ -54,7 +54,7 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
 
   const visit = (value: unknown, label: string): void => {
     if (!isRecord(value)) {
-      problems.push(`${label} is not a JSON object.`);
+      problems.push(`The content of ${label} is not a JSON object.`);
       return;
     }
     const parents = value['extends'];
@@ -68,7 +68,7 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
           } else if (seen.has(parent)) {
             continue;
           } else if (load === undefined) {
-            problems.push(`${label} extends "${parent}", but no loader was given.`);
+            problems.push(`"extends" in ${label} names "${parent}", but no loader was given.`);
           } else {
             seen.add(parent);
             try {
@@ -108,7 +108,7 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
     }
   };
 
-  visit(config, 'The tsdoc.json file');
+  visit(config, 'the tsdoc.json file');
   return { definitions, noStandardTags, problems };
 }
 

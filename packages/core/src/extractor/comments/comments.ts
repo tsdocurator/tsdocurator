@@ -18,7 +18,7 @@ import { parseDocComment } from '../../doctree/parser/index.ts';
 import type { ILinkResolution, IModuleExtraction } from '../../model/model.types.ts';
 import type { IContext } from '../extractor.types.ts';
 import { relative, targetOf } from '../identity/identity.ts';
-import { OVERVIEW_TAG } from './comments.const.ts';
+import { NAMED_TYPE_TAGS, OVERVIEW_TAG, TYPE_TAGS } from './comments.const.ts';
 
 /**
  * @summary Parses the doc comment that comes directly before a declaration.
@@ -39,7 +39,10 @@ export function docOf(context: IContext, node: TS.Node): IDocComment | undefined
     return undefined;
   }
   const doc = parseComment(context, file, comment.pos, comment.end, comment);
-  const placed = withoutOverviewTag(context, doc, file);
+  const placed = withTypeText(
+    withoutOverviewTag(context, doc, file),
+    ts.getNameOfDeclaration(node as TS.Declaration)?.getText(),
+  );
   if (placed !== doc) {
     context.comments.set(`${file.fileName}#${comment.pos}`, placed);
   }
@@ -76,6 +79,67 @@ function withoutOverviewTag(context: IContext, doc: IDocComment, file: TS.Source
     body: [...doc.body, ...separator, ...tag.content],
     blocks: doc.blocks.filter((block) => block !== tag),
   };
+}
+
+/**
+ * @summary Moves the text after the type of `@type`, `@constant`, `@enum` and `@member` to the description.
+ * @description
+ * JavaScript code often has the short form `@type {number} The size of a page.`, and the pages have
+ * no place for the text of these tags. The text is the summary when the comment has no other text.
+ * JSDoc also permits the name of the symbol after its type. The name is not a part of the text.
+ * @param {IDocComment} doc The comment of a symbol.
+ * @param {string | undefined} name The name of the symbol, or `undefined` when it has none.
+ * @returns {IDocComment} The same comment when it has no such text, or a new one.
+ */
+function withTypeText(doc: IDocComment, name: string | undefined): IDocComment {
+  const moved: IBlockTagNode[] = [];
+  const blocks = doc.blocks.map((block): IBlockTagNode => {
+    if (!TYPE_TAGS.includes(block.canonicalName) || block.content.length === 0) {
+      return block;
+    }
+    const content = NAMED_TYPE_TAGS.includes(block.canonicalName)
+      ? withoutName(block.content, name)
+      : block.content;
+    if (content.length > 0) {
+      moved.push({ ...block, name: 'description', canonicalName: 'description', content });
+    }
+    return { ...block, content: [] };
+  });
+  if (blocks.every((block, index) => block === doc.blocks[index])) {
+    return doc;
+  }
+  const hasSummary =
+    doc.body.length > 0 || doc.blocks.some((block) => block.canonicalName === 'summary');
+  const [first, ...rest] = moved;
+  return first === undefined || hasSummary
+    ? { ...doc, blocks: [...blocks, ...moved] }
+    : { ...doc, body: first.content, blocks: [...blocks, ...rest] };
+}
+
+/**
+ * @summary Removes the name of a symbol from the start of the text of `@constant` or `@member`.
+ * @description
+ * `LIMIT The most jobs.` and `LIMIT - The most jobs.` start with the name as a label, so the name
+ * goes. In `LIMIT is the most jobs.` it is a word of the sentence, so it stays.
+ * @param {readonly TInlineNode[]} content The text of the tag.
+ * @param {string | undefined} name The name of the symbol.
+ * @returns {readonly TInlineNode[]} The text without the label.
+ */
+function withoutName(
+  content: readonly TInlineNode[],
+  name: string | undefined,
+): readonly TInlineNode[] {
+  const [first, ...rest] = content;
+  if (first?.kind !== 'text' || name === undefined || !first.text.trimStart().startsWith(name)) {
+    return content;
+  }
+  const after = first.text.trimStart().slice(name.length);
+  const label = /^\s*$|^\s+-\s*|^\s+(?=\p{Lu})/u.exec(after)?.[0];
+  if (label === undefined) {
+    return content;
+  }
+  const text = after.slice(label.length);
+  return text === '' ? rest : [{ ...first, text }, ...rest];
 }
 
 /**
@@ -291,9 +355,23 @@ export function parameterDocOf(
   context: IContext,
   parameter: TS.ParameterDeclaration,
 ): IDocComment | undefined {
-  const name = parameter.name.getText();
-  const block = docOf(context, parameter.parent)?.blocks.find(
-    (tag) => tag.canonicalName === 'param' && tag.parameter?.name === name,
+  return namedTagDoc(docOf(context, parameter.parent), 'param', parameter.name.getText());
+}
+
+/**
+ * @summary Returns the text of a `@param` or `@property` tag as a comment, for the field that the tag describes.
+ * @param {IDocComment | undefined} doc The comment with the tag.
+ * @param {string} tag The main name of the tag.
+ * @param {string} name The name after the tag, such as `amount` or `options.name`.
+ * @returns {IDocComment | undefined} The doc, or `undefined` when there is no such tag, or no text.
+ */
+export function namedTagDoc(
+  doc: IDocComment | undefined,
+  tag: string,
+  name: string,
+): IDocComment | undefined {
+  const block = doc?.blocks.find(
+    (each) => each.canonicalName === tag && each.parameter?.name === name,
   );
   return block === undefined || block.content.length === 0
     ? undefined

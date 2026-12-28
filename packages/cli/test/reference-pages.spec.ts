@@ -19,7 +19,28 @@ import { textTree } from './versioned-site.ts';
  * @summary The code of the package.
  * @type {string}
  */
-const CODE = `import { helper } from './helper.ts';
+const CODE = `/**
+ * @fileoverview
+ * @summary A small store.
+ * @description It holds values, see {@link Store}.
+ * @example
+ * Count the values
+ * \`\`\`ts
+ * new NamedStore().count; // 0
+ * \`\`\`
+ * @throws {StoreError} When the disk is full.
+ * @note One store for each page.
+ * @deprecated Use the large store.
+ * @since 1.1.0
+ * @beta
+ * @see {@link IStoreOptions}
+ * @version 3
+ * @license MIT
+ * @copyright 2026 The team
+ * @author The team
+ */
+
+import { helper } from './helper.ts';
 export { VERSION } from './helper.ts';
 
 /**
@@ -122,9 +143,40 @@ export interface IStoreOptions {
    * @todo Read it from the disk.
    * @privateRemarks A secret of the team.
    * @author Somebody
+   * @version 2.1
    */
   readonly limit?: number;
+  /**
+   * The size of a page.
+   * @defaultValue {5} items
+   * @returns {number}
+   */
+  readonly page?: number;
+  /**
+   * The place of a store.
+   * @default { disk: 'a', "x-y": 1 }
+   */
+  readonly place?: object;
+  /**
+   * The names.
+   * @default {}
+   */
+  readonly names?: object;
 }
+
+/** The limits of a store. */
+export const LIMITS = Object.freeze({
+  /** The most values. */
+  values: 100,
+  /** The waits before a retry. */
+  waits: {
+    /** The first wait. */
+    first: 5,
+  },
+});
+
+/** @type {number} The size of a disk. */
+export const DISK = 7;
 
 /** An error of a store. */
 export class StoreError extends Error {}
@@ -294,10 +346,68 @@ describe('the tags of a comment', () => {
     expect(text).toContain('The options of a store.');
   });
 
+  it('show a default value in braces, and the version and the author at the end', () => {
+    const page = read('site/1.0.0/en/api/@fx/store/IStoreOptions.html');
+    const text = textOf(page.replace(/<h4[^>]*>/g, '|').replace(/<\/h4>|<li>/g, ':'));
+    expect(text).toContain('|Default::5 items');
+    expect(text).toContain('|Default::{ disk: &#39;a&#39;, &quot;x-y&quot;: 1 }');
+    expect(text).toContain('|Default::{}');
+    expect(text).toContain('|Version::2.1|Author::Somebody');
+    // The signature shows the type, so a tag with only a type gives no empty list.
+    expect(text).not.toContain('|Returns');
+    expect(read('site/1.0.0/fr/api/@fx/store/IStoreOptions.html')).toContain('Auteur');
+  });
+
   it('do not show what is not for the reader', () => {
     const page = read('site/1.0.0/en/api/@fx/store/IStoreOptions.html');
     expect(page).not.toContain('secret of the team');
-    expect(page).not.toContain('Somebody');
+  });
+
+  it('are on the page of a module, from the comment of its file', () => {
+    const page = read('site/1.0.0/en/api/@fx/store/index.html');
+    const [, overview = ''] = /<section id="overview">(.*?)<\/section>/s.exec(page) ?? [];
+    const text = textOf(overview.replace(/<h4[^>]*>/g, '|').replace(/<\/h4>|<li>/g, ':'));
+    expect(text).toContain('A small store.');
+    expect(text).toContain('Count the values');
+    expect(text).toContain('new NamedStore().count; // 0');
+    expect(text).toContain('|Throws::StoreError When the disk is full.');
+    expect(text).toContain('|Notes::One store for each page.');
+    expect(text).toContain('|See also::IStoreOptions');
+    expect(text).toContain('|Version::3|License::MIT|Copyright::2026 The team|Author::The team');
+    expect(overview).toContain('href="IStoreOptions.html"');
+    expect(overview).toMatch(/data-callout="deprecated".*Use the large store/s);
+    const [, header = ''] = /<header class="tdc-module-header">(.*?)<\/header>/s.exec(page) ?? [];
+    expect([...header.matchAll(/data-badge="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      'deprecated',
+      'beta',
+      'since',
+    ]);
+    expect(textOf(header)).toContain('since 1.1.0');
+  });
+
+  it('after a type give the text of a constant', () => {
+    expect(textOf(read('site/1.0.0/en/api/@fx/store/DISK.html'))).toContain('The size of a disk.');
+  });
+});
+
+describe('the page of a constant object', () => {
+  it('has a section for each key, with its comment, its anchor and its search entry', () => {
+    const page = read('site/1.0.0/en/api/@fx/store/LIMITS.html');
+    for (const text of ['The limits of a store.', 'The most values.', 'The first wait.']) {
+      expect(textOf(page)).toContain(text);
+    }
+    expect(page).toContain('id=".values"');
+    expect(page).toContain('id=".waits.first"');
+    expect(read('site/1.0.0/data/search/en.js')).toContain('"LIMITS.waits"');
+  });
+
+  it('is in the group of the variables, and not in the one of the types', () => {
+    const page = read('site/1.0.0/en/api/@fx/store/index.html');
+    const [, variables = ''] = /<details[^>]*id="variables"(.*?)<\/details>/s.exec(page) ?? [];
+    expect(variables).toContain('<code>LIMITS</code>');
+    expect(page).not.toContain('id="type-aliases"');
+    const sidebar = read('site/1.0.0/en/api/@fx/store/LIMITS.html');
+    expect(sidebar).toMatch(/<span>Variables<\/span><\/h2>(?:(?!<\/ul>).)*<span>LIMITS<\/span>/s);
   });
 });
 

@@ -170,7 +170,12 @@ export function headerOf(context: IContext, node: TS.Node): string {
     const typeEnd = node.type?.end ?? node.name.end;
     return `${keyword} ${file.text.slice(node.name.getStart(file), typeEnd)}`;
   }
-  if ((ts.isPropertyDeclaration(node) || ts.isParameter(node)) && node.initializer !== undefined) {
+  if (ts.isPropertyAssignment(node)) {
+    end = node.name.end;
+  } else if (
+    (ts.isPropertyDeclaration(node) || ts.isParameter(node)) &&
+    node.initializer !== undefined
+  ) {
     end = node.initializer.pos;
   } else if (
     ts.isClassLike(node) ||

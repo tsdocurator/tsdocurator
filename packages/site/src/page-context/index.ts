@@ -15,6 +15,7 @@ export { EXPORT_GROUPS } from './page-context.const.ts';
 export {
   docFileOf,
   docOf,
+  groupKindOf,
   heritageLinkHtml,
   hrefOf,
   icon,

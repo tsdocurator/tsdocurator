@@ -13,6 +13,7 @@
  * | A template literal with no substitutions     | The string                    |
  * | `-` before a number                          | The negative number           |
  * | An array or object literal of these          | The array or the object       |
+ * | A key with no value, such as `{ retry }`     | The value of the `const`      |
  * | A `const` with an initializer of these       | The value of the initializer  |
  * | An enum member, such as `Mode.Fast`          | Its constant value            |
  *

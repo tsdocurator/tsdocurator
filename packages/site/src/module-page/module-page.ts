@@ -8,12 +8,20 @@
 
 import type { IProjectModel, IViewNode } from '@tsdocurator/core/model';
 
+import { badgesHtml, blocksHtml, deprecatedHtml, sinceOf } from '../doc-blocks/index.ts';
 import { examplesSection } from '../examples/index.ts';
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { layout, titleHtml } from '../layout/index.ts';
 import type { ICrumb, ITocEntry } from '../layout/layout.types.ts';
 import { moduleLabel, moduleTitle, moduleTrail, moduleTree } from '../module-tree/index.ts';
-import { EXPORT_GROUPS, docFileOf, docOf, icon, renderContext } from '../page-context/index.ts';
+import {
+  EXPORT_GROUPS,
+  docFileOf,
+  docOf,
+  groupKindOf,
+  icon,
+  renderContext,
+} from '../page-context/index.ts';
 import type { IModulePage } from '../plan/plan.types.ts';
 import { descriptionHtml, shortSummaryHtml, summaryHtml } from '../render-doc/index.ts';
 import { moduleIcon } from '../sidebar/index.ts';
@@ -82,7 +90,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
           : `${project.info.dir}/${record.file}`;
     const context = renderContext(site, path, file);
     parts.push(
-      `<section id="overview"><div class="tdc-summary">${summaryHtml(moduleDoc, context)}</div>${descriptionHtml(moduleDoc, context)}</section>`,
+      `<section id="overview">${deprecatedHtml(site, moduleDoc, context)}<div class="tdc-summary">${summaryHtml(moduleDoc, context)}</div>${descriptionHtml(moduleDoc, context)}${blocksHtml(site, path, moduleDoc, context)}</section>`,
     );
     toc.push({ id: 'overview', label: overview });
   } else if (isProjectPage && project.info.manifest.description !== undefined) {
@@ -125,7 +133,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     }
   }
   for (const [groupId, label, groupIcon, kinds] of EXPORT_GROUPS) {
-    const group = page.exports.filter(({ symbol }) => kinds.includes(symbol.kind));
+    const group = page.exports.filter(({ symbol }) => kinds.includes(groupKindOf(symbol)));
     if (group.length === 0) {
       continue;
     }
@@ -166,6 +174,12 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
       ? []
       : [{ label, ...(at === undefined ? {} : { path: at }) }];
   });
+  const since = sinceOf(record?.doc);
+  const badges = badgesHtml(site, {
+    modifiers: [],
+    ...(record?.doc === undefined ? {} : { doc: record.doc }),
+    ...(since === undefined ? {} : { since }),
+  });
   const kindIcon = isProjectPage
     ? 'package'
     : record?.file?.endsWith('.js') === true
@@ -186,7 +200,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
           ]),
     ],
     main: `<article class="tdc-module" data-kind="${escapeHtml(record?.kind ?? 'project')}">
-<header class="tdc-module-header"><p class="tdc-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), '')}</header>
+<header class="tdc-module-header"><p class="tdc-kind">${isProjectPage ? t('role.package', { role: project.info.role }) : t(`kind.${record?.kind ?? 'module-ts'}`)}</p>${titleHtml([kindIcon], escapeHtml(title), badges)}</header>
 ${parts.join('\n')}
 </article>`,
     toc,

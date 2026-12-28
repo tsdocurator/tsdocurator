@@ -1167,6 +1167,11 @@
     margin-block-start: var(--ds-space-2);
   }
 
+  /* The comment of a file can have examples and lists after its text. */
+  .tdc-module > #overview > * + * {
+    margin-block-start: var(--ds-space-3);
+  }
+
   .tdc-member .tdc-member {
     padding-inline-start: var(--ds-space-5);
   }

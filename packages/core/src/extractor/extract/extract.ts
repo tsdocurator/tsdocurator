@@ -8,6 +8,7 @@
 
 import type TS from 'typescript';
 
+import type { IDocComment } from '../../doctree/doctree.types.ts';
 import type {
   IExportEntry,
   IModuleExtraction,
@@ -21,6 +22,7 @@ import type {
 import {
   docOf,
   linksOf,
+  namedTagDoc,
   overloadedDocOf,
   overviewOf,
   parameterDocOf,
@@ -37,6 +39,7 @@ import {
   nameOf,
   relative,
   resolveAlias,
+  valueOf,
 } from '../identity/identity.ts';
 import {
   decoratorsOf,
@@ -117,7 +120,7 @@ function readMembers(
   parentId: TSymbolId,
   members: readonly TS.Node[],
 ): TSymbolId[] {
-  const { ts } = context;
+  const { ts, checker } = context;
   const groups = new Map<string, TS.Declaration[]>();
   for (const member of members) {
     if (
@@ -202,14 +205,16 @@ function readMembers(
         }),
       );
     } else {
-      // Fields: property declarations, property signatures and parameter properties.
+      // Fields: property declarations, property signatures, parameter properties and object keys.
       const node = first as TS.PropertyDeclaration | TS.PropertySignature | TS.ParameterDeclaration;
       const initializer = 'initializer' in node ? node.initializer : undefined;
       const value =
         initializer !== undefined && isSimpleValue(context, initializer)
           ? initializer.getText()
           : undefined;
-      const inner = literalMembers(context, node.type);
+      const inner = ts.isPropertyAssignment(first)
+        ? documentedKeys(context, first.initializer)
+        : literalMembers(context, node.type);
       const paramDoc =
         ts.isParameter(node) && docOf(context, node) === undefined
           ? parameterDocOf(context, node)
@@ -222,7 +227,14 @@ function readMembers(
           parent: parentId,
           declaration: first,
           extra: {
-            type: typeOf(context, node, node.type),
+            // For a key such as `jobs: 10`, the type `10` says nothing more than the value.
+            type:
+              ts.isPropertyAssignment(first) && value !== undefined
+                ? inferred(
+                    context,
+                    checker.getBaseTypeOfLiteralType(checker.getTypeAtLocation(first)),
+                  )
+                : typeOf(context, node, node.type),
             ...(value === undefined ? {} : { value }),
             ...(paramDoc === undefined ? {} : { doc: paramDoc }),
             ...(inner.length === 0 ? {} : { members: readMembers(context, id, inner) }),
@@ -381,7 +393,7 @@ function readSymbol(
   }
   const variableNode = find(ts.isVariableDeclaration);
   if (variableNode !== undefined) {
-    return readVariable(context, variableNode, base);
+    return readVariable(context, id, variableNode, base);
   }
   const typedef = find(
     (node): node is TS.JSDocTypedefTag | TS.JSDocCallbackTag =>
@@ -392,13 +404,16 @@ function readSymbol(
   }
   const assignment = find(ts.isExportAssignment);
   if (assignment !== undefined) {
-    const kind: TSymbolKind = ts.isObjectLiteralExpression(assignment.expression)
+    const value = valueOf(context, assignment.expression);
+    const kind: TSymbolKind = ts.isObjectLiteralExpression(value)
       ? 'object'
-      : ts.isArrayLiteralExpression(assignment.expression)
+      : ts.isArrayLiteralExpression(value)
         ? 'array'
         : 'variable';
+    const keys = documentedKeys(context, value);
     return base(assignment, kind, {
       type: inferred(context, checker.getTypeAtLocation(assignment.expression)),
+      ...(keys.length === 0 ? {} : { members: readMembers(context, id, keys) }),
     });
   }
   return undefined;
@@ -432,26 +447,11 @@ function readTypedef(
     expression !== undefined && ts.isJSDocTypeLiteral(expression)
       ? (expression.jsDocPropertyTags ?? [])
       : [];
-  const members = properties.map((property) => {
-    const propertyName = property.name.getText();
-    return addSymbol(context, `${id}#${propertyName}`, {
-      name: propertyName,
-      kind: 'field',
-      modifiers: [],
-      parent: id,
-      declaration: property,
-      extra: {
-        type:
-          property.typeExpression === undefined
-            ? inferred(context, checker.getTypeAtLocation(property))
-            : writtenType(context, property.typeExpression.type),
-      },
-    });
-  });
   const comment = tag.parent;
   const doc = ts.isJSDoc(comment)
     ? parseComment(context, tag.getSourceFile(), comment.pos, comment.end, comment)
     : undefined;
+  const members = readProperties(context, id, properties, doc);
   const type: ITypeText =
     expression !== undefined &&
     !ts.isJSDocTypeLiteral(expression) &&
@@ -473,27 +473,93 @@ function readTypedef(
 }
 
 /**
+ * @summary Reads the `@property` tags of a `@typedef` as fields.
+ * @description
+ * A tag such as `@property {string} place.city` describes a field of the field `place`.
+ * @param {IContext} context The extraction state.
+ * @param {TSymbolId} parentId The id of the typedef, or of the field that has these fields.
+ * @param {readonly TS.JSDocPropertyLikeTag[]} tags The tags.
+ * @param {IDocComment | undefined} doc The comment with the tags.
+ * @returns {TSymbolId[]} The ids of the fields.
+ */
+function readProperties(
+  context: IContext,
+  parentId: TSymbolId,
+  tags: readonly TS.JSDocPropertyLikeTag[],
+  doc: IDocComment | undefined,
+): TSymbolId[] {
+  const { ts, checker } = context;
+  return tags.map((property) => {
+    const path = property.name.getText();
+    const name = path.slice(path.lastIndexOf('.') + 1);
+    const id = `${parentId}#${name}`;
+    const type = property.typeExpression?.type;
+    const inner =
+      type !== undefined && ts.isJSDocTypeLiteral(type) ? (type.jsDocPropertyTags ?? []) : [];
+    const own = namedTagDoc(doc, 'property', path);
+    return addSymbol(context, id, {
+      name,
+      kind: 'field',
+      modifiers: [],
+      parent: parentId,
+      declaration: property,
+      extra: {
+        type:
+          type === undefined || inner.length > 0
+            ? inferred(context, checker.getTypeAtLocation(type ?? property))
+            : writtenType(context, type),
+        ...(own === undefined ? {} : { doc: own }),
+        ...(inner.length === 0 ? {} : { members: readProperties(context, id, inner, doc) }),
+      },
+    });
+  });
+}
+
+/**
+ * @summary Returns the keys of a constant object, when at least one of them has a comment.
+ * @description
+ * An object such as `{ /** The most jobs. *\/ jobs: 10 }` is an API of its own, and its page lists the
+ * keys. For an object with no such comment, the page shows the type, and that is enough.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Expression | undefined} value The value of the constant.
+ * @returns {readonly TS.ObjectLiteralElementLike[]} All the keys with a name, or an empty list.
+ */
+function documentedKeys(
+  context: IContext,
+  value: TS.Expression | undefined,
+): readonly TS.ObjectLiteralElementLike[] {
+  const { ts } = context;
+  const object = value === undefined ? undefined : valueOf(context, value);
+  if (object === undefined || !ts.isObjectLiteralExpression(object)) {
+    return [];
+  }
+  const keys = object.properties.filter((key) => !ts.isSpreadAssignment(key));
+  return keys.some(
+    (key) =>
+      docOf(context, key) !== undefined ||
+      (ts.isPropertyAssignment(key) && documentedKeys(context, key.initializer).length > 0),
+  )
+    ? keys
+    : [];
+}
+
+/**
  * @summary Reads a variable: a function when its value is a function, else a variable, an array or an object.
  * @param {IContext} context The extraction state.
+ * @param {TSymbolId} id The id of the variable.
  * @param {TS.VariableDeclaration} node The declaration.
  * @param {Function} base Adds the symbol with its kind and extra members.
  * @returns {TSymbolId} The id.
  */
 function readVariable(
   context: IContext,
+  id: TSymbolId,
   node: TS.VariableDeclaration,
   base: (declaration: TS.Declaration, kind: TSymbolKind, extra: Partial<ITypeData>) => TSymbolId,
 ): TSymbolId {
   const { ts, checker } = context;
-  let initializer = node.initializer;
-  while (
-    initializer !== undefined &&
-    (ts.isParenthesizedExpression(initializer) ||
-      ts.isAsExpression(initializer) ||
-      ts.isSatisfiesExpression(initializer))
-  ) {
-    initializer = initializer.expression;
-  }
+  const initializer =
+    node.initializer === undefined ? undefined : valueOf(context, node.initializer);
   if (
     initializer !== undefined &&
     (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
@@ -522,7 +588,12 @@ function readVariable(
     constant && initializer !== undefined && isSimpleValue(context, initializer)
       ? initializer.getText()
       : undefined;
-  return base(node, kind, { type, ...(value === undefined ? {} : { value }) });
+  const keys = constant ? documentedKeys(context, initializer) : [];
+  return base(node, kind, {
+    type,
+    ...(value === undefined ? {} : { value }),
+    ...(keys.length === 0 ? {} : { members: readMembers(context, id, keys) }),
+  });
 }
 
 /**

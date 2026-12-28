@@ -11,7 +11,7 @@ import type { IProjectModel, IViewNode } from '@tsdocurator/core/model';
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import type { IShell } from '../layout/layout.types.ts';
 import { moduleLabel, moduleTrail, moduleTree } from '../module-tree/index.ts';
-import { EXPORT_GROUPS, icon } from '../page-context/index.ts';
+import { EXPORT_GROUPS, groupKindOf, icon } from '../page-context/index.ts';
 import type { IPageRegion } from '../page-writer/page-writer.types.ts';
 import type { ISiteContext } from '../site.types.ts';
 import { relativeUrl } from '../urls/index.ts';
@@ -41,7 +41,7 @@ export function sidebarHtml(site: ISiteContext, shell: IShell): string {
     html += `<a class="tdc-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
     for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
       const group = page.exports
-        .filter(({ symbol }) => kinds.includes(symbol.kind))
+        .filter(({ symbol }) => kinds.includes(groupKindOf(symbol)))
         .sort((a, b) => NAME_ORDER.compare(a.name, b.name));
       if (group.length === 0) {
         continue;

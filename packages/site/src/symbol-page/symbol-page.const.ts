@@ -37,22 +37,3 @@ export const MEMBER_GROUPS: readonly TSymbolGroup[] = Object.freeze<TSymbolGroup
     ],
   ],
 ]);
-
-/**
- * @summary The icons of the badges that are not modifiers.
- * @type {Readonly<Record<string, string>>}
- */
-export const BADGE_ICONS: Readonly<Record<string, string>> = Object.freeze({
-  /** A deprecated symbol. */
-  deprecated: 'warning',
-  /** A beta symbol. */
-  beta: 'info',
-  /** An alpha symbol. */
-  alpha: 'info',
-  /** An experimental symbol. */
-  experimental: 'info',
-  /** An internal symbol. */
-  internal: 'lock',
-  /** The version that added the symbol. */
-  since: 'since',
-});

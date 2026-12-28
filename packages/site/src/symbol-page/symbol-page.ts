@@ -9,6 +9,7 @@
 import type { IBlockTagNode, IDocComment } from '@tsdocurator/core/doctree';
 import type { IDocSymbol, ILinkTarget, TSymbolRef } from '@tsdocurator/core/model';
 
+import { badgesHtml, blocksHtml, deprecatedHtml } from '../doc-blocks/index.ts';
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { layout, titleHtml } from '../layout/index.ts';
 import type { ITocEntry } from '../layout/layout.types.ts';
@@ -23,156 +24,13 @@ import {
 import { isPrivate } from '../plan/index.ts';
 import type { ISymbolPage } from '../plan/plan.types.ts';
 import type { IHeritageLink } from '../relations/relations.types.ts';
-import {
-  blocksOf,
-  descriptionHtml,
-  inlineHtml,
-  otherBlocks,
-  summaryHtml,
-} from '../render-doc/index.ts';
+import { blocksOf, descriptionHtml, inlineHtml, summaryHtml } from '../render-doc/index.ts';
 import type { IRenderContext } from '../render-doc/render-doc.types.ts';
 import { signaturesHtml } from '../signature/index.ts';
 import type { ISiteContext } from '../site.types.ts';
 import { anchorFor, relativeUrl } from '../urls/index.ts';
-import { BADGE_ICONS, MEMBER_GROUPS } from './symbol-page.const.ts';
+import { MEMBER_GROUPS } from './symbol-page.const.ts';
 import { memberLabel } from './symbol-page.utils.ts';
-
-/**
- * @summary Writes the badges of a symbol: modifiers, release tags, deprecation and version, each with its icon.
- * @param {ISiteContext} site The site, for the names of the badges.
- * @param {IDocSymbol} symbol The symbol.
- * @returns {string} The HTML of the badge list, or `''`.
- * @internal
- */
-export function badgesHtml(site: ISiteContext, symbol: IDocSymbol): string {
-  const text = site.i18n.text;
-  const badges: Array<readonly [name: string, label: string]> = symbol.modifiers.map(
-    (modifier) => [modifier, text(`modifier.${modifier}`)] as const,
-  );
-  for (const tag of ['deprecated', 'beta', 'alpha', 'experimental', 'internal']) {
-    if (blocksOf(symbol.doc, tag).length > 0) {
-      badges.push([tag, text(`modifier.${tag}`)]);
-    }
-  }
-  if (symbol.since !== undefined) {
-    badges.push(['since', text('doc.since', { version: symbol.since })]);
-  }
-  if (badges.length === 0) {
-    return '';
-  }
-  // Each badge is an icon. The icons overlap like an avatar group, and a badge widens to
-  // show its text on hover or keyboard focus. The text stays in the page for screen readers.
-  const items = badges.map(([name, label]) => {
-    const badgeIcon = Object.hasOwn(BADGE_ICONS, name) ? (BADGE_ICONS[name] as string) : name;
-    return `<li class="tdc-badge" data-badge="${escapeHtml(name)}" tabindex="0" title="${escapeHtml(label)}">${icon(badgeIcon, true)}<span class="tdc-badge-text">${escapeHtml(label)}</span></li>`;
-  });
-  return `<ul class="tdc-badges" aria-label="${site.i18n.t('doc.badges')}">${items.join('')}</ul>`;
-}
-
-/**
- * @summary Writes a list of block tags with a title, such as the `@throws` or `@see` of a symbol.
- * @param {string} title The HTML of the title of the list.
- * @param {readonly IBlockTagNode[]} blocks The blocks.
- * @param {IRenderContext} context The link context.
- * @param {(block: IBlockTagNode) => string} [prefix] Writes the part before the content of a block.
- * @returns {string} The HTML, or `''` when there are no blocks.
- */
-function blockList(
-  title: string,
-  blocks: readonly IBlockTagNode[],
-  context: IRenderContext,
-  prefix: (block: IBlockTagNode) => string = () => '',
-): string {
-  if (blocks.length === 0) {
-    return '';
-  }
-  const items = blocks
-    .map((block) => `<li>${prefix(block)}${inlineHtml(block.content, context)}</li>`)
-    .join('');
-  return `<h4 class="tdc-block-title">${title}</h4><ul class="tdc-block-list">${items}</ul>`;
-}
-
-/**
- * @summary Writes the notes of a comment that say why a symbol is deprecated.
- * @param {ISiteContext} site The site.
- * @param {IDocComment | undefined} doc The comment.
- * @param {IRenderContext} context The link context.
- * @returns {string} The HTML, or `''`.
- */
-function deprecatedHtml(
-  site: ISiteContext,
-  doc: IDocComment | undefined,
-  context: IRenderContext,
-): string {
-  return blocksOf(doc, 'deprecated')
-    .map(
-      (block) =>
-        `<div class="tdc-callout" data-callout="deprecated"><p><strong>${site.i18n.t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
-    )
-    .join('');
-}
-
-/**
- * @summary Writes the blocks of a comment after its parameters: type parameters, returns, throws, examples, notes and see-also.
- * @param {ISiteContext} site The site.
- * @param {string} path The output path of the page.
- * @param {IDocComment | undefined} doc The comment of a symbol, or of one overload.
- * @param {IRenderContext} context The link context.
- * @returns {string} The HTML.
- */
-function blocksHtml(
-  site: ISiteContext,
-  path: string,
-  doc: IDocComment | undefined,
-  context: IRenderContext,
-): string {
-  const t = site.i18n.t;
-  const href = (target: ILinkTarget): string | undefined => hrefOf(site, path, target);
-  const parts: string[] = [];
-  parts.push(
-    blockList(
-      t('doc.typeParameters'),
-      blocksOf(doc, 'template'),
-      context,
-      (block) => `<code>${escapeHtml(block.parameter?.name ?? '')}</code> `,
-    ),
-  );
-  parts.push(blockList(t('doc.returns'), blocksOf(doc, 'returns'), context));
-  parts.push(
-    blockList(t('doc.throws'), blocksOf(doc, 'throws'), context, (block) =>
-      block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
-    ),
-  );
-  parts.push(blockList(t('doc.default'), blocksOf(doc, 'defaultValue'), context));
-  for (const example of blocksOf(doc, 'example')) {
-    parts.push(
-      `<div class="tdc-example">${example.title === undefined ? '' : `<p class="tdc-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
-    );
-  }
-  parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
-  for (const [name, blocks] of otherBlocks(doc)) {
-    // The tag "@rateLimit" gives the title "Rate limit". A project can have any tag, so it has no translation.
-    const words = name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase();
-    const title = escapeHtml(`${words.charAt(0).toUpperCase()}${words.slice(1)}`);
-    parts.push(
-      blockList(title, blocks, context, (block) =>
-        block.type === undefined ? '' : `<code>${escapeHtml(block.type.text)}</code> `,
-      ),
-    );
-  }
-  parts.push(
-    blockList(t('doc.seeAlso'), blocksOf(doc, 'see'), context, (block) => {
-      if (block.reference === undefined) {
-        return '';
-      }
-      const target = site.linkAt(context.file, block.range.start);
-      const url = target === undefined ? undefined : href(target);
-      const label = `<code>${escapeHtml(block.reference.text)}</code>`;
-      return url === undefined ? `${label} ` : `<a href="${escapeUrl(url)}">${label}</a> `;
-    }),
-  );
-  return parts.join('');
-}
 
 /**
  * @summary Writes the details of a symbol: deprecation, summary, description, signatures, parameters, returns, throws, examples and see-also.

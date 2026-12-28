@@ -92,8 +92,8 @@ export function isStatic(context: IContext, declaration: TS.Declaration): boolea
 /**
  * @summary Returns the id of a declaration: its file, the names of its parents and its name.
  * @description
- * Instance members follow `#`. Static members, namespace members and enum members follow `.`.
- * A parameter property belongs to its class.
+ * Instance members follow `#`. Static members, namespace members, enum members and the keys of a
+ * constant object follow `.`. A parameter property belongs to its class.
  * @param {IContext} context The extraction state.
  * @param {TS.Declaration} declaration The declaration.
  * @returns {TSymbolId} The id.
@@ -116,6 +116,10 @@ export function idOf(context: IContext, declaration: TS.Declaration): TSymbolId 
   const owner = ts.isTypeLiteralNode(parent) ? literalOwner(context, parent) : undefined;
   if (owner !== undefined) {
     return `${idOf(context, owner)}#${name}`;
+  }
+  const holder = ts.isObjectLiteralExpression(parent) ? objectOwner(context, parent) : undefined;
+  if (holder !== undefined) {
+    return `${idOf(context, holder)}.${name}`;
   }
   if (ts.isModuleBlock(container)) {
     return `${idOf(context, container.parent)}.${name}`;
@@ -144,6 +148,60 @@ function literalOwner(context: IContext, literal: TS.TypeLiteralNode): TS.Declar
     (ts.isParameter(node) && ts.isConstructorDeclaration(node.parent))
     ? node
     : undefined;
+}
+
+/**
+ * @summary Finds the declaration whose value is an object: `const LIMITS = { … }`, a key of such an object, or `export default { … }`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.ObjectLiteralExpression} literal The object.
+ * @returns {TS.Declaration | undefined} The declaration, or `undefined` for an object in another place, such as an argument.
+ */
+function objectOwner(
+  context: IContext,
+  literal: TS.ObjectLiteralExpression,
+): TS.Declaration | undefined {
+  const { ts } = context;
+  let node: TS.Node = literal.parent;
+  while (ts.isExpression(node) && valueOf(context, node) === literal) {
+    node = node.parent;
+  }
+  return ts.isVariableDeclaration(node) ||
+    ts.isPropertyAssignment(node) ||
+    ts.isExportAssignment(node)
+    ? node
+    : undefined;
+}
+
+/**
+ * @summary Returns the expression that gives a value, without the parts around it that do not change its keys.
+ * @description
+ * These parts are parentheses, `as`, `satisfies` and `Object.freeze(…)`.
+ * @param {IContext} context The extraction state.
+ * @param {TS.Expression} expression The expression.
+ * @returns {TS.Expression} The inner expression.
+ */
+export function valueOf(context: IContext, expression: TS.Expression): TS.Expression {
+  const { ts } = context;
+  let value = expression;
+  while (true) {
+    if (
+      ts.isParenthesizedExpression(value) ||
+      ts.isAsExpression(value) ||
+      ts.isSatisfiesExpression(value)
+    ) {
+      value = value.expression;
+      continue;
+    }
+    const [only] = ts.isCallExpression(value) ? value.arguments : [];
+    if (
+      only === undefined ||
+      !ts.isCallExpression(value) ||
+      value.expression.getText() !== 'Object.freeze'
+    ) {
+      return value;
+    }
+    value = only;
+  }
 }
 
 /**

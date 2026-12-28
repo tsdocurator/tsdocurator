@@ -6,7 +6,7 @@
 
 <!-- example id="core/evaluate" runtime="none" -->
 
-The function reads literals, arrays, objects and the names of other constants. A call has no value here, because the code does not run.
+The function reads literals, arrays, objects, the members of enums and the names of other constants. A call has no value here, because the code does not run.
 
 ```ts file=main.ts
 import ts from 'typescript';
@@ -16,8 +16,9 @@ import { evaluate } from '@tsdocurator/core/extractor';
 // A program with one file, which is in memory.
 const file = '/shop/src/index.ts';
 const code = `
-const DELAYS = [1, 2, 4];
-export const LIMITS = { jobs: 10, delays: DELAYS, open: true } as const;
+enum Mode { Slow, Fast }
+const delays = [1, 2, 4];
+export const LIMITS = { jobs: 10, delays, mode: Mode.Fast } as const;
 export const NOW = Date.now();
 `;
 const host = ts.createCompilerHost({});
@@ -38,7 +39,7 @@ for (const statement of program.getSourceFile(file)?.statements ?? []) {
 ```
 
 ```text output
-DELAYS [1,2,4]
-LIMITS {"jobs":10,"delays":[1,2,4],"open":true}
+delays [1,2,4]
+LIMITS {"jobs":10,"delays":[1,2,4],"mode":1}
 NOW undefined
 ```

@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of the comment that a symbol gets when a file has more than one place for it: parameter properties, overloads and file overviews.
+ * @summary Tests of the comment that a symbol gets when a file has more than one place for it: parameter properties, overloads, file overviews, typedefs and the keys of an object.
  * @author MathAid
  */
 
@@ -48,16 +48,23 @@ describe.each(TYPESCRIPTS)(
   (typescript) => {
     /**
      * @summary Extracts one source file.
-     * @param {string} source The text of `index.ts`.
+     * @param {string} source The text of the file.
+     * @param {string} [file] The name of the file. Default: `index.ts`.
      * @returns {IProjectExtraction} The extraction.
      */
-    const extract = (source: string): IProjectExtraction => {
-      writeFileSync(join(root, 'index.ts'), source);
+    const extract = (source: string, file = 'index.ts'): IProjectExtraction => {
+      writeFileSync(join(root, file), source);
       writeFileSync(
         join(root, 'tsconfig.json'),
         JSON.stringify({
-          compilerOptions: { target: 'ES2022', module: 'ESNext', types: [], noEmit: true },
-          files: ['index.ts'],
+          compilerOptions: {
+            target: 'ES2022',
+            module: 'ESNext',
+            types: [],
+            noEmit: true,
+            allowJs: true,
+          },
+          files: [file],
         }),
       );
       return extractProject({
@@ -277,6 +284,149 @@ export const one = 1;
 `);
       expect(result.symbols['index.ts:one']?.doc).toBeUndefined();
       expect(textOf(result.modules[0]?.doc)).toContain('@summary The file.');
+      expect(problemsOf(result)).toEqual([]);
+    });
+
+    it('takes the text after a type as the summary, or as more of the description', () => {
+      const { symbols } = extract(`/** @type {number} The size of a page, as in {@link ROWS}. */
+export const SIZE = 5;
+
+/**
+ * @summary The rows.
+ * @type {number} A page never has more.
+ */
+export const ROWS = 9;
+
+/** @type {number} */
+export const NONE = 1;
+`);
+      expect(textOf(symbols['index.ts:SIZE']?.doc)).toEqual([
+        'The size of a page, as in .',
+        '@type ',
+      ]);
+      expect(symbols['index.ts:SIZE']?.links.map((link) => link.target)).toEqual(['index.ts:ROWS']);
+      expect(textOf(symbols['index.ts:ROWS']?.doc)).toEqual([
+        '',
+        '@summary The rows.',
+        '@type ',
+        '@description A page never has more.',
+      ]);
+      expect(textOf(symbols['index.ts:NONE']?.doc)).toEqual(['', '@type ']);
+    });
+
+    it('takes the text of @constant, without the name when the name is a label', () => {
+      const { symbols } = extract(`/** @constant {number} ONE The first. */
+export const ONE = 1;
+/** @const {number} TWO - the second. */
+export const TWO = 2;
+/** @constant {3} THREE is \`3\`. */
+export const THREE = 3;
+/** @constant {number} FOUR */
+export const FOUR = 4;
+/** @enum {string} The modes. */
+export const MODES = { fast: 'f' };
+/** A box. */
+export class Box {
+  /** @member {number} size The size of the box. */
+  size = 1;
+}
+`);
+      const texts = ['ONE', 'TWO', 'THREE', 'FOUR'].map(
+        (name) => textOf(symbols[`index.ts:${name}`]?.doc)[0],
+      );
+      expect(texts).toEqual(['The first.', 'the second.', 'THREE is 3.', '']);
+      expect(textOf(symbols['index.ts:MODES']?.doc)[0]).toBe('The modes.');
+      expect(textOf(symbols['index.ts:Box#size']?.doc)[0]).toBe('The size of the box.');
+    });
+
+    it('gives a field of a @typedef the text of its @property', () => {
+      const { symbols } = extract(
+        `/**
+ * An address.
+ * @typedef {object} Address
+ * @property {string} city The city, see {@link main}.
+ * @property {number} [zip=1] The code of the city.
+ * @property {boolean} old
+ * @property {object} place The place.
+ * @property {number} place.x How far to the east.
+ */
+
+/** Starts. */
+export function main() {}
+`,
+        'index.js',
+      );
+      const doc = (name: string): string[] => textOf(symbols[`index.js:Address#${name}`]?.doc);
+      expect(doc('city')).toEqual(['The city, see .']);
+      expect(symbols['index.js:Address#city']?.links.map((link) => link.target)).toEqual([
+        'index.js:main',
+      ]);
+      expect(doc('zip')).toEqual(['The code of the city.']);
+      expect(symbols['index.js:Address#old']).toMatchObject({
+        modifiers: [],
+        type: { text: 'boolean' },
+      });
+      expect(doc('old')).toEqual([]);
+      expect(doc('place')).toEqual(['The place.']);
+      expect(symbols['index.js:Address#place']?.members).toEqual(['index.js:Address#place#x']);
+      expect(doc('place#x')).toEqual(['How far to the east.']);
+    });
+
+    it('reads the keys of a constant object when a key has a comment', () => {
+      const result = extract(`/** The limits, such as {@link LIMITS.jobs}. */
+export const LIMITS = Object.freeze({
+  /** The most jobs. */
+  jobs: 10,
+  open: true,
+  /** The waits. */
+  delays: {
+    /** The first wait. */
+    first: 5,
+  },
+  /**
+   * Makes a key.
+   * @param name The name.
+   */
+  key(name: string): string {
+    return name;
+  },
+} as const);
+
+/** No key has a comment. */
+export const PLAIN = { jobs: 10 };
+
+/** The list of a function is not a constant. */
+export const made = Object.keys({
+  /** Not a key of a constant. */
+  jobs: 10,
+});
+
+export default {
+  /** The mode. */
+  mode: 'fast',
+};
+`);
+      const { symbols } = result;
+      expect(symbols['index.ts:LIMITS']).toMatchObject({
+        kind: 'object',
+        members: ['jobs', 'open', 'delays', 'key'].map((name) => `index.ts:LIMITS.${name}`),
+      });
+      expect(symbols['index.ts:LIMITS']?.links[0]?.target).toBe('index.ts:LIMITS.jobs');
+      expect(symbols['index.ts:LIMITS.jobs']).toMatchObject({
+        kind: 'field',
+        text: 'jobs',
+        type: { text: 'number' },
+        value: '10',
+        parent: 'index.ts:LIMITS',
+      });
+      expect(textOf(symbols['index.ts:LIMITS.jobs']?.doc)).toEqual(['The most jobs.']);
+      expect(symbols['index.ts:LIMITS.open']?.doc).toBeUndefined();
+      expect(textOf(symbols['index.ts:LIMITS.delays.first']?.doc)).toEqual(['The first wait.']);
+      expect(symbols['index.ts:LIMITS.key']).toMatchObject({ kind: 'method' });
+      expect(symbols['index.ts:LIMITS.key']?.signatures).toHaveLength(1);
+      expect(symbols['index.ts:PLAIN']?.members).toBeUndefined();
+      expect(symbols['index.ts:made']?.members).toBeUndefined();
+      expect(symbols['index.ts:default']?.members).toEqual(['index.ts:default.mode']);
       expect(problemsOf(result)).toEqual([]);
     });
   },

@@ -24,4 +24,5 @@ export {
   relative,
   resolveAlias,
   targetOf,
+  valueOf,
 } from './identity.ts';

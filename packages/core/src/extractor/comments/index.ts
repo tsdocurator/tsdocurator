@@ -19,6 +19,7 @@
 export {
   docOf,
   linksOf,
+  namedTagDoc,
   overloadedDocOf,
   overviewOf,
   parameterDocOf,

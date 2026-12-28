@@ -27,7 +27,7 @@ console.log(registry.get('route')?.syntax, registry.get('param')?.syntax);
 ```text output
 [ 'route' ]
 [
-  'A tag in The tsdoc.json file has no valid "tagName", such as "@route".'
+  'A tag in the tsdoc.json file has no valid "tagName", such as "@route".'
 ]
 text parameter
 ```

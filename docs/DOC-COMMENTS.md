@@ -106,6 +106,9 @@ Write the name in the first column. A tool also reads the names in the second. N
 | `@see`         |                                | A reference, a link or a text, for more to read.                                    |
 | `@deprecated`  |                                | Do not use it. The text says what to use instead.                                   |
 | `@since`       |                                | The version that added it. The text is the version only: `@since 1.2.0`.            |
+| `@version`     |                                | The version of a file that has its own versions. A library uses `@since`.           |
+| `@author`      |                                | Who wrote it. Most projects write it in the comment of a file only.                 |
+| `@license`, `@copyright` |                    | The terms of a file with terms of its own, such as a copy from another project.     |
 | `@todo`        |                                | Work that is open. The reader sees it, so write it for the reader.                  |
 | `@privateRemarks` |                             | A text for the people who change the code. No page shows it.                        |
 
@@ -118,7 +121,7 @@ Write the name in the first column. A tool also reads the names in the second. N
 | `@returns`      | `@return`                | What the function gives, and when.                                                            |
 | `@throws`       | `@throw`, `@exception`   | One error class and its reason. One tag for each class.                                       |
 | `@yields`       | `@yield`                 | What a generator gives at each step.                                                          |
-| `@defaultValue` | `@default`               | The value when the caller gives none. Write the value as text or as a code span, not in braces. |
+| `@defaultValue` | `@default`               | The value when the caller gives none. Write the value as a code span. The form in braces, `@default {5}`, means the same. |
 
 - Document all the parameters or none. A list with a hole looks like a mistake, and usually it is one.
 - For a parameter that is an object, `@param {string} options.name` documents one field. When the object has a named type, document the fields on that type instead.
@@ -139,6 +142,13 @@ These tags take no text. Put the reason in the description.
 ### Tags that a compiler makes unnecessary
 
 TypeScript, and modern JavaScript, already say these. Do not write them there: `@abstract`, `@async`, `@class`, `@constructor`, `@enum`, `@extends`, `@function`, `@generator`, `@implements`, `@interface`, `@member`, `@method`, `@name`, `@namespace`, `@override`, `@readonly`, `@static`, `@type`. A tool reads them and does not complain, because old code has them.
+
+The text of most of these tags is a name or a relation, such as `@name queue` or `@implements {IQueue}`. The code has the fact, so a page shows it from there. `@type`, `@constant`, `@enum` and `@member` can have a sentence after the type, and that sentence is for the reader. It is a part of the description. It is the summary when the comment has no other text:
+
+```js
+/** @type {number} The largest number of jobs. */
+export const LIMIT = 10;
+```
 
 `@decorator` is the exception. A function that is a decorator looks like each other function, so the tag tells the reader.
 
@@ -198,6 +208,7 @@ The first comment of a file describes the file when it has one of these tags: `@
 - A comment with no such tag belongs to the first declaration, even when it is the first text of the file.
 - Such a tag above a class or a function is a mistake. A tool reports it, and it keeps the text for the symbol.
 - When more than one entry point exports a symbol, `@canonical @scope/pkg/path:` names the import path that a user should write. The page of the symbol is there. The colon at the end says that the reference is a module.
+- The other tags work here also: `@example`, `@throws`, `@note`, `@see`, `@since`, `@deprecated` and the release tags. They speak about the module as a whole.
 - The page of a module shows the overview of its barrel, `index.ts`. So write the text for a user there, and the text for the next developer in the other files.
 
 ## Overloads, inheritance and members
@@ -205,6 +216,8 @@ The first comment of a file describes the file when it has one of these tags: `@
 - **Overloads.** Give each overload its own comment, because a caller sees the overloads. The implementation has none. A union type is better than an overload when the result does not change.
 - **Inheritance.** A member with no comment gets the comment of the member that it overrides or implements. With `{@inheritDoc}`, you can add your own words to it. A `@param`, a `@returns` or a `@throws` of your own replaces the inherited one, and the others stay.
 - **Fields.** Each field has its own comment. The comment of the interface does not replace it, because a hover card and a search result show the field alone.
+- **Keys of a constant object.** `export const LIMITS = { … } as const` is an API like an `enum`, so each key has its own comment. The page lists all the keys when at least one of them has a comment. For a table that only the code reads, the comment of the constant is enough.
+- **Fields of a `@typedef`.** The text of `@property {number} size The size.` is the comment of the field.
 - **Parameter properties.** `constructor(readonly size: number)` declares a field. The `@param size` of the constructor is its comment.
 
 ## Examples
@@ -276,18 +289,13 @@ These are the problems to look for. The names are the codes of tsdocurator:
 
 ## What tsdocurator does not do yet
 
-The manifesto says that no text is lost in silence. These parts of tsdocurator do not obey it on the date of this draft. Each one was tested with a build:
+The manifesto says that no text is lost in silence. These parts of tsdocurator do not obey it yet. Each one was tested with a build:
 
 | Part                                                                                | Today                                                          |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `@hidden` and `@ignore`                                                             | The symbol stays in the docs (M13). Only `@internal` works, with `visibility: 'public'`. |
 | Private members, and declarations with no `export`                                  | No page shows them (M13).                                      |
-| `@example`, `@see`, `@throws`, `@since` and `@deprecated` in the comment of a file  | The page of the module shows the summary and the description only. |
 | The overview of a file whose symbols all have their page at a barrel                | The file has no page, so nobody sees it (M13).                 |
-| `@defaultValue {5}` with the value in braces                                        | The page shows an empty entry.                                 |
-| `@version`, `@author`, `@constant`, and the text after the type of `@type`          | The parser reads them. No page shows them, and no message says so. |
-| The text of a `@property` in a `@typedef`                                           | The field has no text, and `lint` says that it has no comment. |
-| The comments on the keys of a constant object                                       | No page shows them.                                            |
 
 ## Sources
 

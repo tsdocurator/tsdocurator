@@ -59,10 +59,17 @@ describe('readTsdocConfig', () => {
     expect(config.noStandardTags).toBe(true);
     expect(config.definitions).toEqual([]);
     expect(config.problems).toHaveLength(5);
+    // The name of the file can stand in the middle of a message, so it has no capital.
+    expect(config.problems.filter((problem) => problem.includes('The tsdoc.json'))).toEqual([]);
   });
 
   it('reports an extends entry when there is no loader', () => {
-    expect(readTsdocConfig({ extends: ['a.json'] }).problems).toHaveLength(1);
+    expect(readTsdocConfig({ extends: ['a.json'] }).problems).toEqual([
+      '"extends" in the tsdoc.json file names "a.json", but no loader was given.',
+    ]);
+    expect(readTsdocConfig([]).problems).toEqual([
+      'The content of the tsdoc.json file is not a JSON object.',
+    ]);
   });
 });
 

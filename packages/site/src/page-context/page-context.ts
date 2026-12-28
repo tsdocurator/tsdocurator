@@ -7,7 +7,7 @@
  */
 
 import type { IDocComment } from '@tsdocurator/core/doctree';
-import type { IDocSymbol, ILinkTarget, IProjectModel } from '@tsdocurator/core/model';
+import type { IDocSymbol, ILinkTarget, IProjectModel, TSymbolKind } from '@tsdocurator/core/model';
 import { resolveLocalLink } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
@@ -25,6 +25,22 @@ import { relativeUrl } from '../urls/index.ts';
  */
 export function icon(name: string, small = false): string {
   return `<span class="tdc-icon${small ? ' tdc-icon-small' : ''} tdc-i-${escapeHtml(name)}" aria-hidden="true"></span>`;
+}
+
+/**
+ * @summary Returns the kind that decides the group of a symbol in a list.
+ * @description
+ * The model has one kind, `object`, for a type alias of an object type and for a constant with an
+ * object as its value. A reader looks for the first one in the types and for the other one in the
+ * variables.
+ * @param {IDocSymbol} symbol The symbol.
+ * @returns {TSymbolKind} `variable` for such a constant, and the kind of the symbol for each other symbol.
+ * @internal
+ */
+export function groupKindOf(symbol: IDocSymbol): TSymbolKind {
+  return symbol.kind === 'object' && /^(?:(?:const|let|var)\s|default$)/.test(symbol.text)
+    ? 'variable'
+    : symbol.kind;
 }
 
 /**

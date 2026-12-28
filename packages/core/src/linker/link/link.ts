@@ -94,7 +94,9 @@ function assign(
     if (member === undefined) {
       continue;
     }
+    // The id of a key of a constant object has a dot also, as in the code: LIMITS.jobs.
     const dot =
+      memberId.startsWith(`${id}.`) ||
       member.modifiers.includes('static') ||
       member.kind === 'enum-member' ||
       DOT_PARENTS.includes(symbol.kind);

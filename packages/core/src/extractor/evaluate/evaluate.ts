@@ -97,8 +97,7 @@ export function evaluate(
     return evaluateObject(ts, checker, expression, depth);
   }
   if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
-    const constant = checker.getConstantValue(expression);
-    return constant;
+    return enumValue(ts, checker, expression);
   }
   if (ts.isIdentifier(expression)) {
     return evaluateIdentifier(ts, checker, expression, depth);
@@ -133,7 +132,13 @@ function evaluateObject(
       value = evaluate(ts, checker, property.initializer, depth);
     } else if (ts.isShorthandPropertyAssignment(property)) {
       key = property.name.text;
-      value = evaluateIdentifier(ts, checker, property.name, depth);
+      // The name is a key and a variable at the same time. The type checker gives the key first.
+      value = constantValue(
+        ts,
+        checker,
+        checker.getShorthandAssignmentValueSymbol(property),
+        depth,
+      );
     }
     if (key === undefined || value === undefined) {
       return undefined;
@@ -141,6 +146,28 @@ function evaluateObject(
     result[key] = value;
   }
   return result;
+}
+
+/**
+ * @summary Returns the value of a member of an enum, such as `Mode.Fast` or `Mode['Fast']`.
+ * @param {typeof TS} ts The TypeScript module of the project.
+ * @param {TS.TypeChecker} checker The type checker.
+ * @param {TS.PropertyAccessExpression | TS.ElementAccessExpression} expression The expression.
+ * @returns {TJsonValue | undefined} The value, or `undefined` when the expression is not a member of an enum, or when only a run of the code gives the value.
+ */
+function enumValue(
+  ts: typeof TS,
+  checker: TS.TypeChecker,
+  expression: TS.PropertyAccessExpression | TS.ElementAccessExpression,
+): TJsonValue | undefined {
+  // For the expression itself, the checker gives a value only when the enum is a `const enum`.
+  const name = ts.isPropertyAccessExpression(expression)
+    ? expression.name
+    : expression.argumentExpression;
+  const member = checker.getSymbolAtLocation(name)?.valueDeclaration;
+  return member !== undefined && ts.isEnumMember(member)
+    ? checker.getConstantValue(member)
+    : undefined;
 }
 
 /**
@@ -157,14 +184,30 @@ function evaluateIdentifier(
   identifier: TS.Identifier,
   depth: number,
 ): TJsonValue | undefined {
-  if (identifier.text === 'undefined') {
-    return undefined;
-  }
-  let symbol = checker.getSymbolAtLocation(identifier);
-  if (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
-    symbol = checker.getAliasedSymbol(symbol);
-  }
-  const declaration = symbol?.valueDeclaration;
+  return identifier.text === 'undefined'
+    ? undefined
+    : constantValue(ts, checker, checker.getSymbolAtLocation(identifier), depth);
+}
+
+/**
+ * @summary Computes the value of a `const` with an initializer, also when a file imports it.
+ * @param {typeof TS} ts The TypeScript module of the project.
+ * @param {TS.TypeChecker} checker The type checker.
+ * @param {TS.Symbol | undefined} symbol The symbol of the name, or `undefined` when the checker has none.
+ * @param {number} depth How many `const` references the evaluator has followed.
+ * @returns {TJsonValue | undefined} The value, or `undefined`.
+ */
+function constantValue(
+  ts: typeof TS,
+  checker: TS.TypeChecker,
+  symbol: TS.Symbol | undefined,
+  depth: number,
+): TJsonValue | undefined {
+  const target =
+    symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0
+      ? checker.getAliasedSymbol(symbol)
+      : symbol;
+  const declaration = target?.valueDeclaration;
   if (
     declaration === undefined ||
     !ts.isVariableDeclaration(declaration) ||
