@@ -1,5 +1,6 @@
 # Publishes the website of tsdocurator on Cloudflare (tools/docs-site/README.md).
 #
+#   a push to main                              publishes main, after CI passed
 #   release.yml                                 calls it for each release
 #   gh workflow run docs.yml --ref v0.1.0       publishes the site of that release again
 #
@@ -9,24 +10,37 @@
 name: Docs
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: docs
-  cancel-in-progress: false
-
 jobs:
   deploy:
     name: Deploy
-    if: vars.DEPLOY_DOCS == 'true'
+    # A pull request also starts CI, and its code can come from anybody. So only a push counts.
+    if: >-
+      vars.DEPLOY_DOCS == 'true' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
+    # One deploy at a time. It is here and not on the workflow, so a run that skips this job waits for
+    # nothing, and does not take the place of a deploy that waits.
+    concurrency:
+      group: docs
+      cancel-in-progress: false
     steps:
+      # After CI, the commit that CI checked. Else the branch or the tag of the run.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
       # The internal documents. The key can only read this one repository.

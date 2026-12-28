@@ -308,6 +308,45 @@ describe('The script', () => {
     expect(report.commits.map(({ title }) => title)).toEqual(['Newer', 'Older']);
     expect(headline(report)).toBe('🚀 tsdocurator 0.2.0 is released');
   });
+
+  it('finds the run before a run of the docs that CI started, and passes over a skipped one', async () => {
+    const run = {
+      id: 9,
+      name: 'Docs',
+      event: 'workflow_run',
+      conclusion: 'success',
+      head_branch: 'main',
+      head_sha: 'c'.repeat(40),
+      html_url: 'https://github.com/o/r/actions/runs/9',
+      run_number: 7,
+      workflow_id: 4,
+      run_started_at: '2026-12-28T10:00:00Z',
+      updated_at: '2026-12-28T10:05:00Z',
+    };
+    const answers: Readonly<Record<string, unknown>> = {
+      'actions/runs/9': run,
+      'actions/runs/9/jobs?per_page=100': { jobs: [] },
+      'actions/workflows/4/runs?event=workflow_run&status=completed&per_page=20&branch=main': {
+        workflow_runs: [
+          run,
+          { ...run, run_number: 6, conclusion: 'skipped' },
+          { ...run, run_number: 5, conclusion: 'failure', head_sha: 'd'.repeat(40) },
+        ],
+      },
+      [`compare/${'d'.repeat(40)}...${'c'.repeat(40)}`]: {
+        commits: [{ sha: 'c'.repeat(40), commit: { message: 'Correct it', author: null } }],
+      },
+    };
+    const ask: TFetch = (url) => {
+      const found = answers[String(url).replace('https://api.github.com/repos/o/r/', '')];
+      return Promise.resolve(
+        found === undefined ? new Response('no', { status: 404 }) : Response.json(found),
+      );
+    };
+    const report = await readRun('9', { GITHUB_REPOSITORY: 'o/r' }, ask);
+    expect(report.commits.map(({ title }) => title)).toEqual(['Correct it']);
+    expect(headline(report)).toContain('Docs passes again on main');
+  });
 });
 
 describe('The workflows', () => {
@@ -343,6 +382,24 @@ describe('The workflows', () => {
       expect(variable).toBe(secret);
       expect(scripts).toContain(`'${secret}'`);
     }
+  });
+
+  it('publish the docs only after a CI that passed for a push, and send nothing for a skipped run', () => {
+    const read = (name: string): string =>
+      readFileSync(join(ROOT, '.github', 'workflows', name), 'utf8');
+    const docs = read('docs.yml');
+    expect(docs).toMatch(
+      /workflow_run:\s+workflows: \[CI\]\s+types: \[completed\]\s+branches: \[main\]/,
+    );
+    for (const condition of [
+      "workflow_run.conclusion == 'success'",
+      "workflow_run.event == 'push'",
+      'workflow_run.head_repository.full_name == github.repository',
+    ]) {
+      expect(docs).toContain(condition);
+    }
+    expect(docs).toContain('ref: ${{ github.event.workflow_run.head_sha }}');
+    expect(read('notify.yml')).toContain("workflow_run.conclusion != 'skipped'");
   });
 
   it('have the names that the messages look for', () => {

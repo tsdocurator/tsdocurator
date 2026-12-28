@@ -3,6 +3,7 @@
 #   a build of main, a release, a deploy of the docs     passed or failed
 #   gh workflow run notify.yml -f run=<id>               the messages of an old run, for a test
 #
+# A run that did nothing sends nothing, such as Docs after a CI that failed.
 # A service with no secrets gets no message, and the job still passes. A run of a pull request sends
 # nothing, because its code and its names can come from anybody.
 
@@ -28,6 +29,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.conclusion != 'skipped' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:

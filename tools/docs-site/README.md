@@ -17,18 +17,18 @@ This folder is not a package that you install. It is an example of the config op
 
 ## Files
 
-| File                               | Does                                                                       |
-| ---------------------------------- | -------------------------------------------------------------------------- |
-| `wrangler.jsonc`                   | The public Worker `tsdocurator`                                            |
-| `wrangler.internal.jsonc`          | The private Worker `tsdocurator-internal`                                  |
-| `src/site.ts`                      | The sign-in, and the check before each internal file                       |
-| `src/session.ts`                   | The signed tokens                                                          |
-| `src/internal.ts`                  | The code of the private Worker                                             |
-| `sign-in.js`                       | The handlers of `signIn`. They run in the browser, so they hold no secret. |
-| `_headers`                         | The security headers of the public files                                   |
-| `../../tsdocurator.site.ts`        | The config of the build: the usual config, and `signIn`                    |
-| `../../scripts/docs-site.ts`       | The check for leaks, the deploy, and the check of the live site            |
-| `../../.github/workflows/docs.yml` | Does all of it for each release                                            |
+| File                               | Does                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| `wrangler.jsonc`                   | The public Worker `tsdocurator`                                               |
+| `wrangler.internal.jsonc`          | The private Worker `tsdocurator-internal`                                     |
+| `src/site.ts`                      | The sign-in, and the check before each internal file                          |
+| `src/session.ts`                   | The signed tokens                                                             |
+| `src/internal.ts`                  | The code of the private Worker                                                |
+| `sign-in.js`                       | The handlers of `signIn`. They run in the browser, so they hold no secret.    |
+| `_headers`                         | The security headers of the public files                                      |
+| `../../tsdocurator.site.ts`        | The config of the build: the usual config, and `signIn`                       |
+| `../../scripts/docs-site.ts`       | The check for leaks, the deploy, and the check of the live site               |
+| `../../.github/workflows/docs.yml` | Does all of it after each push to `main` that CI passed, and for each release |
 
 ## What protects the internal documents
 

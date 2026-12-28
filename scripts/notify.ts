@@ -296,7 +296,9 @@ export async function readRun(
   );
 
   const before = await maybe(async () => {
-    const path = `actions/workflows/${run.workflow_id}/runs?event=push&status=completed&per_page=20`;
+    // CI starts the docs of main, so their runs have another event than the push.
+    const event = run.event === 'workflow_run' ? run.event : 'push';
+    const path = `actions/workflows/${run.workflow_id}/runs?event=${event}&status=completed&per_page=20`;
     // The runs of a release have a tag each, so the tag is not a filter for them.
     const branch =
       run.name === RELEASE_WORKFLOW ? '' : `&branch=${encodeURIComponent(run.head_branch)}`;
@@ -304,7 +306,9 @@ export async function readRun(
       IApiAnswers,
       'workflow_runs'
     >;
-    return runs.find(({ run_number: number }) => number < run.run_number);
+    return runs.find(
+      ({ run_number: number, conclusion }) => number < run.run_number && conclusion !== 'skipped',
+    );
   });
 
   const toCommit = ({ sha, commit }: IApiCommit): IRunCommit => ({
