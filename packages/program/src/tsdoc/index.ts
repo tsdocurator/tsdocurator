@@ -24,10 +24,7 @@
  * @author MathAid
  */
 
-export {
-  findTsdocFile,
-  readProjectTags,
-  TSDOC_FILE,
-  type IProjectTags,
-  type IProjectTagsOptions,
-} from './tsdoc.ts';
+export { findTsdocFile } from './tsdoc.io.ts';
+export { readProjectTags } from './tsdoc.ts';
+export { TSDOC_FILE } from './tsdoc.const.ts';
+export type { IProjectTags, IProjectTagsOptions } from './tsdoc.types.ts';

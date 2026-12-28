@@ -28,9 +28,6 @@
  * @author MathAid
  */
 
-export {
-  DEFAULT_CONDITIONS,
-  resolveEntryPoints,
-  type IEntryPoint,
-  type IEntryResult,
-} from './entries.ts';
+export { DEFAULT_CONDITIONS } from './entries.const.ts';
+export { resolveEntryPoints } from './entries.ts';
+export type { IEntryPoint, IEntryResult } from './entries.types.ts';

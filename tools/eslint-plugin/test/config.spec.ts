@@ -1,10 +1,11 @@
 /**
  * @fileoverview
- * @summary Tests of the naming convention in the ESLint config of the repository.
+ * @summary Tests of the naming convention and of the rule for effects in the ESLint config of the repository.
  * @description
  * ESLint reads the real `eslint.config.js` and checks one line of code for each row of the table
  * in section 2.1 of `docs/CONVENTIONS.md`. So a change of the config that breaks the convention
- * makes a test fail.
+ * makes a test fail. In a package of `scripts/moved-packages.ts`, a global with an effect is only in
+ * an I/O file.
  * @author MathAid
  */
 
@@ -58,5 +59,19 @@ describe('the naming convention', () => {
     'export type TSame<Tail> = Tail;',
   ])('reports %s', async (code) => {
     expect(await namingProblems(code)).toHaveLength(1);
+  });
+});
+
+describe('a global with an effect', () => {
+  it.each([
+    ['packages/theme/src/icons/icons.ts', 1],
+    ['packages/theme/src/theme.utils.ts', 1],
+    ['packages/theme/src/theme.io.ts', 0],
+    ['packages/program/src/pool/pool.worker.ts', 0],
+    ['packages/theme/test/theme.spec.ts', 0],
+  ])('in %s gives %i problems', async (filePath, count) => {
+    const [result] = await eslint.lintText('export const answer = fetch("/a");', { filePath });
+    const found = result?.messages.filter(({ ruleId }) => ruleId === 'no-restricted-globals');
+    expect(found).toHaveLength(count);
   });
 });

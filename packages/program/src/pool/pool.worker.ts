@@ -21,36 +21,8 @@
 
 import { parentPort } from 'node:worker_threads';
 
-import type { IProjectExtraction } from '@tsdocurator/core/model';
-
-import { extractProject, type IProjectRequest } from '../extract-project/index.ts';
-
-/**
- * @summary The message that a worker posts back for one request.
- * @description
- * `extraction` is set when the extraction ran. `error` is set when it threw, which
- * means a bug in tsdocurator, not a problem of the project.
- * @public
- */
-export interface IWorkerReply {
-  /** The position of the request in the list of the pool. */
-  readonly index: number;
-  /** The extraction, when it ran. */
-  readonly extraction?: IProjectExtraction;
-  /** The message of the error, when the extraction threw. */
-  readonly error?: string;
-}
-
-/**
- * @summary The message that the pool posts to a worker.
- * @public
- */
-export interface IWorkerTask {
-  /** The position of the request in the list of the pool. */
-  readonly index: number;
-  /** The project to extract. */
-  readonly request: IProjectRequest;
-}
+import { extractProject } from '../extract-project/index.ts';
+import type { IWorkerReply, IWorkerTask } from './pool.types.ts';
 
 parentPort?.on('message', (task: IWorkerTask) => {
   let reply: IWorkerReply;

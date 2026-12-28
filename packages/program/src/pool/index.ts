@@ -22,4 +22,5 @@
  * @author MathAid
  */
 
-export { extractProjects, type IPoolOptions } from './pool.ts';
+export { extractProjects } from './pool.ts';
+export type { IPoolOptions, IWorkerReply, IWorkerTask } from './pool.types.ts';

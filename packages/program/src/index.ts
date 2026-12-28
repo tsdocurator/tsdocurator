@@ -28,8 +28,14 @@
 
 export { runDoctor, type TDoctorCode, type IDoctorFinding } from './doctor/index.ts';
 export { extractProject, type IProjectRequest } from './extract-project/index.ts';
-export { extractProjects, type IPoolOptions } from './pool/index.ts';
-export { createProjectProgram, type IProjectProgram } from './program.ts';
+export {
+  extractProjects,
+  type IPoolOptions,
+  type IWorkerReply,
+  type IWorkerTask,
+} from './pool/index.ts';
+export { createProjectProgram } from './program.ts';
+export type { IProjectProgram } from './program.types.ts';
 export {
   findTsdocFile,
   readProjectTags,
@@ -43,4 +49,3 @@ export {
   type ILoadedTypeScript,
   type TTypeScriptLoadErrorCode,
 } from './typescript/index.ts';
-export type { IWorkerReply, IWorkerTask } from './pool/pool.worker.ts';

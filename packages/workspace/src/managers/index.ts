@@ -24,4 +24,6 @@
  * @author MathAid
  */
 
-export { BUILT_IN_WORKSPACES, isRecord, readJson, readPnpmPackages } from './managers.ts';
+export { BUILT_IN_WORKSPACES } from './managers.ts';
+export { isRecord, readPnpmPackages } from './managers.utils.ts';
+export { readJson } from './managers.io.ts';

@@ -25,4 +25,5 @@
  * @author MathAid
  */
 
-export { runDoctor, type IDoctorFinding, type TDoctorCode } from './doctor.ts';
+export { runDoctor } from './doctor.ts';
+export type { IDoctorFinding, TDoctorCode } from './doctor.types.ts';

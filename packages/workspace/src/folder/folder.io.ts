@@ -1,13 +1,15 @@
 /**
  * @fileoverview
- * @summary Reads a folder in one order on every runtime and every file system.
+ * @summary The I/O of the folders of a workspace.
  * @description
- * The overview of the module is in `index.ts`.
+ * Only this file of the module reads or changes something outside the process.
  * @author MathAid
  */
 
 import { existsSync, readdirSync, type Dirent } from 'node:fs';
 import { join } from 'node:path';
+
+import { APP_FILE } from './folder.const.ts';
 
 /**
  * @summary Returns the entries of a folder, sorted by name.
@@ -42,13 +44,6 @@ export function folderEntries(folder: string): Dirent[] {
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
 }
-
-/**
- * @summary The file that marks a framework project of tsdocurator, relative to its folder.
- * @type {string}
- * @public
- */
-export const APP_FILE = '.tsdocurator/app.json';
 
 /**
  * @summary Tells if a folder is a framework project that `tsdocurator create-app` made.

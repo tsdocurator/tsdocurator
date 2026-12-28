@@ -13,8 +13,5 @@
  * @author MathAid
  */
 
-export {
-  checkContentServer,
-  type IContentCheck,
-  type IContentCheckOptions,
-} from './conformance.ts';
+export { checkContentServer } from './conformance.ts';
+export type { IContentCheck, IContentCheckOptions } from './conformance.types.ts';

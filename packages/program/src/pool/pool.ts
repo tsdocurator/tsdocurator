@@ -6,52 +6,13 @@
  * @author MathAid
  */
 
-import { availableParallelism } from 'node:os';
-import { extname } from 'node:path';
-import { Worker } from 'node:worker_threads';
-
 import type { IProjectExtraction } from '@tsdocurator/core/model';
 
-import { extractProject, type IProjectRequest } from '../extract-project/index.ts';
-import type { IWorkerReply, IWorkerTask } from './pool.worker.ts';
-
-/**
- * @summary The options of {@linkcode extractProjects}.
- * @public
- */
-export interface IPoolOptions {
-  /** The number of worker threads. `0` runs in the current thread. Default: the number of CPUs minus one, at least one, at most the number of projects. */
-  readonly workers?: number;
-  /** The largest old-generation heap of each worker, in megabytes. Default: the Node default. */
-  readonly maxHeapMb?: number;
-}
-
-/**
- * @summary The URL of the worker file: `pool.worker.ts` in the repository, `pool.worker.js` in a release.
- * @type {URL}
- */
-const WORKER_URL = new URL(`./pool.worker${extname(import.meta.url)}`, import.meta.url);
-
-/**
- * @summary Makes a failed extraction for a request whose worker threw or stopped.
- * @param {IProjectRequest} request The request.
- * @param {string} message What went wrong.
- * @returns {IProjectExtraction} A failed extraction with one problem.
- */
-function crashed(request: IProjectRequest, message: string): IProjectExtraction {
-  return {
-    project: request.config,
-    typescriptVersion: 'unknown',
-    status: 'failed',
-    diagnostics: [
-      { code: 0, message: `tsdocurator failed while it read this project: ${message}` },
-    ],
-    modules: [],
-    symbols: {},
-    docProblems: [],
-    layout: {},
-  };
-}
+import type { IProjectRequest } from '../extract-project/extract-project.types.ts';
+import { extractProject } from '../extract-project/index.ts';
+import { defaultWorkerCount, startWorker } from './pool.io.ts';
+import type { IPoolOptions, IWorkerReply, IWorkerTask } from './pool.types.ts';
+import { crashed } from './pool.utils.ts';
 
 /**
  * @summary Extracts many projects and returns the results in the order of the requests.
@@ -87,10 +48,7 @@ export async function extractProjects(
   requests: readonly IProjectRequest[],
   options: IPoolOptions = {},
 ): Promise<IProjectExtraction[]> {
-  const count = Math.min(
-    options.workers ?? Math.max(1, availableParallelism() - 1),
-    requests.length,
-  );
+  const count = Math.min(options.workers ?? defaultWorkerCount(), requests.length);
   if (count <= 0) {
     return requests.map((request) => extractProject(request));
   }
@@ -98,11 +56,7 @@ export async function extractProjects(
   let next = 0;
   const runWorker = (): Promise<void> =>
     new Promise((resolveWorker) => {
-      const worker = new Worker(WORKER_URL, {
-        ...(options.maxHeapMb === undefined
-          ? {}
-          : { resourceLimits: { maxOldGenerationSizeMb: options.maxHeapMb } }),
-      });
+      const worker = startWorker(options.maxHeapMb);
       let current = -1;
       const give = (): void => {
         if (next >= requests.length) {

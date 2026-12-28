@@ -6,117 +6,24 @@
  * @author MathAid
  */
 
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import type {
   IPackageManifest,
   IProjectInfo,
   IWorkspace,
   IWorkspaceDiagnostic,
-  TJsonValue,
   TProjectRole,
 } from '@tsdocurator/core/model';
-import type { IPlugin, IWorkspaceLayout } from '@tsdocurator/core/plugin';
+import type { IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
 import { isAppProject } from '../folder/index.ts';
 import { expandWorkspaceGlobs, globToRegExp } from '../glob/index.ts';
-import { BUILT_IN_WORKSPACES, isRecord, readJson } from '../managers/index.ts';
-
-/**
- * @summary The options of {@linkcode discoverWorkspace}.
- * @public
- */
-export interface IDiscoverOptions {
-  /** Plugins with `workspace` hooks. They are asked before the built-in package managers. */
-  readonly plugins?: readonly IPlugin[];
-  /** Glob of project folders to role. This has precedence over every other source of a role. */
-  readonly roles?: Readonly<Record<string, TProjectRole>>;
-  /** Project folder to config path, both relative to the root, for projects whose config is not found. */
-  readonly configs?: Readonly<Record<string, string>>;
-}
-
-/**
- * @summary The first folder names that give a role by convention (section 6.2 of the architecture).
- * @type {Readonly<Record<string, TProjectRole>>}
- */
-const FOLDER_ROLES: Readonly<Record<string, TProjectRole>> = {
-  /** Applications. */
-  apps: 'application',
-  /** Applications. */
-  app: 'application',
-  /** Libraries. */
-  packages: 'library',
-  /** Libraries. */
-  modules: 'library',
-  /** Libraries. */
-  libs: 'library',
-  /** Not documented. */
-  e2e: 'ignored',
-  /** Not documented. */
-  fixtures: 'ignored',
-  /** Not documented. */
-  examples: 'ignored',
-};
-
-/**
- * @summary The config file names, in the order that discovery tries them.
- * @type {readonly string[]}
- */
-const CONFIG_NAMES: readonly string[] = ['tsconfig.json', 'jsconfig.json'];
-
-/**
- * @summary Reads the parts of `package.json` that tsdocurator uses.
- * @param {unknown} value The parsed `package.json`.
- * @returns {IPackageManifest} The parts that have the right type.
- */
-function manifestOf(value: unknown): IPackageManifest {
-  if (!isRecord(value)) {
-    return {};
-  }
-  const text = (key: string): string | undefined =>
-    typeof value[key] === 'string' ? (value[key] as string) : undefined;
-  const name = text('name');
-  const version = text('version');
-  const description = text('description');
-  const main = text('main');
-  const module = text('module');
-  const types = text('types') ?? text('typings');
-  return {
-    ...(name === undefined ? {} : { name }),
-    ...(version === undefined ? {} : { version }),
-    ...(description === undefined ? {} : { description }),
-    ...(typeof value['private'] === 'boolean' ? { private: value['private'] } : {}),
-    ...(value['exports'] === undefined ? {} : { exports: value['exports'] as TJsonValue }),
-    ...(main === undefined ? {} : { main }),
-    ...(module === undefined ? {} : { module }),
-    ...(types === undefined ? {} : { types }),
-    ...(value['bin'] === undefined ? {} : { bin: value['bin'] as TJsonValue }),
-  };
-}
-
-/**
- * @summary Finds the config of a project: in its folder, else in the nearest parent folder up to the root.
- * @param {string} root The root folder of the workspace.
- * @param {string} dir The project folder, relative to the root.
- * @returns {string | undefined} The config path relative to the root, or `undefined`.
- */
-function findConfig(root: string, dir: string): string | undefined {
-  let current = dir;
-  for (;;) {
-    for (const name of CONFIG_NAMES) {
-      const path = current === '' ? name : `${current}/${name}`;
-      if (existsSync(join(root, path))) {
-        return path;
-      }
-    }
-    if (current === '') {
-      return undefined;
-    }
-    const slash = current.lastIndexOf('/');
-    current = slash < 0 ? '' : current.slice(0, slash);
-  }
-}
+import { BUILT_IN_WORKSPACES, readJson } from '../managers/index.ts';
+import { FOLDER_ROLES } from './discover.const.ts';
+import { findConfig, realRoot, yarnLinker } from './discover.io.ts';
+import type { IDiscoverOptions } from './discover.types.ts';
+import { manifestOf } from './discover.utils.ts';
 
 /**
  * @summary Finds the role of a project, and where the role came from.
@@ -194,9 +101,7 @@ function roleOf(
  * @public
  */
 export function discoverWorkspace(root: string, options: IDiscoverOptions = {}): IWorkspace {
-  // The real path, so it matches the file names that TypeScript reports. On Windows a
-  // short name such as ZBOOK1~1 and its long name would not match.
-  const absolute = existsSync(resolve(root)) ? realpathSync.native(resolve(root)) : resolve(root);
+  const absolute = realRoot(root);
   const diagnostics: IWorkspaceDiagnostic[] = [];
   const hooks = [
     ...(options.plugins ?? []).flatMap((plugin) =>
@@ -215,11 +120,7 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
     return { root: absolute.replace(/\\/g, '/'), manager: 'none', projects: [], diagnostics };
   }
   if (layout.manager === 'yarn-berry') {
-    const yarnrc = existsSync(join(absolute, '.yarnrc.yml'))
-      ? readFileSync(join(absolute, '.yarnrc.yml'), 'utf8')
-      : '';
-    const linker = /^nodeLinker:\s*["']?([\w-]+)/m.exec(yarnrc)?.[1] ?? 'pnp';
-    if (linker === 'pnp') {
+    if (yarnLinker(absolute) === 'pnp') {
       diagnostics.push({
         code: 'pnp-resolution',
         severity: 'warning',

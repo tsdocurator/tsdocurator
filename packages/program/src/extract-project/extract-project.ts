@@ -6,45 +6,16 @@
  * @author MathAid
  */
 
-import { existsSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 
-import type { ITagDefinition } from '@tsdocurator/core/doctree';
 import { extractProgram } from '@tsdocurator/core/extractor';
 import type { IProjectExtraction } from '@tsdocurator/core/model';
 
+import { realPath } from '../program.io.ts';
 import { createProjectProgram } from '../program.ts';
 import { readProjectTags } from '../tsdoc/index.ts';
 import { loadTypeScript, TypeScriptLoadError } from '../typescript/index.ts';
-
-/**
- * @summary What to extract: one project and its options.
- * @public
- */
-export interface IProjectRequest {
-  /** The path of the `tsconfig.json` or `jsconfig.json` of the project. */
-  readonly config: string;
-  /** A package name or path of the TypeScript to use. Default: the project's own `typescript`. */
-  readonly typescript?: string;
-  /** The folder that `typescript` resolves from. Default: the project folder. */
-  readonly typescriptFrom?: string;
-  /** Also read the top-level declarations that no module exports, for an application. Default: `false`. */
-  readonly includeNonExported?: boolean;
-  /** The last folder to look in for a `tsdoc.json`, usually the workspace root. Default: the project folder. */
-  readonly root?: string;
-  /** The tag definitions of plugins. They are added to the tags of the `tsdoc.json`. */
-  readonly tags?: readonly ITagDefinition[];
-}
-
-/**
- * @summary The real path of a file or a folder, so it matches the file names that TypeScript reports.
- * @param {string} path The path, relative to the working folder or absolute.
- * @returns {string} The real path, or the absolute path when nothing is there.
- */
-function realPath(path: string): string {
-  const absolute = resolve(path);
-  return existsSync(absolute) ? realpathSync.native(absolute) : absolute;
-}
+import type { IProjectRequest } from './extract-project.types.ts';
 
 /**
  * @summary Extracts one project and never throws for a problem of the project.

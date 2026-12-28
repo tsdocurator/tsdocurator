@@ -6,87 +6,15 @@
  * @author MathAid
  */
 
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 
-import {
-  createTagRegistry,
-  readTsdocConfig,
-  type ITagDefinition,
-  type TagRegistry,
-} from '@tsdocurator/core/doctree';
-import type { ITagFileProblem } from '@tsdocurator/core/model';
+import { createTagRegistry, readTsdocConfig } from '@tsdocurator/core/doctree';
 import type * as TS from 'typescript';
 
-/**
- * @summary The name of the file with the tag definitions.
- * @type {string}
- * @constant {'tsdoc.json'} TSDOC_FILE The name that TSDoc gives it.
- */
-export const TSDOC_FILE = 'tsdoc.json';
-
-/**
- * @summary Where to look for the tags of a project.
- * @public
- */
-export interface IProjectTagsOptions {
-  /** The last folder to look in, usually the workspace root. Default: the project folder. */
-  readonly root?: string;
-  /** More tag definitions, from the plugins. They come after the tags of the file. */
-  readonly definitions?: readonly ITagDefinition[];
-}
-
-/**
- * @summary The tags of a project.
- * @public
- */
-export interface IProjectTags {
-  /** The standard tags, the tags of the `tsdoc.json` file and the tags of the plugins. */
-  readonly registry: TagRegistry;
-  /** The path of the `tsdoc.json` file, when there is one. */
-  readonly file?: string;
-  /** The problems in the file, with paths relative to the project folder. */
-  readonly problems: readonly ITagFileProblem[];
-}
-
-/**
- * @summary Finds the `tsdoc.json` that is nearest to a project folder.
- *
- * @description
- * It looks in the folder, then in each folder above it, and stops after `root`. When the
- * project folder is not inside `root`, it looks only in the project folder. So a file
- * outside the workspace never changes the docs.
- *
- * @example
- * A file at the root of a monorepo
- * ```ts
- * findTsdocFile('C:/work/packages/api', 'C:/work'); // 'C:\\work\\tsdoc.json'
- * ```
- * @example
- * No file
- * ```ts
- * findTsdocFile('C:/work/packages/api', 'C:/work'); // undefined
- * ```
- *
- * @param {string} projectDir The folder of the project config, as an absolute path.
- * @param {string} [root=projectDir] The last folder to look in.
- * @returns {string | undefined} The path of the file, or `undefined` when there is none.
- * @public
- */
-export function findTsdocFile(projectDir: string, root: string = projectDir): string | undefined {
-  const inside = relative(resolve(root), resolve(projectDir));
-  const last = inside.startsWith('..') || isAbsolute(inside) ? resolve(projectDir) : resolve(root);
-  for (let folder = resolve(projectDir); ; folder = dirname(folder)) {
-    const path = join(folder, TSDOC_FILE);
-    if (existsSync(path)) {
-      return path;
-    }
-    if (folder === last || folder === dirname(folder)) {
-      return undefined;
-    }
-  }
-}
+import { resolveModule } from '../program.io.ts';
+import { TsdocFileError } from './tsdoc.error.ts';
+import { findTsdocFile } from './tsdoc.io.ts';
+import type { IProjectTags, IProjectTagsOptions } from './tsdoc.types.ts';
 
 /**
  * @summary Reads the tags of a project: the standard tags, its `tsdoc.json` and the tags of plugins.
@@ -133,12 +61,12 @@ export function readProjectTags(
     const path = resolve(projectDir, name);
     const text = ts.sys.readFile(path);
     if (text === undefined) {
-      throw new Error('the file does not exist.');
+      throw new TsdocFileError('the file does not exist.');
     }
     // TypeScript wants `/` in a file name. With `\`, a syntax error becomes an internal error.
     const { config, error } = ts.parseConfigFileTextToJson(path.replace(/\\/g, '/'), text);
     if (error !== undefined) {
-      throw new Error(ts.flattenDiagnosticMessageText(error.messageText, ' '));
+      throw new TsdocFileError(ts.flattenDiagnosticMessageText(error.messageText, ' '));
     }
     const parents = (config as Readonly<Record<string, unknown>> | undefined)?.['extends'];
     if (!Array.isArray(parents)) {
@@ -151,11 +79,9 @@ export function readProjectTags(
       if (/^\.{1,2}\//.test(entry)) {
         return nameOf(resolve(dirname(path), entry));
       }
-      try {
-        return nameOf(createRequire(path).resolve(entry));
-      } catch {
-        return entry; // the read of this name then reports that it does not exist
-      }
+      const found = resolveModule(dirname(path), entry);
+      // With no file, the read of this name reports that it does not exist.
+      return found === undefined ? entry : nameOf(found);
     };
     return { ...(config as object), extends: parents.map(target) };
   };

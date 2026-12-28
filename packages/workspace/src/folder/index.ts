@@ -4,4 +4,5 @@
  * @author MathAid
  */
 
-export { APP_FILE, folderEntries, isAppProject } from './folder.ts';
+export { APP_FILE } from './folder.const.ts';
+export { folderEntries, isAppProject } from './folder.io.ts';

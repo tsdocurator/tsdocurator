@@ -6,9 +6,8 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
-
 import { checkTokens, type ITokenSet } from '../webkrnl/index.ts';
+import { readTokenFile } from './tokens.io.ts';
 
 /**
  * @summary The token set of the default theme, read from `tokens.json` of the package.
@@ -43,9 +42,7 @@ import { checkTokens, type ITokenSet } from '../webkrnl/index.ts';
  * @type {ITokenSet}
  * @public
  */
-export const DOCS_TOKENS: ITokenSet = JSON.parse(
-  readFileSync(new URL('../../tokens.json', import.meta.url), 'utf8'),
-) as ITokenSet;
+export const DOCS_TOKENS: ITokenSet = readTokenFile();
 
 checkTokens(DOCS_TOKENS);
 

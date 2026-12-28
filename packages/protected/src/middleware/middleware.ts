@@ -6,132 +6,12 @@
  * @author MathAid
  */
 
-import { createReadStream, realpathSync, statSync, type Stats } from 'node:fs';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { extname, join, resolve, sep } from 'node:path';
+import { extname, resolve } from 'node:path';
 
-/**
- * @summary The content types of the files of a site, by extension.
- * @type {Readonly<Record<string, string>>}
- */
-const TYPES: Readonly<Record<string, string>> = {
-  /** Pages. */
-  '.html': 'text/html; charset=utf-8',
-  /** Data files, which are scripts. */
-  '.js': 'text/javascript; charset=utf-8',
-  /** Records. */
-  '.json': 'application/json; charset=utf-8',
-  /** Text files that a document links to. */
-  '.txt': 'text/plain; charset=utf-8',
-  /** Vector images. */
-  '.svg': 'image/svg+xml',
-  /** Images. */
-  '.png': 'image/png',
-  /** Images. */
-  '.jpg': 'image/jpeg',
-  /** Images. */
-  '.jpeg': 'image/jpeg',
-  /** Images. */
-  '.gif': 'image/gif',
-  /** Images. */
-  '.webp': 'image/webp',
-  /** Images. */
-  '.avif': 'image/avif',
-  /** Videos. */
-  '.mp4': 'video/mp4',
-  /** Videos. */
-  '.webm': 'video/webm',
-  /** Documents. */
-  '.pdf': 'application/pdf',
-};
-
-/**
- * @summary The options of {@linkcode protectedContent}.
- * @template TReader The type of a reader.
- * @public
- */
-export interface IProtectedContentOptions<TReader> {
-  /** The protected folder that `tsdocurator build` wrote, for example `docs-out-protected`. */
-  readonly folder: string;
-  /**
-   * Checks the token of a request, and returns its reader. `null` or `undefined` refuses the
-   * token. An error refuses it too, so a library that throws for an old token works as it is.
-   */
-  readonly verify: (
-    token: string,
-    request: IncomingMessage,
-  ) => TReader | null | undefined | Promise<TReader | null | undefined>;
-  /** Tells if a reader can have a file, by its path in the folder, such as `1.0.0/en/index.html`. Default: every reader can have every file. */
-  readonly allow?: (reader: TReader, path: string) => boolean | Promise<boolean>;
-  /** The origins of the docs sites that can read the answers, such as `https://docs.example.com`. Default: none, for a server on the origin of the site. */
-  readonly origins?: readonly string[];
-  /** The start of the paths of the server, such as `/protected/`. Default: `/`. Express removes it from `request.url` for `app.use(path, ...)`, so do not set it there. */
-  readonly prefix?: string;
-  /** Gets each error of `verify` and `allow`, for the log of the server. Default: nothing. */
-  readonly onError?: (error: unknown) => void;
-}
-
-/**
- * @summary A request handler for `http.createServer`, Express or Connect. It answers each request.
- * @public
- */
-export type TProtectedContentHandler = (
-  request: IncomingMessage,
-  response: ServerResponse,
-) => Promise<void>;
-
-/**
- * @summary Returns the path of a request in the folder.
- * @param {string | undefined} url The URL of the request.
- * @param {string} prefix The start of the paths of the server, with a `/` at its end.
- * @returns {string | undefined} The path, or `undefined` for a path that no site has: another prefix, a hidden file, or a step out of the folder.
- */
-function pathOf(url: string | undefined, prefix: string): string | undefined {
-  let pathname: string;
-  try {
-    pathname = decodeURIComponent(new URL(url ?? '/', 'http://localhost').pathname);
-  } catch {
-    return undefined;
-  }
-  if (!pathname.startsWith(prefix)) {
-    return undefined;
-  }
-  const path = pathname.slice(prefix.length);
-  // No control character, no `\`, no drive, and no part that starts with a dot.
-  // eslint-disable-next-line no-control-regex
-  return /[\u0000-\u001f\\:]|(?:^|\/)(?:\.|\/|$)/.test(path) ? undefined : path;
-}
-
-/**
- * @summary Finds a file of the folder.
- * @param {string} root The absolute path of the folder.
- * @param {string | undefined} path The path in the folder.
- * @returns {{ file: string, stats: Stats } | undefined} The file, or `undefined` when the folder does not have it, or when a link leads out of the folder.
- */
-function fileOf(
-  root: string,
-  path: string | undefined,
-):
-  | Readonly<{
-      /** The absolute path. */
-      file: string;
-      /** The size and the date. */
-      stats: Stats;
-    }>
-  | undefined {
-  if (path === undefined) {
-    return undefined;
-  }
-  try {
-    const file = realpathSync(join(root, path));
-    const stats = statSync(file);
-    return file.startsWith(realpathSync(root) + sep) && stats.isFile()
-      ? { file, stats }
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { CONTENT_TYPES } from './middleware.const.ts';
+import { fileOf, sendFile } from './middleware.io.ts';
+import type { IProtectedContentOptions, TProtectedContentHandler } from './middleware.types.ts';
+import { pathOf } from './middleware.utils.ts';
 
 /**
  * @summary Makes a request handler that gives the protected files of a docs site only to a reader with a valid token.
@@ -266,18 +146,13 @@ export function protectedContent<TReader>(
       return;
     }
     response.writeHead(200, {
-      'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'content-type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'content-length': stats.size,
     });
     if (request.method === 'HEAD') {
       response.end();
       return;
     }
-    createReadStream(file)
-      .on('error', (error) => {
-        report(error);
-        response.destroy();
-      })
-      .pipe(response);
+    sendFile(file, response, report);
   };
 }

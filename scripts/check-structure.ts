@@ -16,8 +16,8 @@
  * {@linkcode MOVED_PACKAGES}, and stays there. The check fails when a package obeys and is not in
  * the list, so nobody can forget it.
  *
- * The check reads only the syntax. It does not see an effect of a global, such as `fetch` or a
- * timer, and it does not see that an object in a frozen array is not frozen.
+ * The check reads only the syntax. ESLint finds an effect of a global, such as `fetch` or a timer.
+ * No check sees that an object in a frozen array is not frozen.
  *
  * @example
  * Check the repository, or show the work that is left in one package
@@ -36,10 +36,8 @@ import { parseArgs } from 'node:util';
 
 import ts from 'typescript';
 
+import { MOVED_PACKAGES } from './moved-packages.ts';
 import { ROOT } from './workspace-packages.ts';
-
-/** The packages that obey the layout rules, by folder. The list only grows. */
-const MOVED_PACKAGES: readonly string[] = Object.freeze([]);
 
 /** The role names of a module file: `<module>.<role>.ts`. */
 const ROLES = Object.freeze([

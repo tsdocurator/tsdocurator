@@ -6,95 +6,13 @@
  * @author MathAid
  */
 
-import { createRequire } from 'node:module';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 
 import type * as TS from 'typescript';
 
-/**
- * @summary A TypeScript module that tsdocurator can use.
- * @public
- */
-export interface ILoadedTypeScript {
-  /** The TypeScript module, with its compiler API. */
-  readonly ts: typeof TS;
-  /** The version of TypeScript, for example `6.0.2`. */
-  readonly version: string;
-  /** The path of the file that was loaded. */
-  readonly path: string;
-}
-
-/**
- * @summary The options of {@linkcode loadTypeScript}.
- * @public
- */
-export interface ILoadOptions {
-  /** The folder to resolve from: the project folder, or the folder of the tsdocurator config. */
-  readonly from: string;
-  /** A package name or a path of the TypeScript to use. Default: `typescript`. */
-  readonly typescript?: string;
-}
-
-/**
- * @summary The code of a {@linkcode TypeScriptLoadError}.
- * @description
- * `not-found`: no TypeScript resolves from the folder. `no-compiler-api`: the module that
- * resolves has no compiler API, as with TypeScript 7 (R-53).
- * @public
- */
-export type TTypeScriptLoadErrorCode = 'not-found' | 'no-compiler-api';
-
-/**
- * @summary The error that {@linkcode loadTypeScript} throws.
- *
- * @description
- * The message tells the user what to change: install TypeScript in the project, or name a
- * TypeScript with the compiler API in the `typescript` key of the config.
- *
- * @example
- * Example 1: Report the error of one project and continue
- * ```ts
- * try {
- *   loadTypeScript({ from });
- * } catch (error) {
- *   if (error instanceof TypeScriptLoadError) console.warn(error.code, error.message);
- * }
- * ```
- *
- * @example
- * Example 2: The version of a TypeScript with no compiler API
- * ```ts
- * error.version; // '7.0.2'
- * ```
- *
- * @public
- */
-export class TypeScriptLoadError extends Error {
-  /**
-   * @summary The cause of the error.
-   * @type {TTypeScriptLoadErrorCode}
-   */
-  readonly code: TTypeScriptLoadErrorCode;
-
-  /**
-   * @summary The version of the TypeScript that was found, when one was found.
-   * @type {string | undefined}
-   */
-  readonly version: string | undefined;
-
-  /**
-   * @summary Makes a load error.
-   * @param {TTypeScriptLoadErrorCode} code The cause.
-   * @param {string} message The text for the user.
-   * @param {string} [version] The version that was found.
-   */
-  constructor(code: TTypeScriptLoadErrorCode, message: string, version?: string) {
-    super(message);
-    this.name = 'TypeScriptLoadError';
-    this.code = code;
-    this.version = version;
-  }
-}
+import { loadModule, resolveModule } from '../program.io.ts';
+import { TypeScriptLoadError } from './typescript.error.ts';
+import type { ILoadedTypeScript, ILoadOptions } from './typescript.types.ts';
 
 /**
  * @summary The TypeScript modules loaded so far, by the path of the file.
@@ -145,15 +63,12 @@ const CACHE = new Map<string, ILoadedTypeScript>();
  */
 export function loadTypeScript(options: ILoadOptions): ILoadedTypeScript {
   const specifier = options.typescript ?? 'typescript';
-  const require = createRequire(join(resolve(options.from), 'package.json'));
   const request =
     isAbsolute(specifier) || specifier.startsWith('.')
       ? resolve(options.from, specifier)
       : specifier;
-  let path: string;
-  try {
-    path = require.resolve(request);
-  } catch {
+  const path = resolveModule(options.from, request);
+  if (path === undefined) {
     throw new TypeScriptLoadError(
       'not-found',
       `No TypeScript "${specifier}" resolves from ${options.from}. Install TypeScript in the project, or set "typescript" in the tsdocurator config.`,
@@ -163,7 +78,7 @@ export function loadTypeScript(options: ILoadOptions): ILoadedTypeScript {
   if (cached !== undefined) {
     return cached;
   }
-  const module = require(path) as Partial<typeof TS>;
+  const module = loadModule(path) as Partial<typeof TS>;
   const version = typeof module.version === 'string' ? module.version : 'unknown';
   if (
     typeof module.createProgram !== 'function' ||

@@ -28,12 +28,7 @@
  * @author MathAid
  */
 
-export {
-  buildIcons,
-  DEFAULT_ICON_SOURCE,
-  DEFAULT_ICONS,
-  PROJECT_ICON_SOURCE,
-  type IBuiltIcons,
-  type IIconEntry,
-  type IIconOptions,
-} from './icons.ts';
+export { buildIcons } from './icons.ts';
+export { DEFAULT_ICON_SOURCE, DEFAULT_ICONS, PROJECT_ICON_SOURCE } from './icons.const.ts';
+export { IconError } from './icons.error.ts';
+export type { IBuiltIcons, IIconEntry, IIconOptions, TIconErrorCode } from './icons.types.ts';

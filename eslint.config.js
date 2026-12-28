@@ -3,7 +3,8 @@
  * @summary The ESLint flat config of the repository.
  * @description
  * The config applies the recommended JavaScript and TypeScript rules, the naming convention
- * (`docs/CONVENTIONS.md` 2.1), and the internal rules of `@tsdocurator/eslint-plugin-internal`.
+ * (`docs/CONVENTIONS.md` 2.1), and the internal rules of `@tsdocurator/eslint-plugin-internal`. In
+ * the packages of `scripts/moved-packages.ts`, a global with an effect is only in an I/O file.
  * No rule needs the types of the compiler, so ESLint makes no TypeScript program. The fixtures
  * are test inputs, so the config does not lint them.
  * @author MathAid
@@ -13,6 +14,8 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 import internal from '@tsdocurator/eslint-plugin-internal';
+
+import { MOVED_PACKAGES } from './scripts/moved-packages.ts';
 
 export default tseslint.config(
   {
@@ -128,6 +131,28 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    // A global with an effect is I/O, so it is only in the I/O file of its module. A worker and an
+    // entry with no export are I/O too.
+    files: MOVED_PACKAGES.map((name) => `packages/${name}/src/**/*.ts`),
+    ignores: ['**/*.io.ts', '**/*.worker.ts', 'packages/*/src/bin/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'console',
+          'fetch',
+          'process',
+          'queueMicrotask',
+          'setImmediate',
+          'setInterval',
+          'setTimeout',
+          'WebSocket',
+          'Worker',
+        ].map((name) => ({ name, message: 'It has an effect. Use it in a *.io.ts file.' })),
       ],
     },
   },

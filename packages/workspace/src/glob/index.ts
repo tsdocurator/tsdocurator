@@ -23,4 +23,5 @@
  * @author MathAid
  */
 
-export { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
+export { expandWorkspaceGlobs } from './glob.ts';
+export { globToRegExp } from './glob.utils.ts';

@@ -20,67 +20,12 @@ import type {
   TSymbolId,
 } from '@tsdocurator/core/model';
 
-import { DEFAULT_CONDITIONS, resolveEntryPoints, type IEntryPoint } from '../entries/index.ts';
+import type { IEntryPoint } from '../entries/entries.types.ts';
+import { DEFAULT_CONDITIONS, resolveEntryPoints } from '../entries/index.ts';
 import { globToRegExp } from '../glob/index.ts';
-
-/**
- * @summary The options of {@linkcode buildModuleTree}.
- * @public
- */
-export interface ITreeOptions {
-  /** The file names of barrels. Default: {@linkcode DEFAULT_BARRELS}. */
-  readonly barrels?: readonly string[];
-  /** Which modules the Files view shows. Default: `public` for a library, `all` for other roles. */
-  readonly visibility?: 'public' | 'internal' | 'all';
-  /** The preferred `exports` conditions. Default: `DEFAULT_CONDITIONS`. */
-  readonly conditions?: readonly string[];
-  /** Symbol id to module id: the page of a symbol, set in the config. */
-  readonly canonical?: Readonly<Record<TSymbolId, TModuleId>>;
-  /** Globs of files, relative to the project folder, that the tree leaves out. Default: {@linkcode DEFAULT_EXCLUDES}. */
-  readonly exclude?: readonly string[];
-}
-
-/**
- * @summary The files that a module tree leaves out by default: tests.
- * @description
- * A `tsconfig.json` often includes the tests of a package, so their files are in the
- * program. They are not part of the documented API.
- * @type {readonly string[]}
- * @public
- */
-export const DEFAULT_EXCLUDES: readonly string[] = [
-  '**/test/**',
-  '**/tests/**',
-  '**/__tests__/**',
-  '**/*.spec.*',
-  '**/*.test.*',
-];
-
-/**
- * @summary The default file names of barrels.
- * @type {readonly string[]}
- * @public
- */
-export const DEFAULT_BARRELS: readonly string[] = [
-  'index.ts',
-  'index.tsx',
-  'index.mts',
-  'index.cts',
-  'index.js',
-  'index.jsx',
-  'index.mjs',
-  'index.cjs',
-];
-
-/**
- * @summary A re-export edge between two files of the project.
- */
-interface IEdge {
-  /** The file that the statement points to, relative to the project folder. */
-  readonly to: string;
-  /** The namespace name of `export * as name from`. */
-  readonly namespace?: string;
-}
+import { DEFAULT_BARRELS, DEFAULT_EXCLUDES } from './tree.const.ts';
+import type { IEdge, ITreeOptions } from './tree.types.ts';
+import { conflictsOf, cyclesOf, fileOfId, folderOf } from './tree.utils.ts';
 
 /**
  * @summary One candidate page of a symbol.
@@ -90,25 +35,6 @@ interface ICandidate extends IAlsoExported {
   readonly rank: number;
   /** The kind of export that makes the candidate. */
   readonly reason: 'entry' | 'namespace';
-}
-
-/**
- * @summary Returns the folder part of a path.
- * @param {string} path The path, with `/` separators.
- * @returns {string} The folder, or `''`.
- */
-function folderOf(path: string): string {
-  const slash = path.lastIndexOf('/');
-  return slash < 0 ? '' : path.slice(0, slash);
-}
-
-/**
- * @summary Returns the file part of a symbol id: the text before the first `:`.
- * @param {TSymbolId} id The symbol id.
- * @returns {string} The file, relative to the folder of the config.
- */
-function fileOfId(id: TSymbolId): string {
-  return id.slice(0, id.indexOf(':'));
 }
 
 /**
@@ -475,99 +401,4 @@ export function buildModuleTree(
     canonical,
     diagnostics,
   };
-}
-
-/**
- * @summary Finds names that two `export *` statements of one module both export (R-04).
- * @description
- * TypeScript drops such a name from the module without an error, unless the module
- * exports it itself or names it in an `export { }`.
- * @param {string} project The project name.
- * @param {ReadonlyMap<string, IModuleExtraction>} modules The modules, by file relative to the project.
- * @param {(path: string) => string | undefined} local Turns a config-relative path into a project-relative path.
- * @returns {IWorkspaceDiagnostic[]} One problem for each dropped name.
- */
-function conflictsOf(
-  project: string,
-  modules: ReadonlyMap<string, IModuleExtraction>,
-  local: (path: string) => string | undefined,
-): IWorkspaceDiagnostic[] {
-  const problems: IWorkspaceDiagnostic[] = [];
-  for (const [file, module] of modules) {
-    const stars = module.reexports.filter(
-      (reexport) => reexport.names.length === 0 && reexport.namespace === undefined,
-    );
-    if (stars.length < 2) {
-      continue;
-    }
-    const explicit = new Set([
-      ...module.exports.filter((entry) => entry.local).map((entry) => entry.name),
-      ...module.reexports.flatMap((reexport) => reexport.names.map((name) => name.exported)),
-    ]);
-    const sources = new Map<string, string[]>();
-    for (const star of stars) {
-      const target = star.file === undefined ? undefined : local(star.file);
-      for (const entry of (target === undefined ? undefined : modules.get(target))?.exports ?? []) {
-        if (entry.name !== 'default') {
-          sources.set(entry.name, [...(sources.get(entry.name) ?? []), star.specifier]);
-        }
-      }
-    }
-    for (const [name, from] of sources) {
-      if (from.length > 1 && !explicit.has(name)) {
-        problems.push({
-          code: 'export-conflict',
-          severity: 'warning',
-          message: `"${name}" comes from more than one "export *" (${from.join(', ')}). TypeScript drops it from this module with no error. Export it by name to choose one.`,
-          project,
-          file,
-        });
-      }
-    }
-  }
-  return problems;
-}
-
-/**
- * @summary Finds cycles of re-exports between the files of a project.
- * @param {string} project The project name.
- * @param {ReadonlyMap<string, readonly IEdge[]>} edges The re-export edges, by file.
- * @returns {IWorkspaceDiagnostic[]} One problem for each cycle.
- */
-function cyclesOf(
-  project: string,
-  edges: ReadonlyMap<string, readonly IEdge[]>,
-): IWorkspaceDiagnostic[] {
-  const problems: IWorkspaceDiagnostic[] = [];
-  const done = new Set<string>();
-  const reported = new Set<string>();
-  const visit = (file: string, path: string[]): void => {
-    const index = path.indexOf(file);
-    if (index >= 0) {
-      const cycle = path.slice(index);
-      const key = [...cycle].sort().join('|');
-      if (!reported.has(key)) {
-        reported.add(key);
-        problems.push({
-          code: 'reexport-cycle',
-          severity: 'warning',
-          message: `These files re-export each other in a cycle: ${[...cycle, file].join(' -> ')}.`,
-          project,
-          file,
-        });
-      }
-      return;
-    }
-    if (done.has(file)) {
-      return;
-    }
-    for (const edge of edges.get(file) ?? []) {
-      visit(edge.to, [...path, file]);
-    }
-    done.add(file);
-  };
-  for (const file of edges.keys()) {
-    visit(file, []);
-  }
-  return problems;
 }

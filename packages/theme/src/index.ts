@@ -21,18 +21,19 @@ export {
   APPEARANCE_STORAGE_KEY,
   GOOGLE_FONTS_HREF,
   ICON_NOTICE_STORAGE_KEY,
-  buildTheme,
-  type IBuiltTheme,
-  type IThemeOptions,
-} from './theme.ts';
+} from './theme.const.ts';
+export { buildTheme } from './theme.ts';
+export type { IBuiltTheme, IThemeOptions } from './theme.types.ts';
 export {
   DEFAULT_ICONS,
   DEFAULT_ICON_SOURCE,
+  IconError,
   PROJECT_ICON_SOURCE,
   buildIcons,
   type IBuiltIcons,
   type IIconEntry,
   type IIconOptions,
+  type TIconErrorCode,
 } from './icons/index.ts';
 export { DOCS_TOKENS, glassCss } from './tokens/index.ts';
 export type { ITokenModes, ITokenSet } from './webkrnl/index.ts';

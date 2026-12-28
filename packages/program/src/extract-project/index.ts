@@ -25,4 +25,5 @@
  * @author MathAid
  */
 
-export { extractProject, type IProjectRequest } from './extract-project.ts';
+export { extractProject } from './extract-project.ts';
+export type { IProjectRequest } from './extract-project.types.ts';

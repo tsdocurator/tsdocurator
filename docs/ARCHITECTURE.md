@@ -359,7 +359,7 @@ The extensions live in a tsdocurator layer over `@webkrnl/branding` (extra prefe
 | `glass.rim`, `glass.sheen`            | The light on the edge, and the light on the surface.                       |
 | `glass.scrollbar`                     | `auto` with the glass, so that the scroll bars get the style of the theme. |
 
-Every panel color has a `-solid` token. One rule of `tokens.ts` sets the solid colors, no gradient and `glass.on: 0`. It applies for `data-glass="off"`, for a browser with no `backdrop-filter`, for forced colors, and for a device that asks for less transparency (R-26). A reader can still turn the glass on after that last one.
+Every panel color has a `-solid` token. One rule of `glassCss` sets the solid colors, no gradient and `glass.on: 0`. It applies for `data-glass="off"`, for a browser with no `backdrop-filter`, for forced colors, and for a device that asks for less transparency (R-26). A reader can still turn the glass on after that last one.
 
 The glass of the header is on a `::before`. An element with `backdrop-filter` is the limit of the blur of its children, so a menu in the header would not blur the page. The page goes on under the header only in a browser that can style its scroll bars (`::-webkit-scrollbar`). In Firefox, the page starts below the header.
 

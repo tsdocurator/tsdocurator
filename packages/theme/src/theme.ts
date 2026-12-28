@@ -28,83 +28,19 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
-
-import { appearanceCss, DEFAULT_ACCENTS, type IAccent } from './appearance/index.ts';
-import { buildIcons, type IIconOptions } from './icons/index.ts';
-import { DOCS_TOKENS, glassCss } from './tokens/index.ts';
+import { appearanceCss, DEFAULT_ACCENTS } from './appearance/index.ts';
+import { buildIcons } from './icons/index.ts';
 import {
-  checkTokens,
-  renderThemeCss,
-  renderThemeScriptBody,
-  type ITokenSet,
-} from './webkrnl/index.ts';
+  APPEARANCE_STORAGE_KEY,
+  GOOGLE_FONTS_HREF,
+  ICON_NOTICE_STORAGE_KEY,
+  LAYER_ORDER,
+} from './theme.const.ts';
+import { readComponentCss } from './theme.io.ts';
+import type { IBuiltTheme, IThemeOptions } from './theme.types.ts';
+import { DOCS_TOKENS, glassCss } from './tokens/index.ts';
+import { checkTokens, renderThemeCss, renderThemeScriptBody } from './webkrnl/index.ts';
 
-/**
- * @summary The Google Fonts style sheet of the three faces of the deck.
- * @type {string}
- * @public
- */
-export const GOOGLE_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Wire+One&display=swap';
-
-/**
- * @summary The storage key of the tsdocurator appearance choices that WebKrnl does not have.
- * @type {string}
- * @public
- */
-export const APPEARANCE_STORAGE_KEY = 'tdc:appearance';
-
-/**
- * @summary The storage key that records a closed icon notice.
- * @type {string}
- * @public
- */
-export const ICON_NOTICE_STORAGE_KEY = 'tdc:notice:icons';
-
-/**
- * @summary The options of {@linkcode buildTheme}.
- * @public
- */
-export interface IThemeOptions extends IIconOptions {
-  /** The token set. Default: the token set of the deck. */
-  readonly tokens?: ITokenSet;
-  /** The URL of a font style sheet, or `false` for no font link (system fonts or local faces in the CSS). Default: Google Fonts. */
-  readonly fonts?: string | false;
-  /** Extra CSS to add after the theme, with no layer, so it wins over the theme. */
-  readonly css?: string;
-  /** The runtime set of accents that a reader can pick. Default: {@linkcode DEFAULT_ACCENTS}. */
-  readonly accents?: Readonly<Record<string, IAccent>>;
-}
-
-/**
- * @summary The design-system files of a site.
- * @public
- */
-export interface IBuiltTheme {
-  /** The files, by path in the folder of the version. */
-  readonly files: ReadonlyMap<string, string>;
-  /** The URL of the font style sheet, or `undefined` for none. */
-  readonly fontsHref?: string;
-  /** `true` while any icon comes from `@jetbrains/icons`: pages show the icon notice. */
-  readonly iconNotice: boolean;
-  /** The warnings that the build prints. */
-  readonly warnings: readonly string[];
-  /** The runtime set of accents, for the Appearance panel. */
-  readonly accents: Readonly<Record<string, IAccent>>;
-}
-
-/**
- * @summary The order of the cascade layers of the site style sheet. The component CSS repeats it.
- * @type {string}
- */
-const LAYER_ORDER =
-  '@layer tdc.reset, tdc.tokens, tdc.base, tdc.layout, tdc.components, tdc.responsive;';
-
-/**
- * @summary The tsdocurator part of the theme script.
- * @type {string}
- */
 /**
  * @summary Writes the tsdocurator part of the theme script.
  * @description
@@ -183,7 +119,7 @@ window.__TDC__.icons(document.querySelectorAll('link[rel="icon"][data-scheme]'))
  * @returns {IBuiltTheme} The files, the font link, the notice flag and the warnings.
  *
  * @throws {RangeError} When the token set breaks the WebKrnl naming rules.
- * @throws {Error} When an icon option names a missing or unknown icon.
+ * @throws {IconError} When an icon option names a missing or unknown icon.
  *
  * @public
  */
@@ -192,7 +128,7 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
   const accents = options.accents ?? DEFAULT_ACCENTS;
   checkTokens(tokens);
   const icons = buildIcons(options);
-  const components = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+  const components = readComponentCss();
   const iconCss = icons.files.get('assets/css/icons.css') ?? '';
   const css = [
     '/* Made by tsdocurator from the design system. Edit the tokens or add a project style sheet. */',

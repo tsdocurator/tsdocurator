@@ -6,67 +6,8 @@
  * @author MathAid
  */
 
-/**
- * @summary One accent of the runtime set.
- * @public
- */
-export interface IAccent {
-  /** The name to show in the Appearance panel, for example `Periwinkle`. */
-  readonly label: string;
-  /** The accent in the light theme. It needs 4.5:1 contrast on the light panels. */
-  readonly light: string;
-  /** The accent in the dark theme, and the underline color in both themes. */
-  readonly dark: string;
-}
-
-/**
- * @summary The default runtime set of accents. Periwinkle is the accent of the deck.
- *
- * @description
- * Every accent meets WCAG AA contrast (4.5:1) on the panels of its theme. The theme tests
- * check this, and a project that gives its own set should check it too.
- *
- * @example
- * Example 1: The accent of the deck
- * ```ts
- * DEFAULT_ACCENTS.periwinkle; // { label: 'Periwinkle', light: '#4a55ad', dark: '#8d96d6' }
- * ```
- *
- * @example
- * Example 2: A smaller runtime set
- * ```ts
- * buildTheme({ accents: { periwinkle: DEFAULT_ACCENTS.periwinkle!, teal: DEFAULT_ACCENTS.teal! } });
- * ```
- *
- * @type {Readonly<Record<string, IAccent>>}
- * @public
- */
-export const DEFAULT_ACCENTS: Readonly<Record<string, IAccent>> = {
-  /** The accent of the deck. */
-  periwinkle: { label: 'Periwinkle', light: '#4a55ad', dark: '#8d96d6' },
-  /** A blue green. */
-  teal: { label: 'Teal', light: '#1d6b73', dark: '#5fd3d0' },
-  /** A red pink. */
-  rose: { label: 'Rose', light: '#a3324f', dark: '#f59ab0' },
-  /** A yellow brown. */
-  amber: { label: 'Amber', light: '#875200', dark: '#f2c14e' },
-  /** A green. */
-  green: { label: 'Green', light: '#2f6b2f', dark: '#8fd19e' },
-  /** A purple. */
-  violet: { label: 'Violet', light: '#6b3fa0', dark: '#c4a5f0' },
-};
-
-/**
- * @summary The light-theme values of liquid glass. The dark theme has glass in its tokens.
- * @type {string}
- */
-const LIGHT_GLASS =
-  '--ds-color-page-image:linear-gradient(140deg, rgba(141, 150, 214, 0.45) 0%, rgba(141, 150, 214, 0) 46%, rgba(152, 215, 214, 0.35) 100%);' +
-  '--ds-color-panel:rgba(240, 241, 250, 0.55);--ds-color-surface:rgba(254, 253, 252, 0.68);' +
-  '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;--ds-glass-saturate:180%;--ds-glass-contrast:45%;--ds-glass-brightness:140%;' +
-  '--ds-glass-on:1;--ds-glass-scrollbar:auto;' +
-  '--ds-glass-rim:inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(74, 85, 173, 0.18);' +
-  '--ds-glass-sheen:linear-gradient(165deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 38%, rgba(255, 255, 255, 0.2) 100%);';
+import { LIGHT_GLASS } from './appearance.const.ts';
+import type { IAccent } from './appearance.types.ts';
 
 /**
  * @summary Writes the CSS of the reader options of the tsdocurator layer.

@@ -27,4 +27,6 @@
  * @author MathAid
  */
 
-export { appearanceCss, DEFAULT_ACCENTS, type IAccent } from './appearance.ts';
+export { appearanceCss } from './appearance.ts';
+export { DEFAULT_ACCENTS } from './appearance.const.ts';
+export type { IAccent } from './appearance.types.ts';

@@ -6,8 +6,10 @@
  * @author MathAid
  */
 
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { childFolders, isPackageFolder } from './glob.io.ts';
+import { globToRegExp } from './glob.utils.ts';
 
 /**
  * @summary The deepest folder level that a `**` glob searches.
@@ -15,55 +17,6 @@ import { join } from 'node:path';
  * @type {number}
  */
 const MAX_DEPTH = 8;
-
-/**
- * @summary Turns a workspace glob into a regular expression for a folder path.
- *
- * @description
- * The path is relative to the root, with `/` separators and no `/` at the start or the
- * end. A `./` at the start of the glob and a `/` at its end are removed first.
- *
- * @example
- * Example 1: One level
- * ```ts
- * globToRegExp('packages/*').test('packages/core'); // true
- * globToRegExp('packages/*').test('packages/core/sub'); // false
- * ```
- *
- * @example
- * Example 2: Any depth
- * ```ts
- * globToRegExp('**\/fixtures/**').test('a/fixtures/b/c'); // true
- * ```
- *
- * @param {string} glob The glob, without a `!` at the start.
- * @returns {RegExp} A regular expression that matches the whole path.
- *
- * @public
- */
-export function globToRegExp(glob: string): RegExp {
-  const clean = glob.replace(/^\.\//, '').replace(/\/+$/, '');
-  let pattern = '';
-  const parts = clean.split('/');
-  parts.forEach((part, index) => {
-    const last = index === parts.length - 1;
-    if (part === '**') {
-      // "**" matches any number of folders, so the separator after it is optional.
-      pattern += last ? '.*' : '(?:.*/)?';
-      return;
-    }
-    pattern += part
-      .split('')
-      .map((char) =>
-        char === '*' ? '[^/]*' : char === '?' ? '[^/]' : char.replace(/[.+^${}()|[\]\\]/g, '\\$&'),
-      )
-      .join('');
-    if (!last) {
-      pattern += '/';
-    }
-  });
-  return new RegExp(`^${pattern}$`);
-}
 
 /**
  * @summary Finds the folders with a `package.json` that workspace globs name.
@@ -99,7 +52,7 @@ export function expandWorkspaceGlobs(root: string, globs: readonly string[]): st
     .map((glob) => globToRegExp(glob.slice(1)));
   const found = new Set<string>();
   if (include.some((glob) => glob === '.' || glob === '' || glob === './')) {
-    if (existsSync(join(root, 'package.json'))) {
+    if (isPackageFolder(root)) {
       found.add('');
     }
   }
@@ -119,21 +72,15 @@ export function expandWorkspaceGlobs(root: string, globs: readonly string[]): st
     if (level > depth) {
       return;
     }
-    let entries;
-    try {
-      entries = readdirSync(join(root, dir), { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (!entry.isDirectory() || entry.name === 'node_modules' || entry.name.startsWith('.')) {
+    for (const name of childFolders(join(root, dir))) {
+      if (name === 'node_modules' || name.startsWith('.')) {
         continue;
       }
-      const path = dir === '' ? entry.name : `${dir}/${entry.name}`;
+      const path = dir === '' ? name : `${dir}/${name}`;
       if (
         patterns.some((pattern) => pattern.test(path)) &&
         !exclude.some((pattern) => pattern.test(path)) &&
-        existsSync(join(root, path, 'package.json'))
+        isPackageFolder(join(root, path))
       ) {
         found.add(path);
       }

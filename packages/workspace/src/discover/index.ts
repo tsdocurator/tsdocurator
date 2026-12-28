@@ -26,4 +26,5 @@
  * @author MathAid
  */
 
-export { discoverWorkspace, type IDiscoverOptions } from './discover.ts';
+export { discoverWorkspace } from './discover.ts';
+export type { IDiscoverOptions } from './discover.types.ts';

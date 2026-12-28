@@ -30,10 +30,10 @@
  * @author MathAid
  */
 
-export {
-  loadTypeScript,
-  TypeScriptLoadError,
-  type ILoadedTypeScript,
-  type ILoadOptions,
-  type TTypeScriptLoadErrorCode,
-} from './typescript.ts';
+export { loadTypeScript } from './typescript.ts';
+export { TypeScriptLoadError } from './typescript.error.ts';
+export type {
+  ILoadedTypeScript,
+  ILoadOptions,
+  TTypeScriptLoadErrorCode,
+} from './typescript.types.ts';

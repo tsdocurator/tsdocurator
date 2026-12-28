@@ -25,4 +25,6 @@
  * @author MathAid
  */
 
-export { buildModuleTree, DEFAULT_BARRELS, DEFAULT_EXCLUDES, type ITreeOptions } from './tree.ts';
+export { buildModuleTree } from './tree.ts';
+export { DEFAULT_BARRELS, DEFAULT_EXCLUDES } from './tree.const.ts';
+export type { ITreeOptions } from './tree.types.ts';

@@ -13,66 +13,8 @@ import type {
   TJsonValue,
 } from '@tsdocurator/core/model';
 
-/**
- * @summary One entry point: a subpath of the package and the source file it maps to.
- * @public
- */
-export interface IEntryPoint {
-  /** The subpath as `exports` writes it, for example `.` or `./collections`. */
-  readonly subpath: string;
-  /** The import path that users write, for example `@fx/lib/collections`. */
-  readonly importPath: string;
-  /** The source file, relative to the project folder. */
-  readonly file: string;
-  /** The `exports` target that mapped to the file. */
-  readonly target: string;
-}
-
-/**
- * @summary The result of {@linkcode resolveEntryPoints}.
- * @public
- */
-export interface IEntryResult {
-  /** The entry points, in the order of the `exports` map. */
-  readonly entries: readonly IEntryPoint[];
-  /** One `unmapped-entry` problem for each subpath that maps to no source file. */
-  readonly diagnostics: readonly IWorkspaceDiagnostic[];
-}
-
-/**
- * @summary The conditions in the order that the mapping tries them, before the other conditions.
- * @description
- * `development` and `source` come first, because they usually name the source file
- * itself. The other conditions name built files that the mapping turns back into source.
- * @type {readonly string[]}
- * @public
- */
-export const DEFAULT_CONDITIONS: readonly string[] = [
-  'development',
-  'source',
-  'types',
-  'import',
-  'module',
-  'node',
-  'default',
-  'require',
-  'browser',
-];
-
-/**
- * @summary The extensions of source files, in the order that the mapping tries them.
- * @type {readonly string[]}
- */
-const SOURCE_EXTENSIONS: readonly string[] = [
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.cts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-];
+import { DEFAULT_CONDITIONS, SOURCE_EXTENSIONS } from './entries.const.ts';
+import type { IEntryPoint, IEntryResult } from './entries.types.ts';
 
 /**
  * @summary The pattern of the extension of a built or source file, including `.d.ts`.

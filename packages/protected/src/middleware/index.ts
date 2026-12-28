@@ -18,8 +18,5 @@
  * @author MathAid
  */
 
-export {
-  protectedContent,
-  type IProtectedContentOptions,
-  type TProtectedContentHandler,
-} from './middleware.ts';
+export { protectedContent } from './middleware.ts';
+export type { IProtectedContentOptions, TProtectedContentHandler } from './middleware.types.ts';

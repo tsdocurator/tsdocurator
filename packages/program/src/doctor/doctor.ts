@@ -6,33 +6,13 @@
  * @author MathAid
  */
 
-import { existsSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 
-import type { IProjectRequest } from '../extract-project/index.ts';
+import type { IProjectRequest } from '../extract-project/extract-project.types.ts';
+import { realPath } from '../program.io.ts';
 import { createProjectProgram } from '../program.ts';
 import { loadTypeScript, TypeScriptLoadError } from '../typescript/index.ts';
-
-/**
- * @summary The code of a doctor finding.
- * @public
- */
-export type TDoctorCode = 'ok' | 'no-typescript' | 'no-compiler-api' | 'compile-errors';
-
-/**
- * @summary One result of the doctor for one project.
- * @public
- */
-export interface IDoctorFinding {
-  /** The path of the project config, as the request gave it. */
-  readonly project: string;
-  /** The kind of finding. */
-  readonly code: TDoctorCode;
-  /** `ok` when the project is ready, `error` when tsdocurator cannot document it. */
-  readonly severity: 'ok' | 'error';
-  /** What the doctor found and what to change, for the user. */
-  readonly message: string;
-}
+import type { IDoctorFinding, TDoctorCode } from './doctor.types.ts';
 
 /**
  * @summary Checks each project and returns one finding for each.
@@ -64,9 +44,7 @@ export interface IDoctorFinding {
 export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[] {
   return requests.map((request) => {
     // The real path, so the project folder matches the file names that TypeScript reports.
-    const config = existsSync(resolve(request.config))
-      ? realpathSync.native(resolve(request.config))
-      : resolve(request.config);
+    const config = realPath(request.config);
     const project = request.config;
     let loaded;
     try {
