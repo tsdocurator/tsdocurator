@@ -106,7 +106,7 @@ The workflows read their secrets from GitHub. GitHub never shows a secret again,
 The file `.env.example` in the root has the names. Set one secret at a time, and `gh` asks for the value:
 
 ```bash
-gh secret set TELEGRAM_BOT_TOKEN
+gh secret set TSD_TELEGRAM_BOT_TOKEN
 ```
 
 Or copy `.env.example` to `.env`, write the values there, and send all of them. Git ignores `.env`. Delete it after this command:
@@ -114,6 +114,8 @@ Or copy `.env.example` to `.env`, write the values there, and send all of them. 
 ```bash
 gh secret set --env-file .env
 ```
+
+The secrets belong to this repository, and not to the organization. Only the workflows of this repository use them, so no other repository can read them.
 
 If somebody sees a secret, make a new one at the service, and set it again. For the bot of Telegram, send `/revoke` to @BotFather.
 
@@ -125,26 +127,27 @@ The address is `https://tsdocurator.<subdomain>.workers.dev`. The subdomain belo
 
 The setup, one time:
 
-1. **Cloudflare.** Make an [API token](https://dash.cloudflare.com/profile/api-tokens) from the template "Edit Cloudflare Workers". The page "Workers & Pages" shows the account id.
+1. **Cloudflare.** Make an [API token](https://dash.cloudflare.com/profile/api-tokens) from the template "Edit Cloudflare Workers". The page "Workers & Pages" shows the account id and the subdomain. The site gets its address from the subdomain.
 
    ```bash
-   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set TSD_CLOUDFLARE_API_TOKEN
    gh secret set CLOUDFLARE_ACCOUNT_ID
+   gh secret set CLOUDFLARE_SUBDOMAIN
    ```
 
 2. **The sign-in.** Make an [OAuth app](https://github.com/organizations/tsdocurator/settings/applications/new) of GitHub. Its homepage is the address of the site. Its callback is the same address with `/auth/callback`. Then make a client secret.
 
    ```bash
-   gh secret set DOCS_GITHUB_CLIENT_ID
-   gh secret set DOCS_GITHUB_CLIENT_SECRET
-   node -p "require('node:crypto').randomBytes(32).toString('base64url')" | gh secret set DOCS_SESSION_KEY
+   gh secret set TSD_GITHUB_CLIENT_ID
+   gh secret set TSD_GITHUB_CLIENT_SECRET
+   node -p "require('node:crypto').randomBytes(32).toString('base64url')" | gh secret set TSD_DOCS_SESSION_KEY
    ```
 
 3. **The readers.** The list has the numbers of GitHub accounts, with a comma between them. This command shows the number of an account:
 
    ```bash
    gh api users/NAME --jq .id
-   gh secret set DOCS_READERS
+   gh secret set TSD_DOCS_READERS
    ```
 
 4. **The internal documents.** The workflow reads them with a key for that one repository. First allow deploy keys in the [settings of the organization](https://github.com/organizations/tsdocurator/settings/member_privileges), because a new organization does not. The command `ssh-keygen` asks for a passphrase two times. Leave it empty.
@@ -159,12 +162,13 @@ The setup, one time:
 5. **Turn it on**, and publish the docs of `main` for a test:
 
    ```bash
-   gh variable set DOCS_URL --body https://tsdocurator.SUBDOMAIN.workers.dev
    gh variable set DEPLOY_DOCS --body true
    gh workflow run docs.yml
    ```
 
-To add or remove a reader, set `DOCS_READERS` again and start `docs.yml` for the last release: `gh workflow run docs.yml --ref v0.1.0`. To sign out every reader, do the same with a new `DOCS_SESSION_KEY`.
+With a domain of your own, set the variable `DOCS_URL` to the address. It replaces the address from the subdomain.
+
+To add or remove a reader, set `TSD_DOCS_READERS` again and start `docs.yml` for the last release: `gh workflow run docs.yml --ref v0.1.0`. To sign out every reader, do the same with a new `TSD_DOCS_SESSION_KEY`.
 
 ## The messages
 
@@ -180,15 +184,17 @@ A service without secrets gets no message, and that is not an error.
 1. **Telegram.** Send `/newbot` to [@BotFather](https://t.me/BotFather), and send one message to the new bot. A bot cannot write to a person first. The chat id is in the answer of `https://api.telegram.org/bot<token>/getUpdates`.
 
    ```bash
-   gh secret set TELEGRAM_BOT_TOKEN
-   gh secret set TELEGRAM_CHAT_ID
+   gh secret set TSD_TELEGRAM_BOT_TOKEN
+   gh secret set TSD_TELEGRAM_CHAT_ID
    ```
+
+   The answer `chat not found` has two causes. You did not send a message to the bot yet, or the chat id is not the number of your chat. A name such as `@octocat` is not a chat id.
 
 2. **Zulip.** Make the channel `tsdocurator`. Under "Personal settings", "Bots", add a bot of the type "Incoming webhook". This type can only send messages. Its file `zuliprc` has the three values:
 
    ```bash
    gh secret set ZULIP_SITE
-   gh secret set ZULIP_BOT_EMAIL
+   gh secret set TSD_ZULIP_BOT_EMAIL
    gh secret set ZULIP_API_KEY
    ```
 

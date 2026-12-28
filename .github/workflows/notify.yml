@@ -42,10 +42,11 @@ jobs:
         env:
           RUN: ${{ github.event.workflow_run.id || inputs.run }}
           GITHUB_TOKEN: ${{ github.token }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TSD_TELEGRAM_BOT_TOKEN: ${{ secrets.TSD_TELEGRAM_BOT_TOKEN }}
+          TSD_TELEGRAM_CHAT_ID: ${{ secrets.TSD_TELEGRAM_CHAT_ID }}
           ZULIP_SITE: ${{ secrets.ZULIP_SITE }}
-          ZULIP_BOT_EMAIL: ${{ secrets.ZULIP_BOT_EMAIL }}
+          TSD_ZULIP_BOT_EMAIL: ${{ secrets.TSD_ZULIP_BOT_EMAIL }}
           ZULIP_API_KEY: ${{ secrets.ZULIP_API_KEY }}
           ZULIP_CHANNEL: ${{ vars.ZULIP_CHANNEL }}
           DOCS_URL: ${{ vars.DOCS_URL }}
+          CLOUDFLARE_SUBDOMAIN: ${{ secrets.CLOUDFLARE_SUBDOMAIN }}

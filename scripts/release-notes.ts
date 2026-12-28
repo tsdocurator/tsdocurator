@@ -16,6 +16,7 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
+import { docsAddress } from './docs-address.ts';
 import { releasePackages, ROOT } from './workspace-packages.ts';
 
 /** The repository. */
@@ -147,7 +148,7 @@ function factsOf(tag: string, site: string | undefined): IReleaseFacts {
     packages: releasePackages().map(({ manifest }) => manifest.name),
     commits,
     ...(before === undefined ? {} : { before }),
-    ...(site === undefined || site === ''
+    ...(site === undefined
       ? {}
       : { docs: new URL(`/${tag.replace(/^v/, '')}/en/index.html`, site).href }),
   };
@@ -155,5 +156,5 @@ function factsOf(tag: string, site: string | undefined): IReleaseFacts {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [tag = ''] = process.argv.slice(2);
-  process.stdout.write(releaseNotes(factsOf(tag, process.env['DOCS_URL'])));
+  process.stdout.write(releaseNotes(factsOf(tag, docsAddress(process.env))));
 }

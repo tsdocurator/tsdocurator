@@ -25,10 +25,10 @@ import { ROOT } from '../workspace-packages.ts';
 
 /** The settings of both services. */
 const ENV = {
-  TELEGRAM_BOT_TOKEN: '1:telegram-token',
-  TELEGRAM_CHAT_ID: '99',
+  TSD_TELEGRAM_BOT_TOKEN: '1:telegram-token',
+  TSD_TELEGRAM_CHAT_ID: '99',
   ZULIP_SITE: 'https://zulip.test',
-  ZULIP_BOT_EMAIL: 'bot@zulip.test',
+  TSD_ZULIP_BOT_EMAIL: 'bot@zulip.test',
   ZULIP_API_KEY: 'zulip-key',
 };
 
@@ -226,10 +226,10 @@ describe('The script', () => {
 
   it('sends no message to a service that has no settings', async () => {
     const ask = vi.fn<TFetch>();
-    const { TELEGRAM_CHAT_ID: _, ...rest } = ENV;
+    const { TSD_TELEGRAM_CHAT_ID: _, ...rest } = ENV;
     const results = await send(BUILD, { ...rest, ZULIP_API_KEY: ' ' }, ask);
     expect(results.map(({ state }) => state)).toEqual(['skipped', 'skipped']);
-    expect(results[0]?.detail).toBe('no TELEGRAM_CHAT_ID');
+    expect(results[0]?.detail).toBe('no TSD_TELEGRAM_CHAT_ID');
     expect(ask).not.toHaveBeenCalled();
   });
 
@@ -323,6 +323,26 @@ describe('The workflows', () => {
     // A key has more than one line, so it goes to GitHub from its own file.
     expect([...named, 'INTERNAL_DOCS_KEY'].sort()).toEqual([...new Set(used)].sort());
     expect(lines.filter((line) => line !== '' && !line.startsWith('#'))).toEqual([]);
+  });
+
+  it('give each secret to a script under the name that it has on GitHub', () => {
+    const folder = join(ROOT, '.github', 'workflows');
+    const scripts = readdirSync(join(ROOT, 'scripts'))
+      .filter((name) => name.endsWith('.ts'))
+      .map((name) => readFileSync(join(ROOT, 'scripts', name), 'utf8'))
+      .join('\n');
+    const pairs = readdirSync(folder).flatMap((name) =>
+      [
+        ...readFileSync(join(folder, name), 'utf8').matchAll(
+          /^ +([A-Z_]+): \$\{\{.*\bsecrets\.(\w+)/gm,
+        ),
+      ].map(([, variable = '', secret = '']) => ({ variable, secret })),
+    );
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const { variable, secret } of pairs) {
+      expect(variable).toBe(secret);
+      expect(scripts).toContain(`'${secret}'`);
+    }
   });
 
   it('have the names that the messages look for', () => {

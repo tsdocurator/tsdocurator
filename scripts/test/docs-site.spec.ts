@@ -6,7 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { findLeaks, plainText, privateTexts, workerSecrets } from '../docs-site.ts';
+import { docsAddress } from '../docs-address.ts';
+import {
+  findLeaks,
+  plainText,
+  privateTexts,
+  workerSecrets,
+  wranglerEnvironment,
+} from '../docs-site.ts';
 import { releaseNotes, type IReleaseFacts } from '../release-notes.ts';
 
 /** A sentence of an internal document. */
@@ -42,10 +49,10 @@ describe('The check for internal texts', () => {
 
 describe('The secrets of the Worker', () => {
   const env = {
-    DOCS_GITHUB_CLIENT_ID: 'id',
-    DOCS_GITHUB_CLIENT_SECRET: 'client-secret',
-    DOCS_SESSION_KEY: 'k'.repeat(43),
-    DOCS_READERS: '17, 4242\n',
+    TSD_GITHUB_CLIENT_ID: 'id',
+    TSD_GITHUB_CLIENT_SECRET: 'client-secret',
+    TSD_DOCS_SESSION_KEY: 'k'.repeat(43),
+    TSD_DOCS_READERS: '17, 4242\n',
   };
 
   it('get their names in the Worker', () => {
@@ -64,12 +71,47 @@ describe('The secrets of the Worker', () => {
     expect(workerSecrets({}).problems).toHaveLength(4);
     const { problems } = workerSecrets({
       ...env,
-      DOCS_SESSION_KEY: 'weak',
-      DOCS_READERS: 'octocat',
+      TSD_DOCS_SESSION_KEY: 'weak',
+      TSD_DOCS_READERS: 'octocat',
     });
     expect(problems).toHaveLength(2);
     expect(problems.join()).not.toMatch(/weak|octocat/);
   });
+
+  it('do not go to Wrangler, which gets only its own settings', () => {
+    const job = {
+      ...env,
+      PATH: '/bin',
+      TSD_CLOUDFLARE_API_TOKEN: 'cf\n',
+      CLOUDFLARE_ACCOUNT_ID: '1',
+    };
+    expect(wranglerEnvironment(job)).toEqual({
+      PATH: '/bin',
+      CLOUDFLARE_API_TOKEN: 'cf',
+      CLOUDFLARE_ACCOUNT_ID: '1',
+    });
+  });
+});
+
+describe('The address of the website', () => {
+  it.each(['duck', 'Duck\n', 'duck.workers.dev', 'https://tsdocurator.duck.workers.dev/'])(
+    'comes from the subdomain %j',
+    (CLOUDFLARE_SUBDOMAIN) => {
+      expect(docsAddress({ CLOUDFLARE_SUBDOMAIN })).toBe('https://tsdocurator.duck.workers.dev');
+    },
+  );
+
+  it('comes from DOCS_URL first, for a site with a domain', () => {
+    const env = { DOCS_URL: 'https://docs.test', CLOUDFLARE_SUBDOMAIN: 'duck' };
+    expect(docsAddress(env)).toBe('https://docs.test');
+  });
+
+  it.each([{}, { CLOUDFLARE_SUBDOMAIN: '' }, { CLOUDFLARE_SUBDOMAIN: 'a.b/c' }, { DOCS_URL: 'x' }])(
+    'is missing for %j',
+    (env) => {
+      expect(docsAddress(env)).toBeUndefined();
+    },
+  );
 });
 
 describe('The release notes', () => {

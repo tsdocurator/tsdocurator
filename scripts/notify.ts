@@ -14,13 +14,13 @@
  *
  * The script needs only Node.js, so the job installs nothing. These variables have the settings:
  *
- * | Variable                                          | Use                                             |
- * | ------------------------------------------------- | ----------------------------------------------- |
- * | `GITHUB_TOKEN`, `GITHUB_REPOSITORY`               | GitHub gives them to each job                   |
- * | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`          | The bot, and the chat that gets the summary     |
- * | `ZULIP_SITE`, `ZULIP_BOT_EMAIL`, `ZULIP_API_KEY`  | The server and the bot that writes the details  |
- * | `ZULIP_CHANNEL`                                   | The channel. Default: `tsdocurator`             |
- * | `DOCS_URL`                                        | The address of the docs, for a release          |
+ * | Variable                                             | Use                                            |
+ * | ---------------------------------------------------- | ---------------------------------------------- |
+ * | `GITHUB_TOKEN`, `GITHUB_REPOSITORY`                  | GitHub gives them to each job                  |
+ * | `TSD_TELEGRAM_BOT_TOKEN`, `TSD_TELEGRAM_CHAT_ID`     | The bot, and the chat that gets the summary    |
+ * | `ZULIP_SITE`, `TSD_ZULIP_BOT_EMAIL`, `ZULIP_API_KEY` | The server and the bot that writes the details |
+ * | `ZULIP_CHANNEL`                                      | The channel. Default: `tsdocurator`            |
+ * | `CLOUDFLARE_SUBDOMAIN` or `DOCS_URL`                 | The address of the docs, for a release         |
  *
  * A service with no settings gets no message, and that is not an error. When one service refuses its
  * message, the other one still gets it, and the exit code is 1.
@@ -38,6 +38,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { docsAddress } from './docs-address.ts';
 import {
   telegramMessage,
   zulipMessage,
@@ -330,14 +331,14 @@ export async function readRun(
       const answer = await api(`releases/tags/${encodeURIComponent(run.head_branch)}`);
       return ((await answer.json()) as Pick<IApiAnswers, 'html_url'>).html_url;
     });
-    const docs = env['DOCS_URL'] ?? '';
+    const docs = docsAddress(env);
     const docsJobs = jobs.filter(({ name }) => name.startsWith(DOCS_JOB));
     const hasDocs = docsJobs.length > 0 && docsJobs.every(({ result }) => result === 'success');
     release = {
       version: run.head_branch.replace(/^v/, ''),
       packages: releasePackages().map(({ manifest }) => manifest.name),
       ...(url === undefined ? {} : { url }),
-      ...(hasDocs && docs !== '' ? { docs } : {}),
+      ...(hasDocs && docs !== undefined ? { docs } : {}),
     };
   }
 
@@ -408,7 +409,7 @@ export function send(report: IRunReport, env: TEnvironment, ask: TFetch = fetch)
     sendOne(
       'Telegram',
       env,
-      ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'],
+      ['TSD_TELEGRAM_BOT_TOKEN', 'TSD_TELEGRAM_CHAT_ID'],
       async ([token = '', chat = '']) =>
         request('Telegram', ask, `https://api.telegram.org/bot${token}/sendMessage`, {
           method: 'POST',
@@ -424,7 +425,7 @@ export function send(report: IRunReport, env: TEnvironment, ask: TFetch = fetch)
     sendOne(
       'Zulip',
       env,
-      ['ZULIP_SITE', 'ZULIP_BOT_EMAIL', 'ZULIP_API_KEY'],
+      ['ZULIP_SITE', 'TSD_ZULIP_BOT_EMAIL', 'ZULIP_API_KEY'],
       async ([site = '', email = '', key = '']) => {
         const server = new URL(site);
         if (server.protocol !== 'https:') {

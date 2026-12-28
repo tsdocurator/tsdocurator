@@ -5,7 +5,7 @@
  * ```text
  *   node scripts/docs-site.ts prepare         checks .docs/site and .docs/site-protected
  *   node scripts/docs-site.ts deploy          the private Worker first, then the public one with its secrets
- *   node scripts/docs-site.ts live <address>  asks the site, as a reader with no account
+ *   node scripts/docs-site.ts live [address]  asks the site, as a reader with no account
  * ```
  *
  * `prepare` stops the deploy when a line of an internal document is in a public file. The build does not
@@ -32,6 +32,7 @@ import { extname, join, relative, sep } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
+import { docsAddress } from './docs-address.ts';
 import { ROOT, runProgram } from './workspace-packages.ts';
 
 /** The clone of the private repository. */
@@ -64,12 +65,18 @@ const ATTEMPTS = 6;
 /** The time between two attempts, in milliseconds. */
 const PAUSE = 10_000;
 
-/** The secrets of the public Worker, and the variable of the job that has each one. A secret of GitHub cannot start with `GITHUB_`. */
+/** The secrets of the public Worker, and the secret of GitHub that has each one. A secret of GitHub cannot start with `GITHUB_`. */
 const SECRETS = Object.freeze({
-  GITHUB_CLIENT_ID: 'DOCS_GITHUB_CLIENT_ID',
-  GITHUB_CLIENT_SECRET: 'DOCS_GITHUB_CLIENT_SECRET',
-  SESSION_KEY: 'DOCS_SESSION_KEY',
-  READERS: 'DOCS_READERS',
+  GITHUB_CLIENT_ID: 'TSD_GITHUB_CLIENT_ID',
+  GITHUB_CLIENT_SECRET: 'TSD_GITHUB_CLIENT_SECRET',
+  SESSION_KEY: 'TSD_DOCS_SESSION_KEY',
+  READERS: 'TSD_DOCS_READERS',
+} as const);
+
+/** The settings of Wrangler, and the secret of GitHub that has each one. */
+const WRANGLER_SETTINGS = Object.freeze({
+  CLOUDFLARE_API_TOKEN: 'TSD_CLOUDFLARE_API_TOKEN',
+  CLOUDFLARE_ACCOUNT_ID: 'CLOUDFLARE_ACCOUNT_ID',
 } as const);
 
 /**
@@ -265,12 +272,30 @@ export function workerSecrets(env: Readonly<Record<string, string | undefined>>)
     }
   }
   if (secrets['SESSION_KEY'] !== '' && (secrets['SESSION_KEY'] ?? '').length < 32) {
-    problems.push('The secret DOCS_SESSION_KEY needs 32 characters or more.');
+    problems.push('The secret TSD_DOCS_SESSION_KEY needs 32 characters or more.');
   }
   if (secrets['READERS'] !== '' && !/^\d+(?:[\s,]+\d+)*$/.test(secrets['READERS'] ?? '')) {
-    problems.push('The secret DOCS_READERS needs the numbers of GitHub accounts, not their names.');
+    problems.push(
+      'The secret TSD_DOCS_READERS needs the numbers of GitHub accounts, not their names.',
+    );
   }
   return { secrets, problems };
+}
+
+/**
+ * @summary Makes the environment of Wrangler.
+ * @param {Readonly<Record<string, string | undefined>>} env The environment of the job.
+ * @returns {Record<string, string | undefined>} The settings of Wrangler and all other variables, but none that starts with `TSD_`.
+ */
+export function wranglerEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  return {
+    ...Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('TSD_'))),
+    ...Object.fromEntries(
+      Object.entries(WRANGLER_SETTINGS).map(([name, secret]) => [name, (env[secret] ?? '').trim()]),
+    ),
+  };
 }
 
 /**
@@ -284,20 +309,21 @@ export function workerSecrets(env: Readonly<Record<string, string | undefined>>)
  */
 function deploy(): string[] {
   const { secrets, problems } = workerSecrets(process.env);
-  for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) {
-    if ((process.env[name] ?? '') === '') {
-      problems.push(`The secret ${name} is missing.`);
+  // Wrangler gets its own settings, and not the secrets of the sign-in.
+  const env = wranglerEnvironment(process.env);
+  for (const [name, secret] of Object.entries(WRANGLER_SETTINGS)) {
+    if (env[name] === '') {
+      problems.push(`The secret ${secret} is missing.`);
     }
+  }
+  if (docsAddress(process.env) === undefined) {
+    problems.push('The secret CLOUDFLARE_SUBDOMAIN needs the name before ".workers.dev".');
   }
   if (problems.length > 0) {
     return problems;
   }
   const cwd = join(ROOT, 'tools', 'docs-site');
   const wrangler = join(cwd, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-  // Wrangler gets its own token, and not the secrets of the sign-in.
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !name.startsWith('DOCS_')),
-  );
   const folder = mkdtempSync(join(tmpdir(), 'tsdocurator-site-'));
   try {
     const file = join(folder, 'secrets.json');
@@ -373,7 +399,7 @@ async function live(address: string): Promise<string[]> {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [command, address = ''] = process.argv.slice(2);
+  const [command, address = docsAddress(process.env) ?? ''] = process.argv.slice(2);
   let problems: string[];
   if (command === 'prepare') {
     problems = prepare();
@@ -387,7 +413,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       problems = await live(address);
     }
   } else {
-    problems = ['Use "prepare", "deploy", or "live" with the address of the site.'];
+    problems = [
+      'Use "prepare", "deploy", or "live". For "live", give the address or set CLOUDFLARE_SUBDOMAIN.',
+    ];
   }
   for (const problem of problems) {
     console.error(problem);
