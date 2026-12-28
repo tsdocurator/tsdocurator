@@ -31,22 +31,21 @@
 
 export {
   compareVersions,
-  LATEST,
-  latestFiles,
   latestOf,
-  movedFiles,
   movedPages,
-  nearestPage,
   packPages,
   pagePaths,
-  readVersions,
   redirectHtml,
   versionFolder,
   versionKind,
   versionList,
-  type IVersionEntry,
-  type IVersionList,
-  type IVersionRecord,
-  type TVersionKind,
-  type TVersionPages,
-} from './versions.ts';
+} from './versions.utils.ts';
+export { LATEST } from './versions.const.ts';
+export { latestFiles, movedFiles, nearestPage, readVersions } from './versions.ts';
+export type {
+  IVersionEntry,
+  IVersionList,
+  IVersionRecord,
+  TVersionKind,
+  TVersionPages,
+} from './versions.types.ts';

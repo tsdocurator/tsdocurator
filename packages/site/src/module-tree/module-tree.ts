@@ -8,11 +8,7 @@
 
 import type { IModuleRecord, IProjectModel, IViewNode, TModuleId } from '@tsdocurator/core/model';
 
-/**
- * @summary The end of the path of an index file.
- * @type {RegExp}
- */
-const INDEX_FILE = /(?:^|\/)index\.[cm]?[jt]sx?$/;
+import { INDEX_FILE } from './module-tree.const.ts';
 
 /**
  * @summary Returns the folder of a module, relative to its project.

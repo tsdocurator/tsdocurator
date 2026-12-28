@@ -10,19 +10,7 @@ import type { IDocSymbol, ILinkTarget, ISignature, ITypeParameter } from '@tsdoc
 
 import { escapeHtml } from '../html/index.ts';
 import { typeHtml } from '../render-doc/index.ts';
-
-/**
- * @summary The modifiers that a signature shows before the name, in order.
- * @type {readonly string[]}
- */
-const SHOWN_MODIFIERS: readonly string[] = [
-  'private',
-  'protected',
-  'static',
-  'abstract',
-  'readonly',
-  'async',
-];
+import { SHOWN_MODIFIERS } from './signature.const.ts';
 
 /**
  * @summary Writes a list of type parameters, such as `<T extends object = {}>`.
@@ -84,7 +72,7 @@ function callHtml(
  * @summary Writes the signatures of a symbol, one HTML string for each.
  *
  * @description
- * The function picks the form of the table of this file by the kind of the symbol. A
+ * The function picks the form of the table in `index.ts` by the kind of the symbol. A
  * function with overloads gives one string for each overload. The strings have no element
  * around them, so the caller puts each one in a `<pre><code>` block.
  *

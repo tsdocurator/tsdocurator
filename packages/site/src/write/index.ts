@@ -22,4 +22,7 @@
  * @author MathAid
  */
 
-export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';
+export { OUTPUT_MARKER } from './write.const.ts';
+export { OutputFolderError } from './write.error.ts';
+export { writeSite } from './write.ts';
+export type { IWriteOptions, TOutputProblem } from './write.types.ts';

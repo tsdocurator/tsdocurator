@@ -6,9 +6,7 @@
  * @author MathAid
  */
 
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-
+import { isThere, readText } from '../site.io.ts';
 import {
   parseDocComment,
   printInline,
@@ -18,7 +16,6 @@ import {
 } from '@tsdocurator/core/doctree';
 
 import { escapeHtml } from '../html/index.ts';
-import { isOtherTag } from '../render-doc/index.ts';
 import {
   createFormatContext,
   formatMessage,
@@ -26,82 +23,18 @@ import {
   textDirection,
   type TCompiledMessage,
 } from '../webkrnl-i18n/index.ts';
-
-/**
- * @summary One translated content entry of a catalog.
- * @public
- */
-export interface IContentEntry {
-  /** The source text of the part, as `i18n extract` saw it. */
-  readonly source: string;
-  /** The hash of the source text. A different hash of the current source makes the entry stale. */
-  readonly hash: string;
-  /** The translation, as doc-comment text. Empty when nobody translated it yet. */
-  readonly text: string;
-  /** `true` when the source changed after the translation; the site shows the source until a translator checks it. */
-  readonly stale?: boolean;
-}
-
-/**
- * @summary The catalog of one target locale: UI messages that replace the built-in ones, and the translated content.
- * @public
- */
-export interface ICatalog {
-  /** The locale of the catalog, for example `fr`. */
-  readonly locale: string;
-  /** UI messages in ICU MessageFormat, by key. They win over the built-in catalog of tsdocurator. */
-  readonly ui?: Readonly<Record<string, string>>;
-  /** Translated content, by key, such as `sym:@fx/lib:Queue#summary`. */
-  readonly content?: Readonly<Record<string, IContentEntry>>;
-}
-
-/**
- * @summary The options of {@linkcode createTranslator}.
- * @public
- */
-export interface ITranslatorOptions {
-  /** The locale of the pages. */
-  readonly locale: string;
-  /** The source locale: the language of the code and the comments. */
-  readonly source: string;
-  /** The catalog of the project for this locale, when there is one. */
-  readonly catalog?: ICatalog;
-}
-
-/**
- * @summary The translations of one locale.
- * @public
- */
-export interface ITranslator {
-  /** The locale of the pages. */
-  readonly locale: string;
-  /** The source locale. */
-  readonly source: string;
-  /** The direction of the text of the locale. */
-  readonly direction: 'ltr' | 'rtl';
-  /**
-   * Formats a UI message as HTML. The text of the message and the parameters are escaped;
-   * the HTML parameters go in as they are.
-   */
-  readonly t: (
-    key: string,
-    params?: Readonly<Record<string, string | number>>,
-    html?: Readonly<Record<string, string>>,
-  ) => string;
-  /** Formats a UI message as plain text, for a value that the caller escapes. */
-  readonly text: (key: string, params?: Readonly<Record<string, string | number>>) => string;
-  /** Returns the compiled UI messages of some keys, for the scripts of the page. */
-  readonly compiled: (keys: readonly string[]) => Record<string, TCompiledMessage>;
-  /** Returns a comment with its parts translated, by the base of its keys, such as `sym:@fx/lib:Queue`. */
-  readonly doc: (comment: IDocComment | undefined, base: string) => IDocComment | undefined;
-  /**
-   * Returns the translation of a text part of a Markdown file, by the path of the file and
-   * the text of the part, or `undefined` when it has no current translation.
-   */
-  readonly markdown: (path: string, text: string) => string | undefined;
-  /** Tells if inline nodes are a fallback to the source text: the site marks them. */
-  readonly untranslated: (nodes: readonly TInlineNode[]) => boolean;
-}
+import { ALIKE, NAMED_BLOCKS } from './i18n.const.ts';
+import { MessageError } from './i18n.error.ts';
+import type {
+  ICatalog,
+  ICommentPart,
+  IContentEntry,
+  IContentSource,
+  IExtractReport,
+  ITranslator,
+  ITranslatorOptions,
+} from './i18n.types.ts';
+import { chainOf, hasContent, isCounted, likeness, resourceKey, sourceHash } from './i18n.utils.ts';
 
 /**
  * @summary The UI catalogs that ship with tsdocurator, by locale, read on first use.
@@ -120,100 +53,12 @@ export function builtInMessages(locale: string): Readonly<Record<string, string>
     const file = new URL(`../../i18n/${locale}.json`, import.meta.url);
     builtIn.set(
       locale,
-      /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(locale) && existsSync(file)
-        ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>)
+      /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(locale) && isThere(file)
+        ? (JSON.parse(readText(file)) as Record<string, string>)
         : null,
     );
   }
   return builtIn.get(locale) ?? null;
-}
-
-/**
- * @summary Returns the locales to look a UI key up in: the locale, its language, then the source and its language.
- * @param {string} locale The locale, for example `fr-CA`.
- * @param {string} source The source locale.
- * @returns {string[]} The chain, with no repeats, ending with `en`.
- */
-function chainOf(locale: string, source: string): string[] {
-  const chain = [
-    locale,
-    locale.split('-')[0] as string,
-    source,
-    source.split('-')[0] as string,
-    'en',
-  ];
-  return [...new Set(chain)];
-}
-
-/**
- * @summary The hash of a source text: 12 hex digits of its SHA-256.
- * @param {string} text The text.
- * @returns {string} The hash.
- * @public
- */
-export function sourceHash(text: string): string {
-  return createHash('sha256').update(text).digest('hex').slice(0, 12);
-}
-
-/**
- * @summary Returns the key of a text part of a Markdown file.
- * @description The hash of the text is in the key, so two equal parts of a file are one entry.
- * @param {string} path The file, relative to the workspace root.
- * @param {string} text The text part.
- * @returns {string} The key, for example `res:docs/GUIDE.md#3f2a9c01d4e7`.
- * @public
- */
-export function resourceKey(path: string, text: string): string {
-  return `res:${path}#${sourceHash(text)}`;
-}
-
-/**
- * @summary One translatable part of a comment: its key suffix, and its inline nodes.
- * @public
- */
-export interface ICommentPart {
-  /** The suffix of the key, such as `#summary`, `#param:item` or `#description.2`. */
-  readonly suffix: string;
-  /** The inline nodes of the part. */
-  readonly nodes: readonly TInlineNode[];
-}
-
-/**
- * @summary The block tags whose content is translatable, keyed by count (`#returns`, `#throws.2`).
- * @type {readonly string[]}
- */
-const COUNTED_BLOCKS: readonly string[] = [
-  'description',
-  'remarks',
-  'returns',
-  'throws',
-  'defaultValue',
-  'deprecated',
-  'note',
-];
-
-/**
- * @summary The block tags whose content is translatable, keyed by their parameter name.
- * @type {readonly string[]}
- */
-const NAMED_BLOCKS: readonly string[] = ['param', 'template'];
-
-/**
- * @summary Tells if inline nodes have any text other than white space.
- * @param {readonly TInlineNode[]} nodes The nodes.
- * @returns {boolean} `true` when there is content.
- */
-function hasContent(nodes: readonly TInlineNode[]): boolean {
-  return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
-}
-
-/**
- * @summary Tells if the blocks of a tag have keys with a number.
- * @param {string} name The main name of the tag.
- * @returns {boolean} `true` for a tag whose text the pages show.
- */
-function isCounted(name: string): boolean {
-  return COUNTED_BLOCKS.includes(name) || isOtherTag(name);
 }
 
 /**
@@ -410,10 +255,7 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
       try {
         message = parseMessage(lookup(key));
       } catch (error) {
-        throw new Error(
-          `The UI message "${key}" of the locale ${locale} is not valid ICU: ${(error as Error).message}`,
-          { cause: error },
-        );
+        throw new MessageError(key, locale, error as Error);
       }
       compiledCache.set(key, message);
     }
@@ -479,54 +321,6 @@ export function createTranslator(options: ITranslatorOptions): ITranslator {
     },
     untranslated: (nodes) => untranslatedNodes.has(nodes),
   };
-}
-
-/**
- * @summary One part that `i18n extract` found: its key and its source text.
- * @public
- */
-export interface IContentSource {
-  /** The key, such as `sym:@fx/lib:Queue#summary`. */
-  readonly key: string;
-  /** The source text, as doc-comment text. */
-  readonly text: string;
-}
-
-/**
- * @summary What `i18n extract` changed in a catalog.
- * @public
- */
-export interface IExtractReport {
-  /** The new catalog. */
-  readonly catalog: ICatalog;
-  /** The keys that are new and have no translation yet. */
-  readonly added: readonly string[];
-  /** The keys whose source changed since the translation. */
-  readonly stale: readonly string[];
-  /** The keys with a translation that the site no longer has, for example after a rename (A-29). They stay in the catalog. */
-  readonly obsolete: readonly string[];
-  /** The number of entries with a current translation. */
-  readonly translated: number;
-}
-
-/**
- * @summary The least likeness of two texts, from 0 to 1, for the second to be a change of the first.
- * @type {number}
- */
-const ALIKE = 0.5;
-
-/**
- * @summary Returns the likeness of two sets of words: twice the common words, divided by all words.
- * @param {ReadonlySet<string>} a The words of a text.
- * @param {ReadonlySet<string>} b The words of the other text.
- * @returns {number} From 0, no common word, to 1, the same words.
- */
-function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
-  let common = 0;
-  for (const word of a) {
-    common += b.has(word) ? 1 : 0;
-  }
-  return a.size + b.size === 0 ? 0 : (2 * common) / (a.size + b.size);
 }
 
 /**

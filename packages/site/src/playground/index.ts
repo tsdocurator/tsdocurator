@@ -25,11 +25,11 @@
  * @author MathAid
  */
 
-export {
-  planPlayground,
-  PLAYGROUND_SCRIPTS,
-  type IPlannedEnvironment,
-  type IPlaygroundEnvironment,
-  type IPlaygroundOptions,
-  type IPlaygroundPlan,
-} from './playground.ts';
+export { planPlayground } from './playground.ts';
+export { PLAYGROUND_SCRIPTS } from './playground.const.ts';
+export type {
+  IPlannedEnvironment,
+  IPlaygroundEnvironment,
+  IPlaygroundOptions,
+  IPlaygroundPlan,
+} from './playground.types.ts';

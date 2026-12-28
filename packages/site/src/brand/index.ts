@@ -22,15 +22,12 @@
  * @author MathAid
  */
 
-export {
-  brandHtml,
-  brandIcons,
-  isBrand,
-  planBrand,
-  readBrandImage,
-  type IBrandFile,
-  type IBrandImage,
-  type IBrandOptions,
-  type IBrandPlace,
-  type IBrandRecord,
-} from './brand.ts';
+export { brandHtml, brandIcons, planBrand, readBrandImage } from './brand.ts';
+export { isBrand } from './brand.schema.ts';
+export type {
+  IBrandFile,
+  IBrandImage,
+  IBrandOptions,
+  IBrandPlace,
+  IBrandRecord,
+} from './brand.types.ts';

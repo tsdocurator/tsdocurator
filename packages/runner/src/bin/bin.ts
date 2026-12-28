@@ -49,6 +49,7 @@ Environment variables:
 /**
  * @summary Reads the arguments and starts the server.
  * @returns {Promise<void>}
+ * @throws {RangeError} When the port is not a port.
  */
 async function main(): Promise<void> {
   const { values } = parseArgs({

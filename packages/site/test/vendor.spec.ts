@@ -60,7 +60,9 @@ describe('the vendored WebKrnl modules', () => {
     ].map(([, names = '', specifier = '']) => [names, specifier]);
     expect(imports.map(([, specifier]) => specifier).sort()).toEqual(
       Object.keys(VENDORED_MODULES)
-        .filter((specifier) => !PLAYGROUND_MODULES.has(specifier) && specifier !== SIGN_IN_MODULE)
+        .filter(
+          (specifier) => !PLAYGROUND_MODULES.includes(specifier) && specifier !== SIGN_IN_MODULE,
+        )
         .sort(),
     );
     // The playground imports its modules at the first run: `const [{ A }, { B }] = ... import('b')`.

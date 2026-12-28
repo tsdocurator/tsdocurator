@@ -6,54 +6,26 @@
  * @author MathAid
  */
 
-import type { IDocSymbol, IProjectModel, TSymbolRef } from '@tsdocurator/core/model';
+import type { TSymbolRef } from '@tsdocurator/core/model';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import {
-  docFileOf,
-  docOf,
-  heritageLinkHtml,
-  icon,
-  layout,
-  renderContext,
-  titleHtml,
-  type ISiteContext,
-  type ITocEntry,
-} from '../pages/index.ts';
-import { isPrivate } from '../plan/index.ts';
-import type { TUseKind } from '../relations/index.ts';
+import { layout, titleHtml } from '../layout/index.ts';
+import type { ITocEntry } from '../layout/layout.types.ts';
+import { docFileOf, docOf, heritageLinkHtml, icon, renderContext } from '../page-context/index.ts';
 import { blocksOf, inlineHtml, shortSummaryHtml } from '../render-doc/index.ts';
-import { anchorFor, relativeUrl } from '../urls/index.ts';
-import { compareVersions } from '../versions/index.ts';
-
-/**
- * @summary The sections of a "Use" page, in order: the kind of use and the message key of its title.
- * @type {ReadonlyArray<[TUseKind, string]>}
- */
-const USE_SECTIONS: ReadonlyArray<readonly [kind: TUseKind, title: string]> = [
-  ['heritage', 'use.heritage'],
-  ['parameter', 'use.parameter'],
-  ['return', 'use.return'],
-  ['member', 'use.member'],
-  ['definition', 'use.definition'],
-];
-
-/**
- * @summary One symbol or member that the site shows, with its page path.
- * @internal
- */
-export interface IShownSymbol {
-  /** The symbol. */
-  readonly symbol: IDocSymbol;
-  /** The top-level symbol of its page. The symbol itself for a top-level symbol. */
-  readonly top: IDocSymbol;
-  /** The names above a member, such as `Queue`, or `IQueueControl.commands` for a member of an object type. Empty for a top-level symbol. */
-  readonly owner: string;
-  /** The output path of its page, with an anchor for a member. */
-  readonly path: string;
-  /** The project of the symbol. */
-  readonly project: string;
-}
+import type { ISiteContext } from '../site.types.ts';
+import { relativeUrl } from '../urls/index.ts';
+import { USE_SECTIONS } from './javadoc-pages.const.ts';
+import type { IShownSymbol } from './javadoc-pages.types.ts';
+import {
+  letterOf,
+  packageAnchor,
+  parentsOf,
+  projectsOf,
+  qualifiedName,
+  shownSymbols,
+  sinceOrder,
+} from './javadoc-pages.utils.ts';
 
 /**
  * @summary The roots of a tree that extend the same type from outside the workspace.
@@ -66,45 +38,6 @@ interface IOutsideGroup {
 }
 
 /**
- * @summary Lists every symbol and member that the site shows, in model order.
- * @param {ISiteContext} site The site.
- * @returns {IShownSymbol[]} The symbols.
- * @internal
- */
-export function shownSymbols(site: ISiteContext): IShownSymbol[] {
-  const shown: IShownSymbol[] = [];
-  const visit = (symbol: IDocSymbol, top: IDocSymbol, owner: string): void => {
-    const path = site.plan.pathOf({ ref: symbol.id });
-    if (path === undefined || isPrivate(symbol)) {
-      return;
-    }
-    shown.push({ symbol, top, owner, path, project: symbol.project });
-    const name = symbol === top ? symbol.page.name : `${owner}.${symbol.name}`;
-    for (const ref of symbol.members ?? []) {
-      const member = site.model.symbols[ref];
-      if (member !== undefined) {
-        visit(member, top, name);
-      }
-    }
-  };
-  for (const page of site.plan.symbols.values()) {
-    visit(page.symbol, page.symbol, '');
-  }
-  return shown;
-}
-
-/**
- * @summary Returns the name of a symbol in a list: the page name, or `Owner.member` for a member.
- * @param {IShownSymbol} entry The symbol.
- * @returns {string} The name.
- */
-function qualifiedName(entry: IShownSymbol): string {
-  return entry.symbol === entry.top
-    ? entry.symbol.page.name
-    : `${entry.owner}.${entry.symbol.name}`;
-}
-
-/**
  * @summary Writes a link to a shown symbol, with its kind icon, from a page.
  * @param {string} path The output path of the page.
  * @param {IShownSymbol} entry The symbol.
@@ -113,27 +46,6 @@ function qualifiedName(entry: IShownSymbol): string {
  */
 function entryLink(path: string, entry: IShownSymbol, label = qualifiedName(entry)): string {
   return `<a href="${escapeUrl(relativeUrl(path, entry.path))}">${icon(entry.symbol.kind, true)}<code>${escapeHtml(label)}</code></a>`;
-}
-
-/**
- * @summary Returns the documented projects that have symbols in a list, in the order of the model.
- * @param {ISiteContext} site The site.
- * @param {readonly IShownSymbol[]} entries The symbols.
- * @returns {IProjectModel[]} The projects.
- */
-function projectsOf(site: ISiteContext, entries: readonly IShownSymbol[]): IProjectModel[] {
-  const names = new Set(entries.map((entry) => entry.project));
-  return site.model.projects.filter((project) => names.has(project.info.name));
-}
-
-/**
- * @summary Returns the anchor of the section of a package on a site page.
- * @param {string} name The package name.
- * @returns {string} The anchor, for example `p-~40fx~2flib`.
- * @public
- */
-export function packageAnchor(name: string): string {
-  return `p-${anchorFor(name)}`;
 }
 
 /**
@@ -302,61 +214,6 @@ ${sections.length === 0 ? `<p>${site.i18n.t('deprecated.empty')}</p>` : sections
 </article>`,
     toc,
   });
-}
-
-/**
- * @summary Returns the letter group of a name for the index: an upper-case letter, or `#` for other first characters.
- * @param {string} name The name.
- * @returns {string} The group.
- */
-function letterOf(name: string): string {
-  const first = [...name.replace(/^[_$#"]+/, '')][0]?.toUpperCase() ?? '#';
-  return /^\p{Lu}$/u.test(first) ? first : '#';
-}
-
-/**
- * @summary The versions of the `@since` tags of the site, in order.
- */
-interface ISinceOrder {
-  /** The versions, the oldest first. */
-  readonly versions: readonly string[];
-  /** Returns the place of the version of a symbol, from 1, or 0 when the docs do not name one. */
-  readonly rankOf: (symbol: IDocSymbol) => number;
-}
-
-/**
- * @summary Puts the versions of the `@since` tags in order, for the filter of the A–Z index.
- * @description
- * A member with no tag has the version of its parent, because it is not older. The function
- * reads the version at the start of the text, so `1.2.0 for browsers` is `1.2.0`. A text with
- * no version at its start is not in the filter.
- * @param {ISiteContext} site The site.
- * @param {readonly IShownSymbol[]} entries The names of the index.
- * @returns {ISinceOrder} The versions, and the place of each symbol.
- */
-function sinceOrder(site: ISiteContext, entries: readonly IShownSymbol[]): ISinceOrder {
-  const versionOf = (symbol: IDocSymbol): string | undefined => {
-    for (
-      let current: IDocSymbol | undefined = symbol;
-      current !== undefined;
-      current = current.parent === undefined ? undefined : site.model.symbols[current.parent]
-    ) {
-      if (current.since !== undefined) {
-        return /^v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?)(?=\s|$)/.exec(current.since.trim())?.[1];
-      }
-    }
-    return undefined;
-  };
-  const versions = [...new Set(entries.flatMap((entry) => versionOf(entry.symbol) ?? []))].sort(
-    compareVersions,
-  );
-  return {
-    versions,
-    rankOf: (symbol) => {
-      const version = versionOf(symbol);
-      return version === undefined ? 0 : versions.indexOf(version) + 1;
-    },
-  };
 }
 
 /**
@@ -558,20 +415,4 @@ ${sections.join('\n')}
 </article>`,
     toc,
   });
-}
-
-/**
- * @summary Returns the symbols above a member, the top-level symbol first.
- * @param {ISiteContext} site The site.
- * @param {IDocSymbol} symbol The member.
- * @returns {IDocSymbol[]} The parents. Empty for a top-level symbol.
- */
-function parentsOf(site: ISiteContext, symbol: IDocSymbol): IDocSymbol[] {
-  const parents: IDocSymbol[] = [];
-  let parent = symbol.parent === undefined ? undefined : site.model.symbols[symbol.parent];
-  while (parent !== undefined) {
-    parents.unshift(parent);
-    parent = parent.parent === undefined ? undefined : site.model.symbols[parent.parent];
-  }
-  return parents;
 }

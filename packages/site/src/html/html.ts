@@ -6,22 +6,7 @@
  * @author MathAid
  */
 
-/**
- * @summary The HTML entity of each character that text must not hold as it is.
- * @type {Readonly<Record<string, string>>}
- */
-const ENTITIES: Readonly<Record<string, string>> = {
-  /** Starts an entity. */
-  '&': '&amp;',
-  /** Starts a tag. */
-  '<': '&lt;',
-  /** Ends a tag. */
-  '>': '&gt;',
-  /** Ends a double-quoted attribute. */
-  '"': '&quot;',
-  /** Ends a single-quoted attribute. */
-  "'": '&#39;',
-};
+import { ENTITIES } from './html.const.ts';
 
 /**
  * @summary Escapes text for an HTML element or an attribute.

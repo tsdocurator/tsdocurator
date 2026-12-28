@@ -21,16 +21,8 @@ import type {
 import { htmlLinks, markdownLinks, resolveLocalLink } from '@tsdocurator/resources';
 import { globToRegExp } from '@tsdocurator/workspace';
 
-/**
- * @summary What the globs of a config protect.
- * @public
- */
-export interface IProtection {
-  /** Tells if a file of the workspace is protected, by its path relative to the root. */
-  readonly covers: (path: string) => boolean;
-  /** `true` when the glob `**` protects the whole site. */
-  readonly everything: boolean;
-}
+import type { IHidden, IProtection } from './protected.types.ts';
+import { inProject, pick } from './protected.utils.ts';
 
 /**
  * @summary Reads the globs of `signIn.protect`.
@@ -58,43 +50,6 @@ export function protection(globs: readonly string[]): IProtection {
     covers: (path) => patterns.some((pattern) => pattern.test(path)),
     everything: globs.some((glob) => /^(?:\.\/)?\*\*(?:\/\*{0,2})?$/.test(glob)),
   };
-}
-
-/**
- * @summary Joins the folder of a project and a file of the project.
- * @param {string} dir The folder, `''` for the root.
- * @param {string} file The file, relative to the folder.
- * @returns {string} The file, relative to the workspace root.
- */
-function inProject(dir: string, file: string): string {
-  return dir === '' ? file : `${dir}/${file}`;
-}
-
-/**
- * @summary Keeps the entries of a record whose key and value pass a test.
- * @template T The type of the values.
- * @param {Readonly<Record<string, T>>} record The record.
- * @param {(key: string, value: T) => boolean} keep The test.
- * @returns {Record<string, T>} The entries that stay.
- */
-function pick<T>(
-  record: Readonly<Record<string, T>>,
-  keep: (key: string, value: T) => boolean,
-): Record<string, T> {
-  return Object.fromEntries(Object.entries(record).filter(([key, value]) => keep(key, value)));
-}
-
-/**
- * @summary The ids of a model that a site does not have.
- * @internal
- */
-export interface IHidden {
-  /** The names of the projects. */
-  readonly projects: ReadonlySet<string>;
-  /** The ids of the modules. */
-  readonly modules: ReadonlySet<TModuleId>;
-  /** The references of the symbols, with their members. */
-  readonly symbols: ReadonlySet<TSymbolRef>;
 }
 
 /**

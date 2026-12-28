@@ -33,18 +33,15 @@
  * @author MathAid
  */
 
-export {
-  builtInMessages,
-  commentParts,
-  createTranslator,
-  extractCatalog,
-  resourceKey,
-  sourceHash,
-  type ICatalog,
-  type ICommentPart,
-  type IContentEntry,
-  type IContentSource,
-  type IExtractReport,
-  type ITranslator,
-  type ITranslatorOptions,
-} from './i18n.ts';
+export { MessageError } from './i18n.error.ts';
+export { builtInMessages, commentParts, createTranslator, extractCatalog } from './i18n.ts';
+export { resourceKey, sourceHash } from './i18n.utils.ts';
+export type {
+  ICatalog,
+  ICommentPart,
+  IContentEntry,
+  IContentSource,
+  IExtractReport,
+  ITranslator,
+  ITranslatorOptions,
+} from './i18n.types.ts';

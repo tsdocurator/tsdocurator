@@ -20,7 +20,7 @@
 import { dirname, resolve } from 'node:path';
 
 import type { ICompilerLayout, IProgramDiagnostic } from '@tsdocurator/core/model';
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import type { IProjectProgram } from './program.types.ts';
 

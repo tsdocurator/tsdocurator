@@ -12,7 +12,7 @@ A type keeps the text of the author. Each name in it that is a symbol has an ent
 import type { ITypeText } from '@tsdocurator/core/model';
 
 /** Puts brackets around each name that has a page. */
-function withLinks({ text, references }: ITypeText): string {
+function withLinks({ text, references = [] }: ITypeText): string {
   return references.reduceRight(
     (done, { start, end }) =>
       `${done.slice(0, start)}[${done.slice(start, end)}]${done.slice(end)}`,
@@ -23,6 +23,7 @@ function withLinks({ text, references }: ITypeText): string {
 console.log(
   withLinks({
     text: 'Map<string, Job>',
+    written: true,
     references: [{ start: 12, end: 15, target: 'src/job.ts:Job' }],
   }),
 );

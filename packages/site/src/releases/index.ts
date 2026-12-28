@@ -22,12 +22,7 @@
  * @author MathAid
  */
 
-export {
-  readReleases,
-  RELEASES_FILE,
-  releasesJson,
-  sortReleases,
-  type IGitHubState,
-  type INpmState,
-  type IRelease,
-} from './releases.ts';
+export { readReleases } from './releases.ts';
+export { RELEASES_FILE } from './releases.const.ts';
+export { releasesJson, sortReleases } from './releases.utils.ts';
+export type { IGitHubState, INpmState, IRelease } from './releases.types.ts';

@@ -9,20 +9,9 @@
 import { renderCommentMarkdown } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import type { ITranslator } from '../i18n/index.ts';
-import type { IRelease } from '../releases/index.ts';
-
-/**
- * @summary The HTML that GitHub adds to notes: the comment of generated notes, and the images of its editor.
- * @type {RegExp}
- */
-const GITHUB_HTML = /<!--[\s\S]*?-->|<img\b[^>]*>/gi;
-
-/**
- * @summary A heading tag of the rendered notes, with its slash and its level.
- * @type {RegExp}
- */
-const HEADING = /<(\/?)h([4-6])(?=[ >])/g;
+import type { IRelease } from '../releases/releases.types.ts';
+import { GITHUB_HTML, HEADING } from './release-pages.const.ts';
+import type { IReleasesContext } from './release-pages.types.ts';
 
 /**
  * @summary Renders the notes of a release.
@@ -62,21 +51,6 @@ export function notesHtml(notes: string, attributes: Readonly<Record<string, str
     HEADING,
     (_, slash: string, level: string) => `<${slash}h${Number(level) - up}`,
   );
-}
-
-/**
- * @summary What the page needs from the site.
- * @internal
- */
-export interface IReleasesContext {
-  /** The translations of the page. */
-  readonly i18n: ITranslator;
-  /** The language of the notes: the source language of the site. */
-  readonly source: string;
-  /** Returns the address of the docs of a version, or `undefined` when the site does not have them. */
-  readonly docsOf: (version: string) => string | undefined;
-  /** Writes a date in the language of the page. */
-  readonly dateHtml: (date: string | undefined) => string;
 }
 
 /**

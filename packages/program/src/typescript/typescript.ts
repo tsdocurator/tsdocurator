@@ -8,7 +8,7 @@
 
 import { isAbsolute, resolve } from 'node:path';
 
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import { loadModule, resolveModule } from '../program.io.ts';
 import { TypeScriptLoadError } from './typescript.error.ts';

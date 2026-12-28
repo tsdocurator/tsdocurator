@@ -58,6 +58,7 @@ export function openWebSocket(url: string, options: IChannelOptions): Promise<IC
  * @param {string} url The address of the server.
  * @param {IChannelOptions} options The options.
  * @returns {Promise<IChannel>} The channel.
+ * @throws {ChannelError} When the server does not answer, or does not start a session.
  */
 export async function openHttp(url: string, options: IChannelOptions): Promise<IChannel> {
   const address = transportUrl(url, 'http');

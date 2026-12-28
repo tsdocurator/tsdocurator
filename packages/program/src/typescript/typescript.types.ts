@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 /**
  * @summary A TypeScript module that tsdocurator can use.

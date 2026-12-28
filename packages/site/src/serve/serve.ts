@@ -6,52 +6,54 @@
  * @author MathAid
  */
 
-import { createReadStream, statSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 
-/**
- * @summary The content types of the files of a site, by extension.
- * @type {Readonly<Record<string, string>>}
- */
-const TYPES: Readonly<Record<string, string>> = {
-  /** Pages. */
-  '.html': 'text/html; charset=utf-8',
-  /** Style sheets. */
-  '.css': 'text/css; charset=utf-8',
-  /** Scripts. */
-  '.js': 'text/javascript; charset=utf-8',
-  /** Data. */
-  '.json': 'application/json; charset=utf-8',
-  /** Vector images. */
-  '.svg': 'image/svg+xml',
-  /** Images. */
-  '.png': 'image/png',
-  /** Fonts. */
-  '.woff2': 'font/woff2',
-};
+import { TYPES } from './serve.const.ts';
+import { entryAt, startServer } from './serve.io.ts';
+import type { IAnswer, IRunningServer, IServeOptions } from './serve.types.ts';
 
 /**
- * @summary A running server.
- * @public
+ * @summary Makes the answer to a request.
+ * @param {string} root The absolute path of the folder of the site.
+ * @param {string} method The method of the request.
+ * @param {string} url The address of the request, from the first `/`.
+ * @returns {IAnswer} The answer.
  */
-export interface IRunningServer {
-  /** The address of the site, for example `http://127.0.0.1:4173/`. */
-  readonly url: string;
-  /** The Node.js server. */
-  readonly server: Server;
-  /** Stops the server. */
-  readonly close: () => Promise<void>;
-}
-
-/**
- * @summary The options of {@linkcode serveSite}.
- * @public
- */
-export interface IServeOptions {
-  /** The port. `0` picks a free port. Default: `4173`. */
-  readonly port?: number;
+function answerTo(root: string, method: string, url: string): IAnswer {
+  if (method !== 'GET' && method !== 'HEAD') {
+    return { status: 405, headers: { allow: 'GET, HEAD' } };
+  }
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(new URL(url, 'http://127.0.0.1').pathname);
+  } catch {
+    return { status: 400 };
+  }
+  let path = resolve(join(root, pathname));
+  if (path !== root && !path.startsWith(root + sep)) {
+    return { status: 404 };
+  }
+  let entry = entryAt(path);
+  if (entry?.isFolder === true) {
+    path = join(path, 'index.html');
+    entry = entryAt(path);
+  }
+  if (entry?.isFile !== true) {
+    return {
+      status: 404,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+      text: 'Not found.\n',
+    };
+  }
+  return {
+    status: 200,
+    headers: {
+      'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
+      'content-length': entry.size,
+      'cache-control': 'no-cache',
+    },
+    ...(method === 'HEAD' ? {} : { file: path }),
+  };
 }
 
 /**
@@ -87,51 +89,5 @@ export async function serveSite(
   options: IServeOptions = {},
 ): Promise<IRunningServer> {
   const root = resolve(folder);
-  const server = createServer((request, response) => {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      response.writeHead(405, { allow: 'GET, HEAD' }).end();
-      return;
-    }
-    let pathname: string;
-    try {
-      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://127.0.0.1').pathname);
-    } catch {
-      response.writeHead(400).end();
-      return;
-    }
-    let path = resolve(join(root, pathname));
-    if (path !== root && !path.startsWith(root + sep)) {
-      response.writeHead(404).end();
-      return;
-    }
-    let stats = statSync(path, { throwIfNoEntry: false });
-    if (stats?.isDirectory()) {
-      path = join(path, 'index.html');
-      stats = statSync(path, { throwIfNoEntry: false });
-    }
-    if (stats === undefined || !stats.isFile()) {
-      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found.\n');
-      return;
-    }
-    response.writeHead(200, {
-      'content-type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
-      'content-length': stats.size,
-      'cache-control': 'no-cache',
-    });
-    if (request.method === 'HEAD') {
-      response.end();
-      return;
-    }
-    createReadStream(path).pipe(response);
-  });
-  await new Promise<void>((done, fail) => {
-    server.once('error', fail);
-    server.listen(options.port ?? 4173, '127.0.0.1', () => done());
-  });
-  const { port } = server.address() as AddressInfo;
-  return {
-    url: `http://127.0.0.1:${port}/`,
-    server,
-    close: () => new Promise<void>((done) => server.close(() => done())),
-  };
+  return startServer((method, url) => answerTo(root, method, url), options.port ?? 4173);
 }

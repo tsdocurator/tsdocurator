@@ -17,19 +17,9 @@ import {
 } from '@tsdocurator/resources';
 
 import { escapeHtml } from '../html/index.ts';
-import type { ITranslator } from '../i18n/index.ts';
+import type { ITranslator } from '../i18n/i18n.types.ts';
 import { textDirection } from '../webkrnl-i18n/index.ts';
-
-/**
- * @summary One line of text in the language of the page, or in the source language when it has no translation.
- * @internal
- */
-export interface ILineText {
-  /** The text, as inline Markdown. */
-  readonly markdown: string;
-  /** `true` when the text is in the source language and the page is not. */
-  readonly fallback: boolean;
-}
+import type { ILineText, ITitleText } from './resource-i18n.types.ts';
 
 /**
  * @summary The title parts, by resource: every sidebar shows every title, and to find one reads the whole document.
@@ -139,17 +129,6 @@ export function resourceTitle(i18n: ITranslator, resource: IResource): ITitleTex
   return text === undefined
     ? { text: resource.title, lang: i18n.source }
     : { text: inlineText(text) };
-}
-
-/**
- * @summary A title in plain text.
- * @internal
- */
-export interface ITitleText {
-  /** The text. */
-  readonly text: string;
-  /** The language of the text, when it is not the language of the page. */
-  readonly lang?: string;
 }
 
 /**

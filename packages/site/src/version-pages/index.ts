@@ -22,4 +22,6 @@
  * @author MathAid
  */
 
-export { releasesPath, rootPages, versionsPath, type IRootOptions } from './version-pages.ts';
+export { releasesPath, versionsPath } from './version-pages.utils.ts';
+export { rootPages } from './version-pages.ts';
+export type { IRootOptions } from './version-pages.types.ts';

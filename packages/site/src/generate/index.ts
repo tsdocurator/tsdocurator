@@ -36,14 +36,13 @@
  * @author MathAid
  */
 
-export {
-  generateSite,
-  refreshRoot,
-  type IGeneratedSite,
-  type IGenerateOptions,
-  type IHeaderLink,
-  type INewsOptions,
-  type IProtectedPart,
-  type ISocialLinks,
-  type ISourceOptions,
-} from './generate.ts';
+export { generateSite } from './generate.ts';
+export type {
+  IGeneratedSite,
+  IGenerateOptions,
+  IHeaderLink,
+  INewsOptions,
+  IProtectedPart,
+  ISocialLinks,
+  ISourceOptions,
+} from './generate.types.ts';

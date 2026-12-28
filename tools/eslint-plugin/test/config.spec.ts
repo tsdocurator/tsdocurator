@@ -4,8 +4,7 @@
  * @description
  * ESLint reads the real `eslint.config.js` and checks one line of code for each row of the table
  * in section 2.1 of `docs/CONVENTIONS.md`. So a change of the config that breaks the convention
- * makes a test fail. In a package of `scripts/moved-packages.ts`, a global with an effect is only in
- * an I/O file.
+ * makes a test fail. In the source of a package, a global with an effect is only in an I/O file.
  * @author MathAid
  */
 

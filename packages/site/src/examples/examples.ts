@@ -16,7 +16,8 @@ import {
 } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import { hrefOf, icon, localHrefOf, type ISiteContext, type ITocEntry } from '../pages/index.ts';
+import type { ITocEntry } from '../layout/layout.types.ts';
+import { hrefOf, icon, localHrefOf } from '../page-context/index.ts';
 import { exampleAnchor, exampleFileAnchor } from '../plan/index.ts';
 import {
   exampleFileTitle,
@@ -25,26 +26,13 @@ import {
   langAttributes,
   lineText,
   markdownTranslation,
-  type ILineText,
 } from '../resource-i18n/index.ts';
+import type { ILineText } from '../resource-i18n/resource-i18n.types.ts';
+import type { ISiteContext } from '../site.types.ts';
 import { relativeUrl } from '../urls/index.ts';
-
-/**
- * @summary The most examples of a page that start open.
- * @type {number}
- */
-const OPEN_EXAMPLES = 4;
-
-/**
- * @summary The "Examples" section of a page: its HTML, and its entry of "On this page".
- * @internal
- */
-export interface IExamplesSection {
-  /** The HTML of the examples, with no heading. */
-  readonly html: string;
-  /** The entry of the contents, with the files or the examples under it. */
-  readonly toc: ITocEntry;
-}
+import { OPEN_EXAMPLES } from './examples.const.ts';
+import type { IExamplesSection } from './examples.types.ts';
+import { placeOf } from './examples.utils.ts';
 
 /**
  * @summary Writes a one-line Markdown text, such as a title, with no paragraph around it.
@@ -59,19 +47,6 @@ function lineHtml(line: ILineText, source: string, html: boolean): string {
     '',
   );
   return line.fallback ? `<span${langAttributes(source)}>${text}</span>` : text;
-}
-
-/**
- * @summary Returns the place of an example file in its project, to tell files with the same title apart.
- * @param {ISiteContext} site The site.
- * @param {IExampleFile} file The file.
- * @returns {string} The folder of an `EXAMPLES.md`, such as `src/device`, or the path of a `*.example.md`.
- */
-function placeOf(site: ISiteContext, file: IExampleFile): string {
-  const dir =
-    site.model.projects.find((project) => project.info.name === file.project)?.info.dir ?? '';
-  const path = dir === '' ? file.path : file.path.slice(dir.length + 1);
-  return path.replace(/(?:^|\/)EXAMPLES\.\w+$/i, '') || '.';
 }
 
 /**

@@ -6,38 +6,12 @@
  * @author MathAid
  */
 
-import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-import { parseNews, type INewsItem } from '../../assets/js/news.js';
-
-export type { INewsItem } from '../../assets/js/news.js';
-
-/**
- * @summary The result of {@linkcode loadNews}.
- * @public
- */
-export interface ILoadedNews {
-  /** The entries, newest first. Empty when the feed cannot be read. */
-  readonly items: readonly INewsItem[];
-  /** The problem, for the build warnings, when the feed cannot be read. */
-  readonly warning?: string;
-}
-
-/**
- * @summary The content types of feed files, by extension.
- * @type {Readonly<Record<string, string>>}
- */
-const FILE_TYPES: Readonly<Record<string, string>> = {
-  /** JSON. */
-  '.json': 'application/json',
-  /** HTML. */
-  '.html': 'text/html',
-  /** HTML. */
-  '.htm': 'text/html',
-  /** Markdown. */
-  '.md': 'text/markdown',
-};
+import { parseNews } from '../../assets/js/news.js';
+import { FILE_TYPES } from './news.const.ts';
+import { fetchText, readFeed } from './news.io.ts';
+import type { ILoadedNews } from './news.types.ts';
 
 /**
  * @summary Loads a news feed from a web address or a file.
@@ -69,15 +43,13 @@ const FILE_TYPES: Readonly<Record<string, string>> = {
 export async function loadNews(source: string, timeout = 10_000): Promise<ILoadedNews> {
   try {
     if (/^https?:/i.test(source)) {
-      const response = await fetch(source, { signal: AbortSignal.timeout(timeout) });
-      if (!response.ok) {
-        return { items: [], warning: `The news feed ${source} answered ${response.status}.` };
+      const answer = await fetchText(source, timeout);
+      if (!answer.isGood) {
+        return { items: [], warning: `The news feed ${source} answered ${answer.status}.` };
       }
-      return {
-        items: parseNews(await response.text(), response.headers.get('content-type') ?? ''),
-      };
+      return { items: parseNews(answer.text, answer.type) };
     }
-    const text = await readFile(source, 'utf8');
+    const text = await readFeed(source);
     return { items: parseNews(text, FILE_TYPES[extname(source).toLowerCase()] ?? '') };
   } catch (error) {
     return {

@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import type { TJsonValue } from '../../model/model.types.ts';
 import { MAX_DEPTH } from './evaluate.const.ts';

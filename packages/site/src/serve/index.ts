@@ -16,4 +16,5 @@
  * @author MathAid
  */
 
-export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';
+export { serveSite } from './serve.ts';
+export type { IRunningServer, IServeOptions } from './serve.types.ts';

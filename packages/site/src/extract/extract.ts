@@ -9,7 +9,8 @@
 import { printInline, type IDocComment } from '@tsdocurator/core/doctree';
 import type { IDocModel, IDocSymbol } from '@tsdocurator/core/model';
 
-import { commentParts, resourceKey, type IContentSource } from '../i18n/index.ts';
+import type { IContentSource } from '../i18n/i18n.types.ts';
+import { commentParts, resourceKey } from '../i18n/index.ts';
 import { isPrivate, planSite } from '../plan/index.ts';
 import { exampleParts, resourceParts } from '../resource-i18n/index.ts';
 

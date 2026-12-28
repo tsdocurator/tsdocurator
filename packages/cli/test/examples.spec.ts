@@ -11,6 +11,9 @@
  *     text output      ------------------------------> must be the same text
  * ```
  *
+ * One more test checks the types of all the examples with the options of the repository, because
+ * Node.js removes the types and does not read them.
+ *
  * The check of the structure (`pnpm check:structure`) finds a public module with no file.
  * @author MathAid
  */
@@ -21,6 +24,7 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseExamples } from '@tsdocurator/resources';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /** The root of the repository. */
@@ -73,6 +77,37 @@ async function runScript(code: string, cwd: string): Promise<string> {
   return Buffer.concat([...out, ...err]).toString('utf8');
 }
 
+/**
+ * @summary Checks the types of the examples. The files are only in memory, each one in the folder of its package.
+ * @returns {string[]} The errors, one line each.
+ */
+function typeErrors(): string[] {
+  const { config } = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);
+  const { options } = ts.convertCompilerOptionsFromJson(config.compilerOptions, ROOT);
+  const codes = new Map(
+    EXAMPLES.map(({ id, folder, files }) => [
+      `${ROOT}${folder}/example-${id.replace(/\W/g, '-')}.ts`.split(sep).join('/'),
+      `${files[0]?.code}\nexport {};\n`,
+    ]),
+  );
+  const host = ts.createCompilerHost(options);
+  const { fileExists, readFile } = host;
+  host.fileExists = (path) => codes.has(path) || fileExists(path);
+  host.readFile = (path) => codes.get(path) ?? readFile(path);
+  const program = ts.createProgram([...codes.keys()], options, host);
+  return [...codes.keys()].flatMap((path) => {
+    const file = program.getSourceFile(path);
+    const problems = [
+      ...program.getSyntacticDiagnostics(file),
+      ...program.getSemanticDiagnostics(file),
+    ];
+    return problems.map(
+      ({ start = 0, messageText }) =>
+        `${basename(path)}:${(file?.getLineAndCharacterOfPosition(start).line ?? 0) + 1} ${ts.flattenDiagnosticMessageText(messageText, ' ')}`,
+    );
+  });
+}
+
 describe('the example files', () => {
   it('have the format that tsdocurator reads', () => {
     expect(EXAMPLES.length).toBeGreaterThan(20);
@@ -93,6 +128,10 @@ describe('the example files', () => {
     );
     expect(relativeImports.map(({ id }) => id)).toEqual([]);
   });
+
+  it('have no type errors', () => {
+    expect(typeErrors()).toEqual([]);
+  }, 60_000);
 });
 
 // Bun and Deno do not have the function that removes the types.

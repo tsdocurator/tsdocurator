@@ -10,7 +10,6 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { refreshRoot } from '../src/generate/index.ts';
 import { notesHtml } from '../src/release-pages/index.ts';
 import {
   readReleases,
@@ -19,6 +18,7 @@ import {
   sortReleases,
   type IRelease,
 } from '../src/releases/index.ts';
+import { refreshRoot } from '../src/root-files/index.ts';
 import { versionFolder, versionKind, type IVersionRecord } from '../src/versions/index.ts';
 
 /**

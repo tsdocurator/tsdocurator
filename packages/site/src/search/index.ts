@@ -24,13 +24,11 @@
  * @author MathAid
  */
 
-export {
-  buildSearchIndex,
-  packSearchIndex,
-  searchIndexScript,
-  type IPackedSearchIndex,
-  type ISearchIndex,
-  type TPackedEntry,
-  type TPackedPage,
-  type TSearchEntry,
-} from './search.ts';
+export { buildSearchIndex, packSearchIndex, searchIndexScript } from './search.ts';
+export type {
+  IPackedSearchIndex,
+  ISearchIndex,
+  TPackedEntry,
+  TPackedPage,
+  TSearchEntry,
+} from './search.types.ts';

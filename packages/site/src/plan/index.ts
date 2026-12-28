@@ -28,16 +28,14 @@
  * @author MathAid
  */
 
-export {
-  exampleAnchor,
-  exampleFileAnchor,
-  isPrivate,
-  planSite,
-  type IModuleExport,
-  type IModulePage,
-  type IPlanOptions,
-  type IResourcePage,
-  type ISitePlan,
-  type ISymbolPage,
-  type ITranslatedFile,
-} from './plan.ts';
+export { exampleAnchor, exampleFileAnchor, isPrivate } from './plan.utils.ts';
+export { planSite } from './plan.ts';
+export type {
+  IModuleExport,
+  IModulePage,
+  IPlanOptions,
+  IResourcePage,
+  ISitePlan,
+  ISymbolPage,
+  ITranslatedFile,
+} from './plan.types.ts';

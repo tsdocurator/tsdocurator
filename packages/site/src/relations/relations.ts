@@ -8,91 +8,10 @@
 
 import type { IDocModel, IDocSymbol, ITypeText, TSymbolRef } from '@tsdocurator/core/model';
 
-import { isPrivate, type ISitePlan } from '../plan/index.ts';
-
-/**
- * @summary Where a type is used.
- * @description
- * `parameter`: the type of a parameter. `return`: a return type. `member`: the type of a
- * field, an accessor or a variable. `definition`: the body of a type alias. `heritage`: an
- * `extends` or `implements` clause.
- * @public
- */
-export type TUseKind = 'parameter' | 'return' | 'member' | 'definition' | 'heritage';
-
-/**
- * @summary One use of a type: the symbol that uses it, and how.
- * @public
- */
-export interface IUse {
-  /** The symbol whose signature, type or heritage names the type. */
-  readonly by: TSymbolRef;
-  /** How the symbol uses the type. */
-  readonly kind: TUseKind;
-}
-
-/**
- * @summary The relations between the symbols of the site.
- * @public
- */
-export interface IRelations {
-  /** The base classes and the base interfaces that a type extends, by type: workspace references, or the text of an outside type. */
-  readonly extends: ReadonlyMap<TSymbolRef, readonly IHeritageLink[]>;
-  /** The interfaces that a class implements, by class. */
-  readonly implements: ReadonlyMap<TSymbolRef, readonly IHeritageLink[]>;
-  /** The direct subclasses of a class, or the interfaces that extend an interface. */
-  readonly subtypes: ReadonlyMap<TSymbolRef, readonly TSymbolRef[]>;
-  /** The classes that implement an interface directly. */
-  readonly implementers: ReadonlyMap<TSymbolRef, readonly TSymbolRef[]>;
-  /** The uses of each type, in model order. */
-  readonly uses: ReadonlyMap<TSymbolRef, readonly IUse[]>;
-}
-
-/**
- * @summary One entry of an `extends` or `implements` clause.
- * @public
- */
-export interface IHeritageLink {
-  /** The workspace symbol, when the clause names one with a page. */
-  readonly ref?: TSymbolRef;
-  /** The text of the clause entry, for example `Error` or `Map<string, T>`. */
-  readonly text: string;
-}
-
-/**
- * @summary Returns the first reference of a type text that names a symbol with a page.
- * @param {ITypeText} type The type text.
- * @param {(ref: TSymbolRef) => boolean} paged Tells if a symbol has a page.
- * @returns {TSymbolRef | undefined} The reference.
- */
-function headRef(type: ITypeText, paged: (ref: TSymbolRef) => boolean): TSymbolRef | undefined {
-  const first = [...(type.references ?? [])].sort((a, b) => a.start - b.start)[0];
-  // Only the head of the clause names the base type: `Base<Other>` extends Base, not Other.
-  return first !== undefined &&
-    first.start === 0 &&
-    first.target !== undefined &&
-    paged(first.target)
-    ? first.target
-    : undefined;
-}
-
-/**
- * @summary Adds a value to the list of a key of a map.
- * @template TKey The key type.
- * @template TValue The value type.
- * @param {Map<TKey, TValue[]>} map The map.
- * @param {TKey} key The key.
- * @param {TValue} value The value.
- * @returns {void}
- */
-function add<TKey, TValue>(map: Map<TKey, TValue[]>, key: TKey, value: TValue): void {
-  const list = map.get(key);
-  if (list === undefined) {
-    map.set(key, [value]);
-  } else {
-    list.push(value);
-  }
-}
+import { isPrivate } from '../plan/index.ts';
+import type { ISitePlan } from '../plan/plan.types.ts';
+import type { IHeritageLink, IRelations, IUse, TUseKind } from './relations.types.ts';
+import { add, headRef } from './relations.utils.ts';
 
 /**
  * @summary Finds the hierarchy and the uses of the symbols of the site.

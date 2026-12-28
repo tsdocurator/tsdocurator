@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import type { ISourceLocation, TSymbolId } from '../../model/model.types.ts';
 import type { ICheckerTarget, IContext } from '../extractor.types.ts';

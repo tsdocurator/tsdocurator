@@ -9,14 +9,9 @@
 import { markdownLinks, renderHtml, renderMarkdown } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import {
-  icon,
-  layout,
-  localHrefOf,
-  titleHtml,
-  type ISiteContext,
-  type ITocEntry,
-} from '../pages/index.ts';
+import { layout, titleHtml } from '../layout/index.ts';
+import type { ITocEntry } from '../layout/layout.types.ts';
+import { icon, localHrefOf } from '../page-context/index.ts';
 import { resourceTitle, titleTextHtml } from '../resource-i18n/index.ts';
 import {
   documentHtml,
@@ -24,7 +19,9 @@ import {
   referenceUrl,
   renderResource,
 } from '../resource-pages/index.ts';
+import type { ISiteContext } from '../site.types.ts';
 import { relativeUrl } from '../urls/index.ts';
+import { RESERVED_IDS } from './landing.const.ts';
 
 /**
  * @summary The content that the overview starts with.
@@ -35,20 +32,6 @@ interface IIntroduction {
   /** The entries of "On this page". */
   readonly toc: readonly ITocEntry[];
 }
-
-/**
- * @summary The ids that a heading of a landing page cannot take.
- * @type {readonly string[]}
- */
-const RESERVED_IDS: readonly string[] = [
-  'main',
-  'tdc-nav',
-  'tdc-rail',
-  'tdc-tree',
-  'tdc-search-input',
-  'packages',
-  'news',
-];
 
 /**
  * @summary Writes the title of the site as the title of the page.

@@ -31,6 +31,5 @@ export {
   resourceParts,
   resourceTitle,
   titleTextHtml,
-  type ILineText,
-  type ITitleText,
 } from './resource-i18n.ts';
+export type { ILineText, ITitleText } from './resource-i18n.types.ts';

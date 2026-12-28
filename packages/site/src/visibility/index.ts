@@ -23,4 +23,5 @@
  * @author MathAid
  */
 
-export { visibleModel, type TVisibility } from './visibility.ts';
+export { visibleModel } from './visibility.ts';
+export type { TVisibility } from './visibility.types.ts';

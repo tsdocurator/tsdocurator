@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The constants of the references.
  * @description
- * Each table is frozen, so a user of the package cannot change it for the others.
+ * The overview of the module is in `index.ts`.
  * @author MathAid
  */
 

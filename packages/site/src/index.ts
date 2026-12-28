@@ -29,7 +29,6 @@ export {
 } from './brand/index.ts';
 export {
   generateSite,
-  refreshRoot,
   type IGenerateOptions,
   type IGeneratedSite,
   type IHeaderLink,
@@ -44,6 +43,7 @@ export {
   commentParts,
   createTranslator,
   extractCatalog,
+  MessageError,
   resourceKey,
   sourceHash,
   type ICatalog,
@@ -54,7 +54,14 @@ export {
   type ITranslator,
   type ITranslatorOptions,
 } from './i18n/index.ts';
-export { MODULE_SCRIPTS, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor/index.ts';
+export {
+  MODULE_SCRIPTS,
+  VENDORED_MODULES,
+  VendorError,
+  VENDOR_FOLDER,
+  vendorFiles,
+  type TVendorProblem,
+} from './vendor/index.ts';
 export { escapeAttribute, escapeHtml, escapeUrl } from './html/index.ts';
 export type {
   IPageIcon,
@@ -63,7 +70,9 @@ export type {
   IPageRegion,
   IRedirectRecord,
 } from './page-writer/index.ts';
-export { navFileOf, type ILandingOptions, type ISiteContext } from './pages/index.ts';
+export { navFileOf } from './page-context/index.ts';
+export { refreshRoot } from './root-files/index.ts';
+export type { ILandingOptions, ISiteContext } from './site.types.ts';
 export { protection, publicModel, type IProtection } from './protected/index.ts';
 export { visibleModel, type TVisibility } from './visibility/index.ts';
 export type { ISignInOptions } from './sign-in/index.ts';
@@ -114,4 +123,10 @@ export {
   type TVersionKind,
   type TVersionPages,
 } from './versions/index.ts';
-export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write/index.ts';
+export {
+  OUTPUT_MARKER,
+  OutputFolderError,
+  writeSite,
+  type IWriteOptions,
+  type TOutputProblem,
+} from './write/index.ts';

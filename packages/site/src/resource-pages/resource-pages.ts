@@ -15,16 +15,10 @@ import {
 } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import {
-  icon,
-  layout,
-  localePath,
-  localHrefOf,
-  titleHtml,
-  type ISiteContext,
-  type ITocEntry,
-} from '../pages/index.ts';
-import type { IResourcePage } from '../plan/index.ts';
+import { layout, titleHtml } from '../layout/index.ts';
+import type { ITocEntry } from '../layout/layout.types.ts';
+import { icon, localePath, localHrefOf } from '../page-context/index.ts';
+import type { IResourcePage } from '../plan/plan.types.ts';
 import {
   fallbackAttributes,
   langAttributes,
@@ -32,7 +26,10 @@ import {
   resourceTitle,
   titleTextHtml,
 } from '../resource-i18n/index.ts';
+import type { ISiteContext } from '../site.types.ts';
 import { relativeUrl } from '../urls/index.ts';
+import { OVERVIEW_IDS, RESERVED_IDS, STATES, TYPE_ICONS } from './resource-pages.const.ts';
+import { byFolder, headingLang, isFallback, sectionsOf, textOf } from './resource-pages.utils.ts';
 
 /**
  * @summary The rendered documents, by plan and page path: a page and the search index both need them.
@@ -47,25 +44,6 @@ const rendered = new WeakMap<object, Map<string, IRenderedMarkdown>>();
 const sources = new WeakMap<IResource, IRenderedMarkdown>();
 
 /**
- * @summary The ids of the layout, which no heading of a document can take.
- * @type {readonly string[]}
- */
-const RESERVED_IDS: readonly string[] = [
-  'main',
-  'tdc-nav',
-  'tdc-rail',
-  'tdc-tree',
-  'tdc-search-input',
-  'resource',
-];
-
-/**
- * @summary The ids of the sections that the overview adds after the README.
- * @type {readonly string[]}
- */
-const OVERVIEW_IDS: readonly string[] = ['packages', 'news'];
-
-/**
  * @summary Renders the source of a document one time, for the locales.
  * @param {IResource} resource The resource.
  * @returns {IRenderedMarkdown} The HTML, with the addresses as written, and the headings.
@@ -77,57 +55,6 @@ function renderSource(resource: IResource): IRenderedMarkdown {
     sources.set(resource, out);
   }
   return out;
-}
-
-/**
- * @summary The icon of each layout.
- * @type {Readonly<Record<string, string>>}
- */
-const TYPE_ICONS: Readonly<Record<string, string>> = {
-  /** A plain document. */
-  document: 'resource',
-  /** An architecture. */
-  architecture: 'hierarchy',
-  /** A plan. */
-  plan: 'milestone',
-  /** A roadmap. */
-  roadmap: 'milestone',
-  /** Milestones. */
-  milestones: 'milestone',
-  /** Conventions. */
-  conventions: 'resource',
-  /** A tutorial. */
-  tutorial: 'resources',
-  /** A changelog. */
-  changelog: 'changelog',
-  /** A guide. */
-  guide: 'resources',
-};
-
-/**
- * @summary The words of a status line, and the state they mean, in order of priority.
- * @type {ReadonlyArray<readonly [RegExp, string]>}
- */
-const STATES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\b(in progress|partly|partial|started|ongoing)\b/i, 'active'],
-  [/\b(done|met|built|complete|completed|accepted|shipped|released)\b/i, 'done'],
-  [/\b(blocked|dropped|rejected|cancell?ed|superseded)\b/i, 'blocked'],
-  [/\b(planned|draft|todo|to do|not started|proposed|open)\b/i, 'planned'],
-];
-
-/**
- * @summary Removes the tags from HTML and decodes the common entities.
- * @param {string} html The HTML.
- * @returns {string} The text.
- */
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
 }
 
 /**
@@ -247,18 +174,6 @@ export function renderResource(site: ISiteContext, page: IResourcePage): IRender
 }
 
 /**
- * @summary Splits rendered HTML into its `<h2>` sections: the id of each heading and the HTML up to the next one.
- * @param {string} html The HTML.
- * @returns {Array<[id: string, html: string]>} The sections, in order.
- */
-function sectionsOf(html: string): Array<[id: string, html: string]> {
-  const parts = html.split(/(?=<h2 id=")/);
-  return parts
-    .filter((part) => part.startsWith('<h2 id="'))
-    .map((part) => [/^<h2 id="([^"]*)"/.exec(part)?.[1] ?? '', part]);
-}
-
-/**
  * @summary Finds the status of a section in its text: the words after "Status" and a colon.
  * @param {string} html The HTML of the section.
  * @returns {[text: string, state: string] | undefined} The status as written, and its state.
@@ -272,31 +187,6 @@ function statusOf(html: string): [text: string, state: string] | undefined {
   const written = (match[1] as string).trim().replace(/\s+/g, ' ');
   const state = STATES.find(([pattern]) => pattern.test(written))?.[1] ?? 'other';
   return [written, state];
-}
-
-/**
- * @summary Returns the language of a heading, when it is not the language of the page.
- * @param {ISiteContext} site The site.
- * @param {IRenderedMarkdown} out The rendered document.
- * @param {IMarkdownHeading} heading The heading.
- * @returns {string | undefined} The source language for a heading with no translation.
- */
-function headingLang(
-  site: ISiteContext,
-  out: IRenderedMarkdown,
-  heading: IMarkdownHeading,
-): string | undefined {
-  // A document with no translation at all has no marks on its headings.
-  return heading.untranslated === true || isFallback(out) ? site.i18n.source : undefined;
-}
-
-/**
- * @summary Tells if a whole document is in the source language, on a page in another language.
- * @param {IRenderedMarkdown} out The rendered document.
- * @returns {boolean} `true` when it has text, and no part of it has a translation.
- */
-function isFallback(out: IRenderedMarkdown): boolean {
-  return out.parts !== undefined && out.parts.translated === 0 && out.parts.untranslated > 0;
 }
 
 /**
@@ -363,21 +253,6 @@ function layoutParts(
     default:
       return ['', ''];
   }
-}
-
-/**
- * @summary Groups the resources by folder, in path order, for the sidebar and the list page.
- * @param {ISiteContext} site The site.
- * @returns {Map<string, IResourcePage[]>} The pages, by folder; the root folder is `''`.
- */
-function byFolder(site: ISiteContext): Map<string, IResourcePage[]> {
-  const groups = new Map<string, IResourcePage[]>();
-  for (const page of site.plan.resources.values()) {
-    const slash = page.resource.path.lastIndexOf('/');
-    const folder = slash < 0 ? '' : page.resource.path.slice(0, slash);
-    groups.set(folder, [...(groups.get(folder) ?? []), page]);
-  }
-  return new Map([...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 /**

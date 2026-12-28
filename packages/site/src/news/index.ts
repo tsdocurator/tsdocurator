@@ -14,4 +14,5 @@
  * @author MathAid
  */
 
-export { loadNews, type ILoadedNews, type INewsItem } from './news.ts';
+export { loadNews } from './news.ts';
+export type { ILoadedNews, INewsItem } from './news.types.ts';

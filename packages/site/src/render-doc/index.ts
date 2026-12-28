@@ -41,5 +41,5 @@ export {
   summaryHtml,
   summaryText,
   typeHtml,
-  type IRenderContext,
 } from './render-doc.ts';
+export type { IRenderContext } from './render-doc.types.ts';

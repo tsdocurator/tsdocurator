@@ -17,7 +17,7 @@ import { readCatalogs, writeCatalog } from '@tsdocurator/cli';
 
 const dir = mkdtempSync(join(tmpdir(), 'shop-'));
 const loaded = { dir, config: { locales: { targets: ['de', 'fr'] } } };
-const file = writeCatalog(loaded, { locale: 'de', entries: {} });
+const file = writeCatalog(loaded, { locale: 'de', content: {} });
 console.log(relative(dir, file).replace('\\', '/'));
 
 const { catalogs, warnings } = readCatalogs(loaded);

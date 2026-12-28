@@ -28,4 +28,5 @@
  * @author MathAid
  */
 
-export { examplesSection, type IExamplesSection } from './examples.ts';
+export { examplesSection } from './examples.ts';
+export type { IExamplesSection } from './examples.types.ts';

@@ -2,7 +2,7 @@
 
 Rules for the source code of tsdocurator. A lint rule enforces each rule where one exists.
 
-> **The conventions change before the first release (Q-45, 2026-12-28).** The project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md) has all the rules: module folders with role files, typed errors and frozen constants also. A refactor brings the code to them, one package at a time ([`MILESTONES.md`](MILESTONES.md#refactor-to-the-conventions)). `pnpm check:structure` checks each package that has moved. This document has the rules that are true for all the code today. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
+> The project skill [`tsdocurator-conventions`](../.claude/skills/tsdocurator-conventions/SKILL.md) has all the rules: module folders with role files, typed errors and frozen constants also (Q-45). `pnpm check:structure` checks them. This document has the short form. Doc comments have their own document, [`DOC-COMMENTS.md`](DOC-COMMENTS.md).
 
 ## 1. Package manager
 

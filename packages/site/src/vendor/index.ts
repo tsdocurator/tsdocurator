@@ -28,12 +28,12 @@
 
 export {
   BROWSER_COPY,
-  distOf,
   MODULE_SCRIPTS,
   PLAYGROUND_MODULES,
   SIGN_IN_MODULE,
   VENDOR_FOLDER,
   VENDORED_MODULES,
-  vendorFiles,
-  type IVendorOptions,
-} from './vendor.ts';
+} from './vendor.const.ts';
+export { distOf, vendorFiles } from './vendor.ts';
+export { VendorError } from './vendor.error.ts';
+export type { IVendorOptions, TVendorProblem } from './vendor.types.ts';

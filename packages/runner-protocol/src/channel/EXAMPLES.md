@@ -27,14 +27,15 @@ const server = createServer((request, response) => {
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 
-const answer = Promise.withResolvers<string>();
+let show: (message: string) => void = () => undefined;
+const answer = new Promise<string>((resolve) => (show = resolve));
 const channel = await openChannel(url, {
   transport: 'http',
-  onMessage: answer.resolve,
+  onMessage: (message) => show(message),
   onClose: () => console.log('closed'),
 });
 channel.send('{"jsonrpc":"2.0","id":1,"method":"ping"}');
-console.log(await answer.promise);
+console.log(await answer);
 
 channel.close();
 server.close();

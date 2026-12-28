@@ -5,22 +5,19 @@
  * The rules are in the project skill `tsdocurator-conventions`. Two groups of rules exist:
  *
  * ```text
- *   common rules   each package     a @fileoverview, code in each file, ".ts" in a relative import,
- *                                   no default export, no "export let", "export *" only near the root
- *   layout rules   MOVED_PACKAGES   role names, types in *.types.ts, barrels with no code, the direction
- *                                   of the imports, no cycle, I/O in *.io.ts, frozen exports, lazy tables,
- *                                   an EXAMPLES.md for each public module
+ *   common rules   one file at a time   a @fileoverview, code in each file, ".ts" in a relative import,
+ *                                       no default export, no "export let", "export *" only near the root,
+ *                                       a @throws tag for each function that throws a new error
+ *   layout rules   the whole package    role names, types in *.types.ts, barrels with no code, the direction
+ *                                       of the imports, no cycle, I/O in *.io.ts, frozen exports, lazy
+ *                                       tables, an EXAMPLES.md for each public module
  * ```
- *
- * The refactor moves one package at a time. A package that obeys the layout rules goes into
- * {@linkcode MOVED_PACKAGES}, and stays there. The check fails when a package obeys and is not in
- * the list, so nobody can forget it.
  *
  * The check reads only the syntax. ESLint finds an effect of a global, such as `fetch` or a timer.
  * No check sees that an object in a frozen array is not frozen.
  *
  * @example
- * Check the repository, or show the work that is left in one package
+ * Check the repository, or only one package
  * ```bash
  * pnpm check:structure
  * pnpm check:structure --package theme
@@ -36,7 +33,6 @@ import { parseArgs } from 'node:util';
 
 import ts from 'typescript';
 
-import { MOVED_PACKAGES } from './moved-packages.ts';
 import { ROOT } from './workspace-packages.ts';
 
 /** The role names of a module file: `<module>.<role>.ts`. */
@@ -191,7 +187,42 @@ function relativeImports(path: string, tree: ts.SourceFile): IRelativeImport[] {
 }
 
 /**
- * @summary Finds the places that break a common rule. Each package must obey these.
+ * @summary Tells if code throws a new error to its caller.
+ * @param {ts.Node} node The code. The code of a function inside it does not count.
+ * @returns {boolean} `true` for a `throw new` that no `catch` of the same code gets.
+ */
+function throwsNew(node: ts.Node): boolean {
+  if (ts.isThrowStatement(node)) return ts.isNewExpression(node.expression);
+  if (ts.isFunctionLike(node)) return false;
+  if (ts.isTryStatement(node) && node.catchClause !== undefined) {
+    return (
+      throwsNew(node.catchClause.block) ||
+      (node.finallyBlock !== undefined && throwsNew(node.finallyBlock))
+    );
+  }
+  return ts.forEachChild(node, (child) => throwsNew(child) || undefined) === true;
+}
+
+/**
+ * @summary Lists the functions and the members of classes that throw a new error, with no `@throws` in the comment.
+ * @param {ts.Node} node The code.
+ * @returns {string[]} The names.
+ */
+function silentThrows(node: ts.Node): string[] {
+  const inside = node.getChildren().flatMap((child) => silentThrows(child));
+  const isCallable =
+    ts.isFunctionDeclaration(node) ||
+    ts.isConstructorDeclaration(node) ||
+    (ts.isMethodDeclaration(node) && ts.isClassLike(node.parent));
+  if (!isCallable || node.body === undefined || !throwsNew(node.body)) return inside;
+  const comment = node.getFullText().slice(0, node.getStart() - node.getFullStart());
+  return comment.includes('@throws')
+    ? inside
+    : [node.name?.getText() ?? 'the constructor', ...inside];
+}
+
+/**
+ * @summary Finds the places that break a common rule.
  *
  * @example
  * Example 1: A default export
@@ -247,6 +278,9 @@ export function commonProblems(sources: IPackageSources): IStructureProblem[] {
       ) {
         report('has "export *". Only src/index.ts and a barrel one level below can have it');
       }
+    }
+    for (const name of silentThrows(tree)) {
+      report(`has ${name}, which throws an error with no @throws tag in its comment`);
     }
   }
   return problems;
@@ -392,7 +426,7 @@ function publicFolders(
 }
 
 /**
- * @summary Finds the places that break a layout rule. A package of {@linkcode MOVED_PACKAGES} must obey these.
+ * @summary Finds the places that break a layout rule.
  *
  * @example
  * Example 1: A type in a file with code
@@ -541,7 +575,6 @@ function main(args: string[]): number {
     return 1;
   }
   let count = 0;
-  const left: string[] = [];
   const show = (folder: string, problems: readonly IStructureProblem[]): void => {
     count += problems.length;
     for (const { path, message } of problems) {
@@ -551,20 +584,9 @@ function main(args: string[]): number {
   for (const folder of folders) {
     if (values.package !== undefined && values.package !== folder) continue;
     const sources = readPackage(folder);
-    show(folder, commonProblems(sources));
-    const layout = layoutProblems(sources);
-    if (values.package !== undefined || MOVED_PACKAGES.includes(folder)) {
-      show(folder, layout);
-    } else if (layout.length === 0) {
-      show(folder, [
-        { path: '.', message: 'obeys the layout rules. Add the package to MOVED_PACKAGES' },
-      ]);
-    } else {
-      left.push(`${folder} ${layout.length}`);
-    }
+    show(folder, [...commonProblems(sources), ...layoutProblems(sources)]);
   }
   console.log(`${count} structure problems.`);
-  if (left.length > 0) console.log(`Not moved yet, with their problems: ${left.join(', ')}.`);
   return count > 0 ? 1 : 0;
 }
 

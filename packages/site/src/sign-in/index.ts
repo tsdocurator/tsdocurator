@@ -25,4 +25,6 @@
  * @author MathAid
  */
 
-export { HANDLERS_FILE, lockAddresses, lockedPage, type ISignInOptions } from './sign-in.ts';
+export { HANDLERS_FILE } from './sign-in.const.ts';
+export { lockAddresses, lockedPage } from './sign-in.ts';
+export type { ISignInOptions } from './sign-in.types.ts';

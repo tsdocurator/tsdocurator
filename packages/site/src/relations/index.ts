@@ -24,10 +24,5 @@
  * @author MathAid
  */
 
-export {
-  findRelations,
-  type IHeritageLink,
-  type IRelations,
-  type IUse,
-  type TUseKind,
-} from './relations.ts';
+export { findRelations } from './relations.ts';
+export type { IHeritageLink, IRelations, IUse, TUseKind } from './relations.types.ts';

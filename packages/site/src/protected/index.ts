@@ -30,10 +30,5 @@
  * @author MathAid
  */
 
-export {
-  protection,
-  publicModel,
-  withoutIds,
-  type IHidden,
-  type IProtection,
-} from './protected.ts';
+export { protection, publicModel, withoutIds } from './protected.ts';
+export type { IHidden, IProtection } from './protected.types.ts';

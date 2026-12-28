@@ -6,133 +6,21 @@
  * @author MathAid
  */
 
+import { readBytes } from '../site.io.ts';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import type { IPageIcon } from '../page-writer/index.ts';
-
-/**
- * @summary The types of image that a logo or a favicon can have, by file extension.
- * @type {Readonly<Record<string, string>>}
- */
-const TYPES: Readonly<Record<string, string>> = {
-  /** A drawing: sharp at each size. */
-  '.svg': 'image/svg+xml',
-  /** A picture. */
-  '.png': 'image/png',
-  /** An icon file with one or more sizes. */
-  '.ico': 'image/x-icon',
-  /** A picture. */
-  '.gif': 'image/gif',
-  /** A picture. */
-  '.webp': 'image/webp',
-  /** A picture. */
-  '.avif': 'image/avif',
-  /** A picture. */
-  '.jpg': 'image/jpeg',
-  /** A picture. */
-  '.jpeg': 'image/jpeg',
-};
-
-/**
- * @summary An image file of the brand.
- * @public
- */
-export interface IBrandImage {
-  /** The path of the file. */
-  readonly file: string;
-  /** The SHA-256 of the file. It is a part of the hash of the build, so a browser never shows an old logo. */
-  readonly hash: string;
-  /** The width in pixels, when the file says it. */
-  readonly width?: number;
-  /** The height in pixels, when the file says it. */
-  readonly height?: number;
-}
-
-/**
- * @summary The logo and the favicon of a site.
- * @public
- */
-export interface IBrandOptions {
-  /** The logo in the header. Default: the first letter of the title. */
-  readonly logo?: IBrandImage;
-  /** The logo for the dark themes. Default: `logo`. */
-  readonly logoDark?: IBrandImage;
-  /** Shows the title beside the logo. Use `false` for a logo that has the name in it. Screen readers always get the title. Default: `true`. */
-  readonly showsTitle?: boolean;
-  /** The icon in the tabs of a browser. Default: none. */
-  readonly favicon?: IBrandImage;
-  /** The icon for a system with dark colors. Default: `favicon`. */
-  readonly faviconDark?: IBrandImage;
-}
-
-/**
- * @summary A copy of an image in a version folder.
- * @public
- */
-export interface IBrandFile {
-  /** The path in the version folder, such as `assets/brand/logo.svg`. */
-  readonly path: string;
-  /** The width in pixels. */
-  readonly width?: number;
-  /** The height in pixels. */
-  readonly height?: number;
-}
-
-/**
- * @summary The logo and the favicon of a version, in its record.
- * @public
- */
-export interface IBrandRecord {
-  /** The logo. */
-  readonly logo?: IBrandFile;
-  /** The logo for the dark themes. */
-  readonly logoDark?: IBrandFile;
-  /** `false` when only screen readers get the title. */
-  readonly showsTitle?: boolean;
-  /** The favicon. */
-  readonly favicon?: IBrandFile;
-  /** The favicon for a system with dark colors. */
-  readonly faviconDark?: IBrandFile;
-}
-
-/**
- * @summary Reads the size of an image from the start of its file.
- * @param {string} extension The extension, in lower case.
- * @param {Buffer} data The file.
- * @returns {Pick<IBrandImage, 'width' | 'height'>} The size, or an empty object when the file does not say it.
- * @throws {TypeError} When the file is not an image of that type.
- */
-function sizeOf(extension: string, data: Buffer): Pick<IBrandImage, 'width' | 'height'> {
-  if (extension === '.png') {
-    if (data.length < 24 || data.toString('latin1', 1, 4) !== 'PNG') {
-      throw new TypeError('it is not a PNG image');
-    }
-    return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
-  }
-  if (extension === '.svg') {
-    const root = /<svg\b[^>]*>/i.exec(data.toString('utf8'))?.[0];
-    if (root === undefined) {
-      throw new TypeError('it is not an SVG image');
-    }
-    const lengthOf = (name: string): number =>
-      Number(
-        new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)(?:px)?\\s*["']`, 'i').exec(root)?.[1],
-      );
-    const box = /\sviewBox\s*=\s*["']([^"']+)["']/i
-      .exec(root)?.[1]
-      ?.trim()
-      .split(/[\s,]+/);
-    const [width, height] = [
-      lengthOf('width') || Number(box?.[2]),
-      lengthOf('height') || Number(box?.[3]),
-    ];
-    return width > 0 && height > 0 ? { width, height } : {};
-  }
-  return {};
-}
+import type { IPageIcon } from '../page-writer/page-writer.types.ts';
+import { TYPES } from './brand.const.ts';
+import type {
+  IBrandFile,
+  IBrandImage,
+  IBrandOptions,
+  IBrandPlace,
+  IBrandRecord,
+} from './brand.types.ts';
+import { sizeOf } from './brand.utils.ts';
 
 /**
  * @summary Reads an image file for the logo or the favicon.
@@ -166,7 +54,7 @@ export function readBrandImage(file: string): IBrandImage {
   if (TYPES[extension] === undefined) {
     throw new TypeError(`use an image: ${Object.keys(TYPES).join(', ')}`);
   }
-  const data = readFileSync(file);
+  const data = readBytes(file);
   return {
     file,
     hash: createHash('sha256').update(data).digest('hex'),
@@ -217,49 +105,6 @@ export function planBrand(brand: IBrandOptions | undefined):
           ...(faviconDark === undefined ? {} : { faviconDark }),
         },
       };
-}
-
-/**
- * @summary Tells if a value has the form of the brand in a version record.
- * @description The paths go into the pages of the root, so only a file in `assets/brand/` is good.
- * @param {unknown} value The value.
- * @returns {boolean} `true` for a brand.
- * @internal
- */
-export function isBrand(value: unknown): value is IBrandRecord {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const { logo, logoDark, showsTitle, favicon, faviconDark } = value as Record<string, unknown>;
-  const isSize = (size: unknown): boolean =>
-    size === undefined || (typeof size === 'number' && size > 0);
-  return (
-    (showsTitle === undefined || typeof showsTitle === 'boolean') &&
-    [logo, logoDark, favicon, faviconDark].every((each) => {
-      const file = each as Partial<IBrandFile> | undefined;
-      return (
-        file === undefined ||
-        (typeof file === 'object' &&
-          file !== null &&
-          /^assets\/brand\/[a-z-]+\.[a-z]+$/.test(String(file.path)) &&
-          isSize(file.width) &&
-          isSize(file.height))
-      );
-    })
-  );
-}
-
-/**
- * @summary The place of a version that has a brand.
- * @internal
- */
-export interface IBrandPlace {
-  /** The version folder. */
-  readonly folder: string;
-  /** The hash of the build of the version. */
-  readonly build: string;
-  /** The brand, when the version has one. */
-  readonly brand?: IBrandRecord;
 }
 
 /**

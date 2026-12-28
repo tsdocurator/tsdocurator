@@ -9,7 +9,7 @@
 import { dirname, relative, resolve } from 'node:path';
 
 import { createTagRegistry, readTsdocConfig } from '@tsdocurator/core/doctree';
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import { resolveModule } from '../program.io.ts';
 import { TsdocFileError } from './tsdoc.error.ts';

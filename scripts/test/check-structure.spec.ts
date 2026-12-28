@@ -47,9 +47,34 @@ describe('commonProblems', () => {
     ['a file with only a comment', '', 'no code'],
     ['an import with no extension', "import { a } from './a';\na();", 'ends in ".ts"'],
     ['an import of ".js" in src', "import { a } from './a.js';\na();", 'ends in ".ts"'],
+    ['a throw with no tag', 'function run(): void { throw new Error(); }', 'has run,'],
+    ['a member that throws', 'class A { b(): void { throw new Error(); } }', 'has b,'],
+    [
+      'a throw in a catch',
+      'function run(): void { try { a(); } catch { throw new Error(); } }',
+      'has run,',
+    ],
   ])('reports %s', (_name, code, message) => {
     const problems = commonProblems(demo({ 'demo.ts': code }));
     expect(problems.map((problem) => problem.message)).toEqual([expect.stringContaining(message)]);
+  });
+
+  it.each([
+    [
+      'a throw with a tag',
+      '/** @throws {Error} Always. */\nfunction run(): void { throw new Error(); }',
+    ],
+    [
+      'a throw that the function catches',
+      'function run(): void { try { throw new Error(); } catch {} }',
+    ],
+    ['an error that goes on', 'function run(): void { try { a(); } catch (e) { throw e; } }'],
+    [
+      'a callback that throws',
+      'function run(): () => void { return () => { throw new Error(); }; }',
+    ],
+  ])('accepts %s', (_name, code) => {
+    expect(commonProblems(demo({ 'demo.ts': code }))).toEqual([]);
   });
 
   it('accepts "export *" at the root and one level below, and reports it deeper', () => {

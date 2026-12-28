@@ -22,47 +22,9 @@ import {
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { textDirection } from '../webkrnl-i18n/index.ts';
-
-/**
- * @summary What the renderer needs to make links on one page.
- * @public
- */
-export interface IRenderContext {
-  /** The file that the comment comes from, relative to the workspace root, to find its links. */
-  readonly file: string;
-  /** Returns the target of the reference whose tag starts at a source offset of a file. */
-  readonly linkAt: (file: string, at: number) => ILinkTarget | undefined;
-  /** Returns the relative URL of a target from the current page, or `undefined` when it has no page. */
-  readonly href: (target: ILinkTarget) => string | undefined;
-  /** Rewrites the address of a Markdown link or image, as in `renderMarkdown`. */
-  readonly address?: (href: string, kind: 'link' | 'image') => string | null | undefined;
-  /** The locale of the page. In another locale than `sourceLocale`, a comment with a translation comes from outside the repository, so its HTML is text (R-21). */
-  readonly locale?: string;
-  /** Tells if inline nodes are a fallback to the source text of a translation. Not there in the source locale. */
-  readonly untranslated?: (nodes: readonly TInlineNode[]) => boolean;
-  /** The source locale, for the `lang` of a fallback. */
-  readonly sourceLocale?: string;
-  /** The note of a fallback, such as "Not translated", in the language of the page. */
-  readonly untranslatedNote?: string;
-}
-
-/**
- * @summary A line that starts a list item, in Markdown.
- * @type {RegExp}
- */
-const LIST_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]/m;
-
-/**
- * @summary Writes a code span with enough backticks for the code in it.
- * @param {string} code The code.
- * @returns {string} The Markdown.
- */
-function codeSpanMarkdown(code: string): string {
-  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
-  const ticks = '`'.repeat(longest + 1);
-  const pad = /^`|`$/.test(code) || (/^ .* $/s.test(code) && code.trim() !== '') ? ' ' : '';
-  return `${ticks}${pad}${code}${pad}${ticks}`;
-}
+import { LIST_ITEM, OTHER_STANDARD } from './render-doc.const.ts';
+import type { IRenderContext } from './render-doc.types.ts';
+import { codeSpanMarkdown, hasContent } from './render-doc.utils.ts';
 
 /**
  * @summary Writes inline nodes as Markdown, with a placeholder for each inline tag.
@@ -205,26 +167,10 @@ export function blocksOf(doc: IDocComment | undefined, name: string): IBlockTagN
 }
 
 /**
- * @summary The standard tags with text that {@linkcode otherBlocks} returns. Each other standard tag has its own place on a page, or is not for the reader, such as `@privateRemarks`.
- * @type {ReadonlySet<string>}
+ * @summary The main names of the standard tags. The first call of {@linkcode isOtherTag} makes the set.
+ * @type {ReadonlySet<string> | undefined}
  */
-const OTHER_STANDARD: ReadonlySet<string> = new Set([
-  'event',
-  'fires',
-  'listens',
-  'requires',
-  'todo',
-  'tutorial',
-  'yields',
-]);
-
-/**
- * @summary The main names of the standard tags.
- * @type {ReadonlySet<string>}
- */
-const STANDARD: ReadonlySet<string> = new Set(
-  STANDARD_TAGS.map((tag) => tag.canonical ?? tag.name),
-);
+let standardNames: ReadonlySet<string> | undefined;
 
 /**
  * @summary Tells if the pages show the text of a tag under the name of the tag.
@@ -251,7 +197,8 @@ const STANDARD: ReadonlySet<string> = new Set(
  * @internal
  */
 export function isOtherTag(name: string): boolean {
-  return !STANDARD.has(name) || OTHER_STANDARD.has(name);
+  standardNames ??= new Set(STANDARD_TAGS.map((tag) => tag.canonical ?? tag.name));
+  return !standardNames.has(name) || OTHER_STANDARD.includes(name);
 }
 
 /**
@@ -268,15 +215,6 @@ export function otherBlocks(doc: IDocComment | undefined): Map<string, IBlockTag
     }
   }
   return blocks;
-}
-
-/**
- * @summary Tells if inline nodes have any text other than white space.
- * @param {readonly TInlineNode[]} nodes The nodes.
- * @returns {boolean} `true` when there is content.
- */
-function hasContent(nodes: readonly TInlineNode[]): boolean {
-  return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
 }
 
 /**

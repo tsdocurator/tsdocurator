@@ -6,76 +6,22 @@
  * @author MathAid
  */
 
-import { brandHtml, brandIcons, type IBrandPlace } from '../brand/index.ts';
+import { brandHtml, brandIcons } from '../brand/index.ts';
 import { escapeHtml, escapeUrl } from '../html/index.ts';
-import { createTranslator, type ITranslator } from '../i18n/index.ts';
+import type { ITranslator } from '../i18n/i18n.types.ts';
+import { createTranslator } from '../i18n/index.ts';
 import { languageName } from '../languages/index.ts';
-import { HTML_WRITER, type IPageWriter } from '../page-writer/index.ts';
+import { HTML_WRITER } from '../page-writer/index.ts';
 import { releaseSections } from '../release-pages/index.ts';
-import type { IRelease } from '../releases/index.ts';
-import type { IVersionEntry, IVersionList } from '../versions/index.ts';
-
-/**
- * @summary The options of {@linkcode rootPages}.
- * @internal
- */
-export interface IRootOptions {
-  /** The versions of the site. */
-  readonly list: IVersionList;
-  /** The past releases, the newest first. Default: none, and the site has no page of the releases. */
-  readonly releases?: readonly IRelease[];
-  /** The version whose styles, logo and favicon the pages use. */
-  readonly assets: IBrandPlace;
-  /** The title of the site. Default: "Documentation" in the language of each page. */
-  readonly title?: string;
-  /** The text of the footer. Default: "Made with tsdocurator." in the language of each page. */
-  readonly footer: string | undefined;
-  /** Returns the font style sheet of a locale. */
-  readonly fontsHref: (locale: string) => string | undefined;
-  /** Writes the pages. Default: HTML documents. */
-  readonly writer?: IPageWriter;
-}
-
-/**
- * @summary Returns the path of the list of the versions in a language.
- * @param {string} [locale] The locale. Default: the page in the source language of the newest release.
- * @returns {string} The output path.
- * @internal
- */
-export function versionsPath(locale?: string): string {
-  return locale === undefined ? 'versions.html' : `versions.${locale}.html`;
-}
-
-/**
- * @summary Returns the path of the page of the releases in a language.
- * @param {string} [locale] The locale. Default: the page in the source language of the newest release.
- * @returns {string} The output path.
- * @internal
- */
-export function releasesPath(locale?: string): string {
-  return locale === undefined ? 'releases.html' : `releases.${locale}.html`;
-}
-
-/**
- * @summary Returns the output path of the overview of a version.
- * @param {IVersionEntry} entry The version.
- * @param {string} locale The locale of the reader. A version without it opens in its source language.
- * @returns {string} The path.
- */
-function overviewPath(entry: IVersionEntry, locale: string): string {
-  const own = entry.locales.includes(locale) ? locale : (entry.locales[0] as string);
-  return `${entry.folder}/${own}/index.html`;
-}
-
-/**
- * @summary Returns the address of the overview of a version.
- * @param {IVersionEntry} entry The version.
- * @param {string} locale The locale of the reader. A version without it opens in its source language.
- * @returns {string} The address, relative to the root.
- */
-function overviewOf(entry: IVersionEntry, locale: string): string {
-  return escapeUrl(overviewPath(entry, locale));
-}
+import type { IVersionEntry } from '../versions/versions.types.ts';
+import type { IRootOptions } from './version-pages.types.ts';
+import {
+  newestOf,
+  overviewOf,
+  overviewPath,
+  releasesPath,
+  versionsPath,
+} from './version-pages.utils.ts';
 
 /**
  * @summary Makes the root page: it sends the browser to the newest release in the language of the reader, else in its source language.
@@ -191,15 +137,6 @@ function rootPage(
 ${page.body}</article>
 <footer class="tdc-footer"><p>${escapeHtml(options.footer ?? i18n.text('site.footer'))}</p></footer>`,
   });
-}
-
-/**
- * @summary Returns the version of the alias `latest` in a list.
- * @param {IVersionList} list The list. It has a version.
- * @returns {IVersionEntry} The version.
- */
-function newestOf(list: IVersionList): IVersionEntry {
-  return list.versions.find((entry) => entry.folder === list.aliases['latest']) as IVersionEntry;
 }
 
 /**

@@ -21,14 +21,13 @@
  * @author MathAid
  */
 
-export {
-  HTML_WRITER,
-  RECORD_WRITER,
-  type IPageIcon,
-  type IPageLock,
-  type IPageParts,
-  type IPageRecord,
-  type IPageRegion,
-  type IPageWriter,
-  type IRedirectRecord,
-} from './page-writer.ts';
+export { HTML_WRITER, RECORD_WRITER } from './page-writer.ts';
+export type {
+  IPageIcon,
+  IPageLock,
+  IPageParts,
+  IPageRecord,
+  IPageRegion,
+  IPageWriter,
+  IRedirectRecord,
+} from './page-writer.types.ts';

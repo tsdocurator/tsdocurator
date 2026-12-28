@@ -22,12 +22,6 @@
  * @author MathAid
  */
 
-export {
-  deprecatedPage,
-  indexPage,
-  packageAnchor,
-  shownSymbols,
-  treePage,
-  usePage,
-  type IShownSymbol,
-} from './javadoc-pages.ts';
+export { deprecatedPage, indexPage, treePage, usePage } from './javadoc-pages.ts';
+export { packageAnchor, shownSymbols } from './javadoc-pages.utils.ts';
+export type { IShownSymbol } from './javadoc-pages.types.ts';

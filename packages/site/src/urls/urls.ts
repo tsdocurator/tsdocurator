@@ -6,11 +6,7 @@
  * @author MathAid
  */
 
-/**
- * @summary The Windows device names that cannot be file names, with any extension.
- * @type {RegExp}
- */
-const RESERVED = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$/i;
+import { RESERVED } from './urls.const.ts';
 
 /**
  * @summary Makes a file name from a symbol name that is safe on every file system.

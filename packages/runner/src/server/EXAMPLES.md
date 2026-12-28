@@ -13,7 +13,8 @@ import { serveRunner } from '@tsdocurator/runner';
 import { openChannel, PROTOCOL_VERSION } from '@tsdocurator/runner-protocol';
 
 const runner = await serveRunner({ port: 0 });
-const end = Promise.withResolvers<void>();
+let stop = (): void => undefined;
+const end = new Promise<void>((resolve) => (stop = resolve));
 
 const channel = await openChannel(runner.url, {
   transport: 'websocket',
@@ -22,7 +23,7 @@ const channel = await openChannel(runner.url, {
     if (method === 'run/output') console.log(params.stream, JSON.stringify(params.data));
     if (method === 'run/exit') {
       console.log(params.reason, params.code);
-      end.resolve();
+      stop();
     }
   },
 });
@@ -34,7 +35,7 @@ request(1, 'initialize', { protocolVersion: PROTOCOL_VERSION, client });
 const files = [{ name: 'main.ts', code: 'const answer: number = 42;\nconsole.log(answer);' }];
 request(2, 'run/start', { runtime: 'node', files, entry: 'main.ts' });
 
-await end.promise;
+await end;
 channel.close();
 await runner.close();
 ```

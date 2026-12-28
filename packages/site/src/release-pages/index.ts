@@ -19,4 +19,5 @@
  * @author MathAid
  */
 
-export { notesHtml, releaseSections, type IReleasesContext } from './release-pages.ts';
+export { notesHtml, releaseSections } from './release-pages.ts';
+export type { IReleasesContext } from './release-pages.types.ts';

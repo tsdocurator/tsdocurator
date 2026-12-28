@@ -6,36 +6,17 @@
  * @author MathAid
  */
 
-import type {
-  IDocModel,
-  IDocSymbol,
-  IProjectModel,
-  TModuleId,
-  TSymbolRef,
-} from '@tsdocurator/core/model';
+import type { IDocModel, IDocSymbol, TModuleId, TSymbolRef } from '@tsdocurator/core/model';
 
 import { withoutIds } from '../protected/index.ts';
-
-/**
- * @summary Which parts of a library a site shows.
- * @public
- */
-export type TVisibility = 'public' | 'all';
-
-/**
- * @summary Tells if a project has entry points, so its users can import only a part of it.
- * @param {IProjectModel | undefined} project The project.
- * @returns {boolean} `true` for a library.
- */
-function hasEntries(project: IProjectModel | undefined): boolean {
-  return (project?.tree?.imports ?? []).length > 0;
-}
+import type { TVisibility } from './visibility.types.ts';
+import { hasEntries } from './visibility.utils.ts';
 
 /**
  * @summary Returns the model of the parts that a site shows.
  *
  * @description
- * With `public`, the function removes what the table of this file says, and every reference to
+ * With `public`, the function removes what the table in `index.ts` says, and every reference to
  * it: the exports of a module, the members of a class and the other modules of a symbol. A type
  * in a signature keeps its name, with no link. A comment that a public member has from an
  * internal one stays.

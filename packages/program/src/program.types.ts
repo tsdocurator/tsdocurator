@@ -7,7 +7,7 @@
  */
 
 import type { ICompilerLayout, IProgramDiagnostic } from '@tsdocurator/core/model';
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 /**
  * @summary The program of one project and its compile errors.

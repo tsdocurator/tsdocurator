@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type * as TS from 'typescript';
+import type TS from 'typescript';
 
 import type { IDocComment } from '../doctree/doctree.types.ts';
 import type { TagRegistry } from '../doctree/tags/index.ts';
