@@ -9,11 +9,15 @@
 import { join } from 'node:path';
 
 import { linkModel, resolveReference } from '@tsdocurator/core/linker';
-import type {
-  IDocModel,
-  ILinkProject,
-  IModelDiagnostic,
-  IProjectExtraction,
+import {
+  DIAGNOSTIC_SOURCE,
+  PROJECT_ROLE,
+  PROJECT_STATUS,
+  SEVERITY,
+  type IDocModel,
+  type ILinkProject,
+  type IModelDiagnostic,
+  type IProjectExtraction,
 } from '@tsdocurator/core/model';
 import { extractProjects, type IProjectRequest } from '@tsdocurator/program';
 import { discoverExamples, discoverResources } from '@tsdocurator/resources';
@@ -59,14 +63,14 @@ export async function createModel(
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
   });
   const documented = workspace.projects.filter(
-    (project) => project.role !== 'ignored' && project.config !== undefined,
+    (project) => project.role !== PROJECT_ROLE.IGNORED && project.config !== undefined,
   );
   const configs = [...new Set(documented.map((project) => project.config as string))];
   const tags = (options.plugins ?? []).flatMap((plugin) => plugin.hooks.tag?.definitions ?? []);
   const requests: IProjectRequest[] = configs.map((config) => ({
     config: join(workspace.root, config),
     includeNonExported: documented.some(
-      (project) => project.config === config && project.role !== 'library',
+      (project) => project.config === config && project.role !== PROJECT_ROLE.LIBRARY,
     ),
     root: workspace.root,
     ...(tags.length === 0 ? {} : { tags }),
@@ -86,13 +90,13 @@ export async function createModel(
   );
   const projects: ILinkProject[] = workspace.projects.map((info) => {
     const extraction =
-      info.role === 'ignored' || info.config === undefined
+      info.role === PROJECT_ROLE.IGNORED || info.config === undefined
         ? undefined
         : extractions.get(info.config);
     if (extraction === undefined) {
       return { info };
     }
-    return extraction.status === 'documented'
+    return extraction.status === PROJECT_STATUS.DOCUMENTED
       ? { info, extraction, tree: buildModuleTree(info, extraction) }
       : { info, extraction };
   });
@@ -106,7 +110,7 @@ export async function createModel(
   const resourceOptions = options.resources === false ? undefined : (options.resources ?? {});
   const ignored = new Set(
     workspace.projects
-      .filter((project) => project.role === 'ignored')
+      .filter((project) => project.role === PROJECT_ROLE.IGNORED)
       .map((project) => project.name),
   );
   const examples =
@@ -130,9 +134,9 @@ export async function createModel(
     const resolved = resolveReference(model, target, project);
     if (resolved.target === undefined) {
       linkProblems.push({
-        source: examplePaths.has(file) ? 'example' : 'resource',
+        source: examplePaths.has(file) ? DIAGNOSTIC_SOURCE.EXAMPLE : DIAGNOSTIC_SOURCE.RESOURCE,
         code: resolved.ambiguous === undefined ? 'unresolved-link' : 'ambiguous-link',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message:
           resolved.ambiguous === undefined
             ? `The reference "${target}" does not resolve to a symbol, a module or a web address.`

@@ -18,7 +18,7 @@ import {
   socialRegion,
   versionHtml,
 } from '../header/index.ts';
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { currentAttribute, escapeHtml, escapeUrl } from '../html/index.ts';
 import { icon, localePath, navFileOf } from '../page-context/index.ts';
 import { langAttributes } from '../resource-i18n/index.ts';
 import { barRegion, sidebarHtml } from '../sidebar/index.ts';
@@ -59,7 +59,7 @@ export function layout(site: ISiteContext, shell: IShell): string {
   const crumbs = shell.crumbs
     .map((crumb, index) =>
       crumb.path === undefined || index === shell.crumbs.length - 1
-        ? `<li${index === shell.crumbs.length - 1 ? ' aria-current="page"' : ''}>${escapeHtml(crumb.label)}</li>`
+        ? `<li${currentAttribute(index === shell.crumbs.length - 1)}>${escapeHtml(crumb.label)}</li>`
         : `<li><a href="${url(crumb.path)}">${escapeHtml(crumb.label)}</a></li>`,
     )
     .join('');
@@ -125,9 +125,9 @@ ${searchHtml(site, url)}
 <nav class="tdc-header-links" aria-label="${t('nav.site')}">
 ${headerLinksHtml(site)}
 ${site.plan.resourceIndex === undefined ? '' : `<a href="${url(site.plan.resourceIndex)}"${shell.path === site.plan.resourceIndex ? ' aria-current="page"' : shell.resource === true ? ' aria-current="true"' : ''}>${icon('resources')}<span>${t('nav.resources')}</span></a>`}
-<a href="${url(site.plan.tree)}"${shell.path === site.plan.tree ? ' aria-current="page"' : ''}>${icon('hierarchy')}<span>${t('nav.tree')}</span></a>
-<a href="${url(site.plan.deprecated)}"${shell.path === site.plan.deprecated ? ' aria-current="page"' : ''}>${icon('deprecated')}<span>${t('nav.deprecated')}</span></a>
-<a href="${url(site.plan.index)}"${shell.path === site.plan.index ? ' aria-current="page"' : ''}>${icon('index')}<span>${t('nav.index')}</span></a>
+<a href="${url(site.plan.tree)}"${currentAttribute(shell.path === site.plan.tree)}>${icon('hierarchy')}<span>${t('nav.tree')}</span></a>
+<a href="${url(site.plan.deprecated)}"${currentAttribute(shell.path === site.plan.deprecated)}>${icon('deprecated')}<span>${t('nav.deprecated')}</span></a>
+<a href="${url(site.plan.index)}"${currentAttribute(shell.path === site.plan.index)}>${icon('index')}<span>${t('nav.index')}</span></a>
 </nav>
 ${versionHtml(site, url)}
 ${languageHtml(site, shell)}

@@ -6,7 +6,14 @@
  * @author MathAid
  */
 
-import type { IDocModel, IDocSymbol, TModuleId, TSymbolRef } from '@tsdocurator/core/model';
+import { TAG } from '@tsdocurator/core/doctree';
+import {
+  MODULE_KIND,
+  type IDocModel,
+  type IDocSymbol,
+  type TModuleId,
+  type TSymbolRef,
+} from '@tsdocurator/core/model';
 
 import { withoutIds } from '../protected/index.ts';
 import type { TVisibility } from './visibility.types.ts';
@@ -49,7 +56,7 @@ export function visibleModel(model: IDocModel, visibility: TVisibility): IDocMod
     for (const record of Object.values(project.tree?.modules ?? {})) {
       if (
         record.visibility === 'internal' ||
-        (record.kind !== 'entry' && record.kind !== 'barrel')
+        (record.kind !== MODULE_KIND.ENTRY && record.kind !== MODULE_KIND.BARREL)
       ) {
         modules.add(record.id);
       }
@@ -62,7 +69,7 @@ export function visibleModel(model: IDocModel, visibility: TVisibility): IDocMod
       const parent = symbol.parent === undefined ? undefined : model.symbols[symbol.parent];
       const { reason } = symbol.page;
       hidden =
-        symbol.doc?.blocks.some((block) => block.canonicalName === 'internal') === true ||
+        symbol.doc?.blocks.some((block) => block.canonicalName === TAG.INTERNAL) === true ||
         (reason !== 'entry' &&
           reason !== 'namespace' &&
           hasEntries(projects.get(symbol.project))) ||

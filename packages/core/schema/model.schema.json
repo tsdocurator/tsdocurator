@@ -69,12 +69,7 @@
           "$ref": "#/definitions/IProjectInfo"
         },
         "status": {
-          "type": "string",
-          "enum": [
-            "documented",
-            "failed",
-            "skipped"
-          ]
+          "$ref": "#/definitions/TProjectStatus"
         },
         "typescriptVersion": {
           "type": "string"
@@ -212,6 +207,14 @@
       "additionalProperties": {
         "$ref": "#/definitions/TJsonValue"
       }
+    },
+    "TProjectStatus": {
+      "type": "string",
+      "enum": [
+        "documented",
+        "failed",
+        "skipped"
+      ]
     },
     "IModuleTree": {
       "type": "object",
@@ -1509,12 +1512,7 @@
           "type": "string"
         },
         "severity": {
-          "type": "string",
-          "enum": [
-            "error",
-            "warning",
-            "info"
-          ]
+          "$ref": "#/definitions/TSeverity"
         },
         "message": {
           "type": "string"
@@ -1552,6 +1550,15 @@
         "example"
       ],
       "description": "`program`: compile errors. `doc`: the comment parser. `workspace`: discovery and module\ntrees. `link`: the linker. `lint`: the lint rules. `resource`: the resources and their\nlinks. `example`: the example files, their format and their links."
+    },
+    "TSeverity": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ],
+      "description": "`info` is a suggestion."
     }
   }
 }

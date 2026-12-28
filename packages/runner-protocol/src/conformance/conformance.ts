@@ -7,6 +7,7 @@
  */
 
 import type { TRunnerTransport } from '../channel/channel.types.ts';
+import { METHOD } from '../messages/messages.const.ts';
 import type { IInitializeResult } from '../messages/messages.types.ts';
 import { expect, Probe } from '../probe/index.ts';
 import { CONFORMANCE_PROGRAMS } from '../programs/index.ts';
@@ -75,7 +76,7 @@ export async function runConformance(options: IConformanceOptions): Promise<ICon
       async start() {
         const probe = await open();
         const { result, error } = await probe.request(
-          'initialize',
+          METHOD.INITIALIZE,
           initializeParams(options.token),
         );
         expect(

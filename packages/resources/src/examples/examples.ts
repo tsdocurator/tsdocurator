@@ -7,16 +7,19 @@
  */
 
 import { join, posix } from 'node:path';
-import type {
-  IExample,
-  IExampleFile,
-  IExampleSource,
-  IModelDiagnostic,
+import {
+  DIAGNOSTIC_SOURCE,
+  SEVERITY,
+  type IExample,
+  type IExampleFile,
+  type IExampleSource,
+  type IModelDiagnostic,
 } from '@tsdocurator/core/model';
 import { folderEntries, globToRegExp } from '@tsdocurator/workspace';
 import type Token from 'markdown-it/lib/token.mjs';
 import { splitFrontMatter } from '../front-matter/index.ts';
 import { markdownIt } from '../markdown-parser/index.ts';
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
 import { readText } from '../resources.io.ts';
 import { slugify } from '../resources.utils.ts';
 import { CODE_LANGUAGE, EXAMPLE_FILE, RUNTIMES, SKIPPED } from './examples.const.ts';
@@ -61,7 +64,7 @@ function readExample(
       );
     }
   }
-  const fences = section.blocks.filter((block) => block.type === 'fence');
+  const fences = section.blocks.filter((block) => block.type === TOKEN_TYPE.FENCE);
   const info = (block: Token): string => block.info.trim();
   const isOutput = (block: Token): boolean => /^\S+\s+output$/.test(info(block));
   let sources = fences.filter((block) => /(?:^|\s)file=\S/.test(info(block)));
@@ -146,10 +149,12 @@ export function parseExamples(source: string, single = false): IParsedExamples {
   const tokens = markdownIt(true).parse(text, {});
   const top = tokens.filter((token) => token.level === 0 && token.nesting >= 0);
   const titleOf = (heading: Token): string => tokens[tokens.indexOf(heading) + 1]?.content ?? '';
-  const first = top.find((token) => token.type === 'heading_open' && token.tag === 'h1');
+  const first = top.find((token) => token.type === TOKEN_TYPE.HEADING_OPEN && token.tag === 'h1');
   const title = first === undefined ? undefined : titleOf(first);
   const bodyStart = first?.map?.[1] ?? 0;
-  const headings = top.filter((token) => token.type === 'heading_open' && token.tag === 'h2');
+  const headings = top.filter(
+    (token) => token.type === TOKEN_TYPE.HEADING_OPEN && token.tag === 'h2',
+  );
   const sections: ISection[] = headings.map((heading, index) => {
     const [line, start] = heading.map as [number, number];
     const end = headings[index + 1]?.map?.[0] ?? lines.length;
@@ -237,9 +242,9 @@ export function discoverExamples(
     const parsed = parseExamples(front.body, single);
     const warn = (code: string, message: string, line: number): void => {
       diagnostics.push({
-        source: 'example',
+        source: DIAGNOSTIC_SOURCE.EXAMPLE,
         code,
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message,
         project,
         file: path,

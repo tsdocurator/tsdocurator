@@ -6,7 +6,12 @@
  * @author MathAid
  */
 
-import type { IDocModel, ILinkedReference, ILinkTarget } from '@tsdocurator/core/model';
+import {
+  PROJECT_STATUS,
+  type IDocModel,
+  type ILinkedReference,
+  type ILinkTarget,
+} from '@tsdocurator/core/model';
 import { buildTheme } from '@tsdocurator/theme';
 
 import { planBrand } from '../brand/index.ts';
@@ -47,6 +52,7 @@ import {
   versionFolder,
   versionKind,
 } from '../versions/index.ts';
+import { VERSION_KIND } from '../versions/versions.const.ts';
 import type { IVersionRecord } from '../versions/versions.types.ts';
 import { visibleModel } from '../visibility/index.ts';
 import { SEARCH_WORKER_SIZE } from './generate.const.ts';
@@ -146,7 +152,9 @@ function planPart(
     data.set(`${folder}/data/search/${locale}.js`, searchScript);
   }
   const sourcePlan = plans.get(source) as ISitePlan;
-  for (const project of model.projects.filter((each) => each.status === 'documented')) {
+  for (const project of model.projects.filter(
+    (each) => each.status === PROJECT_STATUS.DOCUMENTED,
+  )) {
     data.set(
       `${folder}/data/nav/${navFileOf(project)}`,
       navScript(project.info.name, navNodes(sourcePlan, project, moduleTree(project))),
@@ -388,7 +396,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     format: 1,
     folder,
     version,
-    kind: options.channel === undefined ? versionKind(version) : 'channel',
+    kind: options.channel === undefined ? versionKind(version) : VERSION_KIND.CHANNEL,
     ...(options.date === undefined ? {} : { date: options.date }),
     locales,
     build,

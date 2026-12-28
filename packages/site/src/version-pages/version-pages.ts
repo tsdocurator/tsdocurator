@@ -7,12 +7,13 @@
  */
 
 import { brandHtml, brandIcons } from '../brand/index.ts';
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { escapeHtml, escapeUrl, scriptJson } from '../html/index.ts';
 import type { ITranslator } from '../i18n/i18n.types.ts';
 import { createTranslator } from '../i18n/index.ts';
 import { languageName } from '../languages/index.ts';
 import { HTML_WRITER } from '../page-writer/index.ts';
 import { releaseSections } from '../release-pages/index.ts';
+import { VERSION_KIND } from '../versions/versions.const.ts';
 import type { IVersionEntry } from '../versions/versions.types.ts';
 import type { IRootOptions } from './version-pages.types.ts';
 import {
@@ -52,7 +53,7 @@ function redirectPage(
   const pick =
     latest.locales.length < 2
       ? ''
-      : `<script>(function(){var o=${JSON.stringify(overviews).replace(/</g, '\\u003c')},w=navigator.languages||[navigator.language||''];
+      : `<script>(function(){var o=${scriptJson(overviews)},w=navigator.languages||[navigator.language||''];
 for(var i=0;i<w.length;i++){var t=String(w[i]).toLowerCase();for(var p=0;p<2;p++){for(var l in o){var k=l.toLowerCase();if(p?t.split('-')[0]===k.split('-')[0]:t===k){location.replace(o[l]);return;}}}}})();</script>\n`;
   return `<!doctype html>
 <html lang="${escapeHtml(source)}">
@@ -157,7 +158,7 @@ function versionsPage(
   const rows = list.versions
     .map((entry) => {
       const label =
-        entry.kind === 'channel' && entry.version !== entry.folder
+        entry.kind === VERSION_KIND.CHANNEL && entry.version !== entry.folder
           ? `${entry.folder} (${entry.version})`
           : entry.version;
       const tag =

@@ -18,6 +18,12 @@ export const ON_VITE = Object.freeze({
 } as const);
 
 /**
+ * @summary The first layers of all the frameworks on Vite. The files of a later layer win.
+ * @type {readonly string[]}
+ */
+export const VITE_LAYERS = Object.freeze(['shared', 'vite'] as const);
+
+/**
  * @summary The facts of each framework.
  */
 export const FACTS = Object.freeze({
@@ -25,26 +31,26 @@ export const FACTS = Object.freeze({
   vanilla: Object.freeze({
     ...ON_VITE,
     shell: 'src/page.ts',
-    layers: Object.freeze(['shared', 'vite', 'vanilla']),
+    layers: Object.freeze([...VITE_LAYERS, 'vanilla']),
   }),
   /** Vue. */
   vue: Object.freeze({
     ...ON_VITE,
     shell: 'src/App.vue',
-    layers: Object.freeze(['shared', 'vite', 'vue']),
+    layers: Object.freeze([...VITE_LAYERS, 'vue']),
   }),
   /** React. */
   react: Object.freeze({
     ...ON_VITE,
     entry: 'tsx',
     shell: 'src/App.tsx',
-    layers: Object.freeze(['shared', 'vite', 'react']),
+    layers: Object.freeze([...VITE_LAYERS, 'react']),
   }),
   /** Svelte. */
   svelte: Object.freeze({
     ...ON_VITE,
     shell: 'src/App.svelte',
-    layers: Object.freeze(['shared', 'vite', 'svelte']),
+    layers: Object.freeze([...VITE_LAYERS, 'svelte']),
   }),
   /** Astro. Each page has a document of its own. */
   astro: Object.freeze({

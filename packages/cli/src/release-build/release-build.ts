@@ -7,6 +7,7 @@
  */
 
 import { dirname, join } from 'node:path';
+import { SECOND } from '../cli.const.ts';
 import { environment, git, isThere, readText, startFolder } from '../cli.io.ts';
 import {
   makeReleaseFolder,
@@ -164,7 +165,7 @@ export async function buildRelease(options: IBuildReleaseOptions): Promise<IBuil
           ...cleanEnvironment(environment()),
           ...(date === undefined
             ? {}
-            : { SOURCE_DATE_EPOCH: String(Date.parse(`${date}T00:00:00Z`) / 1000) }),
+            : { SOURCE_DATE_EPOCH: String(Date.parse(`${date}T00:00:00Z`) / SECOND) }),
         },
         ...(signal === undefined ? {} : { signal }),
       },

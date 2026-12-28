@@ -6,7 +6,12 @@
  * @author MathAid
  */
 
-import type { IModuleExtraction, IWorkspaceDiagnostic, TSymbolId } from '@tsdocurator/core/model';
+import {
+  SEVERITY,
+  type IModuleExtraction,
+  type IWorkspaceDiagnostic,
+  type TSymbolId,
+} from '@tsdocurator/core/model';
 
 import type { IEdge } from './tree.types.ts';
 
@@ -69,7 +74,7 @@ export function conflictsOf(
       if (from.length > 1 && !explicit.has(name)) {
         problems.push({
           code: 'export-conflict',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `"${name}" comes from more than one "export *" (${from.join(', ')}). TypeScript drops it from this module with no error. Export it by name to choose one.`,
           project,
           file,
@@ -102,7 +107,7 @@ export function cyclesOf(
         reported.add(key);
         problems.push({
           code: 'reexport-cycle',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `These files re-export each other in a cycle: ${[...cycle, file].join(' -> ')}.`,
           project,
           file,

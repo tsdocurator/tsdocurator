@@ -7,6 +7,7 @@
  */
 
 import { isBrand } from '../brand/index.ts';
+import { VERSION_KIND } from './versions.const.ts';
 import type { IVersionRecord, TVersionPages } from './versions.types.ts';
 
 /**
@@ -40,7 +41,9 @@ export function isRecord(value: unknown): value is IVersionRecord {
     record !== null &&
     record.format === 1 &&
     typeof record.version === 'string' &&
-    (record.kind === 'release' || record.kind === 'prerelease' || record.kind === 'channel') &&
+    (record.kind === VERSION_KIND.RELEASE ||
+      record.kind === VERSION_KIND.PRERELEASE ||
+      record.kind === VERSION_KIND.CHANNEL) &&
     (record.date === undefined ||
       (/^\d{4}-\d{2}-\d{2}$/.test(record.date) && !Number.isNaN(Date.parse(record.date)))) &&
     Array.isArray(record.locales) &&

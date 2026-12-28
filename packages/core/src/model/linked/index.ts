@@ -36,6 +36,7 @@
  * @author MathAid
  */
 
+export { DIAGNOSTIC_SOURCE, PROJECT_STATUS } from './linked.const.ts';
 export type {
   IDocModel,
   IDocSymbol,
@@ -46,5 +47,6 @@ export type {
   IPage,
   IProjectModel,
   TDiagnosticSource,
+  TProjectStatus,
   TSymbolRef,
 } from './linked.types.ts';

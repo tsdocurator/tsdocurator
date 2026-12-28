@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 
 import { DATA_FOLDER, upgradeApp, type IUpgradedFile } from '@tsdocurator/app';
 import { lintModel } from '@tsdocurator/core/linker';
-import type { IModelDiagnostic } from '@tsdocurator/core/model';
+import { PROJECT_ROLE, SEVERITY, type TSeverity } from '@tsdocurator/core/model';
 import { runDoctor } from '@tsdocurator/program';
 import { serveSite } from '@tsdocurator/site';
 import { discoverWorkspace } from '@tsdocurator/workspace';
@@ -125,12 +125,12 @@ async function lintCommand({ root, values, model: options, output }: ICommand): 
       output.stdout.write(`${formatDiagnostic(problem)}\n`);
     }
   }
-  const count = (severity: IModelDiagnostic['severity']): number =>
+  const count = (severity: TSeverity): number =>
     problems.filter((problem) => problem.severity === severity).length;
   output.stderr.write(
-    `${count('error')} errors, ${count('warning')} warnings, ${count('info')} suggestions.\n`,
+    `${count(SEVERITY.ERROR)} errors, ${count(SEVERITY.WARNING)} warnings, ${count(SEVERITY.INFO)} suggestions.\n`,
   );
-  return count('error') > 0 || (values.strict && count('warning') > 0) ? 1 : 0;
+  return count(SEVERITY.ERROR) > 0 || (values.strict && count(SEVERITY.WARNING) > 0) ? 1 : 0;
 }
 
 /**
@@ -146,7 +146,7 @@ function doctorCommand({ root, loaded, discovery, model, output }: ICommand): nu
     output.stdout.write(`Config: ${loaded.file}\n`);
   }
   for (const problem of found.diagnostics) {
-    failed ||= problem.severity === 'error';
+    failed ||= problem.severity === SEVERITY.ERROR;
     output.stdout.write(
       `${problem.severity} ${problem.code} ${problem.project ?? ''} ${problem.message}\n`,
     );
@@ -154,7 +154,9 @@ function doctorCommand({ root, loaded, discovery, model, output }: ICommand): nu
   const configs = [
     ...new Set(
       found.projects.flatMap((project) =>
-        project.config === undefined || project.role === 'ignored' ? [] : [project.config],
+        project.config === undefined || project.role === PROJECT_ROLE.IGNORED
+          ? []
+          : [project.config],
       ),
     ),
   ];
@@ -166,7 +168,7 @@ function doctorCommand({ root, loaded, discovery, model, output }: ICommand): nu
     })),
   );
   findings.forEach((finding, index) => {
-    failed ||= finding.severity === 'error';
+    failed ||= finding.severity === SEVERITY.ERROR;
     output.stdout.write(
       `${finding.severity === 'ok' ? 'ok' : 'error'} ${configs[index]}: ${finding.message}\n`,
     );

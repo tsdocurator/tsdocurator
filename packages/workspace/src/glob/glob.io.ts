@@ -9,13 +9,15 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { MANIFEST } from '../managers/managers.const.ts';
+
 /**
  * @summary Says if a folder is a package: it has a `package.json`.
  * @param {string} folder The path of the folder.
  * @returns {boolean} `true` when the file exists.
  */
 export function isPackageFolder(folder: string): boolean {
-  return existsSync(join(folder, 'package.json'));
+  return existsSync(join(folder, MANIFEST));
 }
 
 /**

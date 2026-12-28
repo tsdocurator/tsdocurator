@@ -6,16 +6,18 @@
  * @author MathAid
  */
 
+import { TAG } from '@tsdocurator/core/doctree';
+
 /**
  * @summary The tags that a page shows as a badge, in order.
  * @type {readonly string[]}
  */
 export const BADGE_TAGS: readonly string[] = Object.freeze([
-  'deprecated',
-  'beta',
-  'alpha',
-  'experimental',
-  'internal',
+  TAG.DEPRECATED,
+  TAG.BETA,
+  TAG.ALPHA,
+  TAG.EXPERIMENTAL,
+  TAG.INTERNAL,
 ]);
 
 /**
@@ -23,10 +25,10 @@ export const BADGE_TAGS: readonly string[] = Object.freeze([
  * @type {readonly string[]}
  */
 export const FACT_TAGS: readonly string[] = Object.freeze([
-  'version',
-  'license',
-  'copyright',
-  'author',
+  TAG.VERSION,
+  TAG.LICENSE,
+  TAG.COPYRIGHT,
+  TAG.AUTHOR,
 ]);
 
 /**

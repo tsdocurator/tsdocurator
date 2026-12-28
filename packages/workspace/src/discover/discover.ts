@@ -8,18 +8,21 @@
 
 import { join } from 'node:path';
 
-import type {
-  IPackageManifest,
-  IProjectInfo,
-  IWorkspace,
-  IWorkspaceDiagnostic,
-  TProjectRole,
+import {
+  PROJECT_ROLE,
+  SEVERITY,
+  type IPackageManifest,
+  type IProjectInfo,
+  type IWorkspace,
+  type IWorkspaceDiagnostic,
+  type TProjectRole,
 } from '@tsdocurator/core/model';
 import type { IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
 import { isAppProject } from '../folder/index.ts';
 import { expandWorkspaceGlobs, globToRegExp } from '../glob/index.ts';
 import { BUILT_IN_WORKSPACES, readJson } from '../managers/index.ts';
+import { MANAGER, MANIFEST } from '../managers/managers.const.ts';
 import { FOLDER_ROLES } from './discover.const.ts';
 import { findConfig, realRoot, yarnLinker } from './discover.io.ts';
 import type { IDiscoverOptions } from './discover.types.ts';
@@ -54,13 +57,13 @@ function roleOf(
     return { role: FOLDER_ROLES[first] as TProjectRole, roleSource: 'folder' };
   }
   if (manifest.bin !== undefined) {
-    return { role: 'tool', roleSource: 'manifest' };
+    return { role: PROJECT_ROLE.TOOL, roleSource: 'manifest' };
   }
   const entry = manifest.exports ?? manifest.main ?? manifest.module ?? manifest.types;
   if (manifest.private === true && entry === undefined) {
-    return { role: 'application', roleSource: 'manifest' };
+    return { role: PROJECT_ROLE.APPLICATION, roleSource: 'manifest' };
   }
-  return { role: 'library', roleSource: 'manifest' };
+  return { role: PROJECT_ROLE.LIBRARY, roleSource: 'manifest' };
 }
 
 /**
@@ -117,13 +120,13 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
     }
   }
   if (layout === undefined) {
-    return { root: absolute.replace(/\\/g, '/'), manager: 'none', projects: [], diagnostics };
+    return { root: absolute.replace(/\\/g, '/'), manager: MANAGER.NONE, projects: [], diagnostics };
   }
-  if (layout.manager === 'yarn-berry') {
+  if (layout.manager === MANAGER.YARN_BERRY) {
     if (yarnLinker(absolute) === 'pnp') {
       diagnostics.push({
         code: 'pnp-resolution',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message:
           'The workspace uses Yarn Plug\'n\'Play. tsdocurator does not resolve modules through .pnp.cjs yet, so imports between packages may not resolve. Set "nodeLinker: node-modules" in .yarnrc.yml to avoid this.',
       });
@@ -134,7 +137,7 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
     (dir) => dir === '' || !isAppProject(join(absolute, dir)),
   );
   const projects: IProjectInfo[] = folders.map((dir) => {
-    const raw = readJson(join(absolute, dir, 'package.json'));
+    const raw = readJson(join(absolute, dir, MANIFEST));
     const folderName =
       dir === ''
         ? (absolute.replace(/\\/g, '/').split('/').pop() ?? 'root')
@@ -142,10 +145,10 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
     if (raw === undefined) {
       diagnostics.push({
         code: 'no-manifest',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message: 'The package.json cannot be read.',
         project: folderName,
-        file: 'package.json',
+        file: MANIFEST,
       });
     }
     const manifest = manifestOf(raw);
@@ -154,7 +157,7 @@ export function discoverWorkspace(root: string, options: IDiscoverOptions = {}):
     if (config === undefined) {
       diagnostics.push({
         code: 'no-config',
-        severity: 'error',
+        severity: SEVERITY.ERROR,
         message:
           'No tsconfig.json or jsconfig.json covers this project. Add one, or set its path in "workspace.configs".',
         project: name,

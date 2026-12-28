@@ -6,11 +6,12 @@
  * @author MathAid
  */
 
-import type {
-  ICompilerLayout,
-  IPackageManifest,
-  IWorkspaceDiagnostic,
-  TJsonValue,
+import {
+  SEVERITY,
+  type ICompilerLayout,
+  type IPackageManifest,
+  type IWorkspaceDiagnostic,
+  type TJsonValue,
 } from '@tsdocurator/core/model';
 
 import { DEFAULT_CONDITIONS, SOURCE_EXTENSIONS } from './entries.const.ts';
@@ -248,7 +249,7 @@ export function resolveEntryPoints(
 function unmapped(name: string, subpath: string, targets: readonly string[]): IWorkspaceDiagnostic {
   return {
     code: 'unmapped-entry',
-    severity: 'warning',
+    severity: SEVERITY.WARNING,
     message: `The entry point "${subpath}" maps to no source file. Tried: ${targets.map((target) => `./${target}`).join(', ')}. Set "rootDir" and "outDir" in the tsconfig.json, or add a "development" condition that points at the source file.`,
     project: name,
   };

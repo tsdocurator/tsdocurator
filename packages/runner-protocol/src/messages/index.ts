@@ -24,7 +24,14 @@
  * @author MathAid
  */
 
-export { ERROR_CODE, PROTOCOL_VERSION } from './messages.const.ts';
+export {
+  ERROR_CODE,
+  EXIT_REASON,
+  JSONRPC_VERSION,
+  METHOD,
+  PROTOCOL_VERSION,
+  RUNTIME_KIND,
+} from './messages.const.ts';
 export type {
   ICancelNotification,
   ICancelParams,

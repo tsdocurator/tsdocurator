@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 
 import Token from 'markdown-it/lib/token.mjs';
 
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
 import { markdownIt } from '../markdown-parser/markdown-parser.ts';
 import type { IRenderEnv } from '../markdown-parser/markdown-parser.types.ts';
 import { plainText } from '../markdown-parser/markdown-parser.utils.ts';
@@ -63,13 +64,14 @@ export function partText(content: string): string {
  */
 function hasText(tokens: readonly Token[]): boolean {
   return tokens.some((token) => {
-    if (token.type === 'text') {
+    if (token.type === TOKEN_TYPE.TEXT) {
       return /\p{L}/u.test(token.content.replace(NAMES, ''));
     }
-    if (token.type === 'image') {
+    if (token.type === TOKEN_TYPE.IMAGE) {
       return hasText(token.children ?? []);
     }
-    const label = token.type === 'tdc_reference' ? (token.meta as ILabelMeta).label : undefined;
+    const label =
+      token.type === TOKEN_TYPE.REFERENCE ? (token.meta as ILabelMeta).label : undefined;
     return label !== undefined && /\p{L}/u.test(label);
   });
 }
@@ -80,7 +82,7 @@ function hasText(tokens: readonly Token[]): boolean {
  * @returns {boolean} `true` for a logo or a row of badges.
  */
 function isImage(tokens: readonly Token[]): boolean {
-  return !tokens.some((token) => token.type !== 'image' && hasText([token]));
+  return !tokens.some((token) => token.type !== TOKEN_TYPE.IMAGE && hasText([token]));
 }
 
 /**
@@ -122,7 +124,7 @@ export function documentParts(source: string, options: IPartOptions = {}): strin
   const skip = options.dropTitle === true && isTitle(tokens) ? 3 : 0;
   const parts = tokens
     .slice(skip)
-    .filter((token) => token.type === 'inline' && hasText(token.children ?? []))
+    .filter((token) => token.type === TOKEN_TYPE.INLINE && hasText(token.children ?? []))
     .map((token) => partText(token.content));
   return [...new Set(parts)];
 }
@@ -134,7 +136,7 @@ export function documentParts(source: string, options: IPartOptions = {}): strin
  * @internal
  */
 export function isTitle(tokens: readonly Token[]): boolean {
-  return tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1';
+  return tokens[0]?.type === TOKEN_TYPE.HEADING_OPEN && tokens[0].tag === 'h1';
 }
 
 /**
@@ -145,7 +147,9 @@ export function isTitle(tokens: readonly Token[]): boolean {
  */
 export function documentHeading(source: string): string | undefined {
   const tokens = markdownIt(true).parse(source, emptyEnv());
-  const first = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+  const first = tokens.findIndex(
+    (token) => token.type === TOKEN_TYPE.HEADING_OPEN && token.tag === 'h1',
+  );
   const content = first < 0 ? undefined : tokens[first + 1]?.content;
   return content === undefined ? undefined : partText(content);
 }
@@ -224,12 +228,12 @@ function translatedTokens(text: string, env: IRenderEnv): Token[] {
   const open: string[] = [];
   let closed = true;
   for (const token of tokens) {
-    if (token.type !== 'html_inline') {
+    if (token.type !== TOKEN_TYPE.HTML_INLINE) {
       continue;
     }
     const [, slash, name = ''] = PLAIN_TAG.exec(token.content) ?? [];
     if (name === '') {
-      token.type = 'text';
+      token.type = TOKEN_TYPE.TEXT;
     } else if (/^w?br$/i.test(name)) {
       closed &&= slash === '';
     } else if (slash === '') {
@@ -241,7 +245,7 @@ function translatedTokens(text: string, env: IRenderEnv): Token[] {
   if (!closed || open.length > 0) {
     // An element that stays open would change the look of the text after this part.
     for (const token of tokens) {
-      token.type = token.type === 'html_inline' ? 'text' : token.type;
+      token.type = token.type === TOKEN_TYPE.HTML_INLINE ? TOKEN_TYPE.TEXT : token.type;
     }
   }
   return tokens;
@@ -297,7 +301,7 @@ export function translateTokens(
     }
     const children = token.children ?? [];
     const block = blocks.at(-1);
-    if (token.type !== 'inline' || block === undefined || !hasText(children)) {
+    if (token.type !== TOKEN_TYPE.INLINE || block === undefined || !hasText(children)) {
       return;
     }
     block.count += 1;
@@ -309,7 +313,7 @@ export function translateTokens(
     }
     translated += 1;
     const open = tokens[index - 1];
-    if (open?.type === 'heading_open') {
+    if (open?.type === TOKEN_TYPE.HEADING_OPEN) {
       open.meta = { source: plainText(children) } satisfies IHeadingMeta;
     }
     token.children = translatedTokens(text, env);
@@ -324,7 +328,7 @@ export function translateTokens(
       continue;
     }
     if (missing.length === count) {
-      const heading = open.type === 'heading_open';
+      const heading = open.type === TOKEN_TYPE.HEADING_OPEN;
       for (const [name, value] of attributes) {
         open.attrSet(name, value);
       }
@@ -340,8 +344,8 @@ export function translateTokens(
       .map(([name, value]) => ` ${name}="${escape(value ?? '')}"`)
       .join('');
     for (const token of missing.filter((each) => !isImage(each.children ?? []))) {
-      const before = new Token('html_inline', '', 0);
-      const after = new Token('html_inline', '', 0);
+      const before = new Token(TOKEN_TYPE.HTML_INLINE, '', 0);
+      const after = new Token(TOKEN_TYPE.HTML_INLINE, '', 0);
       before.content = `<span${marks}>`;
       after.content = '</span>';
       token.children = [before, ...(token.children ?? []), after];
@@ -381,7 +385,7 @@ export function alignHeadings(
   tokens: readonly Token[],
   source: ReadonlyArray<IHeadingPlace>,
 ): boolean {
-  const headings = tokens.filter((token) => token.type === 'heading_open');
+  const headings = tokens.filter((token) => token.type === TOKEN_TYPE.HEADING_OPEN);
   if (
     headings.length !== source.length ||
     headings.some((token, index) => Number(token.tag.slice(1)) !== source[index]?.level)

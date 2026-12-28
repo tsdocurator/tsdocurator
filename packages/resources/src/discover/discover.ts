@@ -7,20 +7,24 @@
  */
 
 import { join, posix } from 'node:path';
-import type {
-  ILandingFile,
-  ILandingText,
-  IModelDiagnostic,
-  IResource,
-  IResourceTranslation,
-  TJsonValue,
-  TResourceType,
+import {
+  DIAGNOSTIC_SOURCE,
+  RESOURCE_TYPE,
+  SEVERITY,
+  type ILandingFile,
+  type ILandingText,
+  type IModelDiagnostic,
+  type IResource,
+  type IResourceTranslation,
+  type TJsonValue,
+  type TResourceType,
 } from '@tsdocurator/core/model';
 import { globToRegExp } from '@tsdocurator/workspace';
 import type { IFrontMatter } from '../front-matter/front-matter.types.ts';
 import { splitFrontMatter } from '../front-matter/index.ts';
 import { htmlLinks, markdownLinks, renderMarkdown } from '../markdown/index.ts';
 import type { IMarkdownScan } from '../markdown/markdown.types.ts';
+import { ADDRESS_KIND } from '../markdown-parser/markdown-parser.const.ts';
 import { isFile, isFolder, isThere, readText } from '../resources.io.ts';
 import { documentHash } from '../translate/index.ts';
 import { CODE_FILE, RESOURCE_TYPES, TYPE_BY_NAME } from './discover.const.ts';
@@ -101,9 +105,9 @@ export function discoverResources(
       }
     } else if (options.folders !== undefined) {
       diagnostics.push({
-        source: 'resource',
+        source: DIAGNOSTIC_SOURCE.RESOURCE,
         code: 'missing-folder',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message: `The resource folder "${folder}" does not exist.`,
       });
     }
@@ -159,7 +163,7 @@ export function discoverResources(
         diagnostics.push({
           source,
           code: 'outside-workspace',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `The link "${link.href}" leaves the workspace, so the site cannot have it.`,
           file: path,
           line,
@@ -168,7 +172,7 @@ export function discoverResources(
         diagnostics.push({
           source,
           code: 'broken-link',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `The link "${link.href}" goes to a file that does not exist.`,
           file: path,
           line,
@@ -179,13 +183,13 @@ export function discoverResources(
         // An example file: the site links to the page that shows its examples.
       } else if (isMarkdown(target)) {
         queue.push([target, 'link']);
-      } else if (link.kind === 'link' && CODE_FILE.test(target)) {
+      } else if (link.kind === ADDRESS_KIND.LINK && CODE_FILE.test(target)) {
         // A link to source code: the site links to the page of its module, so it is no asset.
       } else if (isSecretFile(target)) {
         diagnostics.push({
           source,
           code: 'secret-file',
-          severity: 'error',
+          severity: SEVERITY.ERROR,
           message: `The link "${link.href}" goes to a file that can hold secrets. tsdocurator does not copy it.`,
           file: path,
           line,
@@ -200,9 +204,9 @@ export function discoverResources(
     const front = splitFrontMatter(readText(join(root, path)));
     if (front.problem !== undefined) {
       diagnostics.push({
-        source: 'resource',
+        source: DIAGNOSTIC_SOURCE.RESOURCE,
         code: 'front-matter',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message: `The front matter cannot be read: ${front.problem}`,
         file: path,
         line: 1,
@@ -228,7 +232,14 @@ export function discoverResources(
         continue;
       }
       const warn = (code: string, message: string): void => {
-        diagnostics.push({ source: 'resource', code, severity: 'warning', message, file, line: 1 });
+        diagnostics.push({
+          source: DIAGNOSTIC_SOURCE.RESOURCE,
+          code,
+          severity: SEVERITY.WARNING,
+          message,
+          file,
+          line: 1,
+        });
       };
       if (files.length > 1) {
         warn(
@@ -277,9 +288,9 @@ export function discoverResources(
     const path = posix.normalize(named);
     if (path.startsWith('..') || !isLocalFile(path) || isSecretFile(path)) {
       diagnostics.push({
-        source: 'resource',
+        source: DIAGNOSTIC_SOURCE.RESOURCE,
         code: 'missing-landing',
-        severity: 'error',
+        severity: SEVERITY.ERROR,
         message: `The landing page "${named}" is not a file of the workspace.`,
       });
       return undefined;
@@ -336,14 +347,14 @@ export function discoverResources(
           .basename(path)
           .replace(/\.(md|markdown)$/i, '')
           .toUpperCase()
-      ] ?? 'document';
+      ] ?? RESOURCE_TYPE.DOCUMENT;
     if (typeof named === 'string' && isResourceType(named)) {
       type = named;
     } else if (named !== undefined) {
       diagnostics.push({
-        source: 'resource',
+        source: DIAGNOSTIC_SOURCE.RESOURCE,
         code: 'unknown-type',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message: `The type ${JSON.stringify(named)} is not a layout. Use one of: ${RESOURCE_TYPES.join(', ')}.`,
         file: path,
         line: 1,

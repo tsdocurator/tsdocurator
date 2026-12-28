@@ -7,7 +7,7 @@
  */
 
 import type { ISocialLinks } from '../generate/generate.types.ts';
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { currentAttribute, escapeHtml, escapeUrl } from '../html/index.ts';
 import { languageName } from '../languages/index.ts';
 import type { IShell } from '../layout/layout.types.ts';
 import { icon, localePath } from '../page-context/index.ts';
@@ -220,7 +220,7 @@ export function languageHtml(site: ISiteContext, shell: IShell): string {
   }
   const items = site.locales
     .map((locale) => {
-      const current = locale === site.locale ? ' aria-current="true"' : '';
+      const current = currentAttribute(locale === site.locale, 'true');
       return `<li><a href="${escapeUrl(relativeUrl(shell.path, localePath(site, shell.path, locale)))}" hreflang="${escapeHtml(locale)}" lang="${escapeHtml(locale)}"${current}>${escapeHtml(languageName(locale))}</a></li>`;
     })
     .join('');

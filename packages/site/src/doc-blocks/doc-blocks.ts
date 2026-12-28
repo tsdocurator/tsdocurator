@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { IBlockTagNode, IDocComment } from '@tsdocurator/core/doctree';
+import { TAG, type IBlockTagNode, type IDocComment } from '@tsdocurator/core/doctree';
 import type { ILinkTarget } from '@tsdocurator/core/model';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
@@ -85,7 +85,7 @@ export function deprecatedHtml(
   doc: IDocComment | undefined,
   context: IRenderContext,
 ): string {
-  return blocksOf(doc, 'deprecated')
+  return blocksOf(doc, TAG.DEPRECATED)
     .map(
       (block) =>
         `<div class="tdc-callout" data-callout="deprecated"><p><strong>${site.i18n.t('doc.deprecated')}</strong></p>${inlineHtml(block.content, context)}</div>`,
@@ -117,25 +117,25 @@ export function blocksHtml(
   parts.push(
     blockList(
       t('doc.typeParameters'),
-      blocksOf(doc, 'template'),
+      blocksOf(doc, TAG.TEMPLATE),
       context,
       (block) => `<code>${escapeHtml(block.parameter?.name ?? '')}</code> `,
     ),
   );
-  parts.push(blockList(t('doc.returns'), blocksOf(doc, 'returns'), context));
-  parts.push(blockList(t('doc.throws'), blocksOf(doc, 'throws'), context, braces));
-  parts.push(blockList(t('doc.default'), blocksOf(doc, 'defaultValue'), context, braces));
-  for (const example of blocksOf(doc, 'example')) {
+  parts.push(blockList(t('doc.returns'), blocksOf(doc, TAG.RETURNS), context));
+  parts.push(blockList(t('doc.throws'), blocksOf(doc, TAG.THROWS), context, braces));
+  parts.push(blockList(t('doc.default'), blocksOf(doc, TAG.DEFAULT_VALUE), context, braces));
+  for (const example of blocksOf(doc, TAG.EXAMPLE)) {
     parts.push(
       `<div class="tdc-example">${example.title === undefined ? '' : `<p class="tdc-example-title">${escapeHtml(example.title)}</p>`}${inlineHtml(example.content, context)}</div>`,
     );
   }
-  parts.push(blockList(t('doc.notes'), blocksOf(doc, 'note'), context));
+  parts.push(blockList(t('doc.notes'), blocksOf(doc, TAG.NOTE), context));
   for (const [name, blocks] of otherBlocks(doc)) {
     parts.push(blockList(escapeHtml(tagTitle(name)), blocks, context, braces));
   }
   parts.push(
-    blockList(t('doc.seeAlso'), blocksOf(doc, 'see'), context, (block) => {
+    blockList(t('doc.seeAlso'), blocksOf(doc, TAG.SEE), context, (block) => {
       if (block.reference === undefined) {
         return '';
       }

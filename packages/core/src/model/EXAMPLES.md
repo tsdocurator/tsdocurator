@@ -1,6 +1,30 @@
-# Examples: the types of the model
+# Examples: the model
 
-The model has only types. A tool imports them with `import type`, so it gets no run-time code.
+The model has types, and one frozen list for each kind of value. A tool imports the types with `import type`, so it gets no run-time code.
+
+## Count the symbols of each kind
+
+<!-- example id="core/model-kinds" runtime="any" -->
+
+A list has a name for each value. A spelling mistake in a name is a compile error.
+
+```ts file=main.ts
+import { SYMBOL_KIND, type TSymbolKind } from '@tsdocurator/core/model';
+
+const kinds: readonly TSymbolKind[] = ['class', 'function', 'class', 'type-alias'];
+
+const count = (kind: TSymbolKind): number => kinds.filter((each) => each === kind).length;
+
+console.log(`Classes: ${count(SYMBOL_KIND.CLASS)}`);
+console.log(`Type aliases: ${count(SYMBOL_KIND.TYPE_ALIAS)}`);
+console.log(`All the kinds: ${Object.keys(SYMBOL_KIND).length}`);
+```
+
+```text output
+Classes: 2
+Type aliases: 1
+All the kinds: 24
+```
 
 ## Print a type with the links in it
 

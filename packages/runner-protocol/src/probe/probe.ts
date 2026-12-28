@@ -8,6 +8,7 @@
 
 import type { IChannel, TRunnerTransport } from '../channel/channel.types.ts';
 import { openChannel } from '../channel/index.ts';
+import { JSONRPC_VERSION, METHOD } from '../messages/messages.const.ts';
 import type {
   IInitializeResult,
   IRpcError,
@@ -119,8 +120,8 @@ export class Probe {
       this.problems.push(`The message for "${name}" breaks the schema: ${found.join(' ')}`);
     }
     this.messages.push(message);
-    if (message.method === 'ping' && message.id !== undefined) {
-      this.send({ jsonrpc: '2.0', id: message.id, result: {} });
+    if (message.method === METHOD.PING && message.id !== undefined) {
+      this.send({ jsonrpc: JSONRPC_VERSION, id: message.id, result: {} });
     }
     this.#wake();
   }
@@ -150,7 +151,7 @@ export class Probe {
    * @returns {void}
    */
   notify(method: string, params: unknown): void {
-    this.send({ jsonrpc: '2.0', method, params });
+    this.send({ jsonrpc: JSONRPC_VERSION, method, params });
   }
 
   /**
@@ -191,7 +192,12 @@ export class Probe {
     const id = this.#next;
     this.#next += 1;
     this.#methods.set(id, method);
-    this.send({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) });
+    this.send({
+      jsonrpc: JSONRPC_VERSION,
+      id,
+      method,
+      ...(params === undefined ? {} : { params }),
+    });
     return id;
   }
 
@@ -235,7 +241,7 @@ export class Probe {
    * @returns {Promise<IRunStartResult>} The result.
    */
   async run(params: IRunStartParams): Promise<IRunStartResult> {
-    const { result, error } = await this.request('run/start', params);
+    const { result, error } = await this.request(METHOD.RUN_START, params);
     expect(error === undefined, `run/start gave the error ${error?.code} (${error?.message}).`);
     return result as IRunStartResult;
   }
@@ -247,7 +253,7 @@ export class Probe {
    */
   output(runId: string): IRunOutputParams[] {
     return this.messages
-      .filter((message) => message.method === 'run/output')
+      .filter((message) => message.method === METHOD.RUN_OUTPUT)
       .map((message) => message.params as IRunOutputParams)
       .filter((params) => params.runId === runId);
   }
@@ -259,7 +265,7 @@ export class Probe {
    */
   async exit(runId: string): Promise<IRunExitParams> {
     const message = await this.wait(
-      (item) => item.method === 'run/exit' && (item.params as IRunExitParams).runId === runId,
+      (item) => item.method === METHOD.RUN_EXIT && (item.params as IRunExitParams).runId === runId,
       'run/exit',
     );
     return message.params as IRunExitParams;

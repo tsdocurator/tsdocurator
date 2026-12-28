@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { PROJECT_STATUS } from '@tsdocurator/core/model';
 import { markdownLinks, renderHtml, renderMarkdown } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
@@ -103,7 +104,7 @@ function packagesHtml(site: ISiteContext): string {
     .map((project) => {
       const name = `<code>${escapeHtml(project.info.name)}</code>`;
       const link =
-        project.status === 'documented'
+        project.status === PROJECT_STATUS.DOCUMENTED
           ? `<a href="${escapeUrl(relativeUrl(site.plan.overview, site.plan.projectPath(project)))}">${name}</a>`
           : name;
       const description =

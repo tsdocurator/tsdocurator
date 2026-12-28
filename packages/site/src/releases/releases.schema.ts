@@ -7,6 +7,7 @@
  */
 
 import { versionFolder } from '../versions/index.ts';
+import { VERSION_KIND } from '../versions/versions.const.ts';
 import type { IRelease } from './releases.types.ts';
 
 /**
@@ -35,7 +36,9 @@ export function isRelease(value: unknown): value is IRelease {
   }
   const { kind, date, npm, github } = release;
   return (
-    (kind === 'release' || kind === 'prerelease' || kind === 'channel') &&
+    (kind === VERSION_KIND.RELEASE ||
+      kind === VERSION_KIND.PRERELEASE ||
+      kind === VERSION_KIND.CHANNEL) &&
     (date === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) &&
     (npm === undefined ||
       (Array.isArray(npm?.tags) &&

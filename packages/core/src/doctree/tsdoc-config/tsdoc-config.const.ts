@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { TAG_PLACEMENT, TAG_SYNTAX } from '../doctree.const.ts';
 import type { TTagPlacement } from '../doctree.types.ts';
 import type { ITagShape } from './tsdoc-config.types.ts';
 
@@ -15,12 +16,18 @@ import type { ITagShape } from './tsdoc-config.types.ts';
  */
 export const KINDS: Readonly<Record<string, ITagShape>> = Object.freeze({
   /** A block tag with text content. */
-  block: Object.freeze({ syntax: 'text', placements: Object.freeze<TTagPlacement[]>(['block']) }),
+  block: Object.freeze({
+    syntax: TAG_SYNTAX.TEXT,
+    placements: Object.freeze<TTagPlacement[]>([TAG_PLACEMENT.BLOCK]),
+  }),
   /** An inline tag with text content. */
-  inline: Object.freeze({ syntax: 'text', placements: Object.freeze<TTagPlacement[]>(['inline']) }),
+  inline: Object.freeze({
+    syntax: TAG_SYNTAX.TEXT,
+    placements: Object.freeze<TTagPlacement[]>([TAG_PLACEMENT.INLINE]),
+  }),
   /** A block tag with no content. */
   modifier: Object.freeze({
-    syntax: 'modifier',
-    placements: Object.freeze<TTagPlacement[]>(['block']),
+    syntax: TAG_SYNTAX.MODIFIER,
+    placements: Object.freeze<TTagPlacement[]>([TAG_PLACEMENT.BLOCK]),
   }),
 });

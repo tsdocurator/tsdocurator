@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { SYMBOL_KIND } from '@tsdocurator/core/model';
+
 import type { TSymbolGroup } from '../site.types.ts';
 
 /**
@@ -13,11 +15,21 @@ import type { TSymbolGroup } from '../site.types.ts';
  * @type {readonly TSymbolGroup[]}
  */
 export const EXPORT_GROUPS: readonly TSymbolGroup[] = Object.freeze<TSymbolGroup[]>([
-  ['classes', 'group.classes', 'class', ['class']],
-  ['interfaces', 'group.interfaces', 'interface', ['interface']],
-  ['functions', 'group.functions', 'function', ['function', 'generator', 'decorator']],
-  ['type-aliases', 'group.typeAliases', 'type-alias', ['type-alias', 'union', 'object']],
-  ['enums', 'group.enums', 'enum', ['enum']],
-  ['namespaces', 'group.namespaces', 'namespace', ['namespace']],
-  ['variables', 'group.variables', 'variable', ['variable', 'array']],
+  ['classes', 'group.classes', 'class', [SYMBOL_KIND.CLASS]],
+  ['interfaces', 'group.interfaces', 'interface', [SYMBOL_KIND.INTERFACE]],
+  [
+    'functions',
+    'group.functions',
+    'function',
+    [SYMBOL_KIND.FUNCTION, SYMBOL_KIND.GENERATOR, SYMBOL_KIND.DECORATOR],
+  ],
+  [
+    'type-aliases',
+    'group.typeAliases',
+    'type-alias',
+    [SYMBOL_KIND.TYPE_ALIAS, SYMBOL_KIND.UNION, SYMBOL_KIND.OBJECT],
+  ],
+  ['enums', 'group.enums', 'enum', [SYMBOL_KIND.ENUM]],
+  ['namespaces', 'group.namespaces', 'namespace', [SYMBOL_KIND.NAMESPACE]],
+  ['variables', 'group.variables', 'variable', [SYMBOL_KIND.VARIABLE, SYMBOL_KIND.ARRAY]],
 ]);

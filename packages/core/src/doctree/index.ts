@@ -46,4 +46,12 @@ export {
   type ITsdocConfig,
   type TTsdocConfigLoader,
 } from './tsdoc-config/index.ts';
+export {
+  NODE_KIND,
+  REFERENCE_SYNTAX,
+  TAG,
+  TAG_PLACEMENT,
+  TAG_STANDARD,
+  TAG_SYNTAX,
+} from './doctree.const.ts';
 export type * from './doctree.types.ts';

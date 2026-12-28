@@ -9,6 +9,7 @@
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
 import { escape } from '../resources.utils.ts';
 import { FORMATTING, PLACEHOLDER, TAG, VOID } from './comment-markdown.const.ts';
 import type { ICommentEnv } from './comment-markdown.types.ts';
@@ -38,7 +39,7 @@ export function placeholderRule(state: StateInline, silent: boolean): boolean {
     return false;
   }
   if (!silent) {
-    state.push('tdc_part', '', 0).content = match[1] as string;
+    state.push(TOKEN_TYPE.PART, '', 0).content = match[1] as string;
   }
   state.pos += match[0].length;
   return true;
@@ -67,7 +68,7 @@ export function unbalancedElements(tokens: readonly Token[]): Set<string> {
   const depth = new Map<string, number>();
   const read = (list: readonly Token[]): void => {
     for (const token of list) {
-      if (token.type === 'html_inline' || token.type === 'html_block') {
+      if (token.type === TOKEN_TYPE.HTML_INLINE || token.type === TOKEN_TYPE.HTML_BLOCK) {
         for (const match of token.content.matchAll(TAG)) {
           const name = match[2] as string;
           if (!VOID.includes(name)) {

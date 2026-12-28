@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { DIAGNOSTIC_SOURCE } from '../../model/linked/linked.const.ts';
 import type { IDocSymbol, IModelDiagnostic } from '../../model/linked/linked.types.ts';
 
 /**
@@ -32,7 +33,7 @@ export function at(
   message: string,
 ): IModelDiagnostic {
   return {
-    source: 'lint',
+    source: DIAGNOSTIC_SOURCE.LINT,
     code,
     severity,
     message,

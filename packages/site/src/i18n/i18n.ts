@@ -8,8 +8,10 @@
 
 import { isThere, readText } from '../site.io.ts';
 import {
+  NODE_KIND,
   parseDocComment,
   printInline,
+  TAG,
   type IBlockTagNode,
   type IDocComment,
   type TInlineNode,
@@ -23,7 +25,7 @@ import {
   textDirection,
   type TCompiledMessage,
 } from '../webkrnl-i18n/index.ts';
-import { ALIKE, NAMED_BLOCKS } from './i18n.const.ts';
+import { ALIKE, NAMED_BLOCKS, SUMMARY_SUFFIX } from './i18n.const.ts';
 import { MessageError } from './i18n.error.ts';
 import type {
   ICatalog,
@@ -94,11 +96,11 @@ export function commentParts(comment: IDocComment | undefined): ICommentPart[] {
   }
   const parts: ICommentPart[] = [];
   if (hasContent(comment.body)) {
-    parts.push({ suffix: '#summary', nodes: comment.body });
+    parts.push({ suffix: SUMMARY_SUFFIX, nodes: comment.body });
   } else {
-    const summary = comment.blocks.find((block) => block.canonicalName === 'summary');
+    const summary = comment.blocks.find((block) => block.canonicalName === TAG.SUMMARY);
     if (summary !== undefined && hasContent(summary.content)) {
-      parts.push({ suffix: '#summary', nodes: summary.content });
+      parts.push({ suffix: SUMMARY_SUFFIX, nodes: summary.content });
     }
   }
   const counts = new Map<string, number>();
@@ -133,7 +135,7 @@ function withParts(
   comment: IDocComment,
   replace: ReadonlyMap<string, readonly TInlineNode[]>,
 ): IDocComment {
-  const summary = replace.get('#summary');
+  const summary = replace.get(SUMMARY_SUFFIX);
   const bodyIsSummary = hasContent(comment.body);
   const counts = new Map<string, number>();
   const blocks = comment.blocks.map((block): IBlockTagNode => {
@@ -141,8 +143,8 @@ function withParts(
       return block;
     }
     let suffix: string | undefined;
-    if (block.canonicalName === 'summary' && !bodyIsSummary) {
-      suffix = '#summary';
+    if (block.canonicalName === TAG.SUMMARY && !bodyIsSummary) {
+      suffix = SUMMARY_SUFFIX;
     } else if (isCounted(block.canonicalName)) {
       const count = (counts.get(block.canonicalName) ?? 0) + 1;
       counts.set(block.canonicalName, count);
@@ -178,23 +180,26 @@ function parseTranslation(text: string, source: readonly TInlineNode[]): TInline
   const comment = parseDocComment(
     `/**\n${lines.map((line) => ` * ${line}`).join('\n')}\n */`,
   ).comment;
-  const links = source.filter((node) => node.kind === 'inlineTag' && node.reference !== undefined);
+  const links = source.filter(
+    (node) => node.kind === NODE_KIND.INLINE_TAG && node.reference !== undefined,
+  );
   const used = new Set<TInlineNode>();
   return comment.body.map((node): TInlineNode => {
-    if (node.kind !== 'inlineTag') {
+    if (node.kind !== NODE_KIND.INLINE_TAG) {
       return node;
     }
     const match =
       links.find(
         (link) =>
           !used.has(link) &&
-          link.kind === 'inlineTag' &&
+          link.kind === NODE_KIND.INLINE_TAG &&
           link.reference?.text === node.reference?.text,
       ) ??
       links.find(
-        (link) => link.kind === 'inlineTag' && link.reference?.text === node.reference?.text,
+        (link) =>
+          link.kind === NODE_KIND.INLINE_TAG && link.reference?.text === node.reference?.text,
       );
-    if (match === undefined || match.kind !== 'inlineTag') {
+    if (match === undefined || match.kind !== NODE_KIND.INLINE_TAG) {
       return { ...node, range: { start: -1, end: -1 } };
     }
     used.add(match);

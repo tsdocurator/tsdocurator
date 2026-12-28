@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { REFERENCE_SYNTAX } from '../doctree.const.ts';
 import type { TReferenceSyntax } from '../doctree.types.ts';
 import { CLOSERS, IDENTIFIER, OPENERS, URL_PATTERN } from './reference.const.ts';
 import type { TReferenceParts } from './reference.types.ts';
@@ -136,13 +137,13 @@ export function readMember(text: string): Pick<TReferenceParts, 'member' | 'para
  */
 export function syntaxOf(text: string): TReferenceSyntax {
   if (URL_PATTERN.test(text)) {
-    return 'url';
+    return REFERENCE_SYNTAX.URL;
   }
   if (text.startsWith('module:') || (topLevel(text, '~')?.length ?? 0) > 0) {
-    return 'jsdoc';
+    return REFERENCE_SYNTAX.JSDOC;
   }
   if ((topLevel(text, '!')?.length ?? 0) > 0) {
-    return 'tsdoc';
+    return REFERENCE_SYNTAX.TSDOC;
   }
-  return 'javadoc';
+  return REFERENCE_SYNTAX.JAVADOC;
 }

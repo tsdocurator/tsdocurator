@@ -31,6 +31,7 @@
  */
 
 import type { IDocComment, IDocDiagnostic } from '../doctree/doctree.types.ts';
+import type { SYMBOL_KIND, MODIFIER, SEVERITY } from './model.const.ts';
 
 /**
  * @summary The id of a symbol, in the reference form of section 7.1 of the architecture.
@@ -52,31 +53,7 @@ export type TSymbolId = string;
  * variable with an object value is an `object`.
  * @public
  */
-export type TSymbolKind =
-  | 'package'
-  | 'module-ts'
-  | 'module-js'
-  | 'directory'
-  | 'namespace'
-  | 'class'
-  | 'interface'
-  | 'type-alias'
-  | 'enum'
-  | 'enum-member'
-  | 'function'
-  | 'method'
-  | 'generator'
-  | 'constructor'
-  | 'accessor'
-  | 'field'
-  | 'parameter'
-  | 'variable'
-  | 'type-parameter'
-  | 'decorator'
-  | 'keyword'
-  | 'array'
-  | 'object'
-  | 'union';
+export type TSymbolKind = (typeof SYMBOL_KIND)[keyof typeof SYMBOL_KIND];
 
 /**
  * @summary A modifier of a symbol, shown as a badge in the design.
@@ -86,8 +63,14 @@ export type TSymbolKind =
  * module exports.
  * @public
  */
-export type TModifier =
-  'private' | 'protected' | 'public' | 'static' | 'readonly' | 'abstract' | 'async' | 'exported';
+export type TModifier = (typeof MODIFIER)[keyof typeof MODIFIER];
+
+/**
+ * @summary The severity of a diagnostic.
+ * @description `info` is a suggestion.
+ * @public
+ */
+export type TSeverity = (typeof SEVERITY)[keyof typeof SEVERITY];
 
 /**
  * @summary A place in a source file.

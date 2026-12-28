@@ -6,8 +6,14 @@
  * @author MathAid
  */
 
-import type { IBlockTagNode, IDocComment } from '@tsdocurator/core/doctree';
-import type { IDocSymbol, ILinkTarget, TSymbolRef } from '@tsdocurator/core/model';
+import { TAG, type IBlockTagNode, type IDocComment } from '@tsdocurator/core/doctree';
+import {
+  MODIFIER,
+  SYMBOL_KIND,
+  type IDocSymbol,
+  type ILinkTarget,
+  type TSymbolRef,
+} from '@tsdocurator/core/model';
 
 import { badgesHtml, blocksHtml, deprecatedHtml } from '../doc-blocks/index.ts';
 import { escapeHtml, escapeUrl } from '../html/index.ts';
@@ -130,7 +136,7 @@ function parametersHtml(
   names: readonly string[],
   context: IRenderContext,
 ): string {
-  const params = blocksOf(doc, 'param');
+  const params = blocksOf(doc, TAG.PARAM);
   if (params.length === 0) {
     return '';
   }
@@ -246,7 +252,7 @@ function hierarchyHtml(
   const bases = relations.extends.get(symbol.id) ?? [];
   if (bases.length > 0) {
     let items: string[];
-    if (symbol.kind === 'class') {
+    if (symbol.kind === SYMBOL_KIND.CLASS) {
       // Follow the base classes up, so the reader sees the whole chain, as in Javadoc.
       items = [];
       const visited = new Set<TSymbolRef>([symbol.id]);
@@ -263,7 +269,7 @@ function hierarchyHtml(
       items = bases.map((each) => heritageLinkHtml(site, path, each));
     }
     const label = site.i18n.t(
-      symbol.kind === 'class' ? 'hierarchy.superclasses' : 'hierarchy.extends',
+      symbol.kind === SYMBOL_KIND.CLASS ? 'hierarchy.superclasses' : 'hierarchy.extends',
     );
     rows.push(`<dt>${label}</dt><dd>${items.join(', ')}</dd>`);
   }
@@ -275,7 +281,7 @@ function hierarchyHtml(
   const subtypes = relations.subtypes.get(symbol.id) ?? [];
   if (subtypes.length > 0) {
     const label = site.i18n.t(
-      symbol.kind === 'class' ? 'hierarchy.subclasses' : 'hierarchy.subinterfaces',
+      symbol.kind === SYMBOL_KIND.CLASS ? 'hierarchy.subclasses' : 'hierarchy.subinterfaces',
     );
     rows.push(
       `<dt>${label}</dt><dd><ul class="tdc-inline-list">${symbolLinksHtml(site, path, subtypes)}</ul></dd>`,
@@ -313,7 +319,7 @@ function inheritedHtml(
 ): string {
   const { model, relations, plan, i18n } = site;
   const keyOf = (member: IDocSymbol): string =>
-    `${member.modifiers.includes('static') ? '.' : '#'}${member.name}`;
+    `${member.modifiers.includes(MODIFIER.STATIC) ? '.' : '#'}${member.name}`;
   const membersOf = (owner: IDocSymbol | undefined): IDocSymbol[] =>
     (owner?.members ?? []).flatMap((ref) => model.symbols[ref] ?? []);
   const known = new Set(membersOf(symbol).map(keyOf));
@@ -330,7 +336,9 @@ function inheritedHtml(
     const members = membersOf(model.symbols[base.ref])
       .filter(
         (member) =>
-          member.kind !== 'constructor' && !isPrivate(member) && !known.has(keyOf(member)),
+          member.kind !== SYMBOL_KIND.CONSTRUCTOR &&
+          !isPrivate(member) &&
+          !known.has(keyOf(member)),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
     const items = members.flatMap((member) => {

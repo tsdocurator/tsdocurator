@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
+
 /**
  * @summary The HTML elements that a doc comment can use. Others, such as `script`, are shown as text.
  * @type {readonly string[]}
@@ -41,9 +43,9 @@ export const PLACEHOLDER = /^\{\uE000(\d+)\}/;
  * @type {readonly string[]}
  */
 export const STYLED: readonly string[] = Object.freeze([
-  'bullet_list_open',
-  'ordered_list_open',
-  'blockquote_open',
-  'heading_open',
-  'hr',
+  TOKEN_TYPE.BULLET_LIST_OPEN,
+  TOKEN_TYPE.ORDERED_LIST_OPEN,
+  TOKEN_TYPE.BLOCKQUOTE_OPEN,
+  TOKEN_TYPE.HEADING_OPEN,
+  TOKEN_TYPE.HR,
 ]);

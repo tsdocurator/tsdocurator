@@ -23,6 +23,7 @@
  * @author MathAid
  */
 
+export { MODULE_KIND, PROJECT_ROLE } from './workspace.const.ts';
 export type {
   IAlsoExported,
   ICanonicalPlace,

@@ -40,7 +40,7 @@ export {
   versionKind,
   versionList,
 } from './versions.utils.ts';
-export { LATEST } from './versions.const.ts';
+export { LATEST, VERSION_KIND } from './versions.const.ts';
 export { latestFiles, movedFiles, nearestPage, readVersions } from './versions.ts';
 export type {
   IVersionEntry,

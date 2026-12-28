@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { SYMBOL_KIND } from '@tsdocurator/core/model';
+
 import type { TSymbolGroup } from '../site.types.ts';
 
 /**
@@ -13,27 +15,27 @@ import type { TSymbolGroup } from '../site.types.ts';
  * @type {readonly TSymbolGroup[]}
  */
 export const MEMBER_GROUPS: readonly TSymbolGroup[] = Object.freeze<TSymbolGroup[]>([
-  ['constructors', 'group.constructors', 'constructor', ['constructor']],
-  ['properties', 'group.properties', 'field', ['field']],
-  ['accessors', 'group.accessors', 'accessor', ['accessor']],
-  ['methods', 'group.methods', 'method', ['method', 'generator']],
-  ['enum-members', 'group.members', 'enum-member', ['enum-member']],
+  ['constructors', 'group.constructors', 'constructor', [SYMBOL_KIND.CONSTRUCTOR]],
+  ['properties', 'group.properties', 'field', [SYMBOL_KIND.FIELD]],
+  ['accessors', 'group.accessors', 'accessor', [SYMBOL_KIND.ACCESSOR]],
+  ['methods', 'group.methods', 'method', [SYMBOL_KIND.METHOD, SYMBOL_KIND.GENERATOR]],
+  ['enum-members', 'group.members', 'enum-member', [SYMBOL_KIND.ENUM_MEMBER]],
   [
     'namespace-members',
     'group.members',
     'namespace',
     [
-      'function',
-      'class',
-      'interface',
-      'type-alias',
-      'union',
-      'object',
-      'enum',
-      'variable',
-      'array',
-      'namespace',
-      'decorator',
+      SYMBOL_KIND.FUNCTION,
+      SYMBOL_KIND.CLASS,
+      SYMBOL_KIND.INTERFACE,
+      SYMBOL_KIND.TYPE_ALIAS,
+      SYMBOL_KIND.UNION,
+      SYMBOL_KIND.OBJECT,
+      SYMBOL_KIND.ENUM,
+      SYMBOL_KIND.VARIABLE,
+      SYMBOL_KIND.ARRAY,
+      SYMBOL_KIND.NAMESPACE,
+      SYMBOL_KIND.DECORATOR,
     ],
   ],
 ]);

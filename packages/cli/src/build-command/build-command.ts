@@ -16,7 +16,7 @@ import {
   writeZone,
   type TFramework,
 } from '@tsdocurator/app';
-import type { IDocModel } from '@tsdocurator/core/model';
+import { PROJECT_STATUS, SEVERITY, type IDocModel } from '@tsdocurator/core/model';
 import { sandboxPage } from '@tsdocurator/runner-protocol';
 import {
   generateSite,
@@ -29,6 +29,7 @@ import {
   type IGenerateOptions,
 } from '@tsdocurator/site';
 
+import { SECOND } from '../cli.const.ts';
 import { environment, git } from '../cli.io.ts';
 import type { IOutput } from '../cli.types.ts';
 import type { ICommand } from '../command/command.types.ts';
@@ -64,9 +65,9 @@ function codeDate(root: string): string {
     // No signature check: it would start the program that the git config names.
     const { ok, text } = git(root, ['-c', 'log.showSignature=false', 'log', '-1', '--format=%ct']);
     const seconds = ok ? text : '';
-    time = /^\d+$/.test(seconds) ? Number(seconds) : Date.now() / 1000;
+    time = /^\d+$/.test(seconds) ? Number(seconds) : Date.now() / SECOND;
   }
-  return new Date(time * 1000).toISOString().slice(0, 10);
+  return new Date(time * SECOND).toISOString().slice(0, 10);
 }
 
 /**
@@ -76,13 +77,13 @@ function codeDate(root: string): string {
  * @returns {boolean} `false` when a package failed and none was read.
  */
 function isUsable(model: IDocModel, output: IOutput): boolean {
-  for (const problem of model.diagnostics.filter((each) => each.severity === 'error')) {
+  for (const problem of model.diagnostics.filter((each) => each.severity === SEVERITY.ERROR)) {
     const place = problem.file ?? problem.project;
     output.stderr.write(`error: ${place === undefined ? '' : `${place}: `}${problem.message}\n`);
   }
   return (
-    !model.projects.some((project) => project.status === 'failed') ||
-    model.projects.some((project) => project.status === 'documented')
+    !model.projects.some((project) => project.status === PROJECT_STATUS.FAILED) ||
+    model.projects.some((project) => project.status === PROJECT_STATUS.DOCUMENTED)
   );
 }
 

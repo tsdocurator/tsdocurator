@@ -7,6 +7,7 @@
  */
 
 import { isRecord } from '../../core.schema.ts';
+import { TAG_STANDARD } from '../doctree.const.ts';
 import type { ITagDefinition } from '../doctree.types.ts';
 import { STANDARD_TAGS, TagRegistry } from '../tags/index.ts';
 import { KINDS } from './tsdoc-config.const.ts';
@@ -104,7 +105,7 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
         );
         continue;
       }
-      definitions.push({ name: name.slice(1), ...shape, standards: ['custom'] });
+      definitions.push({ name: name.slice(1), ...shape, standards: [TAG_STANDARD.CUSTOM] });
     }
   };
 

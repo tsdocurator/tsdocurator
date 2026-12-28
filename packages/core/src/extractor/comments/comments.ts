@@ -8,6 +8,7 @@
 
 import type TS from 'typescript';
 
+import { NODE_KIND, TAG, TAG_SYNTAX } from '../../doctree/doctree.const.ts';
 import type {
   IBlockTagNode,
   IDocComment,
@@ -15,10 +16,11 @@ import type {
   TInlineNode,
 } from '../../doctree/doctree.types.ts';
 import { parseDocComment } from '../../doctree/parser/index.ts';
+import { SEVERITY } from '../../model/model.const.ts';
 import type { ILinkResolution, IModuleExtraction } from '../../model/model.types.ts';
 import type { IContext } from '../extractor.types.ts';
 import { relative, targetOf } from '../identity/identity.ts';
-import { NAMED_TYPE_TAGS, OVERVIEW_TAG, TYPE_TAGS } from './comments.const.ts';
+import { NAMED_TYPE_TAGS, OVERVIEW_TAG, REFERENCE_TAGS, TYPE_TAGS } from './comments.const.ts';
 
 /**
  * @summary Parses the doc comment that comes directly before a declaration.
@@ -66,14 +68,14 @@ function withoutOverviewTag(context: IContext, doc: IDocComment, file: TS.Source
   }
   addProblem(context, file, {
     code: 'misplaced-overview',
-    severity: 'warning',
+    severity: SEVERITY.WARNING,
     message: `The tag "@${tag.name}" describes a file, and this comment describes a symbol. The docs show the text as the description of the symbol. Remove the tag.`,
     range: tag.nameRange,
   });
   const separator: readonly TInlineNode[] =
     doc.body.length === 0 || tag.content.length === 0
       ? []
-      : [{ kind: 'text', text: '\n\n', range: tag.nameRange }];
+      : [{ kind: NODE_KIND.TEXT, text: '\n\n', range: tag.nameRange }];
   return {
     ...doc,
     body: [...doc.body, ...separator, ...tag.content],
@@ -101,7 +103,7 @@ function withTypeText(doc: IDocComment, name: string | undefined): IDocComment {
       ? withoutName(block.content, name)
       : block.content;
     if (content.length > 0) {
-      moved.push({ ...block, name: 'description', canonicalName: 'description', content });
+      moved.push({ ...block, name: TAG.DESCRIPTION, canonicalName: TAG.DESCRIPTION, content });
     }
     return { ...block, content: [] };
   });
@@ -109,7 +111,7 @@ function withTypeText(doc: IDocComment, name: string | undefined): IDocComment {
     return doc;
   }
   const hasSummary =
-    doc.body.length > 0 || doc.blocks.some((block) => block.canonicalName === 'summary');
+    doc.body.length > 0 || doc.blocks.some((block) => block.canonicalName === TAG.SUMMARY);
   const [first, ...rest] = moved;
   return first === undefined || hasSummary
     ? { ...doc, blocks: [...blocks, ...moved] }
@@ -130,7 +132,11 @@ function withoutName(
   name: string | undefined,
 ): readonly TInlineNode[] {
   const [first, ...rest] = content;
-  if (first?.kind !== 'text' || name === undefined || !first.text.trimStart().startsWith(name)) {
+  if (
+    first?.kind !== NODE_KIND.TEXT ||
+    name === undefined ||
+    !first.text.trimStart().startsWith(name)
+  ) {
     return content;
   }
   const after = first.text.trimStart().slice(name.length);
@@ -172,10 +178,10 @@ export function overloadedDocOf(
   ) {
     return hidden ?? own;
   }
-  if (!hidden.blocks.some((block) => block.canonicalName === 'internal')) {
+  if (!hidden.blocks.some((block) => block.canonicalName === TAG.INTERNAL)) {
     addProblem(context, implementation.getSourceFile(), {
       code: 'hidden-comment',
-      severity: 'warning',
+      severity: SEVERITY.WARNING,
       message:
         'This comment is on the implementation of an overloaded function, and the docs show only its overloads. Move the text to an overload, or add "@internal".',
       range: hidden.range,
@@ -306,7 +312,7 @@ export function linksOf(
   const inline = (nodes: readonly TInlineNode[]): void => {
     for (const node of nodes) {
       if (
-        node.kind === 'inlineTag' &&
+        node.kind === NODE_KIND.INLINE_TAG &&
         node.content !== '' &&
         isReferenceTag(context, node.canonicalName)
       ) {
@@ -338,8 +344,8 @@ export function linksOf(
 function isReferenceTag(context: IContext, name: string): boolean {
   const definition = context.registry?.get(name);
   return definition !== undefined
-    ? definition.syntax === 'reference'
-    : ['link', 'linkcode', 'linkplain', 'value', 'inheritDoc', 'see', 'canonical'].includes(name);
+    ? definition.syntax === TAG_SYNTAX.REFERENCE
+    : REFERENCE_TAGS.includes(name);
 }
 
 /**
@@ -355,7 +361,7 @@ export function parameterDocOf(
   context: IContext,
   parameter: TS.ParameterDeclaration,
 ): IDocComment | undefined {
-  return namedTagDoc(docOf(context, parameter.parent), 'param', parameter.name.getText());
+  return namedTagDoc(docOf(context, parameter.parent), TAG.PARAM, parameter.name.getText());
 }
 
 /**
@@ -375,7 +381,7 @@ export function namedTagDoc(
   );
   return block === undefined || block.content.length === 0
     ? undefined
-    : { kind: 'docComment', body: block.content, blocks: [], range: block.range };
+    : { kind: NODE_KIND.DOC_COMMENT, body: block.content, blocks: [], range: block.range };
 }
 
 /**
@@ -436,10 +442,10 @@ function overviewStart(context: IContext, file: TS.SourceFile): number | undefin
  */
 function withOverviewText(doc: IDocComment, file: TS.SourceFile): IDocComment {
   const hasText = (nodes: readonly TInlineNode[]): boolean =>
-    nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
+    nodes.some((node) => node.kind !== NODE_KIND.TEXT || node.text.trim() !== '');
   if (
     hasText(doc.body) ||
-    doc.blocks.some((each) => each.canonicalName === 'summary' && hasText(each.content))
+    doc.blocks.some((each) => each.canonicalName === TAG.SUMMARY && hasText(each.content))
   ) {
     return doc;
   }
@@ -450,14 +456,14 @@ function withOverviewText(doc: IDocComment, file: TS.SourceFile): IDocComment {
     }
     let body = block.content;
     if (
-      block.canonicalName === 'module' &&
+      block.canonicalName === TAG.MODULE &&
       !file.text.slice(block.nameRange.end, first.range.start).includes('\n')
     ) {
       // The first line is the name of the module.
-      const at = body.findIndex((node) => node.kind === 'text' && node.text.includes('\n'));
+      const at = body.findIndex((node) => node.kind === NODE_KIND.TEXT && node.text.includes('\n'));
       const line = body[at];
       body =
-        line?.kind === 'text'
+        line?.kind === NODE_KIND.TEXT
           ? [
               { ...line, text: line.text.slice(line.text.indexOf('\n') + 1).trimStart() },
               ...body.slice(at + 1),

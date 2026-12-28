@@ -14,4 +14,4 @@
  * @author MathAid
  */
 
-export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
+export { currentAttribute, escapeAttribute, escapeHtml, escapeUrl, scriptJson } from './html.ts';

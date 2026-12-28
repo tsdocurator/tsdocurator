@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { SYMBOL_KIND } from '@tsdocurator/core/model';
+
 /**
  * @summary The UI messages that the scripts of a page show, which the build sends as compiled ICU.
  * @type {readonly string[]}
@@ -30,34 +32,7 @@ export const RUNTIME_MESSAGES: readonly string[] = Object.freeze([
   'nav.modules',
   'search.results',
   'card.place',
-  ...[
-    'package',
-    'module-ts',
-    'module-js',
-    'directory',
-    'namespace',
-    'class',
-    'interface',
-    'type-alias',
-    'enum',
-    'enum-member',
-    'function',
-    'method',
-    'generator',
-    'constructor',
-    'accessor',
-    'field',
-    'parameter',
-    'variable',
-    'type-parameter',
-    'decorator',
-    'keyword',
-    'array',
-    'object',
-    'union',
-    'page',
-    'resource',
-    'section',
-    'example',
-  ].map((kind) => `kind.${kind}`),
+  ...[...Object.values(SYMBOL_KIND), 'page', 'resource', 'section', 'example'].map(
+    (kind) => `kind.${kind}`,
+  ),
 ]);

@@ -7,6 +7,7 @@
  */
 
 import { compareVersions } from '../versions/index.ts';
+import { VERSION_KIND } from '../versions/versions.const.ts';
 import type { IRelease } from './releases.types.ts';
 
 /**
@@ -33,7 +34,7 @@ import type { IRelease } from './releases.types.ts';
 export function sortReleases<T extends IRelease>(releases: readonly T[]): T[] {
   return [...releases].sort(
     (a, b) =>
-      (a.kind === 'channel' && b.kind === 'channel'
+      (a.kind === VERSION_KIND.CHANNEL && b.kind === VERSION_KIND.CHANNEL
         ? (b.date ?? '').localeCompare(a.date ?? '')
         : 0) || compareVersions(b.version, a.version),
   );

@@ -11,6 +11,7 @@ import type Token from 'markdown-it/lib/token.mjs';
 import { highlightCode } from '../highlight/index.ts';
 import { escape, slugify } from '../resources.utils.ts';
 import type { IHeadingMeta } from '../translate/translate.types.ts';
+import { ADDRESS_KIND, TOKEN_TYPE } from './markdown-parser.const.ts';
 import type { ILinkMeta, IReferenceMeta, IRenderEnv } from './markdown-parser.types.ts';
 import {
   plainText,
@@ -27,10 +28,10 @@ import {
  */
 export function createMarkdownIt(html: boolean): MarkdownIt {
   const md = new MarkdownIt('default', { html, linkify: false, typographer: false });
-  md.inline.ruler.after('backticks', 'tdc_reference', referenceRule);
+  md.inline.ruler.after('backticks', TOKEN_TYPE.REFERENCE, referenceRule);
   const rules = md.renderer.rules;
 
-  rules['tdc_reference'] = (tokens, index, _options, env: IRenderEnv) => {
+  rules[TOKEN_TYPE.REFERENCE] = (tokens, index, _options, env: IRenderEnv) => {
     const meta = tokens[index]?.meta as IReferenceMeta;
     const href = env.options.reference?.(meta.target);
     if (href === undefined) {
@@ -41,10 +42,10 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
 
   // A link to a file that the site does not have becomes text, as an unresolved
   // reference of a doc comment does; its closing token is marked too.
-  rules['link_open'] = (tokens, index, options, env: IRenderEnv, self) => {
+  rules[TOKEN_TYPE.LINK_OPEN] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
     const href = token.attrGet('href');
-    const next = href === null ? undefined : env.options.href?.(href, 'link');
+    const next = href === null ? undefined : env.options.href?.(href, ADDRESS_KIND.LINK);
     if (next === null) {
       const close = tokens.findIndex((each, at) => at > index && each.type === 'link_close');
       if (close >= 0) {
@@ -62,11 +63,11 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       ? '</span>'
       : self.renderToken(tokens, index, options);
 
-  const image = rules['image'];
-  rules['image'] = (tokens, index, options, env: IRenderEnv, self) => {
+  const image = rules[TOKEN_TYPE.IMAGE];
+  rules[TOKEN_TYPE.IMAGE] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
     const src = token.attrGet('src');
-    const next = src === null ? undefined : env.options.href?.(src, 'image');
+    const next = src === null ? undefined : env.options.href?.(src, ADDRESS_KIND.IMAGE);
     if (next === null) {
       return escape(plainText(token.children ?? []));
     }
@@ -79,24 +80,24 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
       : image(tokens, index, options, env, self);
   };
 
-  rules['html_block'] = (tokens, index, _options, env: IRenderEnv) =>
+  rules[TOKEN_TYPE.HTML_BLOCK] = (tokens, index, _options, env: IRenderEnv) =>
     rewriteAddresses(tokens[index]?.content ?? '', env.options);
-  rules['html_inline'] = (tokens, index, _options, env: IRenderEnv) =>
+  rules[TOKEN_TYPE.HTML_INLINE] = (tokens, index, _options, env: IRenderEnv) =>
     rewriteAddresses(tokens[index]?.content ?? '', env.options);
 
   const code = (content: string, language: string): string =>
     `<pre class="tdc-code" tabindex="0"${language === '' ? '' : ` data-language="${escape(language)}"`}><code>${highlightCode(content, language)}</code></pre>\n`;
-  rules['fence'] = (tokens, index) => {
+  rules[TOKEN_TYPE.FENCE] = (tokens, index) => {
     const token = tokens[index] as Token;
     return code(token.content, token.info.trim().split(/\s+/)[0] ?? '');
   };
-  rules['code_block'] = (tokens, index) => code(tokens[index]?.content ?? '', '');
+  rules[TOKEN_TYPE.CODE_BLOCK] = (tokens, index) => code(tokens[index]?.content ?? '', '');
 
-  rules['table_open'] = (tokens, index, _options, _env, self) =>
+  rules[TOKEN_TYPE.TABLE_OPEN] = (tokens, index, _options, _env, self) =>
     `<div class="tdc-table-wrap" tabindex="0"${self.renderAttrs(tokens[index] as Token)}><table class="tdc-table">\n`;
   rules['table_close'] = () => '</table></div>\n';
 
-  rules['heading_open'] = (tokens, index, options, env: IRenderEnv, self) => {
+  rules[TOKEN_TYPE.HEADING_OPEN] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
     const meta = token.meta as IHeadingMeta | null;
     const text = plainText(tokens[index + 1]?.children ?? []);

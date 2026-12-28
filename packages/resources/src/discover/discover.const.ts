@@ -6,22 +6,22 @@
  * @author MathAid
  */
 
-import type { TResourceType } from '@tsdocurator/core/model';
+import { RESOURCE_TYPE, type TResourceType } from '@tsdocurator/core/model';
 
 /**
  * @summary The layouts that front matter can name.
  * @type {readonly TResourceType[]}
  */
 export const RESOURCE_TYPES: readonly TResourceType[] = Object.freeze<TResourceType[]>([
-  'document',
-  'architecture',
-  'plan',
-  'roadmap',
-  'milestones',
-  'conventions',
-  'tutorial',
-  'changelog',
-  'guide',
+  RESOURCE_TYPE.DOCUMENT,
+  RESOURCE_TYPE.ARCHITECTURE,
+  RESOURCE_TYPE.PLAN,
+  RESOURCE_TYPE.ROADMAP,
+  RESOURCE_TYPE.MILESTONES,
+  RESOURCE_TYPE.CONVENTIONS,
+  RESOURCE_TYPE.TUTORIAL,
+  RESOURCE_TYPE.CHANGELOG,
+  RESOURCE_TYPE.GUIDE,
 ]);
 
 /**

@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { SEVERITY } from '../../model/model.const.ts';
+import { NODE_KIND, TAG_PLACEMENT, TAG_SYNTAX } from '../doctree.const.ts';
 import type {
   IBlockTagNode,
   ICodeFenceNode,
@@ -80,7 +82,7 @@ function parseInlineTag(context: IContext, open: number, close: number): TInline
   const name = TAG_NAME.exec(doc.slice(open + 2, close))?.[0];
   if (name === undefined) {
     return {
-      kind: 'text',
+      kind: NODE_KIND.TEXT,
       text: doc.slice(open, close + 1),
       range: rangeOf(context, open, close + 1),
     };
@@ -96,7 +98,7 @@ function parseInlineTag(context: IContext, open: number, close: number): TInline
       open + 1,
       nameEnd,
     );
-  } else if (!definition.placements.includes('inline')) {
+  } else if (!definition.placements.includes(TAG_PLACEMENT.INLINE)) {
     report(
       context,
       'wrong-placement',
@@ -106,14 +108,14 @@ function parseInlineTag(context: IContext, open: number, close: number): TInline
     );
   }
   const node: IInlineTagNode = {
-    kind: 'inlineTag',
+    kind: NODE_KIND.INLINE_TAG,
     name,
     canonicalName: registry.canonical(name),
     content: raw.trim(),
     range: rangeOf(context, open, close + 1),
     nameRange: rangeOf(context, open + 1, nameEnd),
   };
-  if (definition?.syntax !== 'reference' || raw.trim() === '') {
+  if (definition?.syntax !== TAG_SYNTAX.REFERENCE || raw.trim() === '') {
     return node;
   }
   const { target, targetStart, label } = splitLinkContent(raw);
@@ -155,7 +157,7 @@ function parseInline(context: IContext, start: number, end: number): TInlineNode
   };
   const flush = (at: number): void => {
     if (buffer !== '') {
-      nodes.push({ kind: 'text', text: buffer, range: rangeOf(context, bufferStart, at) });
+      nodes.push({ kind: NODE_KIND.TEXT, text: buffer, range: rangeOf(context, bufferStart, at) });
       buffer = '';
     }
   };
@@ -182,7 +184,7 @@ function parseInline(context: IContext, start: number, end: number): TInlineNode
         const codeEnd = close === undefined ? end : Math.max(codeStart, close.lineStart - 1);
         const nodeEnd = close === undefined ? end : close.lineEnd;
         const node: ICodeFenceNode = {
-          kind: 'codeFence',
+          kind: NODE_KIND.CODE_FENCE,
           fenced: true,
           info,
           language: info.split(/\s+/)[0] ?? '',
@@ -216,7 +218,7 @@ function parseInline(context: IContext, start: number, end: number): TInlineNode
       if (code.length > 2 && code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '') {
         code = code.slice(1, -1);
       }
-      nodes.push({ kind: 'codeSpan', code, range: rangeOf(context, index, close + run) });
+      nodes.push({ kind: NODE_KIND.CODE_SPAN, code, range: rangeOf(context, index, close + run) });
       index = close + run;
     } else if (char === '{' && doc[index + 1] === '@') {
       const close = closingBrace(doc, index, end);
@@ -350,7 +352,7 @@ function parseBlock(context: IContext, tag: ITagStart, sectionEnd: number): IBlo
       tag.at,
       nameEnd,
     );
-  } else if (!definition.placements.includes('block')) {
+  } else if (!definition.placements.includes(TAG_PLACEMENT.BLOCK)) {
     report(
       context,
       'wrong-placement',
@@ -359,7 +361,7 @@ function parseBlock(context: IContext, tag: ITagStart, sectionEnd: number): IBlo
       nameEnd,
     );
   }
-  const syntax = definition?.syntax ?? 'text';
+  const syntax = definition?.syntax ?? TAG_SYNTAX.TEXT;
   const base = {
     kind: 'blockTag' as const,
     name: tag.name,
@@ -374,9 +376,9 @@ function parseBlock(context: IContext, tag: ITagStart, sectionEnd: number): IBlo
   };
 
   switch (syntax) {
-    case 'parameter':
-    case 'type-parameter':
-    case 'typedef': {
+    case TAG_SYNTAX.PARAMETER:
+    case TAG_SYNTAX.TYPE_PARAMETER:
+    case TAG_SYNTAX.TYPEDEF: {
       const { type, next } = readType(context, contentStart, contentEnd);
       const named = readTagName(context, next, contentEnd);
       if (named.name === undefined) {
@@ -389,16 +391,16 @@ function parseBlock(context: IContext, tag: ITagStart, sectionEnd: number): IBlo
         content: inline(named.next),
       };
     }
-    case 'typed-text':
-    case 'value': {
+    case TAG_SYNTAX.TYPED_TEXT:
+    case TAG_SYNTAX.VALUE: {
       const { type, next } = readType(context, contentStart, contentEnd);
       return { ...base, ...(type === undefined ? {} : { type }), content: inline(next) };
     }
-    case 'example':
+    case TAG_SYNTAX.EXAMPLE:
       return { ...base, ...parseExample(context, contentStart, contentEnd) };
-    case 'reference':
+    case TAG_SYNTAX.REFERENCE:
       return { ...base, ...parseReferenceBlock(context, tag, contentStart, contentEnd) };
-    case 'modifier':
+    case TAG_SYNTAX.MODIFIER:
       if (contentStart < contentEnd) {
         report(
           context,
@@ -444,7 +446,7 @@ function parseExample(context: IContext, start: number, end: number): IExamplePa
     first < last
       ? [
           {
-            kind: 'codeFence',
+            kind: NODE_KIND.CODE_FENCE,
             fenced: false,
             info: '',
             language: '',
@@ -561,11 +563,11 @@ export function parseDocComment(source: string, options: IParseOptions = {}): IP
   if (stripped === undefined) {
     const range = { start, end };
     return {
-      comment: { kind: 'docComment', body: [], blocks: [], range },
+      comment: { kind: NODE_KIND.DOC_COMMENT, body: [], blocks: [], range },
       diagnostics: [
         {
           code: 'not-a-doc-comment',
-          severity: 'error',
+          severity: SEVERITY.ERROR,
           message: 'The text is not a doc comment. A doc comment starts with "/**".',
           range,
         },
@@ -585,7 +587,7 @@ export function parseDocComment(source: string, options: IParseOptions = {}): IP
     parseBlock(context, tag, tags[index + 1]?.at ?? context.doc.length),
   );
   return {
-    comment: { kind: 'docComment', body, blocks, range: { start, end } },
+    comment: { kind: NODE_KIND.DOC_COMMENT, body, blocks, range: { start, end } },
     diagnostics: context.diagnostics,
   };
 }

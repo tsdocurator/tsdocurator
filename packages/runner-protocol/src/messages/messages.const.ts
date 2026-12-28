@@ -50,3 +50,87 @@ export const ERROR_CODE = Object.freeze({
   /** The client canceled the request with `$/cancelRequest`. */
   CANCELLED: -32800,
 } as const);
+
+/**
+ * @summary The value of `jsonrpc` in each message.
+ * @type {string}
+ * @public
+ */
+export const JSONRPC_VERSION = '2.0';
+
+/**
+ * @summary The methods of the protocol, by name.
+ * @description
+ * A request, a notification and the rules of the conformance test use these names.
+ *
+ * @example
+ * Ask a server if it is there
+ * ```ts
+ * socket.send(JSON.stringify({ jsonrpc: JSONRPC_VERSION, id: 1, method: METHOD.PING }));
+ * ```
+ * @public
+ */
+export const METHOD = Object.freeze({
+  /** The first request. It has the version of the protocol and the token. */
+  INITIALIZE: 'initialize',
+  /** Makes an environment with packages. */
+  PREPARE: 'environment/prepare',
+  /** Starts a run. */
+  RUN_START: 'run/start',
+  /** Gives text to the program. A notification of the client. */
+  RUN_STDIN: 'run/stdin',
+  /** Stops a run. A notification of the client. */
+  RUN_STOP: 'run/stop',
+  /** A part of the output. A notification of the server. */
+  RUN_OUTPUT: 'run/output',
+  /** The end of a run. A notification of the server. */
+  RUN_EXIT: 'run/exit',
+  /** Cancels a request. A notification of the client. */
+  CANCEL: '$/cancelRequest',
+  /** Asks if the other side is there. */
+  PING: 'ping',
+} as const);
+
+/**
+ * @summary The places where a program runs, by name.
+ * @description
+ * The type {@linkcode TRuntimeKind} is a value of this list.
+ *
+ * @example
+ * Find the runtimes of the page
+ * ```ts
+ * result.runtimes.filter(({ kind }) => kind === RUNTIME_KIND.WEB);
+ * ```
+ * @public
+ */
+export const RUNTIME_KIND = Object.freeze({
+  /** On the server. */
+  SERVER: 'server',
+  /** In the page of the reader. */
+  WEB: 'web',
+} as const);
+
+/**
+ * @summary The reasons for the end of a run, by name.
+ * @description
+ * The type {@linkcode TExitReason} is a value of this list.
+ *
+ * @example
+ * Tell if the program ended by itself
+ * ```ts
+ * const ended = params.reason === EXIT_REASON.EXIT;
+ * ```
+ * @public
+ */
+export const EXIT_REASON = Object.freeze({
+  /** The program ended by itself. */
+  EXIT: 'exit',
+  /** The client sent `run/stop`. */
+  STOPPED: 'stopped',
+  /** The run was longer than the time limit, so the server ended it. */
+  TIMEOUT: 'timeout',
+  /** The output was larger than the limit, so the server ended the run. */
+  OUTPUT_LIMIT: 'output-limit',
+  /** The server could not start the program. */
+  FAILED: 'failed',
+} as const);

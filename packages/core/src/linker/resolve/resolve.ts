@@ -8,6 +8,7 @@
 
 import { parseReference } from '../../doctree/reference/index.ts';
 import type { IDocModel, TSymbolRef } from '../../model/linked/linked.types.ts';
+import { MODULE_KIND } from '../../model/workspace/workspace.const.ts';
 import type { IResolvedReference } from './resolve.types.ts';
 import { descend } from './resolve.utils.ts';
 
@@ -94,7 +95,7 @@ export function resolveReference(
       }
       for (const record of Object.values(each.tree?.modules ?? {})) {
         const target =
-          record.kind === 'entry'
+          record.kind === MODULE_KIND.ENTRY
             ? record.exports.find((entry) => entry.name === first)?.target
             : undefined;
         if (target !== undefined) {

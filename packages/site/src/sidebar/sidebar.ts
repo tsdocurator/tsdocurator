@@ -6,12 +6,18 @@
  * @author MathAid
  */
 
-import type { IProjectModel, IViewNode } from '@tsdocurator/core/model';
+import {
+  MODULE_KIND,
+  SYMBOL_KIND,
+  PROJECT_STATUS,
+  type IProjectModel,
+  type IViewNode,
+} from '@tsdocurator/core/model';
 
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { currentAttribute, escapeHtml, escapeUrl } from '../html/index.ts';
 import type { IShell } from '../layout/layout.types.ts';
 import { moduleLabel, moduleTrail, moduleTree } from '../module-tree/index.ts';
-import { EXPORT_GROUPS, groupKindOf, icon } from '../page-context/index.ts';
+import { EXPORT_GROUPS, groupKindOf, icon, moduleKindOf } from '../page-context/index.ts';
 import type { IPageRegion } from '../page-writer/page-writer.types.ts';
 import type { ISiteContext } from '../site.types.ts';
 import { relativeUrl } from '../urls/index.ts';
@@ -29,7 +35,7 @@ export function sidebarHtml(site: ISiteContext, shell: IShell): string {
   let html = '';
   if (page === undefined) {
     const items = site.model.projects
-      .filter((project) => project.status === 'documented')
+      .filter((project) => project.status === PROJECT_STATUS.DOCUMENTED)
       .map(
         (project) =>
           `<li><a href="${url(site.plan.projectPath(project))}">${icon('package', true)}<span>${escapeHtml(project.info.name)}</span></a></li>`,
@@ -37,7 +43,7 @@ export function sidebarHtml(site: ISiteContext, shell: IShell): string {
       .join('');
     html += `<section class="tdc-side-group"><h2>${icon('packages')}<span>${site.i18n.t('nav.packages')}</span></h2><ul class="tdc-side-list">${items}</ul></section>`;
   } else {
-    const here = page.path === shell.path ? ' aria-current="page"' : '';
+    const here = currentAttribute(page.path === shell.path);
     html += `<a class="tdc-side-overview" href="${url(page.path)}"${here}>${icon('overview')}<span>${site.i18n.t('nav.overview')}</span></a>`;
     for (const [, label, groupIcon, kinds] of EXPORT_GROUPS) {
       const group = page.exports
@@ -49,7 +55,7 @@ export function sidebarHtml(site: ISiteContext, shell: IShell): string {
       const items = group
         .map(({ name, symbol }) => {
           const target = site.plan.symbols.get(symbol.id);
-          const current = symbol.id === shell.symbol ? ' aria-current="page"' : '';
+          const current = currentAttribute(symbol.id === shell.symbol);
           const inner = `${icon(symbol.kind, true)}<span>${escapeHtml(name)}</span>`;
           return `<li>${target === undefined ? inner : `<a href="${url(target.path)}"${current}>${inner}</a>`}</li>`;
         })
@@ -83,7 +89,7 @@ function moduleTreeHtml(
     .map((node) => {
       const page = site.plan.modules.get(node.module);
       const label = moduleLabel(project, node, above);
-      const current = node.module === shell.module ? ' aria-current="page"' : '';
+      const current = currentAttribute(node.module === shell.module);
       const text = `${moduleIcon(project, node)}<span>${escapeHtml(label)}</span>`;
       const link =
         page === undefined
@@ -110,12 +116,10 @@ export function moduleIcon(project: IProjectModel, node: IViewNode): string {
   const record = project.tree?.modules[node.module];
   return icon(
     node.namespace !== undefined
-      ? 'namespace'
-      : record?.kind === 'directory'
+      ? SYMBOL_KIND.NAMESPACE
+      : record?.kind === MODULE_KIND.DIRECTORY
         ? 'modules'
-        : /\.[cm]?jsx?$/.test(record?.file ?? '')
-          ? 'module-js'
-          : 'module-ts',
+        : moduleKindOf(record?.file),
     true,
   );
 }
@@ -163,9 +167,11 @@ ${kind === 'modules' ? title : ''}</div>`;
  */
 export function barRegion(site: ISiteContext, shell: IShell): IPageRegion {
   const url = (to: string): string => escapeUrl(relativeUrl(shell.path, to));
-  const projects = site.model.projects.filter((project) => project.status === 'documented');
+  const projects = site.model.projects.filter(
+    (project) => project.status === PROJECT_STATUS.DOCUMENTED,
+  );
   const packageItem = (project: IProjectModel, withIcon: boolean): string => {
-    const current = project.info.name === shell.project?.info.name ? ' aria-current="true"' : '';
+    const current = currentAttribute(project.info.name === shell.project?.info.name, 'true');
     const text = `${withIcon ? icon('package', true) : ''}<span>${escapeHtml(project.info.name)}</span>`;
     return `<li><a href="${url(site.plan.projectPath(project))}"${current}>${text}</a></li>`;
   };
@@ -182,7 +188,7 @@ export function barRegion(site: ISiteContext, shell: IShell): IPageRegion {
   const tabs = entries
     .map((node) => {
       const page = project === undefined ? undefined : site.plan.modules.get(node.module);
-      const current = moduleTrail([node], shell.module).length > 0 ? ' aria-current="true"' : '';
+      const current = currentAttribute(moduleTrail([node], shell.module).length > 0, 'true');
       return page === undefined || project === undefined
         ? ''
         : `<li><a href="${url(page.path)}"${current} title="${escapeHtml(node.module)}">${escapeHtml(moduleLabel(project, node))}</a></li>`;

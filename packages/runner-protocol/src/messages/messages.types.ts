@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import type { RUNTIME_KIND, EXIT_REASON } from './messages.const.ts';
+
 /**
  * @summary The id of a request. A response has the same id.
  * @public
@@ -16,7 +18,7 @@ export type TRequestId = string | number;
  * @summary Where the program runs: on the server, or in the page of the reader.
  * @public
  */
-export type TRuntimeKind = 'server' | 'web';
+export type TRuntimeKind = (typeof RUNTIME_KIND)[keyof typeof RUNTIME_KIND];
 
 /**
  * @summary The stream of an output message.
@@ -31,7 +33,7 @@ export type TOutputStream = 'stdout' | 'stderr';
  * `output-limit`: the server ended it. `failed`: the server could not start it.
  * @public
  */
-export type TExitReason = 'exit' | 'stopped' | 'timeout' | 'output-limit' | 'failed';
+export type TExitReason = (typeof EXIT_REASON)[keyof typeof EXIT_REASON];
 
 /**
  * @summary The name and the version of a client or a server.

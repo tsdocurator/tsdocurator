@@ -6,14 +6,17 @@
  * @author MathAid
  */
 
-import type {
-  IDocModel,
-  IDocSymbol,
-  IExampleFile,
-  IModuleRecord,
-  IProjectModel,
-  TModuleId,
-  TSymbolRef,
+import {
+  MODULE_KIND,
+  PROJECT_ROLE,
+  PROJECT_STATUS,
+  type IDocModel,
+  type IDocSymbol,
+  type IExampleFile,
+  type IModuleRecord,
+  type IProjectModel,
+  type TModuleId,
+  type TSymbolRef,
 } from '@tsdocurator/core/model';
 
 import { moduleIds, moduleTree } from '../module-tree/index.ts';
@@ -146,10 +149,10 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
 
   for (const project of model.projects) {
     const tree = project.tree;
-    if (project.status !== 'documented' || tree === undefined) {
+    if (project.status !== PROJECT_STATUS.DOCUMENTED || tree === undefined) {
       continue;
     }
-    const library = project.info.role === 'library';
+    const library = project.info.role === PROJECT_ROLE.LIBRARY;
     const pageable = (record: IModuleRecord | undefined): boolean =>
       record !== undefined && (!library || record.visibility === 'public');
     const symbolsOf = new Map<TModuleId, IDocSymbol[]>();
@@ -164,7 +167,9 @@ export function planSite(model: IDocModel, options: IPlanOptions): ISitePlan {
     }
     const ids = new Set<TModuleId>([
       // A folder of an application has no page. It only holds the modules under it.
-      ...moduleIds(moduleTree(project)).filter((id) => tree.modules[id]?.kind !== 'directory'),
+      ...moduleIds(moduleTree(project)).filter(
+        (id) => tree.modules[id]?.kind !== MODULE_KIND.DIRECTORY,
+      ),
       ...symbolsOf.keys(),
     ]);
     for (const id of ids) {

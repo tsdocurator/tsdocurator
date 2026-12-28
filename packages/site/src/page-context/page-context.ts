@@ -7,7 +7,13 @@
  */
 
 import type { IDocComment } from '@tsdocurator/core/doctree';
-import type { IDocSymbol, ILinkTarget, IProjectModel, TSymbolKind } from '@tsdocurator/core/model';
+import {
+  SYMBOL_KIND,
+  type IDocSymbol,
+  type ILinkTarget,
+  type IProjectModel,
+  type TSymbolKind,
+} from '@tsdocurator/core/model';
 import { resolveLocalLink } from '@tsdocurator/resources';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
@@ -38,9 +44,19 @@ export function icon(name: string, small = false): string {
  * @internal
  */
 export function groupKindOf(symbol: IDocSymbol): TSymbolKind {
-  return symbol.kind === 'object' && /^(?:(?:const|let|var)\s|default$)/.test(symbol.text)
-    ? 'variable'
+  return symbol.kind === SYMBOL_KIND.OBJECT && /^(?:(?:const|let|var)\s|default$)/.test(symbol.text)
+    ? SYMBOL_KIND.VARIABLE
     : symbol.kind;
+}
+
+/**
+ * @summary Returns the kind of a module from the extension of its file: JavaScript or TypeScript.
+ * @param {string | undefined} file The file, or `undefined` for a module with no file.
+ * @returns {TSymbolKind} `module-js` for `.js`, `.mjs`, `.cjs` and `.jsx`. Else `module-ts`.
+ * @internal
+ */
+export function moduleKindOf(file: string | undefined): TSymbolKind {
+  return /\.[cm]?jsx?$/.test(file ?? '') ? SYMBOL_KIND.MODULE_JS : SYMBOL_KIND.MODULE_TS;
 }
 
 /**

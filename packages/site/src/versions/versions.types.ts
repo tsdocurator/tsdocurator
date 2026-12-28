@@ -7,12 +7,13 @@
  */
 
 import type { IBrandRecord } from '../brand/brand.types.ts';
+import type { VERSION_KIND } from './versions.const.ts';
 
 /**
  * @summary The kind of a version.
  * @public
  */
-export type TVersionKind = 'release' | 'prerelease' | 'channel';
+export type TVersionKind = (typeof VERSION_KIND)[keyof typeof VERSION_KIND];
 
 /**
  * @summary The pages of a version: the names with no `.html`, by folder. Every locale of the version has the same pages.

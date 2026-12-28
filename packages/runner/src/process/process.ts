@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { TExitReason } from '@tsdocurator/runner-protocol';
+import { EXIT_REASON, type TExitReason } from '@tsdocurator/runner-protocol';
 import { programNode } from '../node/index.ts';
 import { after } from '../runner.io.ts';
 import { makeRunFolder, removeRunFolder, spawnProgram } from './process.io.ts';
@@ -49,20 +49,20 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
   const folder = await makeRunFolder(options.code);
   const start = performance.now();
   const child = spawnProgram(node, folder, options.memoryMb);
-  let reason: TExitReason = 'exit';
+  let reason: TExitReason = EXIT_REASON.EXIT;
   let message: string | undefined;
   let left = options.outputBytes;
   const end = (why: TExitReason): void => {
-    if (reason === 'exit' && child.exitCode === null) {
+    if (reason === EXIT_REASON.EXIT && child.exitCode === null) {
       reason = why;
       child.kill('SIGKILL');
     }
   };
-  const stopTimer = after(options.timeoutMs, () => end('timeout'));
+  const stopTimer = after(options.timeoutMs, () => end(EXIT_REASON.TIMEOUT));
   for (const stream of ['stdout', 'stderr'] as const) {
     const hide = hideFolder(folder);
     const emit = (text: string): void => {
-      if (reason !== 'exit' || text === '') {
+      if (reason !== EXIT_REASON.EXIT || text === '') {
         return;
       }
       const size = Buffer.byteLength(text);
@@ -72,7 +72,7 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
         options.onOutput(stream, fits);
       }
       if (left < 0) {
-        end('output-limit');
+        end(EXIT_REASON.OUTPUT_LIMIT);
       }
     };
     child[stream]
@@ -85,7 +85,7 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
   });
   const done = new Promise<IProgramExit>((resolve) => {
     child.on('error', (error) => {
-      reason = 'failed';
+      reason = EXIT_REASON.FAILED;
       message = error.message;
     });
     child.on('close', (code) => {
@@ -95,7 +95,7 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
         resolve({
           reason,
           durationMs,
-          ...(reason === 'exit' && code !== null ? { code } : {}),
+          ...(reason === EXIT_REASON.EXIT && code !== null ? { code } : {}),
           ...(message === undefined ? {} : { message }),
         }),
       );
@@ -104,7 +104,7 @@ export async function startProgram(options: IProgramOptions): Promise<IProgram> 
   return {
     write: (text) => void (child.stdin.writable && child.stdin.write(text)),
     end: () => void child.stdin.end(),
-    stop: () => end('stopped'),
+    stop: () => end(EXIT_REASON.STOPPED),
     done,
   };
 }

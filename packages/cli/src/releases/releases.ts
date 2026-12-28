@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import { sortReleases, versionKind } from '@tsdocurator/site';
+import { sortReleases, VERSION_KIND, versionKind } from '@tsdocurator/site';
 import { environment, git } from '../cli.io.ts';
 import type { IReleasesConfig } from '../config/config.types.ts';
 import { commitOf, githubReleases, gitTags, npmVersions } from '../release-sources/index.ts';
@@ -147,8 +147,8 @@ export async function findReleases(
       url: release.url,
       ...(release.notes === undefined ? {} : { notes: release.notes }),
     };
-    if (release.isPrerelease && versionKind(draft.version) === 'release') {
-      draft.kind = 'prerelease';
+    if (release.isPrerelease && versionKind(draft.version) === VERSION_KIND.RELEASE) {
+      draft.kind = VERSION_KIND.PRERELEASE;
     }
     draft.commit ??= byName.get(release.tag)?.commit;
     if (draft.commit === undefined) {
@@ -202,10 +202,10 @@ export function releaseStatuses(
     if (listed.has(version)) {
       return undefined;
     }
-    if (kind === 'channel') {
+    if (kind === VERSION_KIND.CHANNEL) {
       return 'its name is not a version';
     }
-    if (kind === 'prerelease' && config.prereleases !== true) {
+    if (kind === VERSION_KIND.PRERELEASE && config.prereleases !== true) {
       return 'it is a prerelease';
     }
     if (config.exclude?.includes(version) === true) {

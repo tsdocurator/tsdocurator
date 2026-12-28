@@ -8,7 +8,12 @@
 
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
-import { type ILimits, PROTOCOL_VERSION, sandboxPage } from '@tsdocurator/runner-protocol';
+import {
+  PROTOCOL_VERSION,
+  RUNTIME_KIND,
+  sandboxPage,
+  type ILimits,
+} from '@tsdocurator/runner-protocol';
 import { WebSocketServer } from 'ws';
 import { LANGUAGES } from '../compile/index.ts';
 import { createEnvironments } from '../environments/index.ts';
@@ -71,8 +76,8 @@ export async function serveRunner(options: IRunnerOptions = {}): Promise<IRunnin
   const languages = [...LANGUAGES];
   const services: IRunnerServices = {
     runtimes: [
-      { id: 'node', kind: 'server', version: nodeVersion(), languages },
-      { id: 'web', kind: 'web', version: 'es-module', languages },
+      { id: 'node', kind: RUNTIME_KIND.SERVER, version: nodeVersion(), languages },
+      { id: 'web', kind: RUNTIME_KIND.WEB, version: 'es-module', languages },
     ],
     limits,
     memoryMb: options.memoryMb ?? 256,

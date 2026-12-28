@@ -23,6 +23,7 @@
  * @author MathAid
  */
 
+export { RESOURCE_TYPE } from './resources.const.ts';
 export type {
   ILandingFile,
   ILandingText,

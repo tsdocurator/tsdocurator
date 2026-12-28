@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { IProjectExtraction } from '@tsdocurator/core/model';
+import { PROJECT_STATUS, type IProjectExtraction } from '@tsdocurator/core/model';
 
 import type { IProjectRequest } from '../extract-project/extract-project.types.ts';
 
@@ -20,7 +20,7 @@ export function crashed(request: IProjectRequest, message: string): IProjectExtr
   return {
     project: request.config,
     typescriptVersion: 'unknown',
-    status: 'failed',
+    status: PROJECT_STATUS.FAILED,
     diagnostics: [
       { code: 0, message: `tsdocurator failed while it read this project: ${message}` },
     ],

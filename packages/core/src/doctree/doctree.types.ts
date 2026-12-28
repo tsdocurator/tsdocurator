@@ -32,6 +32,8 @@
  * @author MathAid
  */
 
+import type { TAG_SYNTAX, TAG_PLACEMENT, TAG_STANDARD, REFERENCE_SYNTAX } from './doctree.const.ts';
+
 /**
  * @summary A part of the source text, as two offsets.
  * @description
@@ -64,31 +66,21 @@ export interface ISourceRange {
  * | `code`           | Text as written, with no inline tags       | `{@code}`, `{@literal}`          |
  * @public
  */
-export type TTagSyntax =
-  | 'modifier'
-  | 'text'
-  | 'parameter'
-  | 'typed-text'
-  | 'type-parameter'
-  | 'typedef'
-  | 'reference'
-  | 'example'
-  | 'value'
-  | 'code';
+export type TTagSyntax = (typeof TAG_SYNTAX)[keyof typeof TAG_SYNTAX];
 
 /**
  * @summary Where a tag can stand.
  * @description `block`: at the start of a line, `@name`. `inline`: inside text, `{@name}`.
  * @public
  */
-export type TTagPlacement = 'block' | 'inline';
+export type TTagPlacement = (typeof TAG_PLACEMENT)[keyof typeof TAG_PLACEMENT];
 
 /**
  * @summary The standard that defines a tag.
  * @description `custom` is for tags from a `tsdoc.json` file or from a tag plugin.
  * @public
  */
-export type TTagStandard = 'javadoc' | 'jsdoc' | 'tsdoc' | 'tsdocurator' | 'custom';
+export type TTagStandard = (typeof TAG_STANDARD)[keyof typeof TAG_STANDARD];
 
 /**
  * @summary The definition of one tag: its name, syntax and placements.
@@ -147,7 +139,7 @@ export interface ITagDefinition {
  * `jsdoc` are the other forms that the parser converts. `url` is a web address.
  * @public
  */
-export type TReferenceSyntax = 'javadoc' | 'tsdoc' | 'jsdoc' | 'url';
+export type TReferenceSyntax = (typeof REFERENCE_SYNTAX)[keyof typeof REFERENCE_SYNTAX];
 
 /**
  * @summary A reference to a symbol, a module or a web page, from a `{@link}` or a `@see`.

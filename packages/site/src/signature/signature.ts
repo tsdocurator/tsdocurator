@@ -6,7 +6,13 @@
  * @author MathAid
  */
 
-import type { IDocSymbol, ILinkTarget, ISignature, ITypeParameter } from '@tsdocurator/core/model';
+import {
+  SYMBOL_KIND,
+  type IDocSymbol,
+  type ILinkTarget,
+  type ISignature,
+  type ITypeParameter,
+} from '@tsdocurator/core/model';
 
 import { escapeHtml } from '../html/index.ts';
 import { typeHtml } from '../render-doc/index.ts';
@@ -59,12 +65,12 @@ function callHtml(
   const returns =
     signature.returnType === undefined ? '' : `: ${typeHtml(signature.returnType, href)}`;
   const keyword =
-    symbol.parent === undefined && symbol.kind !== 'constructor'
-      ? `<span class="tdc-keyword">function${symbol.kind === 'generator' ? '*' : ''}</span> `
-      : symbol.kind === 'generator'
+    symbol.parent === undefined && symbol.kind !== SYMBOL_KIND.CONSTRUCTOR
+      ? `<span class="tdc-keyword">function${symbol.kind === SYMBOL_KIND.GENERATOR ? '*' : ''}</span> `
+      : symbol.kind === SYMBOL_KIND.GENERATOR
         ? '*'
         : '';
-  const name = symbol.kind === 'constructor' ? 'constructor' : symbol.name;
+  const name = symbol.kind === SYMBOL_KIND.CONSTRUCTOR ? 'constructor' : symbol.name;
   return `${modifiersHtml(symbol)}${keyword}<span class="tdc-name">${escapeHtml(name)}</span>${typeParametersHtml(signature.typeParameters)}(${parameters})${returns}`;
 }
 
@@ -100,15 +106,15 @@ export function signaturesHtml(
 ): string[] {
   const name = `<span class="tdc-name">${escapeHtml(symbol.name)}</span>`;
   switch (symbol.kind) {
-    case 'function':
-    case 'method':
-    case 'generator':
-    case 'decorator':
-    case 'constructor':
+    case SYMBOL_KIND.FUNCTION:
+    case SYMBOL_KIND.METHOD:
+    case SYMBOL_KIND.GENERATOR:
+    case SYMBOL_KIND.DECORATOR:
+    case SYMBOL_KIND.CONSTRUCTOR:
       return (symbol.signatures ?? []).map((signature) => callHtml(symbol, signature, href));
-    case 'class':
-    case 'interface': {
-      const keyword = symbol.kind === 'class' ? 'class' : 'interface';
+    case SYMBOL_KIND.CLASS:
+    case SYMBOL_KIND.INTERFACE: {
+      const keyword = symbol.kind === SYMBOL_KIND.CLASS ? 'class' : 'interface';
       const extendsHtml = (symbol.heritage?.extends ?? [])
         .map((type) => typeHtml(type, href))
         .join(', ');
@@ -119,17 +125,19 @@ export function signaturesHtml(
         `${modifiersHtml(symbol)}<span class="tdc-keyword">${keyword}</span> ${name}${typeParametersHtml(symbol.typeParameters)}${extendsHtml === '' ? '' : ` <span class="tdc-keyword">extends</span> ${extendsHtml}`}${implementsHtml === '' ? '' : ` <span class="tdc-keyword">implements</span> ${implementsHtml}`}`,
       ];
     }
-    case 'enum':
-    case 'namespace':
+    case SYMBOL_KIND.ENUM:
+    case SYMBOL_KIND.NAMESPACE:
       return [`<span class="tdc-keyword">${symbol.kind}</span> ${name}`];
-    case 'enum-member':
+    case SYMBOL_KIND.ENUM_MEMBER:
       return [`${name}${symbol.value === undefined ? '' : ` = ${escapeHtml(symbol.value)}`}`];
     default: {
       if (symbol.type === undefined) {
         return [name];
       }
       const alias =
-        symbol.kind === 'type-alias' || symbol.kind === 'union' || symbol.text.startsWith('type ');
+        symbol.kind === SYMBOL_KIND.TYPE_ALIAS ||
+        symbol.kind === SYMBOL_KIND.UNION ||
+        symbol.text.startsWith('type ');
       if (alias) {
         return [
           `<span class="tdc-keyword">type</span> ${name}${typeParametersHtml(symbol.typeParameters)} = ${typeHtml(symbol.type, href)}`,

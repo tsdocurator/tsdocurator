@@ -6,9 +6,9 @@
  * @author MathAid
  */
 
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { escapeHtml, escapeUrl, scriptJson } from '../html/index.ts';
 import { relativeUrl } from '../urls/index.ts';
-import { LATEST, RESERVED, VERSION } from './versions.const.ts';
+import { LATEST, RESERVED, VERSION, VERSION_KIND } from './versions.const.ts';
 import type {
   IVersionEntry,
   IVersionList,
@@ -72,11 +72,11 @@ export function versionKind(version: string): TVersionKind {
   const parts = VERSION.exec(version);
   return parts === null
     ? /^v?\d/.test(version)
-      ? 'release'
-      : 'channel'
+      ? VERSION_KIND.RELEASE
+      : VERSION_KIND.CHANNEL
     : parts[2] === undefined
-      ? 'release'
-      : 'prerelease';
+      ? VERSION_KIND.RELEASE
+      : VERSION_KIND.PRERELEASE;
 }
 
 /**
@@ -151,7 +151,7 @@ export function compareVersions(a: string, b: string): number {
 function newestFirst<T extends IVersionEntry>(entries: readonly T[]): T[] {
   const byDate = (a: T, b: T): number => (b.date ?? '').localeCompare(a.date ?? '');
   return [...entries].sort((a, b) =>
-    a.kind === 'channel' && b.kind === 'channel'
+    a.kind === VERSION_KIND.CHANNEL && b.kind === VERSION_KIND.CHANNEL
       ? byDate(a, b) || a.folder.localeCompare(b.folder)
       : compareVersions(b.version, a.version) || byDate(a, b) || a.folder.localeCompare(b.folder),
   );
@@ -186,8 +186,8 @@ function newestFirst<T extends IVersionEntry>(entries: readonly T[]): T[] {
 export function latestOf<T extends IVersionEntry>(entries: readonly T[]): T | undefined {
   const sorted = newestFirst(entries);
   return (
-    sorted.find((entry) => entry.kind === 'release') ??
-    sorted.find((entry) => entry.kind === 'prerelease') ??
+    sorted.find((entry) => entry.kind === VERSION_KIND.RELEASE) ??
+    sorted.find((entry) => entry.kind === VERSION_KIND.PRERELEASE) ??
     sorted[0]
   );
 }
@@ -258,7 +258,7 @@ export function pagePaths(pages: TVersionPages): string[] {
  */
 export function redirectHtml(from: string, to: string, was?: string): string {
   const url = `${relativeUrl(from, to)}${was === undefined ? '' : `?was=${encodeURIComponent(was)}`}`;
-  const script = JSON.stringify(url).replace(/</g, '\\u003c');
+  const script = scriptJson(url);
   return `<!doctype html>
 <meta charset="utf-8">
 <title>${escapeHtml(to)}</title>

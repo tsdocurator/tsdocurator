@@ -6,7 +6,8 @@
  * @author MathAid
  */
 
-import type { TSymbolRef } from '@tsdocurator/core/model';
+import { TAG } from '@tsdocurator/core/doctree';
+import { SYMBOL_KIND, type TSymbolRef } from '@tsdocurator/core/model';
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { layout, titleHtml } from '../layout/index.ts';
@@ -96,8 +97,8 @@ export function treePage(site: ISiteContext): string {
     const own = tops.filter((entry) => entry.project === project.info.name);
     const trees: string[] = [];
     for (const [kind, title] of [
-      ['class', 'tree.classes'],
-      ['interface', 'tree.interfaces'],
+      [SYMBOL_KIND.CLASS, 'tree.classes'],
+      [SYMBOL_KIND.INTERFACE, 'tree.interfaces'],
     ] as const) {
       const roots = own
         .filter((entry) => entry.symbol.kind === kind)
@@ -184,7 +185,7 @@ ${sections.length === 0 ? `<p>${site.i18n.t('tree.empty')}</p>` : sections.join(
 export function deprecatedPage(site: ISiteContext): string {
   const path = site.plan.deprecated;
   const deprecated = shownSymbols(site).filter(
-    (entry) => blocksOf(docOf(site, entry.symbol), 'deprecated').length > 0,
+    (entry) => blocksOf(docOf(site, entry.symbol), TAG.DEPRECATED).length > 0,
   );
   const toc: ITocEntry[] = [];
   const sections = projectsOf(site, deprecated).map((project) => {
@@ -195,7 +196,7 @@ export function deprecatedPage(site: ISiteContext): string {
       .sort((a, b) => qualifiedName(a).localeCompare(qualifiedName(b)))
       .map((entry) => {
         const context = renderContext(site, path, docFileOf(site, entry.symbol));
-        const text = blocksOf(docOf(site, entry.symbol), 'deprecated')
+        const text = blocksOf(docOf(site, entry.symbol), TAG.DEPRECATED)
           .map((block) => inlineHtml(block.content, context))
           .join('');
         return `<dt>${entryLink(path, entry)}</dt><dd>${text}</dd>`;

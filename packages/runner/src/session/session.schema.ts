@@ -6,6 +6,8 @@
  * @author MathAid
  */
 
+import { JSONRPC_VERSION } from '@tsdocurator/runner-protocol';
+
 /**
  * @summary Whether a file name stays in the folder of the run.
  * @param {string} name The name.
@@ -29,7 +31,7 @@ export function isMessage(value: unknown): value is Readonly<Record<string, unkn
   const message = value as Readonly<Record<string, unknown>>;
   const id = message['id'];
   return (
-    message['jsonrpc'] === '2.0' &&
+    message['jsonrpc'] === JSONRPC_VERSION &&
     (id === undefined || typeof id === 'string' || typeof id === 'number') &&
     (typeof message['method'] === 'string' || 'result' in message || 'error' in message)
   );

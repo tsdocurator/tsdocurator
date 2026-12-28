@@ -8,7 +8,9 @@
 
 import type TS from 'typescript';
 
+import { TAG } from '../../doctree/doctree.const.ts';
 import type { IDocComment } from '../../doctree/doctree.types.ts';
+import { MODIFIER, SYMBOL_KIND } from '../../model/model.const.ts';
 import type {
   IExportEntry,
   IModuleExtraction,
@@ -156,7 +158,7 @@ function readMembers(
       ids.push(
         addSymbol(context, id, {
           name,
-          kind: 'constructor',
+          kind: SYMBOL_KIND.CONSTRUCTOR,
           modifiers: modifiersOf(context, first, false),
           parent: parentId,
           declaration: first,
@@ -172,7 +174,7 @@ function readMembers(
       ids.push(
         addSymbol(context, id, {
           name,
-          kind: generator ? 'generator' : 'method',
+          kind: generator ? SYMBOL_KIND.GENERATOR : SYMBOL_KIND.METHOD,
           modifiers: modifiersOf(context, first, false),
           parent: parentId,
           declaration: first,
@@ -197,8 +199,13 @@ function readMembers(
       ids.push(
         addSymbol(context, id, {
           name,
-          kind: 'accessor',
-          modifiers: modifiersOf(context, first, false, setter === undefined ? ['readonly'] : []),
+          kind: SYMBOL_KIND.ACCESSOR,
+          modifiers: modifiersOf(
+            context,
+            first,
+            false,
+            setter === undefined ? [MODIFIER.READONLY] : [],
+          ),
           parent: parentId,
           declaration: getter ?? first,
           extra: { type },
@@ -222,7 +229,7 @@ function readMembers(
       ids.push(
         addSymbol(context, id, {
           name,
-          kind: 'field',
+          kind: SYMBOL_KIND.FIELD,
           modifiers: modifiersOf(context, first, false),
           parent: parentId,
           declaration: first,
@@ -309,7 +316,7 @@ function readSymbol(
   const classNode = find(ts.isClassLike);
   if (classNode !== undefined) {
     const members = readMembers(context, id, classNode.members);
-    return base(classNode, 'class', {
+    return base(classNode, SYMBOL_KIND.CLASS, {
       typeParameters: typeParametersOf(context, classNode),
       ...heritageOf(context, classNode),
       members: [...members, ...namespaceMembers()],
@@ -325,14 +332,14 @@ function readSymbol(
         (constant === undefined ? undefined : JSON.stringify(constant));
       return addSymbol(context, memberId, {
         name: nameOf(context, member),
-        kind: 'enum-member',
+        kind: SYMBOL_KIND.ENUM_MEMBER,
         modifiers: [],
         parent: id,
         declaration: member,
         extra: value === undefined ? {} : { value },
       });
     });
-    return base(enumNode, 'enum', { members });
+    return base(enumNode, SYMBOL_KIND.ENUM, { members });
   }
   const interfaceNode = find(ts.isInterfaceDeclaration);
   if (interfaceNode !== undefined) {
@@ -343,7 +350,7 @@ function readSymbol(
       (member): member is TS.CallSignatureDeclaration | TS.ConstructSignatureDeclaration =>
         ts.isCallSignatureDeclaration(member) || ts.isConstructSignatureDeclaration(member),
     );
-    return base(interfaceNode, 'interface', {
+    return base(interfaceNode, SYMBOL_KIND.INTERFACE, {
       typeParameters: typeParametersOf(context, interfaceNode),
       ...heritageOf(context, interfaceNode),
       members: readMembers(context, id, allMembers),
@@ -359,10 +366,10 @@ function readSymbol(
       typeNode = typeNode.type;
     }
     const kind: TSymbolKind = ts.isUnionTypeNode(typeNode)
-      ? 'union'
+      ? SYMBOL_KIND.UNION
       : ts.isTypeLiteralNode(typeNode) || ts.isMappedTypeNode(typeNode)
-        ? 'object'
-        : 'type-alias';
+        ? SYMBOL_KIND.OBJECT
+        : SYMBOL_KIND.TYPE_ALIAS;
     return base(aliasNode, kind, {
       typeParameters: typeParametersOf(context, aliasNode),
       type: writtenType(context, aliasNode.type),
@@ -377,9 +384,13 @@ function readSymbol(
   const functionNode = functions[0];
   if (functionNode !== undefined) {
     const doc = overloadedDocOf(context, functions);
-    const decorator = doc?.blocks.some((block) => block.canonicalName === 'decorator') === true;
+    const decorator = doc?.blocks.some((block) => block.canonicalName === TAG.DECORATOR) === true;
     const kind: TSymbolKind =
-      functionNode.asteriskToken !== undefined ? 'generator' : decorator ? 'decorator' : 'function';
+      functionNode.asteriskToken !== undefined
+        ? SYMBOL_KIND.GENERATOR
+        : decorator
+          ? SYMBOL_KIND.DECORATOR
+          : SYMBOL_KIND.FUNCTION;
     const members = namespaceMembers();
     return base(functionNode, kind, {
       signatures: signaturesOf(context, functions),
@@ -389,7 +400,7 @@ function readSymbol(
   }
   const namespaceNode = find(ts.isModuleDeclaration);
   if (namespaceNode !== undefined) {
-    return base(namespaceNode, 'namespace', { members: namespaceMembers() });
+    return base(namespaceNode, SYMBOL_KIND.NAMESPACE, { members: namespaceMembers() });
   }
   const variableNode = find(ts.isVariableDeclaration);
   if (variableNode !== undefined) {
@@ -406,10 +417,10 @@ function readSymbol(
   if (assignment !== undefined) {
     const value = valueOf(context, assignment.expression);
     const kind: TSymbolKind = ts.isObjectLiteralExpression(value)
-      ? 'object'
+      ? SYMBOL_KIND.OBJECT
       : ts.isArrayLiteralExpression(value)
-        ? 'array'
-        : 'variable';
+        ? SYMBOL_KIND.ARRAY
+        : SYMBOL_KIND.VARIABLE;
     const keys = documentedKeys(context, value);
     return base(assignment, kind, {
       type: inferred(context, checker.getTypeAtLocation(assignment.expression)),
@@ -460,8 +471,8 @@ function readTypedef(
       : inferred(context, checker.getTypeAtLocation(tag), tag);
   return addSymbol(context, id, {
     name,
-    kind: properties.length > 0 ? 'object' : 'type-alias',
-    modifiers: exported ? ['exported'] : [],
+    kind: properties.length > 0 ? SYMBOL_KIND.OBJECT : SYMBOL_KIND.TYPE_ALIAS,
+    modifiers: exported ? [MODIFIER.EXPORTED] : [],
     parent,
     declaration: tag,
     extra: {
@@ -496,10 +507,10 @@ function readProperties(
     const type = property.typeExpression?.type;
     const inner =
       type !== undefined && ts.isJSDocTypeLiteral(type) ? (type.jsDocPropertyTags ?? []) : [];
-    const own = namedTagDoc(doc, 'property', path);
+    const own = namedTagDoc(doc, TAG.PROPERTY, path);
     return addSymbol(context, id, {
       name,
-      kind: 'field',
+      kind: SYMBOL_KIND.FIELD,
       modifiers: [],
       parent: parentId,
       declaration: property,
@@ -566,7 +577,7 @@ function readVariable(
   ) {
     const generator =
       ts.isFunctionExpression(initializer) && initializer.asteriskToken !== undefined;
-    return base(node, generator ? 'generator' : 'function', {
+    return base(node, generator ? SYMBOL_KIND.GENERATOR : SYMBOL_KIND.FUNCTION, {
       signatures: [signatureOf(context, initializer, false)],
     });
   }
@@ -578,11 +589,11 @@ function readVariable(
     (typeNode !== undefined && (ts.isArrayTypeNode(typeNode) || ts.isTupleTypeNode(typeNode))) ||
     checker.isArrayType(checkerType) ||
     checker.isTupleType(checkerType)
-      ? 'array'
+      ? SYMBOL_KIND.ARRAY
       : (initializer !== undefined && ts.isObjectLiteralExpression(initializer)) ||
           (typeNode !== undefined && ts.isTypeLiteralNode(typeNode))
-        ? 'object'
-        : 'variable';
+        ? SYMBOL_KIND.OBJECT
+        : SYMBOL_KIND.VARIABLE;
   const constant = (ts.getCombinedNodeFlags(node) & ts.NodeFlags.Const) !== 0;
   const value =
     constant && initializer !== undefined && isSimpleValue(context, initializer)

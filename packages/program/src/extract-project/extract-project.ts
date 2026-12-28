@@ -9,7 +9,7 @@
 import { dirname } from 'node:path';
 
 import { extractProgram } from '@tsdocurator/core/extractor';
-import type { IProjectExtraction } from '@tsdocurator/core/model';
+import { PROJECT_STATUS, type IProjectExtraction } from '@tsdocurator/core/model';
 
 import { realPath } from '../program.io.ts';
 import { createProjectProgram } from '../program.ts';
@@ -69,7 +69,7 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
     return {
       project: request.config,
       typescriptVersion: error.version ?? 'none',
-      status: 'failed',
+      status: PROJECT_STATUS.FAILED,
       diagnostics: [{ code: 0, message: error.message }],
       ...empty,
     };
@@ -79,7 +79,7 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
     return {
       project: request.config,
       typescriptVersion: loaded.version,
-      status: 'failed',
+      status: PROJECT_STATUS.FAILED,
       diagnostics,
       ...empty,
       layout,
@@ -97,7 +97,7 @@ export function extractProject(request: IProjectRequest): IProjectExtraction {
   return {
     project: request.config,
     typescriptVersion: loaded.version,
-    status: 'documented',
+    status: PROJECT_STATUS.DOCUMENTED,
     diagnostics: [],
     ...contents,
     ...(tags.problems.length === 0 ? {} : { tagProblems: tags.problems }),

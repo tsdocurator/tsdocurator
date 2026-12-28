@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 
 import { ERROR_CODE, PROTOCOL_VERSION } from '../messages/index.ts';
+import { EXIT_REASON, JSONRPC_VERSION, METHOD, RUNTIME_KIND } from '../messages/messages.const.ts';
 import type { IPrepareResult, IRunStartResult } from '../messages/messages.types.ts';
 import type { IRawMessage } from '../probe/probe.types.ts';
 import { expect } from '../probe/probe.utils.ts';
@@ -41,7 +42,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     async 'not-initialized'(context) {
       const probe = await context.open();
       await probe.refused(
-        'environment/prepare',
+        METHOD.PREPARE,
         { hash: UNKNOWN_HASH, manifest: '{}' },
         ERROR_CODE.NOT_INITIALIZED,
       );
@@ -51,7 +52,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     async 'unsupported-version'(context) {
       const probe = await context.open();
       const error = await probe.refused(
-        'initialize',
+        METHOD.INITIALIZE,
         { ...initializeParams(context.token), protocolVersion: 999 },
         ERROR_CODE.UNSUPPORTED_VERSION,
       );
@@ -67,10 +68,10 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
         throw new SkipRule('No token in the options.');
       }
       const probe = await context.open();
-      await probe.refused('initialize', initializeParams(undefined), ERROR_CODE.UNAUTHORIZED);
+      await probe.refused(METHOD.INITIALIZE, initializeParams(undefined), ERROR_CODE.UNAUTHORIZED);
       const other = await context.open();
       await other.refused(
-        'initialize',
+        METHOD.INITIALIZE,
         initializeParams(`${context.token}x`),
         ERROR_CODE.UNAUTHORIZED,
       );
@@ -108,7 +109,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** JSON that is not a message is an error. Version 1 has no batches. */
     async 'invalid-request'(context) {
       const probe = await context.start();
-      probe.send({ jsonrpc: '2.0', id: 'x1' });
+      probe.send({ jsonrpc: JSONRPC_VERSION, id: 'x1' });
       const first = await probe.wait(
         (message) => message.id === 'x1' || message.id === null,
         'an error',
@@ -118,7 +119,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
         `A message with no method must give ${ERROR_CODE.INVALID_REQUEST}.`,
       );
       const other = await context.start();
-      other.send([{ jsonrpc: '2.0', id: 'x2', method: 'ping' }]);
+      other.send([{ jsonrpc: JSONRPC_VERSION, id: 'x2', method: 'ping' }]);
       const batch = await other.wait(
         (message) => message.id === null || message.id === 'x2',
         'an error',
@@ -141,15 +142,15 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       const before = probe.messages.length;
       probe.notify('$/future', { any: 1 });
       probe.notify('future/notification', {});
-      probe.notify('run/stop', { runId: 'no-such-run' });
-      await probe.request('ping');
+      probe.notify(METHOD.RUN_STOP, { runId: 'no-such-run' });
+      await probe.request(METHOD.PING);
       expect(probe.messages.length === before + 1, 'The server answered a notification.');
     },
 
     /** A field that the server does not know is not an error. */
     async 'unknown-field'(context) {
       const probe = await context.open();
-      const { error } = await probe.request('initialize', {
+      const { error } = await probe.request(METHOD.INITIALIZE, {
         ...initializeParams(context.token),
         future: { a: 1 },
       });
@@ -162,13 +163,13 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** Parameters that break the schema are an error. */
     async 'invalid-params'(context) {
       const probe = await context.start();
-      await probe.refused('run/start', { runtime: 7 }, ERROR_CODE.INVALID_PARAMS);
+      await probe.refused(METHOD.RUN_START, { runtime: 7 }, ERROR_CODE.INVALID_PARAMS);
     },
 
     /** `ping` works. */
     async ping(context) {
       const probe = await context.start();
-      const { result } = await probe.request('ping');
+      const { result } = await probe.request(METHOD.PING);
       expect(result !== undefined, 'The result of ping must be {}.');
     },
 
@@ -176,7 +177,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     async 'unknown-runtime'(context) {
       const probe = await context.start();
       await probe.refused(
-        'run/start',
+        METHOD.RUN_START,
         { runtime: 'no-such-runtime', files: [{ name: 'main.x', code: '' }], entry: 'main.x' },
         ERROR_CODE.UNKNOWN_RUNTIME,
       );
@@ -195,13 +196,13 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
         '',
       ]) {
         await probe.refused(
-          'run/start',
+          METHOD.RUN_START,
           { runtime, files: [{ name, code: '' }], entry: name },
           ERROR_CODE.INVALID_PARAMS,
         );
       }
       await probe.refused(
-        'run/start',
+        METHOD.RUN_START,
         { runtime, files: [{ name: 'a.ts', code: '' }], entry: 'b.ts' },
         ERROR_CODE.INVALID_PARAMS,
       );
@@ -217,7 +218,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       const runtime = probe.info?.runtimes[0];
       const name = `main.${runtime?.languages[0] ?? 'ts'}`;
       await probe.refused(
-        'run/start',
+        METHOD.RUN_START,
         { runtime: runtime?.id, files: [{ name, code: ' '.repeat(limit + 1) }], entry: name },
         ERROR_CODE.TOO_LARGE,
       );
@@ -227,7 +228,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     async 'environment-hash'(context) {
       const probe = await context.start();
       await probe.refused(
-        'environment/prepare',
+        METHOD.PREPARE,
         { hash: UNKNOWN_HASH, manifest: '{}' },
         ERROR_CODE.INVALID_PARAMS,
       );
@@ -238,7 +239,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       const probe = await context.start();
       const manifest = '{"private":true}';
       const hash = `sha256-${createHash('sha256').update(manifest).digest('hex')}`;
-      const { error, result } = await probe.request('environment/prepare', { hash, manifest });
+      const { error, result } = await probe.request(METHOD.PREPARE, { hash, manifest });
       expect(
         error === undefined || error.code === ERROR_CODE.UNKNOWN_ENVIRONMENT,
         `The error must be ${ERROR_CODE.UNKNOWN_ENVIRONMENT} when the server does not accept a manifest.`,
@@ -251,9 +252,9 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** A run in an environment that is not prepared is an error. */
     async 'environment-unknown'(context) {
       const probe = await context.start();
-      const { params } = programsFor(probe, context, 'server');
+      const { params } = programsFor(probe, context, RUNTIME_KIND.SERVER);
       await probe.refused(
-        'run/start',
+        METHOD.RUN_START,
         { ...params('output'), environment: UNKNOWN_HASH },
         ERROR_CODE.UNKNOWN_ENVIRONMENT,
       );
@@ -262,12 +263,12 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** The output is complete and in order, after the result and before the exit. */
     async output(context) {
       const probe = await context.start();
-      const { params } = programsFor(probe, context, 'server');
+      const { params } = programsFor(probe, context, RUNTIME_KIND.SERVER);
       const { runId, module } = await probe.run(params('output'));
       expect(module === undefined, 'A "server" runtime must not return a module.');
       const exit = await probe.exit(runId);
       expect(
-        exit.reason === 'exit' && exit.code === 0,
+        exit.reason === EXIT_REASON.EXIT && exit.code === 0,
         `The run must end with the code 0, not ${exit.reason} ${exit.code}.`,
       );
       const output = probe.output(runId);
@@ -290,14 +291,14 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       const started = position(
         (message) => (message.result as IRunStartResult | undefined)?.runId === runId,
       );
-      const last = position((message) => message.method === 'run/exit');
+      const last = position((message) => message.method === METHOD.RUN_EXIT);
       expect(
-        started < position((message) => message.method === 'run/output'),
+        started < position((message) => message.method === METHOD.RUN_OUTPUT),
         'The result of run/start must come before the output.',
       );
       await delay(100);
       expect(
-        probe.messages.findLastIndex((message) => message.method === 'run/output') < last,
+        probe.messages.findLastIndex((message) => message.method === METHOD.RUN_OUTPUT) < last,
         'run/exit must be the last message of the run.',
       );
     },
@@ -305,10 +306,12 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** The exit code reaches the client. */
     async 'exit-code'(context) {
       const probe = await context.start();
-      const { runId } = await probe.run(programsFor(probe, context, 'server').params('exit'));
+      const { runId } = await probe.run(
+        programsFor(probe, context, RUNTIME_KIND.SERVER).params('exit'),
+      );
       const exit = await probe.exit(runId);
       expect(
-        exit.reason === 'exit' && exit.code === 3,
+        exit.reason === EXIT_REASON.EXIT && exit.code === 3,
         `The exit code must be 3, not ${exit.code} (${exit.reason}).`,
       );
     },
@@ -319,16 +322,18 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       if (probe.info?.stdin !== true) {
         throw new SkipRule('The server has no input.');
       }
-      const { runId } = await probe.run(programsFor(probe, context, 'server').params('echo'));
-      probe.notify('run/stdin', { runId, data: 'one é\n' });
-      probe.notify('run/stdin', { runId, data: 'two\n', end: true });
+      const { runId } = await probe.run(
+        programsFor(probe, context, RUNTIME_KIND.SERVER).params('echo'),
+      );
+      probe.notify(METHOD.RUN_STDIN, { runId, data: 'one é\n' });
+      probe.notify(METHOD.RUN_STDIN, { runId, data: 'two\n', end: true });
       const exit = await probe.exit(runId);
       const text = probe
         .output(runId)
         .map((item) => item.data)
         .join('');
       expect(
-        exit.reason === 'exit' && text === 'one é\ntwo\n',
+        exit.reason === EXIT_REASON.EXIT && text === 'one é\ntwo\n',
         `The program must get the input. It printed ${JSON.stringify(text)}.`,
       );
     },
@@ -336,15 +341,20 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** `run/stop` ends a run. */
     async stop(context) {
       const probe = await context.start();
-      const { runId } = await probe.run(programsFor(probe, context, 'server').params('loop'));
-      await probe.wait((message) => message.method === 'run/output', 'the first output');
-      probe.notify('run/stop', { runId });
+      const { runId } = await probe.run(
+        programsFor(probe, context, RUNTIME_KIND.SERVER).params('loop'),
+      );
+      await probe.wait((message) => message.method === METHOD.RUN_OUTPUT, 'the first output');
+      probe.notify(METHOD.RUN_STOP, { runId });
       const exit = await probe.exit(runId);
-      expect(exit.reason === 'stopped', `The reason must be "stopped", not "${exit.reason}".`);
-      probe.notify('run/stop', { runId });
-      await probe.request('ping');
       expect(
-        probe.messages.filter((message) => message.method === 'run/exit').length === 1,
+        exit.reason === EXIT_REASON.STOPPED,
+        `The reason must be "stopped", not "${exit.reason}".`,
+      );
+      probe.notify(METHOD.RUN_STOP, { runId });
+      await probe.request(METHOD.PING);
+      expect(
+        probe.messages.filter((message) => message.method === METHOD.RUN_EXIT).length === 1,
         'A run must end one time.',
       );
     },
@@ -352,20 +362,22 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** A client cannot touch the runs of another client. */
     async isolation(context) {
       const [owner, other] = await Promise.all([context.start(), context.start()]);
-      const { runId } = await owner.run(programsFor(owner, context, 'server').params('loop'));
-      other.notify('run/stop', { runId });
-      other.notify('run/stdin', { runId, end: true });
-      await other.request('ping');
+      const { runId } = await owner.run(
+        programsFor(owner, context, RUNTIME_KIND.SERVER).params('loop'),
+      );
+      other.notify(METHOD.RUN_STOP, { runId });
+      other.notify(METHOD.RUN_STDIN, { runId, end: true });
+      await other.request(METHOD.PING);
       await delay(300);
       expect(
-        !owner.messages.some((message) => message.method === 'run/exit'),
+        !owner.messages.some((message) => message.method === METHOD.RUN_EXIT),
         'A client ended the run of another client.',
       );
       expect(
-        !other.messages.some((message) => message.method === 'run/output'),
+        !other.messages.some((message) => message.method === METHOD.RUN_OUTPUT),
         'A client got the output of another client.',
       );
-      owner.notify('run/stop', { runId });
+      owner.notify(METHOD.RUN_STOP, { runId });
       await owner.exit(runId);
     },
 
@@ -373,11 +385,14 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     async timeout(context) {
       const probe = await context.start();
       const { runId } = await probe.run({
-        ...programsFor(probe, context, 'server').params('loop'),
+        ...programsFor(probe, context, RUNTIME_KIND.SERVER).params('loop'),
         timeoutMs: 500,
       });
       const exit = await probe.exit(runId);
-      expect(exit.reason === 'timeout', `The reason must be "timeout", not "${exit.reason}".`);
+      expect(
+        exit.reason === EXIT_REASON.TIMEOUT,
+        `The reason must be "timeout", not "${exit.reason}".`,
+      );
     },
 
     /** A run ends when its output is over the limit. */
@@ -387,10 +402,12 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       if (limit > 8_000_000) {
         throw new SkipRule('The limit of the server is over 8 MB.');
       }
-      const { runId } = await probe.run(programsFor(probe, context, 'server').params('flood'));
+      const { runId } = await probe.run(
+        programsFor(probe, context, RUNTIME_KIND.SERVER).params('flood'),
+      );
       const exit = await probe.exit(runId);
       expect(
-        exit.reason === 'output-limit',
+        exit.reason === EXIT_REASON.OUTPUT_LIMIT,
         `The reason must be "output-limit", not "${exit.reason}".`,
       );
       const size = Buffer.byteLength(
@@ -409,26 +426,30 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
       if (limit > 8) {
         throw new SkipRule('The limit of the server is over 8 runs.');
       }
-      const params = programsFor(probe, context, 'server').params('loop');
+      const params = programsFor(probe, context, RUNTIME_KIND.SERVER).params('loop');
       const runs: string[] = [];
       for (let index = 0; index < limit; index += 1) {
         runs.push((await probe.run(params)).runId);
       }
-      await probe.refused('run/start', params, ERROR_CODE.RATE_LIMITED);
+      await probe.refused(METHOD.RUN_START, params, ERROR_CODE.RATE_LIMITED);
       for (const runId of runs) {
-        probe.notify('run/stop', { runId });
+        probe.notify(METHOD.RUN_STOP, { runId });
         await probe.exit(runId);
       }
       const { runId } = await probe.run(params);
-      probe.notify('run/stop', { runId });
+      probe.notify(METHOD.RUN_STOP, { runId });
       await probe.exit(runId);
     },
 
     /** A source that does not compile is an error with the problems. */
     async 'compile-error'(context) {
       const probe = await context.start();
-      const { params } = programsFor(probe, context, 'server');
-      const error = await probe.refused('run/start', params('broken'), ERROR_CODE.COMPILE_FAILED);
+      const { params } = programsFor(probe, context, RUNTIME_KIND.SERVER);
+      const error = await probe.refused(
+        METHOD.RUN_START,
+        params('broken'),
+        ERROR_CODE.COMPILE_FAILED,
+      );
       expect(
         (error.data?.diagnostics?.length ?? 0) > 0,
         'data.diagnostics must have the problems.',
@@ -438,16 +459,16 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** A canceled request gets one response: an error, or the result when it was ready already. */
     async cancel(context) {
       const probe = await context.start();
-      const { params } = programsFor(probe, context, 'server');
-      const id = probe.post('run/start', params('loop'));
-      probe.notify('$/cancelRequest', { id });
+      const { params } = programsFor(probe, context, RUNTIME_KIND.SERVER);
+      const id = probe.post(METHOD.RUN_START, params('loop'));
+      probe.notify(METHOD.CANCEL, { id });
       const { error, result } = await probe.wait(
         (message) => message.id === id,
         'the response of the canceled request',
       );
       if (error === undefined) {
         const { runId } = result as IRunStartResult;
-        probe.notify('run/stop', { runId });
+        probe.notify(METHOD.RUN_STOP, { runId });
         await probe.exit(runId);
       } else {
         expect(
@@ -469,7 +490,7 @@ export const RULES: Readonly<Record<string, (context: IRuleContext) => Promise<v
     /** A `web` runtime returns one module for the page, and nothing runs on the server. */
     async web(context) {
       const probe = await context.start();
-      const { params } = programsFor(probe, context, 'web');
+      const { params } = programsFor(probe, context, RUNTIME_KIND.WEB);
       const { module } = await probe.run(params('loop'));
       expect(
         module !== undefined && module.code.includes('ready'),

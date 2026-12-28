@@ -6,10 +6,17 @@
  * @author MathAid
  */
 
+import { REQUESTS } from './session.const.ts';
 import { randomUUID } from 'node:crypto';
 import {
   environmentHash,
   ERROR_CODE,
+  JSONRPC_VERSION,
+  METHOD,
+  PARAMS_DEFINITION,
+  PROTOCOL_VERSION,
+  RUNTIME_KIND,
+  schemaProblems,
   type ICancelParams,
   type IInitializeParams,
   type IInitializeResult,
@@ -19,9 +26,6 @@ import {
   type IRunStartResult,
   type IRunStdinParams,
   type IRunStopParams,
-  PARAMS_DEFINITION,
-  PROTOCOL_VERSION,
-  schemaProblems,
   type TRequestId,
 } from '@tsdocurator/runner-protocol';
 import { compile } from '../compile/index.ts';
@@ -80,7 +84,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
 
   const post = (message: Readonly<Record<string, unknown>>): void => {
     if (!closed) {
-      send(JSON.stringify({ jsonrpc: '2.0', ...message }));
+      send(JSON.stringify({ jsonrpc: JSONRPC_VERSION, ...message }));
     }
   };
   const fail = (id: TRequestId | null, code: number, message: string, data?: unknown): void =>
@@ -169,7 +173,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       void program.done.then((exit) => {
         runs.delete(runId);
         freePlace();
-        post({ method: 'run/exit', params: { runId, ...exit } });
+        post({ method: METHOD.RUN_EXIT, params: { runId, ...exit } });
       });
     };
   };
@@ -224,14 +228,14 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
       const code = await compile({
         files: params.files,
         entry: params.entry,
-        platform: runtime.kind === 'web' ? 'browser' : 'node',
+        platform: runtime.kind === RUNTIME_KIND.WEB ? 'browser' : 'node',
         packages: services.packagesFor(folder),
       });
       if (signal.aborted) {
         throw new RunnerError(ERROR_CODE.CANCELLED, 'The client canceled the request.');
       }
       const runId = randomUUID();
-      if (runtime.kind === 'web') {
+      if (runtime.kind === RUNTIME_KIND.WEB) {
         return [{ runId, module: { code } }];
       }
       const timeoutMs = Math.min(params.timeoutMs ?? Infinity, services.limits.timeoutMs);
@@ -250,10 +254,10 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
     pending.set(id, abort);
     try {
       switch (call.method) {
-        case 'initialize':
+        case METHOD.INITIALIZE:
           post({ id, result: initialize(call.params as IInitializeParams) });
           break;
-        case 'environment/prepare':
+        case METHOD.PREPARE:
           post({ id, result: await prepare(call.params as IPrepareParams) });
           break;
         default: {
@@ -276,7 +280,7 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
 
   const notify = (call: ICall): void => {
     switch (call.method) {
-      case 'run/stdin': {
+      case METHOD.RUN_STDIN: {
         const params = call.params as IRunStdinParams;
         const program = runs.get(params.runId);
         if (params.data !== undefined) {
@@ -287,10 +291,10 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
         }
         break;
       }
-      case 'run/stop':
+      case METHOD.RUN_STOP:
         runs.get((call.params as IRunStopParams).runId)?.stop();
         break;
-      case '$/cancelRequest':
+      case METHOD.CANCEL:
         pending.get((call.params as ICancelParams).id)?.abort();
         break;
       default:
@@ -328,15 +332,15 @@ export function createSession(services: IRunnerServices, send: (text: string) =>
         }
         return;
       }
-      if (call.method === 'ping') {
+      if (call.method === METHOD.PING) {
         post({ id: call.id, result: {} });
         return;
       }
-      if (!['initialize', 'environment/prepare', 'run/start'].includes(call.method)) {
+      if (!REQUESTS.includes(call.method)) {
         fail(call.id, ERROR_CODE.METHOD_NOT_FOUND, `The server has no method "${call.method}".`);
         return;
       }
-      if (!ready && call.method !== 'initialize') {
+      if (!ready && call.method !== METHOD.INITIALIZE) {
         fail(call.id, ERROR_CODE.NOT_INITIALIZED, 'The first request must be initialize.');
         return;
       }

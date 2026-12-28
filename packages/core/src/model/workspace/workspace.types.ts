@@ -8,6 +8,7 @@
 
 import type { IDocComment } from '../../doctree/doctree.types.ts';
 import type { IExportEntry, TJsonValue, TSymbolId } from '../model.types.ts';
+import type { PROJECT_ROLE, MODULE_KIND } from './workspace.const.ts';
 
 /**
  * @summary The id of a module record.
@@ -27,7 +28,7 @@ export type TModuleId = string;
  * documented.
  * @public
  */
-export type TProjectRole = 'library' | 'application' | 'tool' | 'ignored';
+export type TProjectRole = (typeof PROJECT_ROLE)[keyof typeof PROJECT_ROLE];
 
 /**
  * @summary Where the role of a project came from.
@@ -147,7 +148,7 @@ export interface IWorkspace {
  * files. `file`: any other source file. `directory`: a folder with no barrel.
  * @public
  */
-export type TModuleKind = 'entry' | 'barrel' | 'file' | 'directory';
+export type TModuleKind = (typeof MODULE_KIND)[keyof typeof MODULE_KIND];
 
 /**
  * @summary One module of a project: an entry point, a barrel, a file or a folder.

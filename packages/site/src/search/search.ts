@@ -6,10 +6,13 @@
  * @author MathAid
  */
 
+import { PROJECT_STATUS, SYMBOL_KIND } from '@tsdocurator/core/model';
 import { commentMarkdownText, slugify } from '@tsdocurator/resources';
 
+import { scriptJson } from '../html/index.ts';
 import { shownSymbols } from '../javadoc-pages/index.ts';
 import { moduleTitle } from '../module-tree/index.ts';
+import { moduleKindOf } from '../page-context/index.ts';
 import { exampleAnchor } from '../plan/index.ts';
 import { lineText, resourceTitle } from '../resource-i18n/index.ts';
 import { renderResource } from '../resource-pages/index.ts';
@@ -68,14 +71,19 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
     ]);
   };
   for (const project of model.projects) {
-    if (project.status === 'documented') {
-      add(project.info.name, '', 'package', plan.projectPath(project), project.info.name);
+    if (project.status === PROJECT_STATUS.DOCUMENTED) {
+      add(project.info.name, '', SYMBOL_KIND.PACKAGE, plan.projectPath(project), project.info.name);
     }
   }
   for (const [id, page] of plan.modules) {
     if (id !== page.project.info.name) {
-      const kind = page.record?.file?.endsWith('.js') === true ? 'module-js' : 'module-ts';
-      add(moduleTitle(page.project, id), '', kind, page.path, page.project.info.name);
+      add(
+        moduleTitle(page.project, id),
+        '',
+        moduleKindOf(page.record?.file),
+        page.path,
+        page.project.info.name,
+      );
     }
   }
   const sitePages: ReadonlyArray<readonly [string, string]> = [
@@ -219,6 +227,6 @@ export function packSearchIndex(index: ISearchIndex): IPackedSearchIndex {
  * @public
  */
 export function searchIndexScript(site: ISiteContext): string {
-  const json = JSON.stringify(packSearchIndex(buildSearchIndex(site))).replace(/</g, '\\u003c');
+  const json = scriptJson(packSearchIndex(buildSearchIndex(site)));
   return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).search = ${json};\n`;
 }

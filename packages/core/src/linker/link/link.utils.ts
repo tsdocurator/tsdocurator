@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { NODE_KIND, TAG } from '../../doctree/doctree.const.ts';
 import type {
   IBlockTagNode,
   IDocComment,
@@ -13,6 +14,7 @@ import type {
   TInlineNode,
 } from '../../doctree/doctree.types.ts';
 import type { IDocSymbol, TSymbolRef } from '../../model/linked/linked.types.ts';
+import { MODIFIER } from '../../model/model.const.ts';
 import type { ITypeText, TSymbolId } from '../../model/model.types.ts';
 import type { ICanonicalPlace, IModuleTree } from '../../model/workspace/workspace.types.ts';
 import { ID_PARTS, IDENTIFIER } from './link.const.ts';
@@ -164,7 +166,9 @@ export function textOfBlock(doc: IDocComment, name: string): string | undefined 
     return undefined;
   }
   const text = block.content
-    .map((node) => (node.kind === 'text' ? node.text : node.kind === 'codeSpan' ? node.code : ''))
+    .map((node) =>
+      node.kind === NODE_KIND.TEXT ? node.text : node.kind === NODE_KIND.CODE_SPAN ? node.code : '',
+    )
     .join('')
     .trim();
   return text === '' ? undefined : text;
@@ -283,7 +287,8 @@ export function overridden(state: IState, symbol: IDocSymbol): TSymbolRef | unde
     const match = memberOf(state, base, symbol.name);
     if (
       match !== undefined &&
-      state.symbols.get(match)?.modifiers.includes('static') === symbol.modifiers.includes('static')
+      state.symbols.get(match)?.modifiers.includes(MODIFIER.STATIC) ===
+        symbol.modifiers.includes(MODIFIER.STATIC)
     ) {
       return match;
     }
@@ -307,16 +312,16 @@ export function mergeDoc(own: IDocComment | undefined, source: IDocComment): IDo
     return source;
   }
   const isInherit = (node: TInlineNode): boolean =>
-    node.kind === 'inlineTag' && node.canonicalName === 'inheritDoc';
+    node.kind === NODE_KIND.INLINE_TAG && node.canonicalName === TAG.INHERIT_DOC;
   const meaningful = own.body.some(
-    (node) => !(node.kind === 'text' && node.text.trim() === '') && !isInherit(node),
+    (node) => !(node.kind === NODE_KIND.TEXT && node.text.trim() === '') && !isInherit(node),
   );
   const body = own.body.some(isInherit)
     ? own.body.flatMap((node) => (isInherit(node) ? [...source.body] : [node]))
     : meaningful
       ? own.body
       : source.body;
-  const blocks = own.blocks.filter((block) => block.canonicalName !== 'inheritDoc');
+  const blocks = own.blocks.filter((block) => block.canonicalName !== TAG.INHERIT_DOC);
   const has = (block: IBlockTagNode): boolean =>
     blocks.some(
       (mine) =>

@@ -6,7 +6,13 @@
  * @author MathAid
  */
 
-import type { IDocModel, IDocSymbol, ITypeText, TSymbolRef } from '@tsdocurator/core/model';
+import {
+  SYMBOL_KIND,
+  type IDocModel,
+  type IDocSymbol,
+  type ITypeText,
+  type TSymbolRef,
+} from '@tsdocurator/core/model';
 
 import { isPrivate } from '../plan/index.ts';
 import type { ISitePlan } from '../plan/plan.types.ts';
@@ -68,7 +74,10 @@ export function findRelations(model: IDocModel, plan: ISitePlan): IRelations {
     if (!shown(symbol)) {
       continue;
     }
-    if (symbol.parent === undefined && (symbol.kind === 'class' || symbol.kind === 'interface')) {
+    if (
+      symbol.parent === undefined &&
+      (symbol.kind === SYMBOL_KIND.CLASS || symbol.kind === SYMBOL_KIND.INTERFACE)
+    ) {
       for (const type of symbol.heritage?.extends ?? []) {
         const ref = headRef(type, paged);
         add(
@@ -101,7 +110,9 @@ export function findRelations(model: IDocModel, plan: ISitePlan): IRelations {
     use(
       symbol.type,
       symbol,
-      symbol.kind === 'type-alias' || symbol.kind === 'union' || symbol.kind === 'object'
+      symbol.kind === SYMBOL_KIND.TYPE_ALIAS ||
+        symbol.kind === SYMBOL_KIND.UNION ||
+        symbol.kind === SYMBOL_KIND.OBJECT
         ? 'definition'
         : 'member',
     );

@@ -30,3 +30,24 @@ export const VERSION = /^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.
  * @type {RegExp}
  */
 export const RESERVED = /^(?:latest|index\.html|(?:versions|releases)\..*)$/i;
+
+/**
+ * @summary The kinds of a version, by name.
+ * @description
+ * The type {@linkcode TVersionKind} is a value of this list.
+ *
+ * @example
+ * Find the versions with a stable number
+ * ```ts
+ * record.versions.filter(({ kind }) => kind === VERSION_KIND.RELEASE);
+ * ```
+ * @public
+ */
+export const VERSION_KIND = Object.freeze({
+  /** A version with a stable number. */
+  RELEASE: 'release',
+  /** A version with a prerelease part, such as `2.0.0-beta.1`. */
+  PRERELEASE: 'prerelease',
+  /** A name that moves to a newer build, such as `next`. */
+  CHANNEL: 'channel',
+} as const);

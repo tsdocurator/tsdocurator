@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { IPackageManifest, IProjectModel } from '@tsdocurator/core/model';
+import { PROJECT_STATUS, type IPackageManifest, type IProjectModel } from '@tsdocurator/core/model';
 
 import { CURRENT } from './site-version.const.ts';
 import type { ISiteVersion, ISiteVersionOptions } from './site-version.types.ts';
@@ -80,7 +80,7 @@ export function siteVersion(
 ): ISiteVersion {
   const packages = versionPackages(
     projects
-      .filter(({ status }) => options.package !== undefined || status === 'documented')
+      .filter(({ status }) => options.package !== undefined || status === PROJECT_STATUS.DOCUMENTED)
       .map(({ info }) => info.manifest),
     options.package,
   );

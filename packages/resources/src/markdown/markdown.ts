@@ -8,7 +8,11 @@
 
 import type Token from 'markdown-it/lib/token.mjs';
 
-import { HTML_ADDRESS } from '../markdown-parser/markdown-parser.const.ts';
+import {
+  ADDRESS_KIND,
+  HTML_ADDRESS,
+  TOKEN_TYPE,
+} from '../markdown-parser/markdown-parser.const.ts';
 import { markdownIt } from '../markdown-parser/markdown-parser.ts';
 import type { IReferenceMeta, IRenderEnv } from '../markdown-parser/markdown-parser.types.ts';
 import {
@@ -74,7 +78,7 @@ export function renderMarkdown(source: string, options: IMarkdownOptions = {}): 
   const tokens = md.parse(source, env);
   let title: string | undefined;
   const first = tokens[0];
-  if (first?.type === 'heading_open' && first.tag === 'h1') {
+  if (first?.type === TOKEN_TYPE.HEADING_OPEN && first.tag === 'h1') {
     title = plainText(tokens[1]?.children ?? []);
     if (options.dropTitle === true) {
       tokens.splice(0, 3);
@@ -138,7 +142,7 @@ export function markdownLinks(source: string): IMarkdownScan {
     for (const match of content.matchAll(HTML_ADDRESS)) {
       links.push({
         href: match[3] ?? match[4] ?? '',
-        kind: (match[1] as string).toLowerCase() === 'src' ? 'image' : 'link',
+        kind: (match[1] as string).toLowerCase() === 'src' ? ADDRESS_KIND.IMAGE : ADDRESS_KIND.LINK,
         line,
       });
     }
@@ -146,13 +150,13 @@ export function markdownLinks(source: string): IMarkdownScan {
   const walk = (list: readonly Token[], line: number): void => {
     for (const token of list) {
       const at = token.map === null ? line : token.map[0] + 1;
-      if (token.type === 'link_open') {
-        links.push({ href: token.attrGet('href') ?? '', kind: 'link', line: at });
-      } else if (token.type === 'image') {
-        links.push({ href: token.attrGet('src') ?? '', kind: 'image', line: at });
-      } else if (token.type === 'html_block' || token.type === 'html_inline') {
+      if (token.type === TOKEN_TYPE.LINK_OPEN) {
+        links.push({ href: token.attrGet('href') ?? '', kind: ADDRESS_KIND.LINK, line: at });
+      } else if (token.type === TOKEN_TYPE.IMAGE) {
+        links.push({ href: token.attrGet('src') ?? '', kind: ADDRESS_KIND.IMAGE, line: at });
+      } else if (token.type === TOKEN_TYPE.HTML_BLOCK || token.type === TOKEN_TYPE.HTML_INLINE) {
         html(token.content, at);
-      } else if (token.type === 'tdc_reference') {
+      } else if (token.type === TOKEN_TYPE.REFERENCE) {
         references.push({ target: (token.meta as IReferenceMeta).target, line: at });
       }
       if (token.children !== null) {
@@ -161,7 +165,9 @@ export function markdownLinks(source: string): IMarkdownScan {
     }
   };
   walk(tokens, 1);
-  const first = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+  const first = tokens.findIndex(
+    (token) => token.type === TOKEN_TYPE.HEADING_OPEN && token.tag === 'h1',
+  );
   const title = first < 0 ? undefined : plainText(tokens[first + 1]?.children ?? []);
   return { links, references, ...(title === undefined ? {} : { title }) };
 }
@@ -176,7 +182,7 @@ export function markdownLinks(source: string): IMarkdownScan {
  * @example
  * Example 1: The picture of a landing page
  * ```ts
- * htmlLinks('<img src="hero.png" alt="">').links[0]; // { href: 'hero.png', kind: 'image', line: 1 }
+ * htmlLinks('<img src="hero.png" alt="">').links[0]; // { href: 'hero.png', kind: ADDRESS_KIND.IMAGE, line: 1 }
  * ```
  *
  * @example
@@ -195,7 +201,7 @@ export function htmlLinks(source: string): IMarkdownScan {
   return {
     links: [...source.matchAll(HTML_ADDRESS)].map((match) => ({
       href: match[3] ?? match[4] ?? '',
-      kind: (match[1] as string).toLowerCase() === 'src' ? 'image' : 'link',
+      kind: (match[1] as string).toLowerCase() === 'src' ? ADDRESS_KIND.IMAGE : ADDRESS_KIND.LINK,
       line: lineAt(match.index),
     })),
     references: [...source.matchAll(HTML_REFERENCE)].map((match) => ({

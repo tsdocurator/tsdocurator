@@ -6,7 +6,14 @@
  * @author MathAid
  */
 
-import type { IModuleRecord, IProjectModel, IViewNode, TModuleId } from '@tsdocurator/core/model';
+import {
+  MODULE_KIND,
+  PROJECT_ROLE,
+  type IModuleRecord,
+  type IProjectModel,
+  type IViewNode,
+  type TModuleId,
+} from '@tsdocurator/core/model';
 
 import { INDEX_FILE } from './module-tree.const.ts';
 
@@ -118,7 +125,7 @@ function fileNodes(project: IProjectModel, nodes: readonly IViewNode[]): IViewNo
     if (record === undefined) {
       return [];
     }
-    if (record.kind !== 'directory') {
+    if (record.kind !== MODULE_KIND.DIRECTORY) {
       return record.exports.length > 0 || record.doc !== undefined ? [node] : [];
     }
     const children = fileNodes(project, node.children);
@@ -166,13 +173,15 @@ function fileNodes(project: IProjectModel, nodes: readonly IViewNode[]): IViewNo
  */
 export function moduleTree(project: IProjectModel): readonly IViewNode[] {
   const { tree } = project;
-  if (tree === undefined || tree.imports.length > 0 || project.info.role === 'library') {
+  if (tree === undefined || tree.imports.length > 0 || project.info.role === PROJECT_ROLE.LIBRARY) {
     return tree?.imports ?? [];
   }
   let nodes = fileNodes(project, tree.files.children);
   for (
     let [only] = nodes;
-    nodes.length === 1 && only !== undefined && tree.modules[only.module]?.kind === 'directory';
+    nodes.length === 1 &&
+    only !== undefined &&
+    tree.modules[only.module]?.kind === MODULE_KIND.DIRECTORY;
     [only] = nodes
   ) {
     nodes = [...only.children];

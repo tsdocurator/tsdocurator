@@ -7,7 +7,9 @@
  */
 
 import {
+  NODE_KIND,
   STANDARD_TAGS,
+  TAG,
   type IBlockTagNode,
   type IDocComment,
   type IInlineTagNode,
@@ -43,13 +45,13 @@ function markdownOf(
   const parts: string[] = [];
   for (const node of nodes) {
     switch (node.kind) {
-      case 'text':
+      case NODE_KIND.TEXT:
         source += node.text.replace(/`/g, '\\`').replace(/\{@/g, '{\\@');
         break;
-      case 'codeSpan':
+      case NODE_KIND.CODE_SPAN:
         source += codeSpanMarkdown(node.code);
         break;
-      case 'codeFence': {
+      case NODE_KIND.CODE_FENCE: {
         const longest = Math.max(2, ...(node.code.match(/`{3,}/g) ?? []).map((run) => run.length));
         // Outside a list, four spaces before a fence make it a plain text block.
         const indent = LIST_ITEM.test(source) ? (node.indent ?? '') : '';
@@ -58,7 +60,7 @@ function markdownOf(
         source += `${start}${fence}${node.language}\n${node.code}\n${fence}\n`;
         break;
       }
-      case 'inlineTag':
+      case NODE_KIND.INLINE_TAG:
         source += commentPlaceholder(parts.length);
         parts.push(part(node));
         break;
@@ -130,15 +132,15 @@ export function inlineHtml(
  */
 function inlineTagHtml(node: IInlineTagNode, context: IRenderContext): string {
   switch (node.canonicalName) {
-    case 'link':
-    case 'linkcode':
-    case 'linkplain':
-    case 'value': {
+    case TAG.LINK:
+    case TAG.LINKCODE:
+    case TAG.LINKPLAIN:
+    case TAG.VALUE: {
       const target = context.linkAt(context.file, node.range.start);
       const label = node.label ?? node.reference?.text ?? node.content;
       const inner =
-        node.canonicalName === 'linkcode' ||
-        (node.canonicalName === 'link' && node.label === undefined)
+        node.canonicalName === TAG.LINKCODE ||
+        (node.canonicalName === TAG.LINK && node.label === undefined)
           ? `<code>${escapeHtml(label)}</code>`
           : escapeHtml(label);
       const href = target === undefined ? undefined : context.href(target);
@@ -146,9 +148,9 @@ function inlineTagHtml(node: IInlineTagNode, context: IRenderContext): string {
         ? `<span class="tdc-unlinked">${inner}</span>`
         : `<a href="${escapeUrl(href)}">${inner}</a>`;
     }
-    case 'code':
+    case TAG.CODE:
       return `<code>${escapeHtml(node.content)}</code>`;
-    case 'inheritDoc':
+    case TAG.INHERIT_DOC:
       return '';
     default:
       return escapeHtml(node.content);
@@ -237,7 +239,7 @@ function summaryNodes(doc: IDocComment | undefined): readonly TInlineNode[] {
   if (doc === undefined) {
     return [];
   }
-  return hasContent(doc.body) ? doc.body : (blocksOf(doc, 'summary')[0]?.content ?? []);
+  return hasContent(doc.body) ? doc.body : (blocksOf(doc, TAG.SUMMARY)[0]?.content ?? []);
 }
 
 /**
@@ -262,10 +264,10 @@ export function shortSummaryHtml(doc: IDocComment | undefined, context: IRenderC
  * @public
  */
 export function descriptionHtml(doc: IDocComment | undefined, context: IRenderContext): string {
-  const summary = doc !== undefined && hasContent(doc.body) ? blocksOf(doc, 'summary') : [];
+  const summary = doc !== undefined && hasContent(doc.body) ? blocksOf(doc, TAG.SUMMARY) : [];
   return [
     ...summary,
-    ...['description', 'classdesc', 'remarks'].flatMap((name) => blocksOf(doc, name)),
+    ...[TAG.DESCRIPTION, TAG.CLASSDESC, TAG.REMARKS].flatMap((name) => blocksOf(doc, name)),
   ]
     .map((block) => inlineHtml(block.content, context))
     .join('');
@@ -345,7 +347,7 @@ export function typeHtml(
  */
 export function summaryText(doc: IDocComment | undefined, limit = 240): string {
   const [source, parts] = markdownOf(summaryNodes(doc), (tag) =>
-    tag.canonicalName === 'inheritDoc' ? '' : (tag.label ?? tag.reference?.text ?? tag.content),
+    tag.canonicalName === TAG.INHERIT_DOC ? '' : (tag.label ?? tag.reference?.text ?? tag.content),
   );
   const first = commentMarkdownText(source, parts);
   return first.length <= limit ? first : `${first.slice(0, limit - 1).trimEnd()}…`;

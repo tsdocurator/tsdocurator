@@ -114,6 +114,7 @@ export {
   latestOf,
   pagePaths,
   readVersions,
+  VERSION_KIND,
   versionFolder,
   versionKind,
   versionList,

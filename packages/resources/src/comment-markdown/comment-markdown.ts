@@ -8,6 +8,7 @@
 
 import type MarkdownIt from 'markdown-it';
 
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
 import { createMarkdownIt } from '../markdown-parser/markdown-parser.ts';
 import type { IRenderEnv } from '../markdown-parser/markdown-parser.types.ts';
 import { plainText } from '../markdown-parser/markdown-parser.utils.ts';
@@ -37,22 +38,22 @@ function commentMarkdownIt(html: boolean): MarkdownIt {
     return known;
   }
   const md = createMarkdownIt(html);
-  md.inline.ruler.after('backticks', 'tdc_part', placeholderRule);
+  md.inline.ruler.after('backticks', TOKEN_TYPE.PART, placeholderRule);
   const rules = md.renderer.rules;
-  rules['tdc_part'] = (tokens, index, _options, env: ICommentEnv) =>
+  rules[TOKEN_TYPE.PART] = (tokens, index, _options, env: ICommentEnv) =>
     env.parts[Number(tokens[index]?.content)] ?? '';
   rules['softbreak'] = () => ' ';
   // The base rule makes ids for the contents of a document. A comment has none.
-  rules['heading_open'] = (tokens, index, options, _env, self) =>
+  rules[TOKEN_TYPE.HEADING_OPEN] = (tokens, index, options, _env, self) =>
     self.renderToken(tokens, index, options);
-  const link = rules['html_inline'];
-  rules['html_inline'] = (tokens, index, options, env: ICommentEnv, self) => {
+  const link = rules[TOKEN_TYPE.HTML_INLINE];
+  rules[TOKEN_TYPE.HTML_INLINE] = (tokens, index, options, env: ICommentEnv, self) => {
     const content = tokens[index]?.content ?? '';
     const out = formattingOnly(content, env);
     return out === content ? (link?.(tokens, index, options, env, self) ?? out) : out;
   };
-  const block = rules['html_block'];
-  rules['html_block'] = (tokens, index, options, env: ICommentEnv, self) => {
+  const block = rules[TOKEN_TYPE.HTML_BLOCK];
+  rules[TOKEN_TYPE.HTML_BLOCK] = (tokens, index, options, env: ICommentEnv, self) => {
     const content = tokens[index]?.content ?? '';
     const out = formattingOnly(content, env);
     return out === content ? (block?.(tokens, index, options, env, self) ?? out) : `<p>${out}</p>`;
@@ -106,13 +107,13 @@ export function renderCommentMarkdown(source: string, options: ICommentMarkdownO
     tokens = tokens.slice(0, firstBlockEnd(tokens));
   }
   for (const token of tokens) {
-    if (token.type === 'heading_open' || token.type === 'heading_close') {
+    if (token.type === TOKEN_TYPE.HEADING_OPEN || token.type === TOKEN_TYPE.HEADING_CLOSE) {
       token.tag = `h${Math.min(6, Number(token.tag.slice(1)) + 3)}`;
     }
     if (STYLED.includes(token.type)) {
       token.attrJoin('class', 'tdc-md');
     }
-    if (token.level === 0 && token.nesting >= 0 && token.type !== 'html_block') {
+    if (token.level === 0 && token.nesting >= 0 && token.type !== TOKEN_TYPE.HTML_BLOCK) {
       for (const [name, value] of Object.entries(options.attributes ?? {})) {
         token.attrSet(name, value);
       }
@@ -160,17 +161,17 @@ export function renderCommentMarkdown(source: string, options: ICommentMarkdownO
  */
 export function commentMarkdownText(source: string, parts: readonly string[]): string {
   const tokens = commentMarkdownIt(true).parse(source, {});
-  const first = tokens.find((token) => token.type === 'inline');
+  const first = tokens.find((token) => token.type === TOKEN_TYPE.INLINE);
   const children = (first?.children ?? []).map((token) => {
-    if (token.type === 'tdc_part') {
+    if (token.type === TOKEN_TYPE.PART) {
       token.content = parts[Number(token.content)] ?? '';
-      token.type = 'text';
+      token.type = TOKEN_TYPE.TEXT;
     } else if (
-      token.type === 'html_inline' &&
+      token.type === TOKEN_TYPE.HTML_INLINE &&
       !FORMATTING.includes(/\w+/.exec(token.content)?.[0] ?? '')
     ) {
       // `Promise<T>` in the text: not an element, so it stays.
-      token.type = 'text';
+      token.type = TOKEN_TYPE.TEXT;
     }
     return token;
   });

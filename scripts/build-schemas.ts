@@ -35,7 +35,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createGenerator } from 'ts-json-schema-generator';
+import {
+  createFormatter,
+  createParser,
+  createProgram,
+  DEFAULT_CONFIG,
+  LiteralType,
+  SchemaGenerator,
+  UnionType,
+  type BaseType,
+  type CompletedConfig,
+  type SubNodeParser,
+} from 'ts-json-schema-generator';
 
 /**
  * @summary The root folder of the repository.
@@ -96,8 +107,44 @@ const TARGETS: readonly ISchemaTarget[] = [
   },
 ];
 
+/**
+ * @summary The type checker of the generator.
+ */
+type TChecker = ReturnType<ReturnType<typeof createProgram>['getTypeChecker']>;
+
+/**
+ * @summary Makes a parser for a type that comes from a frozen list, `(typeof LIST)[keyof typeof LIST]`.
+ * @description
+ * The generator itself asks TypeScript for the text of the list, and TypeScript shortens a
+ * long text. This parser asks for the values of the keys, so the length does not matter.
+ * @param {TChecker} checker The type checker.
+ * @returns {SubNodeParser} The parser.
+ */
+function valueListParser(checker: TChecker): SubNodeParser {
+  type TNode = Parameters<SubNodeParser['supportsNode']>[0];
+  const valuesOf = (node: TNode): string[] | undefined => {
+    if (!('objectType' in node && 'indexType' in node)) {
+      return undefined;
+    }
+    // The union has an order of its own, so the values come from the list.
+    const keys = checker.getTypeAtLocation(node.objectType as TNode).getProperties();
+    const values = keys.flatMap((key) => {
+      const type = checker.getTypeOfSymbol(key);
+      return type.isStringLiteral() ? [type.value] : [];
+    });
+    const type = checker.getTypeAtLocation(node);
+    return type.isUnion() && type.types.length === values.length ? values : undefined;
+  };
+  return {
+    supportsNode: (node) => valuesOf(node) !== undefined,
+    createType: (node): BaseType =>
+      new UnionType((valuesOf(node) ?? []).map((value) => new LiteralType(value))),
+  };
+}
+
 for (const target of TARGETS) {
-  const schema = createGenerator({
+  const config: CompletedConfig = {
+    ...DEFAULT_CONFIG,
     path: target.source,
     tsconfig: join(ROOT, 'tsconfig.json'),
     type: target.type,
@@ -106,7 +153,14 @@ for (const target of TARGETS) {
     jsDoc: target.jsDoc,
     additionalProperties: target.open ?? false,
     skipTypeCheck: true,
-  }).createSchema(target.type);
+  };
+  const program = createProgram(config);
+  const parser = createParser(program, config, (chain) => {
+    chain.addNodeParser(valueListParser(program.getTypeChecker()));
+  });
+  const schema = new SchemaGenerator(program, parser, createFormatter(config), config).createSchema(
+    target.type,
+  );
   const text = `${JSON.stringify({ $id: target.id, title: target.title, ...schema }, null, 2)}\n`;
   const name = relative(ROOT, target.output).split('\\').join('/');
   if (process.argv.includes('--check')) {

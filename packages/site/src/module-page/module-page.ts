@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { IProjectModel, IViewNode } from '@tsdocurator/core/model';
+import { SYMBOL_KIND, type IProjectModel, type IViewNode } from '@tsdocurator/core/model';
 
 import { badgesHtml, blocksHtml, deprecatedHtml, sinceOf } from '../doc-blocks/index.ts';
 import { examplesSection } from '../examples/index.ts';
@@ -20,6 +20,7 @@ import {
   docOf,
   groupKindOf,
   icon,
+  moduleKindOf,
   renderContext,
 } from '../page-context/index.ts';
 import type { IModulePage } from '../plan/plan.types.ts';
@@ -180,11 +181,7 @@ export function modulePage(site: ISiteContext, id: string, page: IModulePage): s
     ...(record?.doc === undefined ? {} : { doc: record.doc }),
     ...(since === undefined ? {} : { since }),
   });
-  const kindIcon = isProjectPage
-    ? 'package'
-    : record?.file?.endsWith('.js') === true
-      ? 'module-js'
-      : 'module-ts';
+  const kindIcon = isProjectPage ? SYMBOL_KIND.PACKAGE : moduleKindOf(record?.file);
   return layout(site, {
     path,
     title,

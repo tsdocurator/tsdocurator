@@ -6,7 +6,12 @@
  * @author MathAid
  */
 
-import type { IDocModel, IDocSymbol, IExampleFile } from '@tsdocurator/core/model';
+import {
+  MODIFIER,
+  type IDocModel,
+  type IDocSymbol,
+  type IExampleFile,
+} from '@tsdocurator/core/model';
 
 /**
  * @summary Tells if a member is private: it has the `private` modifier or a `#` name.
@@ -18,7 +23,9 @@ import type { IDocModel, IDocSymbol, IExampleFile } from '@tsdocurator/core/mode
  * @public
  */
 export function isPrivate(member: IDocSymbol): boolean {
-  return member.modifiers.includes('private') || member.name.replace(/^"/, '').startsWith('#');
+  return (
+    member.modifiers.includes(MODIFIER.PRIVATE) || member.name.replace(/^"/, '').startsWith('#')
+  );
 }
 
 /**

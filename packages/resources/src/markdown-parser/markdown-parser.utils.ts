@@ -12,7 +12,7 @@ import type Token from 'markdown-it/lib/token.mjs';
 
 import type { IMarkdownOptions } from '../markdown/markdown.types.ts';
 import { escape } from '../resources.utils.ts';
-import { HTML_ADDRESS, REFERENCE } from './markdown-parser.const.ts';
+import { ADDRESS_KIND, HTML_ADDRESS, REFERENCE, TOKEN_TYPE } from './markdown-parser.const.ts';
 import type { IReferenceMeta } from './markdown-parser.types.ts';
 
 /**
@@ -24,20 +24,20 @@ import type { IReferenceMeta } from './markdown-parser.types.ts';
 export function plainText(tokens: readonly Token[]): string {
   return tokens
     .map((token) => {
-      if (token.type === 'text' || token.type === 'code_inline') {
+      if (token.type === TOKEN_TYPE.TEXT || token.type === TOKEN_TYPE.CODE_INLINE) {
         return token.content;
       }
-      if (token.type === 'tdc_reference') {
+      if (token.type === TOKEN_TYPE.REFERENCE) {
         const meta = token.meta as IReferenceMeta;
         return meta.label ?? meta.target;
       }
-      if (token.type === 'image') {
+      if (token.type === TOKEN_TYPE.IMAGE) {
         return plainText(token.children ?? []);
       }
       if (token.type === 'softbreak' || token.type === 'hardbreak') {
         return ' ';
       }
-      if (token.type === 'html_inline') {
+      if (token.type === TOKEN_TYPE.HTML_INLINE) {
         // A heading can be a logo, for example in a `<picture>` with an image for dark colors.
         const alt = /^<img\s[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(token.content);
         return unescapeAll(alt?.[1] ?? alt?.[2] ?? '');
@@ -62,7 +62,7 @@ export function referenceRule(state: StateInline, silent: boolean): boolean {
     return false;
   }
   if (!silent) {
-    const token = state.push('tdc_reference', '', 0);
+    const token = state.push(TOKEN_TYPE.REFERENCE, '', 0);
     const label = (match[3] ?? match[4])?.trim();
     token.meta = {
       tag: match[1] as string,
@@ -101,7 +101,7 @@ export function rewriteAddresses(html: string, options: Pick<IMarkdownOptions, '
     HTML_ADDRESS,
     (all, name: string, equals: string, double?: string, single?: string) => {
       const value = double ?? single ?? '';
-      const kind = name.toLowerCase() === 'src' ? 'image' : 'link';
+      const kind = name.toLowerCase() === 'src' ? ADDRESS_KIND.IMAGE : ADDRESS_KIND.LINK;
       const next = options.href?.(value, kind);
       // Raw HTML is the author's: an address that the site does not have stays as written.
       return next === undefined || next === null ? all : `${name}${equals}"${escape(next)}"`;

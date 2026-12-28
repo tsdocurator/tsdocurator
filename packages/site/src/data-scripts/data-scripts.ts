@@ -8,6 +8,7 @@
 
 import type { IProjectModel, IViewNode } from '@tsdocurator/core/model';
 
+import { scriptJson } from '../html/index.ts';
 import type { ITranslator } from '../i18n/i18n.types.ts';
 import { builtInMessages } from '../i18n/index.ts';
 import { moduleLabel, moduleTitle } from '../module-tree/index.ts';
@@ -59,9 +60,7 @@ export function navNodes(
  * @returns {string} The script.
  */
 export function navScript(name: string, nodes: readonly INavNode[]): string {
-  // `<` is escaped, so a label cannot close a script element when a page inlines the data.
-  const json = JSON.stringify(nodes).replace(/</g, '\\u003c');
-  return `(window.__TDC__ = window.__TDC__ || {}).nav = window.__TDC__.nav || {};\nwindow.__TDC__.nav[${JSON.stringify(name)}] = ${json};\n`;
+  return `(window.__TDC__ = window.__TDC__ || {}).nav = window.__TDC__.nav || {};\nwindow.__TDC__.nav[${JSON.stringify(name)}] = ${scriptJson(nodes)};\n`;
 }
 
 /**
@@ -96,10 +95,8 @@ export function cardsScript(site: ISiteContext): string {
       parent === undefined ? `${symbol.page.name}${generic}` : `${parent.name}.${symbol.name}`;
     cards[path] = [symbol.kind, name, symbol.page.module, summaryText(docOf(site, symbol))];
   }
-  // `<` is escaped, so a summary cannot close a script element when a page inlines the data.
-  const json = JSON.stringify(cards).replace(/</g, '\\u003c');
   // globalThis, not window: the search worker loads the cards too.
-  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).cards = ${json};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).cards = ${scriptJson(cards)};\n`;
 }
 
 /**
@@ -122,10 +119,7 @@ export function messageKeys(part: string): readonly string[] {
  * @returns {string} The script.
  */
 export function messagesScript(i18n: ITranslator, keys: readonly string[]): string {
-  const json = JSON.stringify({
-    locale: i18n.locale,
-    messages: i18n.compiled(keys),
-  }).replace(/</g, '\\u003c');
+  const json = scriptJson({ locale: i18n.locale, messages: i18n.compiled(keys) });
   return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).i18n = ${json};\n`;
 }
 
@@ -136,5 +130,5 @@ export function messagesScript(i18n: ITranslator, keys: readonly string[]): stri
  * @returns {string} The script.
  */
 export function dataScript(name: string, value: unknown): string {
-  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).${name} = ${JSON.stringify(value).replace(/</g, '\\u003c')};\n`;
+  return `(globalThis.__TDC__ = globalThis.__TDC__ || {}).${name} = ${scriptJson(value)};\n`;
 }

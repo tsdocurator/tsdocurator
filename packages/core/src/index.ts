@@ -15,5 +15,5 @@
 export * from './doctree/index.ts';
 export * from './extractor/index.ts';
 export * from './linker/index.ts';
-export type * from './model/index.ts';
+export * from './model/index.ts';
 export * from './plugin/index.ts';

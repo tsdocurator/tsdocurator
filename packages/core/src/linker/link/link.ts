@@ -6,8 +6,10 @@
  * @author MathAid
  */
 
+import { NODE_KIND, TAG } from '../../doctree/doctree.const.ts';
 import type { IReference } from '../../doctree/doctree.types.ts';
 import { parseReference } from '../../doctree/reference/index.ts';
+import { DIAGNOSTIC_SOURCE, PROJECT_STATUS } from '../../model/linked/linked.const.ts';
 import type {
   IDocModel,
   IDocSymbol,
@@ -19,6 +21,7 @@ import type {
   IProjectModel,
   TSymbolRef,
 } from '../../model/linked/linked.types.ts';
+import { MODIFIER, SEVERITY, SYMBOL_KIND } from '../../model/model.const.ts';
 import type {
   IDecoratorUsage,
   IHeritage,
@@ -27,9 +30,10 @@ import type {
   ITypeText,
   TSymbolId,
 } from '../../model/model.types.ts';
+import { MODULE_KIND } from '../../model/workspace/workspace.const.ts';
 import type { IModuleTree, TModuleId } from '../../model/workspace/workspace.types.ts';
 import { MODEL_SCHEMA_VERSION } from '../../plugin/index.ts';
-import { DOT_PARENTS } from './link.const.ts';
+import { DOT_PARENTS, HOLDERS, MEMBER_KINDS } from './link.const.ts';
 import type { ILinkInput, IOwned, IState } from './link.types.ts';
 import {
   convertTree,
@@ -77,9 +81,9 @@ function assign(
   }
   if (unique !== ref) {
     state.diagnostics.push({
-      source: 'link',
+      source: DIAGNOSTIC_SOURCE.LINK,
       code: 'duplicate-ref',
-      severity: 'warning',
+      severity: SEVERITY.WARNING,
       message: `Two symbols have the reference "${ref}". The second one is "${unique}".`,
       project: project.info.name,
       file: join(configDir, symbol.source.file),
@@ -97,8 +101,8 @@ function assign(
     // The id of a key of a constant object has a dot also, as in the code: LIMITS.jobs.
     const dot =
       memberId.startsWith(`${id}.`) ||
-      member.modifiers.includes('static') ||
-      member.kind === 'enum-member' ||
+      member.modifiers.includes(MODIFIER.STATIC) ||
+      member.kind === SYMBOL_KIND.ENUM_MEMBER ||
       DOT_PARENTS.includes(symbol.kind);
     assign(
       state,
@@ -148,7 +152,7 @@ function convertSymbol(state: IState, ref: TSymbolRef, owned: IOwned): IDocSymbo
   const members = symbol.members
     ?.map(map)
     .filter((member): member is TSymbolRef => member !== undefined);
-  const since = symbol.doc === undefined ? undefined : textOfBlock(symbol.doc, 'since');
+  const since = symbol.doc === undefined ? undefined : textOfBlock(symbol.doc, TAG.SINCE);
   const { links: _links, ...rest } = symbol;
   return {
     ...rest,
@@ -225,11 +229,7 @@ function resolveByName(state: IState, reference: IReference, scope: IScope): IFo
   if (first === undefined) {
     const symbol = scope.symbol;
     const holder =
-      symbol === undefined
-        ? undefined
-        : ['class', 'interface', 'object', 'enum'].includes(symbol.kind)
-          ? symbol.id
-          : symbol.parent;
+      symbol === undefined ? undefined : HOLDERS.includes(symbol.kind) ? symbol.id : symbol.parent;
     const ref =
       holder === undefined || reference.member === undefined
         ? undefined
@@ -302,9 +302,9 @@ function resolveLinks(
       } else if (found.ambiguous !== undefined) {
         ambiguous = true;
         state.diagnostics.push({
-          source: 'link',
+          source: DIAGNOSTIC_SOURCE.LINK,
           code: 'ambiguous-link',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `The reference "${link.text}" matches more than one symbol: ${found.ambiguous.join(', ')}. Add the import path, for example "${found.ambiguous[0]}".`,
           project: scope.project.info.name,
           file: base.file,
@@ -325,9 +325,9 @@ function resolveLinks(
     }
     if (target === undefined && !ambiguous) {
       state.diagnostics.push({
-        source: 'link',
+        source: DIAGNOSTIC_SOURCE.LINK,
         code: 'unresolved-link',
-        severity: 'warning',
+        severity: SEVERITY.WARNING,
         message: `The reference "${link.text}" does not resolve to a symbol, a module or a web address.`,
         project: scope.project.info.name,
         file: base.file,
@@ -361,11 +361,11 @@ function inheritDocs(state: IState): void {
     const symbol = state.symbols.get(ref) as IDocSymbol;
     const doc = symbol.doc;
     const tag =
-      doc?.blocks.find((block) => block.canonicalName === 'inheritDoc') ??
-      doc?.body.find((node) => node.kind === 'inlineTag' && node.canonicalName === 'inheritDoc');
-    const member =
-      symbol.parent !== undefined &&
-      ['method', 'generator', 'accessor', 'field'].includes(symbol.kind);
+      doc?.blocks.find((block) => block.canonicalName === TAG.INHERIT_DOC) ??
+      doc?.body.find(
+        (node) => node.kind === NODE_KIND.INLINE_TAG && node.canonicalName === TAG.INHERIT_DOC,
+      );
+    const member = symbol.parent !== undefined && MEMBER_KINDS.includes(symbol.kind);
     if (tag !== undefined || (doc === undefined && member)) {
       const named =
         tag === undefined
@@ -384,9 +384,9 @@ function inheritDocs(state: IState): void {
         }
       } else if (tag !== undefined) {
         state.diagnostics.push({
-          source: 'link',
+          source: DIAGNOSTIC_SOURCE.LINK,
           code: 'no-inherit-source',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `"${symbol.name}" has {@inheritDoc}, but it overrides no documented member. Name the source, for example {@inheritDoc Base#${symbol.name}}.`,
           project: symbol.project,
           file: symbol.source.file,
@@ -452,7 +452,8 @@ export function linkModel(input: ILinkInput): IDocModel {
     diagnostics: [],
   };
   const documented = input.projects.filter(
-    (project) => project.extraction?.status === 'documented' && project.tree !== undefined,
+    (project) =>
+      project.extraction?.status === PROJECT_STATUS.DOCUMENTED && project.tree !== undefined,
   );
 
   // 1. References at pages.
@@ -493,7 +494,7 @@ export function linkModel(input: ILinkInput): IDocModel {
 
   // 5. Projects, trees and diagnostics.
   const diagnostics: IModelDiagnostic[] = (input.diagnostics ?? []).map((entry) => ({
-    source: 'workspace',
+    source: DIAGNOSTIC_SOURCE.WORKSPACE,
     code: entry.code,
     severity: entry.severity,
     message: entry.message,
@@ -507,15 +508,15 @@ export function linkModel(input: ILinkInput): IDocModel {
     const configDir = folderOf(project.info.config ?? '');
     const extraction = project.extraction;
     if (extraction === undefined) {
-      return { info: project.info, status: 'skipped' };
+      return { info: project.info, status: PROJECT_STATUS.SKIPPED };
     }
     if (!seenConfigs.has(configDir)) {
       seenConfigs.add(configDir);
       for (const problem of extraction.diagnostics) {
         diagnostics.push({
-          source: 'program',
+          source: DIAGNOSTIC_SOURCE.PROGRAM,
           code: problem.code === 0 ? 'typescript' : `TS${problem.code}`,
-          severity: 'error',
+          severity: SEVERITY.ERROR,
           message: problem.message,
           project: project.info.name,
           ...(problem.source === undefined
@@ -533,9 +534,9 @@ export function linkModel(input: ILinkInput): IDocModel {
         if (!seenTagProblems.has(key)) {
           seenTagProblems.add(key);
           diagnostics.push({
-            source: 'doc',
+            source: DIAGNOSTIC_SOURCE.DOC,
             code: 'tsdoc-config',
-            severity: 'warning',
+            severity: SEVERITY.WARNING,
             message: problem.message,
             file,
           });
@@ -543,7 +544,7 @@ export function linkModel(input: ILinkInput): IDocModel {
       }
       for (const problem of extraction.docProblems) {
         diagnostics.push({
-          source: 'doc',
+          source: DIAGNOSTIC_SOURCE.DOC,
           code: problem.diagnostic.code,
           severity: problem.diagnostic.severity,
           message: problem.diagnostic.message,
@@ -554,10 +555,10 @@ export function linkModel(input: ILinkInput): IDocModel {
         });
       }
     }
-    if (extraction.status !== 'documented' || project.tree === undefined) {
+    if (extraction.status !== PROJECT_STATUS.DOCUMENTED || project.tree === undefined) {
       return {
         info: project.info,
-        status: 'failed',
+        status: PROJECT_STATUS.FAILED,
         typescriptVersion: extraction.typescriptVersion,
       };
     }
@@ -565,7 +566,7 @@ export function linkModel(input: ILinkInput): IDocModel {
     const projectDir = project.info.dir;
     for (const entry of project.tree.diagnostics) {
       diagnostics.push({
-        source: 'workspace',
+        source: DIAGNOSTIC_SOURCE.WORKSPACE,
         code: entry.code,
         severity: entry.severity,
         message: entry.message,
@@ -575,7 +576,7 @@ export function linkModel(input: ILinkInput): IDocModel {
     }
     const moduleLinks: Record<TModuleId, ILinkedReference[]> = {};
     for (const record of Object.values(tree.modules)) {
-      if (record.kind === 'entry' || record.file === undefined) {
+      if (record.kind === MODULE_KIND.ENTRY || record.file === undefined) {
         continue;
       }
       const configFile = join(
@@ -595,7 +596,7 @@ export function linkModel(input: ILinkInput): IDocModel {
     }
     return {
       info: project.info,
-      status: 'documented',
+      status: PROJECT_STATUS.DOCUMENTED,
       typescriptVersion: extraction.typescriptVersion,
       tree,
       moduleLinks,

@@ -6,8 +6,9 @@
  * @author MathAid
  */
 
+import { REFERENCE_SYNTAX } from '../doctree.const.ts';
 import type { IReference } from '../doctree.types.ts';
-import { SCHEME } from './reference.const.ts';
+import { MODULE_PREFIX, SCHEME } from './reference.const.ts';
 import type { ILinkContent, IReferenceResult, TReferenceParts } from './reference.types.ts';
 import {
   readMember,
@@ -134,10 +135,11 @@ function parseTsdoc(text: string): TReferenceParts | string {
 function parseJsdoc(text: string): TReferenceParts | string {
   let rest = text;
   let importPath: string | undefined;
-  if (rest.startsWith('module:')) {
-    const end = rest.slice(7).search(/[~#]/);
-    importPath = end < 0 ? rest.slice(7) : rest.slice(7, 7 + end);
-    rest = end < 0 ? '' : rest.slice(7 + end + 1);
+  if (rest.startsWith(MODULE_PREFIX)) {
+    const path = rest.slice(MODULE_PREFIX.length);
+    const end = path.search(/[~#]/);
+    importPath = end < 0 ? path : path.slice(0, end);
+    rest = end < 0 ? '' : path.slice(end + 1);
     if (importPath === '') {
       return `The module of the JSDoc namepath "${text}" is empty.`;
     }
@@ -206,13 +208,13 @@ function parseJsdoc(text: string): TReferenceParts | string {
 export function parseReference(text: string, start = 0): IReferenceResult {
   const syntax = syntaxOf(text);
   const range = { start, end: start + text.length };
-  if (syntax === 'url') {
+  if (syntax === REFERENCE_SYNTAX.URL) {
     return { reference: { syntax, text, range, url: text, path: [] } };
   }
   const parts =
-    syntax === 'tsdoc'
+    syntax === REFERENCE_SYNTAX.TSDOC
       ? parseTsdoc(text)
-      : syntax === 'jsdoc'
+      : syntax === REFERENCE_SYNTAX.JSDOC
         ? parseJsdoc(text)
         : parseJavadoc(text);
   if (typeof parts === 'string') {

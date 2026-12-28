@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { SECOND } from '../cli.const.ts';
 import { git } from '../cli.io.ts';
 import { GITHUB_PAGES, NPM_REGISTRY } from './release-sources.const.ts';
 import { fetchJson } from './release-sources.io.ts';
@@ -40,7 +41,7 @@ export function gitTags(root: string): IGitTag[] | undefined {
     .filter((line) => line !== '')
     .map((line) => {
       const [name = '', object = '', commit = '', seconds = ''] = line.split('\t');
-      const date = /^\d+$/.test(seconds) ? dateOf(Number(seconds) * 1000) : undefined;
+      const date = /^\d+$/.test(seconds) ? dateOf(Number(seconds) * SECOND) : undefined;
       return {
         name,
         commit: commit === '' ? object : commit,

@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { TOKEN_TYPE } from '../markdown-parser/markdown-parser.const.ts';
 import type { IMarker, ISection } from './examples.types.ts';
 
 /**
@@ -16,7 +17,9 @@ import type { IMarker, ISection } from './examples.types.ts';
 export function markerOf(section: ISection): IMarker | undefined {
   const block = section.blocks[0];
   const match =
-    block?.type === 'html_block' ? /^\s*<!--\s*example\b([\s\S]*?)-->/.exec(block.content) : null;
+    block?.type === TOKEN_TYPE.HTML_BLOCK
+      ? /^\s*<!--\s*example\b([\s\S]*?)-->/.exec(block.content)
+      : null;
   if (match === null || block?.map === null || block?.map === undefined) {
     return undefined;
   }

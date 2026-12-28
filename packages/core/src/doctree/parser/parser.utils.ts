@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { SEVERITY } from '../../model/model.const.ts';
 import type { IDocDiagnostic, ISourceRange, TDocDiagnosticCode } from '../doctree.types.ts';
 import { BLOCK_TAG, FENCE } from './parser.const.ts';
 import type { IContext, IFenceLine, ITagStart } from './parser.types.ts';
@@ -41,8 +42,8 @@ export function report(
     code === 'unclosed-type' ||
     code === 'missing-name' ||
     code === 'not-a-doc-comment'
-      ? 'error'
-      : 'warning';
+      ? SEVERITY.ERROR
+      : SEVERITY.WARNING;
   context.diagnostics.push({ code, severity, message, range: rangeOf(context, start, end) });
 }
 

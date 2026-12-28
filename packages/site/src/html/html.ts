@@ -77,3 +77,24 @@ export function escapeUrl(url: string): string {
 export function escapeAttribute(text: string): string {
   return escapeHtml(text);
 }
+
+/**
+ * @summary Writes a value as JSON for a script.
+ * @description
+ * Each `<` is escaped, so a text of the value cannot close the script element when a page inlines the data.
+ * @param {unknown} value The value.
+ * @returns {string} The JSON.
+ */
+export function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+/**
+ * @summary Writes the attribute `aria-current` of a link, for the item where the reader is.
+ * @param {boolean} current The link is the current one.
+ * @param {string} [value='page'] `page` for the page itself, or `true` for a part that has the page.
+ * @returns {string} The attribute with a space before it, or an empty text.
+ */
+export function currentAttribute(current: boolean, value: 'page' | 'true' = 'page'): string {
+  return current ? ` aria-current="${value}"` : '';
+}

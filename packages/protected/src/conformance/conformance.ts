@@ -51,6 +51,7 @@ export async function checkContentServer(
   const check = (rule: string, ok: boolean, detail: string): void => {
     checks.push({ rule, ok, detail });
   };
+  const shown = (header: string | null): string => header ?? 'none';
   const ask = (
     target: string,
     headers: Record<string, string> = {},
@@ -76,7 +77,7 @@ export async function checkContentServer(
     'The browser cannot guess another type for the file.',
     complete.headers.get('x-content-type-options')?.toLowerCase() === 'nosniff' &&
       complete.headers.has('content-type'),
-    `Content-Type: ${complete.headers.get('content-type') ?? 'none'}`,
+    `Content-Type: ${shown(complete.headers.get('content-type'))}`,
   );
 
   for (const [who, headers] of [
@@ -93,7 +94,7 @@ export async function checkContentServer(
     check(
       `${who} learns that the server needs a Bearer token.`,
       /^bearer\b/i.test(answer.headers.get('www-authenticate') ?? ''),
-      `WWW-Authenticate: ${answer.headers.get('www-authenticate') ?? 'none'}`,
+      `WWW-Authenticate: ${shown(answer.headers.get('www-authenticate'))}`,
     );
   }
   const hidden = await ask(missing);
@@ -144,30 +145,30 @@ export async function checkContentServer(
         },
         'OPTIONS',
       );
+    const allowedOrigin = (answer: Response): string | null =>
+      answer.headers.get('access-control-allow-origin');
     const known = await preflight(origin);
     await known.body?.cancel();
     check(
       'The docs site can send the token.',
       known.ok &&
-        known.headers.get('access-control-allow-origin') === origin &&
+        allowedOrigin(known) === origin &&
         /\bauthorization\b/i.test(known.headers.get('access-control-allow-headers') ?? ''),
-      `${known.status}, Access-Control-Allow-Origin: ${known.headers.get('access-control-allow-origin') ?? 'none'}`,
+      `${known.status}, Access-Control-Allow-Origin: ${shown(allowedOrigin(known))}`,
     );
     const refused = await ask(path, { origin });
     await refused.body?.cancel();
     check(
       'The docs site can read the answer 401, to renew the token.',
-      refused.headers.get('access-control-allow-origin') === origin,
-      `Access-Control-Allow-Origin: ${refused.headers.get('access-control-allow-origin') ?? 'none'}`,
+      allowedOrigin(refused) === origin,
+      `Access-Control-Allow-Origin: ${shown(allowedOrigin(refused))}`,
     );
     const stranger = await preflight('https://other-site.example');
     await stranger.body?.cancel();
     check(
       'Another site cannot send a token.',
-      !['*', 'https://other-site.example'].includes(
-        stranger.headers.get('access-control-allow-origin') ?? '',
-      ),
-      `Access-Control-Allow-Origin: ${stranger.headers.get('access-control-allow-origin') ?? 'none'}`,
+      !['*', 'https://other-site.example'].includes(allowedOrigin(stranger) ?? ''),
+      `Access-Control-Allow-Origin: ${shown(allowedOrigin(stranger))}`,
     );
   }
   return checks;

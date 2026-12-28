@@ -8,6 +8,7 @@
 
 import { dirname } from 'node:path';
 
+import { SEVERITY } from '@tsdocurator/core/model';
 import type { IProjectRequest } from '../extract-project/extract-project.types.ts';
 import { realPath } from '../program.io.ts';
 import { createProjectProgram } from '../program.ts';
@@ -57,7 +58,7 @@ export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[
         throw error;
       }
       const code: TDoctorCode = error.code === 'not-found' ? 'no-typescript' : 'no-compiler-api';
-      return { project, code, severity: 'error', message: error.message };
+      return { project, code, severity: SEVERITY.ERROR, message: error.message };
     }
     const { program, diagnostics } = createProjectProgram(loaded.ts, config);
     const first = diagnostics[0];
@@ -71,7 +72,7 @@ export function runDoctor(requests: readonly IProjectRequest[]): IDoctorFinding[
       return {
         project,
         code: 'compile-errors',
-        severity: 'error',
+        severity: SEVERITY.ERROR,
         message: `${count}. tsdocurator skips the project until it builds. First error: ${place}TS${first.code} ${first.message}`,
       };
     }

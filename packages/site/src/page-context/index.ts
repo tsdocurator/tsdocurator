@@ -21,6 +21,7 @@ export {
   icon,
   localePath,
   localHrefOf,
+  moduleKindOf,
   navFileOf,
   renderContext,
 } from './page-context.ts';

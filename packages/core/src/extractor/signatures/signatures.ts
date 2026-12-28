@@ -8,6 +8,7 @@
 
 import type TS from 'typescript';
 
+import { MODIFIER } from '../../model/model.const.ts';
 import type {
   IDecoratorUsage,
   IHeritage,
@@ -303,28 +304,28 @@ export function modifiersOf(
     (flags & ts.ModifierFlags.Private) !== 0 ||
     (name !== undefined && ts.isPrivateIdentifier(name))
   ) {
-    found.add('private');
+    found.add(MODIFIER.PRIVATE);
   }
   if ((flags & ts.ModifierFlags.Protected) !== 0) {
-    found.add('protected');
+    found.add(MODIFIER.PROTECTED);
   }
   if ((flags & ts.ModifierFlags.Public) !== 0) {
-    found.add('public');
+    found.add(MODIFIER.PUBLIC);
   }
   if ((flags & ts.ModifierFlags.Static) !== 0) {
-    found.add('static');
+    found.add(MODIFIER.STATIC);
   }
   if ((flags & ts.ModifierFlags.Readonly) !== 0) {
-    found.add('readonly');
+    found.add(MODIFIER.READONLY);
   }
   if ((flags & ts.ModifierFlags.Abstract) !== 0) {
-    found.add('abstract');
+    found.add(MODIFIER.ABSTRACT);
   }
   if ((flags & ts.ModifierFlags.Async) !== 0) {
-    found.add('async');
+    found.add(MODIFIER.ASYNC);
   }
   if (exported) {
-    found.add('exported');
+    found.add(MODIFIER.EXPORTED);
   }
   return MODIFIER_ORDER.filter((modifier) => found.has(modifier));
 }

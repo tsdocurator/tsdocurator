@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { TAG_PLACEMENT, TAG_STANDARD, TAG_SYNTAX } from '../doctree.const.ts';
 import type { ITagDefinition, TTagPlacement, TTagStandard, TTagSyntax } from '../doctree.types.ts';
 
 /**
@@ -50,7 +51,10 @@ export const INLINE: readonly TTagPlacement[] = Object.freeze(['inline']);
  * @summary The placements of a tag that can stand in both places, such as `@inheritDoc`.
  * @type {readonly TTagPlacement[]}
  */
-export const BOTH: readonly TTagPlacement[] = Object.freeze(['block', 'inline']);
+export const BOTH: readonly TTagPlacement[] = Object.freeze([
+  TAG_PLACEMENT.BLOCK,
+  TAG_PLACEMENT.INLINE,
+]);
 
 /**
  * @summary The tags that tsdocurator knows with no configuration.
@@ -79,40 +83,65 @@ export const BOTH: readonly TTagPlacement[] = Object.freeze(['block', 'inline'])
  */
 export const STANDARD_TAGS: readonly ITagDefinition[] = Object.freeze([
   // Javadoc block tags. Some are also JSDoc or TSDoc tags.
-  ...group('text', BLOCK, ['javadoc', 'jsdoc'], ['author', 'since', 'version', 'deprecated']),
   ...group(
-    'parameter',
+    TAG_SYNTAX.TEXT,
     BLOCK,
-    ['javadoc', 'jsdoc', 'tsdoc'],
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC],
+    ['author', 'since', 'version', 'deprecated'],
+  ),
+  ...group(
+    TAG_SYNTAX.PARAMETER,
+    BLOCK,
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC, TAG_STANDARD.TSDOC],
     ['param', ['arg', 'param'], ['argument', 'param']],
   ),
   ...group(
-    'typed-text',
+    TAG_SYNTAX.TYPED_TEXT,
     BLOCK,
-    ['javadoc', 'jsdoc', 'tsdoc'],
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC, TAG_STANDARD.TSDOC],
     ['returns', ['return', 'returns'], 'throws', ['throw', 'throws'], ['exception', 'throws']],
   ),
-  ...group('reference', BLOCK, ['javadoc', 'jsdoc', 'tsdoc'], ['see']),
-  ...group('text', BLOCK, ['javadoc'], ['serial', 'serialData', 'serialField', 'provides', 'uses']),
-  ...group('modifier', BLOCK, ['javadoc'], ['hidden']),
+  ...group(
+    TAG_SYNTAX.REFERENCE,
+    BLOCK,
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC, TAG_STANDARD.TSDOC],
+    ['see'],
+  ),
+  ...group(
+    TAG_SYNTAX.TEXT,
+    BLOCK,
+    [TAG_STANDARD.JAVADOC],
+    ['serial', 'serialData', 'serialField', 'provides', 'uses'],
+  ),
+  ...group(TAG_SYNTAX.MODIFIER, BLOCK, [TAG_STANDARD.JAVADOC], ['hidden']),
   // Javadoc inline tags. `summary` and `inheritDoc` can also stand as block tags.
-  ...group('reference', INLINE, ['javadoc', 'jsdoc', 'tsdoc'], ['link', 'linkplain', 'linkcode']),
-  ...group('reference', INLINE, ['javadoc'], ['value']),
-  ...group('reference', BOTH, ['javadoc', 'jsdoc', 'tsdoc'], ['inheritDoc']),
-  ...group('code', INLINE, ['javadoc'], ['code', 'literal', 'snippet']),
-  ...group('text', INLINE, ['javadoc'], ['index', 'docRoot', 'systemProperty']),
-  ...group('text', BOTH, ['javadoc', 'jsdoc'], ['summary']),
+  ...group(
+    TAG_SYNTAX.REFERENCE,
+    INLINE,
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC, TAG_STANDARD.TSDOC],
+    ['link', 'linkplain', 'linkcode'],
+  ),
+  ...group(TAG_SYNTAX.REFERENCE, INLINE, [TAG_STANDARD.JAVADOC], ['value']),
+  ...group(
+    TAG_SYNTAX.REFERENCE,
+    BOTH,
+    [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC, TAG_STANDARD.TSDOC],
+    ['inheritDoc'],
+  ),
+  ...group(TAG_SYNTAX.CODE, INLINE, [TAG_STANDARD.JAVADOC], ['code', 'literal', 'snippet']),
+  ...group(TAG_SYNTAX.TEXT, INLINE, [TAG_STANDARD.JAVADOC], ['index', 'docRoot', 'systemProperty']),
+  ...group(TAG_SYNTAX.TEXT, BOTH, [TAG_STANDARD.JAVADOC, TAG_STANDARD.JSDOC], ['summary']),
   // TSDoc tags.
   ...group(
-    'modifier',
+    TAG_SYNTAX.MODIFIER,
     BLOCK,
-    ['tsdoc'],
+    [TAG_STANDARD.TSDOC],
     ['alpha', 'beta', 'experimental', 'packageDocumentation', 'sealed', 'eventProperty'],
   ),
   ...group(
-    'modifier',
+    TAG_SYNTAX.MODIFIER,
     BLOCK,
-    ['tsdoc', 'jsdoc'],
+    [TAG_STANDARD.TSDOC, TAG_STANDARD.JSDOC],
     [
       'internal',
       'public',
@@ -124,23 +153,33 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = Object.freeze([
       ['abstract', 'virtual'],
     ],
   ),
-  ...group('text', BLOCK, ['tsdoc'], ['remarks', 'privateRemarks', 'decorator']),
-  ...group('text', INLINE, ['tsdoc'], ['label']),
-  ...group('example', BLOCK, ['tsdoc', 'jsdoc'], ['example']),
   ...group(
-    'value',
+    TAG_SYNTAX.TEXT,
     BLOCK,
-    ['tsdoc', 'jsdoc'],
+    [TAG_STANDARD.TSDOC],
+    ['remarks', 'privateRemarks', 'decorator'],
+  ),
+  ...group(TAG_SYNTAX.TEXT, INLINE, [TAG_STANDARD.TSDOC], ['label']),
+  ...group(TAG_SYNTAX.EXAMPLE, BLOCK, [TAG_STANDARD.TSDOC, TAG_STANDARD.JSDOC], ['example']),
+  ...group(
+    TAG_SYNTAX.VALUE,
+    BLOCK,
+    [TAG_STANDARD.TSDOC, TAG_STANDARD.JSDOC],
     ['defaultValue', ['default', 'defaultValue'], 'constant', ['const', 'constant']],
   ),
-  ...group('type-parameter', BLOCK, ['tsdoc', 'jsdoc'], ['template', ['typeParam', 'template']]),
-  // JSDoc tags.
-  ...group('parameter', BLOCK, ['jsdoc'], ['property', ['prop', 'property']]),
-  ...group('typedef', BLOCK, ['jsdoc'], ['typedef', 'callback']),
   ...group(
-    'typed-text',
+    TAG_SYNTAX.TYPE_PARAMETER,
     BLOCK,
-    ['jsdoc'],
+    [TAG_STANDARD.TSDOC, TAG_STANDARD.JSDOC],
+    ['template', ['typeParam', 'template']],
+  ),
+  // JSDoc tags.
+  ...group(TAG_SYNTAX.PARAMETER, BLOCK, [TAG_STANDARD.JSDOC], ['property', ['prop', 'property']]),
+  ...group(TAG_SYNTAX.TYPEDEF, BLOCK, [TAG_STANDARD.JSDOC], ['typedef', 'callback']),
+  ...group(
+    TAG_SYNTAX.TYPED_TEXT,
+    BLOCK,
+    [TAG_STANDARD.JSDOC],
     [
       'type',
       'enum',
@@ -157,9 +196,9 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = Object.freeze([
     ],
   ),
   ...group(
-    'modifier',
+    TAG_SYNTAX.MODIFIER,
     BLOCK,
-    ['jsdoc'],
+    [TAG_STANDARD.JSDOC],
     [
       'async',
       'generator',
@@ -173,9 +212,9 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = Object.freeze([
     ],
   ),
   ...group(
-    'text',
+    TAG_SYNTAX.TEXT,
     BLOCK,
-    ['jsdoc'],
+    [TAG_STANDARD.JSDOC],
     [
       'access',
       'alias',
@@ -216,37 +255,20 @@ export const STANDARD_TAGS: readonly ITagDefinition[] = Object.freeze([
       'variation',
     ],
   ),
-  ...group('text', BOTH, ['jsdoc'], ['tutorial']),
+  ...group(TAG_SYNTAX.TEXT, BOTH, [TAG_STANDARD.JSDOC], ['tutorial']),
   // tsdocurator tags.
-  ...group('reference', BLOCK, ['tsdocurator'], ['canonical']),
-  ...group('text', BLOCK, ['tsdocurator'], ['note']),
+  ...group(TAG_SYNTAX.REFERENCE, BLOCK, [TAG_STANDARD.TSDOCURATOR], ['canonical']),
+  ...group(TAG_SYNTAX.TEXT, BLOCK, [TAG_STANDARD.TSDOCURATOR], ['note']),
 ]);
 
 /**
  * @summary The values of {@linkcode TTagSyntax}, for checks at run time.
  * @type {readonly TTagSyntax[]}
  */
-export const SYNTAXES: readonly TTagSyntax[] = Object.freeze([
-  'modifier',
-  'text',
-  'parameter',
-  'typed-text',
-  'type-parameter',
-  'typedef',
-  'reference',
-  'example',
-  'value',
-  'code',
-]);
+export const SYNTAXES: readonly TTagSyntax[] = Object.freeze(Object.values(TAG_SYNTAX));
 
 /**
  * @summary The values of {@linkcode TTagStandard}, for checks at run time.
  * @type {readonly TTagStandard[]}
  */
-export const STANDARDS: readonly TTagStandard[] = Object.freeze([
-  'javadoc',
-  'jsdoc',
-  'tsdoc',
-  'tsdocurator',
-  'custom',
-]);
+export const STANDARDS: readonly TTagStandard[] = Object.freeze(Object.values(TAG_STANDARD));

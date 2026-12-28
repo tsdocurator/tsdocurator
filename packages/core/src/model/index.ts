@@ -17,7 +17,8 @@
  */
 
 export type * from './examples/index.ts';
-export type * from './linked/index.ts';
-export type * from './resources/index.ts';
+export * from './linked/index.ts';
+export * from './resources/index.ts';
+export { MODIFIER, SEVERITY, SYMBOL_KIND } from './model.const.ts';
 export type * from './model.types.ts';
-export type * from './workspace/index.ts';
+export * from './workspace/index.ts';

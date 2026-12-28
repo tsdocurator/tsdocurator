@@ -7,6 +7,7 @@
  */
 
 import type { TJsonValue } from '../model.types.ts';
+import type { RESOURCE_TYPE } from './resources.const.ts';
 
 /**
  * @summary The layout of a resource page, from the `type` of its front matter or from its file name.
@@ -17,16 +18,7 @@ import type { TJsonValue } from '../model.types.ts';
  * version.
  * @public
  */
-export type TResourceType =
-  | 'document'
-  | 'architecture'
-  | 'plan'
-  | 'roadmap'
-  | 'milestones'
-  | 'conventions'
-  | 'tutorial'
-  | 'changelog'
-  | 'guide';
+export type TResourceType = (typeof RESOURCE_TYPE)[keyof typeof RESOURCE_TYPE];
 
 /**
  * @summary Tells if a whole-file translation is up to date with its source.

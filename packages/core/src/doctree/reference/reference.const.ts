@@ -35,3 +35,9 @@ export const OPENERS = '([{<';
  * @type {string}
  */
 export const CLOSERS = ')]}>';
+
+/**
+ * @summary The start of a JSDoc namepath that names a module, such as `module:queue~Job`.
+ * @type {string}
+ */
+export const MODULE_PREFIX = 'module:';

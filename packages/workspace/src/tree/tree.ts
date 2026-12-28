@@ -6,18 +6,21 @@
  * @author MathAid
  */
 
-import type {
-  IAlsoExported,
-  ICanonicalPlace,
-  IModuleExtraction,
-  IModuleRecord,
-  IModuleTree,
-  IProjectExtraction,
-  IProjectInfo,
-  IViewNode,
-  IWorkspaceDiagnostic,
-  TModuleId,
-  TSymbolId,
+import {
+  MODULE_KIND,
+  PROJECT_ROLE,
+  SEVERITY,
+  type IAlsoExported,
+  type ICanonicalPlace,
+  type IModuleExtraction,
+  type IModuleRecord,
+  type IModuleTree,
+  type IProjectExtraction,
+  type IProjectInfo,
+  type IViewNode,
+  type IWorkspaceDiagnostic,
+  type TModuleId,
+  type TSymbolId,
 } from '@tsdocurator/core/model';
 
 import type { IEntryPoint } from '../entries/entries.types.ts';
@@ -120,10 +123,10 @@ export function buildModuleTree(
     options.conditions ?? DEFAULT_CONDITIONS,
   );
   diagnostics.push(...entryProblems);
-  if (project.role === 'library' && entries.length === 0) {
+  if (project.role === PROJECT_ROLE.LIBRARY && entries.length === 0) {
     diagnostics.push({
       code: 'no-entry-points',
-      severity: 'warning',
+      severity: SEVERITY.WARNING,
       message:
         'The library has no entry point that maps to a source file, so its Imports view is empty.',
       project: project.name,
@@ -185,7 +188,7 @@ export function buildModuleTree(
     records[entry.importPath] = recordOf(
       {
         id: entry.importPath,
-        kind: 'entry',
+        kind: MODULE_KIND.ENTRY,
         name: entry.importPath,
         importPath: entry.importPath,
         file: entry.file,
@@ -200,7 +203,7 @@ export function buildModuleTree(
     records[fileId(file)] = recordOf(
       {
         id: fileId(file),
-        kind: isBarrel(file) ? 'barrel' : 'file',
+        kind: isBarrel(file) ? MODULE_KIND.BARREL : MODULE_KIND.FILE,
         name: file.slice(file.lastIndexOf('/') + 1),
         file,
         visibility,
@@ -220,7 +223,7 @@ export function buildModuleTree(
   for (const folder of folders) {
     records[folderId(folder)] = {
       id: folderId(folder),
-      kind: 'directory',
+      kind: MODULE_KIND.DIRECTORY,
       name: folder === '' ? project.name : folder.slice(folder.lastIndexOf('/') + 1),
       visibility: publicFolders.has(folder) ? 'public' : 'internal',
       exports: [],
@@ -262,7 +265,8 @@ export function buildModuleTree(
   }));
 
   // 4. The Files view.
-  const visibility = options.visibility ?? (project.role === 'library' ? 'public' : 'all');
+  const visibility =
+    options.visibility ?? (project.role === PROJECT_ROLE.LIBRARY ? 'public' : 'all');
   const shown = (file: string): boolean => visibility !== 'public' || publicFiles.has(file);
   const folderNode = (folder: string): IViewNode => {
     const subFolders = [...folders]
@@ -344,7 +348,7 @@ export function buildModuleTree(
       if (entry === undefined) {
         diagnostics.push({
           code: 'unknown-canonical',
-          severity: 'warning',
+          severity: SEVERITY.WARNING,
           message: `The @canonical tag of "${symbol.name}" names "${tagged}", which is not an entry point of the project.`,
           project: project.name,
           file,

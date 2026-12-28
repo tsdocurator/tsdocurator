@@ -8,16 +8,19 @@
 
 import { join } from 'node:path';
 import { checkZone } from '@tsdocurator/app';
+import { PROJECT_ROLE } from '@tsdocurator/core/model';
 import {
-  type IGenerateOptions,
   readReleases,
   readVersions,
   refreshRoot,
   RELEASES_FILE,
   releasesJson,
+  VERSION_KIND,
   writeSite,
+  type IGenerateOptions,
 } from '@tsdocurator/site';
 import { discoverWorkspace } from '@tsdocurator/workspace';
+import { SECOND } from '../cli.const.ts';
 import { git, readText } from '../cli.io.ts';
 import { buildRelease } from '../release-build/index.ts';
 import { githubName, NPM_REGISTRY } from '../release-sources/index.ts';
@@ -71,7 +74,7 @@ function manifestIn(folder: string): IReleaseManifest {
 function packagesOf(command: IReleasesCommand, warn: (message: string) => void): INpmPackage[] {
   const { root, loaded, discovery } = command;
   const { projects } = discoverWorkspace(root, discovery);
-  const used = projects.filter(({ role }) => role !== 'ignored');
+  const used = projects.filter(({ role }) => role !== PROJECT_ROLE.IGNORED);
   const packages = versionPackages(
     used.map(({ manifest }) => manifest),
     loaded.config.versionPackage,
@@ -125,7 +128,7 @@ function repositoryOf({ root, loaded }: IReleasesCommand): string | undefined {
 function writeFacts(search: IReleaseSearch, built: ReadonlySet<string>, folder: string): void {
   // The canaries of a project go away after some time, so the page does not name them.
   const releases = keepFacts(readReleases(folder), search).filter(
-    ({ kind, version }) => kind !== 'channel' || built.has(version),
+    ({ kind, version }) => kind !== VERSION_KIND.CHANNEL || built.has(version),
   );
   writeSite(new Map([[RELEASES_FILE, releasesJson(releases)]]), folder);
 }
@@ -292,7 +295,7 @@ async function buildAll(
         say(`  ${line}`);
       }
       if (problem === undefined) {
-        say(`${version}: done in ${Math.round((Date.now() - start) / 1000)} s.`);
+        say(`${version}: done in ${Math.round((Date.now() - start) / SECOND)} s.`);
       } else {
         failed += 1;
         say(`${version}: no docs. ${problem}`);

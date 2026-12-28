@@ -6,28 +6,36 @@
  * @author MathAid
  */
 
+import { TAG } from '@tsdocurator/core/doctree';
+
 /**
  * @summary The block tags whose content is translatable, keyed by count (`#returns`, `#throws.2`).
  * @type {readonly string[]}
  */
 export const COUNTED_BLOCKS: readonly string[] = Object.freeze([
-  'description',
-  'remarks',
-  'returns',
-  'throws',
-  'defaultValue',
-  'deprecated',
-  'note',
+  TAG.DESCRIPTION,
+  TAG.REMARKS,
+  TAG.RETURNS,
+  TAG.THROWS,
+  TAG.DEFAULT_VALUE,
+  TAG.DEPRECATED,
+  TAG.NOTE,
 ]);
 
 /**
  * @summary The block tags whose content is translatable, keyed by their parameter name.
  * @type {readonly string[]}
  */
-export const NAMED_BLOCKS: readonly string[] = Object.freeze(['param', 'template']);
+export const NAMED_BLOCKS: readonly string[] = Object.freeze([TAG.PARAM, TAG.TEMPLATE]);
 
 /**
  * @summary The least likeness of two texts, from 0 to 1, for the second to be a change of the first.
  * @type {number}
  */
 export const ALIKE = 0.5;
+
+/**
+ * @summary The end of the catalog key of a summary. The other parts of a comment use the name of their tag.
+ * @type {string}
+ */
+export const SUMMARY_SUFFIX = '#summary';

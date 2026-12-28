@@ -8,7 +8,7 @@
 
 import { createHash } from 'node:crypto';
 
-import type { TInlineNode } from '@tsdocurator/core/doctree';
+import { NODE_KIND, type TInlineNode } from '@tsdocurator/core/doctree';
 
 import { isOtherTag } from '../render-doc/index.ts';
 import { COUNTED_BLOCKS } from './i18n.const.ts';
@@ -58,7 +58,7 @@ export function resourceKey(path: string, text: string): string {
  * @returns {boolean} `true` when there is content.
  */
 export function hasContent(nodes: readonly TInlineNode[]): boolean {
-  return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
+  return nodes.some((node) => node.kind !== NODE_KIND.TEXT || node.text.trim() !== '');
 }
 
 /**

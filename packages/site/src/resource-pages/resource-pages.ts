@@ -7,14 +7,14 @@
  */
 
 import { resolveReference } from '@tsdocurator/core/linker';
-import type { IResource } from '@tsdocurator/core/model';
+import { RESOURCE_TYPE, type IResource } from '@tsdocurator/core/model';
 import {
   renderMarkdown,
   type IMarkdownHeading,
   type IRenderedMarkdown,
 } from '@tsdocurator/resources';
 
-import { escapeHtml, escapeUrl } from '../html/index.ts';
+import { currentAttribute, escapeHtml, escapeUrl } from '../html/index.ts';
 import { layout, titleHtml } from '../layout/index.ts';
 import type { ITocEntry } from '../layout/layout.types.ts';
 import { icon, localePath, localHrefOf } from '../page-context/index.ts';
@@ -214,16 +214,16 @@ function layoutParts(
       : `<nav class="${className}" aria-label="${escapeHtml(site.i18n.text(title))}"><h2 class="tdc-panel-title">${t(title)}</h2><${tag}>${items}</${tag}></nav>`;
   };
   switch (resource.type) {
-    case 'architecture':
-    case 'conventions':
-    case 'guide': {
+    case RESOURCE_TYPE.ARCHITECTURE:
+    case RESOURCE_TYPE.CONVENTIONS:
+    case RESOURCE_TYPE.GUIDE: {
       // Number the sections only when the author did not.
       const numbered = h2.filter((heading) => /^\d/.test(heading.text)).length;
       return ['', numbered * 2 >= h2.length ? '' : 'tdc-numbered'];
     }
-    case 'plan':
-    case 'roadmap':
-    case 'milestones': {
+    case RESOURCE_TYPE.PLAN:
+    case RESOURCE_TYPE.ROADMAP:
+    case RESOURCE_TYPE.MILESTONES: {
       const rows = sectionsOf((target ? renderSource(resource) : out).html)
         .map(([id, html]) => {
           const heading = h2.find((each) => each.id === id);
@@ -244,11 +244,11 @@ function layoutParts(
         rows === ''
           ? ''
           : `<section class="tdc-status-table" aria-labelledby="tdc-status-title"><h2 class="tdc-panel-title" id="tdc-status-title">${t('resource.statusTitle')}</h2><div class="tdc-table-wrap" tabindex="0"><table class="tdc-table"><thead><tr><th scope="col">${t('resource.section')}</th><th scope="col">${t('overview.status')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-      return [table, resource.type === 'roadmap' ? 'tdc-timeline' : ''];
+      return [table, resource.type === RESOURCE_TYPE.ROADMAP ? 'tdc-timeline' : ''];
     }
-    case 'tutorial':
+    case RESOURCE_TYPE.TUTORIAL:
       return [list('resource.steps', true, 'tdc-steps-list'), 'tdc-steps'];
-    case 'changelog':
+    case RESOURCE_TYPE.CHANGELOG:
       return [list('resource.versions', false, 'tdc-versions'), 'tdc-changelog'];
     default:
       return ['', ''];
@@ -267,11 +267,11 @@ function resourceSidebar(site: ISiteContext, path: string): string {
   let html =
     index === undefined
       ? ''
-      : `<a class="tdc-side-overview" href="${url(index)}"${index === path ? ' aria-current="page"' : ''}>${icon('resources')}<span>${site.i18n.t('resources.title')}</span></a>`;
+      : `<a class="tdc-side-overview" href="${url(index)}"${currentAttribute(index === path)}>${icon('resources')}<span>${site.i18n.t('resources.title')}</span></a>`;
   for (const [folder, pages] of byFolder(site)) {
     const items = pages
       .map((page) => {
-        const current = page.path === path ? ' aria-current="page"' : '';
+        const current = currentAttribute(page.path === path);
         return `<li><a href="${url(page.path)}"${current}>${icon('resource', true)}<span>${titleTextHtml(resourceTitle(site.i18n, page.resource))}</span></a></li>`;
       })
       .join('');

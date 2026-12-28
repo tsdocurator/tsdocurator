@@ -43,7 +43,11 @@ export {
 export { environmentHash, manifestText } from './environment/index.ts';
 export {
   ERROR_CODE,
+  EXIT_REASON,
+  JSONRPC_VERSION,
+  METHOD,
   PROTOCOL_VERSION,
+  RUNTIME_KIND,
   type TClientMessage,
   type TEnvironmentHash,
   type TExitReason,

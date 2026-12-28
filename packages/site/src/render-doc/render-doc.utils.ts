@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { TInlineNode } from '@tsdocurator/core/doctree';
+import { NODE_KIND, type TInlineNode } from '@tsdocurator/core/doctree';
 
 /**
  * @summary Writes a code span with enough backticks for the code in it.
@@ -26,5 +26,5 @@ export function codeSpanMarkdown(code: string): string {
  * @returns {boolean} `true` when there is content.
  */
 export function hasContent(nodes: readonly TInlineNode[]): boolean {
-  return nodes.some((node) => node.kind !== 'text' || node.text.trim() !== '');
+  return nodes.some((node) => node.kind !== NODE_KIND.TEXT || node.text.trim() !== '');
 }

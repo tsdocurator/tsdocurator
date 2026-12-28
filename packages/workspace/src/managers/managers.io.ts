@@ -11,6 +11,7 @@ import { join } from 'node:path';
 
 import type { IWorkspaceLayout } from '@tsdocurator/core/plugin';
 
+import { MANAGER, MANIFEST } from './managers.const.ts';
 import { isRecord, readPnpmPackages, referenceFolders, workspacesOf } from './managers.utils.ts';
 
 /**
@@ -59,22 +60,22 @@ export function managerOf(root: string, manifest: unknown): string {
   const match = /^(pnpm|yarn|bun|npm)@(\d+)/.exec(field);
   if (match !== null) {
     if (match[1] === 'yarn') {
-      return match[2] === '1' ? 'yarn-classic' : 'yarn-berry';
+      return match[2] === '1' ? MANAGER.YARN_CLASSIC : MANAGER.YARN_BERRY;
     }
     return match[1] as string;
   }
   if (existsSync(join(root, 'yarn.lock'))) {
     return readFileSync(join(root, 'yarn.lock'), 'utf8').includes('__metadata:')
-      ? 'yarn-berry'
-      : 'yarn-classic';
+      ? MANAGER.YARN_BERRY
+      : MANAGER.YARN_CLASSIC;
   }
   if (existsSync(join(root, '.yarnrc.yml'))) {
-    return 'yarn-berry';
+    return MANAGER.YARN_BERRY;
   }
   if (existsSync(join(root, 'bun.lock')) || existsSync(join(root, 'bun.lockb'))) {
-    return 'bun';
+    return MANAGER.BUN;
   }
-  return 'npm';
+  return MANAGER.NPM;
 }
 
 /**
@@ -85,7 +86,7 @@ export function managerOf(root: string, manifest: unknown): string {
 export function detectPnpm(root: string): IWorkspaceLayout | undefined {
   const file = join(root, 'pnpm-workspace.yaml');
   return existsSync(file)
-    ? { manager: 'pnpm', patterns: readPnpmPackages(readFileSync(file, 'utf8')) }
+    ? { manager: MANAGER.PNPM, patterns: readPnpmPackages(readFileSync(file, 'utf8')) }
     : undefined;
 }
 
@@ -95,7 +96,7 @@ export function detectPnpm(root: string): IWorkspaceLayout | undefined {
  * @returns {IWorkspaceLayout | undefined} The globs of the field and the package manager, or `undefined`.
  */
 export function detectWorkspacesField(root: string): IWorkspaceLayout | undefined {
-  const manifest = readJson(join(root, 'package.json'));
+  const manifest = readJson(join(root, MANIFEST));
   const patterns = workspacesOf(manifest);
   return patterns === undefined ? undefined : { manager: managerOf(root, manifest), patterns };
 }
@@ -107,7 +108,7 @@ export function detectWorkspacesField(root: string): IWorkspaceLayout | undefine
  */
 export function detectReferences(root: string): IWorkspaceLayout | undefined {
   const patterns = referenceFolders(readJson(join(root, 'tsconfig.json')));
-  return patterns.length === 0 ? undefined : { manager: 'typescript', patterns };
+  return patterns.length === 0 ? undefined : { manager: MANAGER.TYPESCRIPT, patterns };
 }
 
 /**
@@ -116,5 +117,5 @@ export function detectReferences(root: string): IWorkspaceLayout | undefined {
  * @returns {IWorkspaceLayout | undefined} The root itself, or `undefined` when it has no `package.json`.
  */
 export function detectPackage(root: string): IWorkspaceLayout | undefined {
-  return existsSync(join(root, 'package.json')) ? { manager: 'none', patterns: ['.'] } : undefined;
+  return existsSync(join(root, MANIFEST)) ? { manager: MANAGER.NONE, patterns: ['.'] } : undefined;
 }

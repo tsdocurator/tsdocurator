@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import type { IBlockTagNode, IDocComment } from '@tsdocurator/core/doctree';
+import { NODE_KIND, TAG, type IBlockTagNode, type IDocComment } from '@tsdocurator/core/doctree';
 
 import { blocksOf, summaryText } from '../render-doc/index.ts';
 import { OBJECT_TEXT } from './doc-blocks.const.ts';
@@ -17,11 +17,16 @@ import { OBJECT_TEXT } from './doc-blocks.const.ts';
  * @returns {string | undefined} The version, or `undefined` when the comment has none.
  */
 export function sinceOf(doc: IDocComment | undefined): string | undefined {
-  const [block] = blocksOf(doc, 'since');
+  const [block] = blocksOf(doc, TAG.SINCE);
   const text =
     block === undefined
       ? ''
-      : summaryText({ kind: 'docComment', body: block.content, blocks: [], range: block.range });
+      : summaryText({
+          kind: NODE_KIND.DOC_COMMENT,
+          body: block.content,
+          blocks: [],
+          range: block.range,
+        });
   return text === '' ? undefined : text;
 }
 
@@ -35,7 +40,7 @@ export function sinceOf(doc: IDocComment | undefined): string | undefined {
  */
 export function bracedText(block: IBlockTagNode): string {
   const text = block.type?.text;
-  if (text === undefined || block.canonicalName !== 'defaultValue' || !OBJECT_TEXT.test(text)) {
+  if (text === undefined || block.canonicalName !== TAG.DEFAULT_VALUE || !OBJECT_TEXT.test(text)) {
     return text ?? '';
   }
   return text === '' ? '{}' : `{ ${text} }`;

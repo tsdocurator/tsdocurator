@@ -6,6 +6,7 @@
  * @author MathAid
  */
 
+import { NODE_KIND } from '../doctree.const.ts';
 import type { IBlockTagNode, IDocComment, TInlineNode } from '../doctree.types.ts';
 import type { IPrintOptions } from './printer.types.ts';
 import { escapeText, printCodeSpan } from './printer.utils.ts';
@@ -40,16 +41,16 @@ export function printInline(nodes: readonly TInlineNode[]): string {
   let out = '';
   for (const node of nodes) {
     switch (node.kind) {
-      case 'text':
+      case NODE_KIND.TEXT:
         out += escapeText(node.text);
         break;
-      case 'codeSpan':
+      case NODE_KIND.CODE_SPAN:
         out += printCodeSpan(node.code);
         break;
-      case 'inlineTag':
+      case NODE_KIND.INLINE_TAG:
         out += node.content === '' ? `{@${node.name}}` : `{@${node.name} ${node.content}}`;
         break;
-      case 'codeFence': {
+      case NODE_KIND.CODE_FENCE: {
         if (!node.fenced) {
           out += node.code;
           break;
@@ -90,15 +91,16 @@ function printBlock(block: IBlockTagNode): string {
   }
   // A reference read from a code span (`@see \`Foo\``) is already in the content.
   const first = block.content[0];
-  const inContent = first?.kind === 'codeSpan' && first.code.trim() === block.reference?.text;
+  const inContent =
+    first?.kind === NODE_KIND.CODE_SPAN && first.code.trim() === block.reference?.text;
   if (block.reference !== undefined && !inContent) {
     head += ` ${block.reference.text}`;
   }
   const content = printInline(block.content);
-  const startsWithCode = first?.kind === 'codeFence';
+  const startsWithCode = first?.kind === NODE_KIND.CODE_FENCE;
   if (block.title !== undefined) {
     // With no fenced code, only a JSDoc caption keeps the title apart from the code.
-    const fenced = first?.kind === 'codeFence' && first.fenced;
+    const fenced = first?.kind === NODE_KIND.CODE_FENCE && first.fenced;
     const title = fenced ? block.title : `<caption>${block.title}</caption>`;
     return content === '' ? `${head}\n${title}` : `${head}\n${title}\n${content}`;
   }

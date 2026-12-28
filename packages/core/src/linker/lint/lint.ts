@@ -6,8 +6,11 @@
  * @author MathAid
  */
 
+import { REFERENCE_SYNTAX, TAG } from '../../doctree/doctree.const.ts';
 import { formatReference, parseReference } from '../../doctree/reference/index.ts';
+import { DIAGNOSTIC_SOURCE } from '../../model/linked/linked.const.ts';
 import type { IDocModel, IModelDiagnostic } from '../../model/linked/linked.types.ts';
+import { MODIFIER, SEVERITY, SYMBOL_KIND } from '../../model/model.const.ts';
 import { at, isPublic } from './lint.utils.ts';
 
 /**
@@ -41,14 +44,15 @@ export function lintModel(model: IDocModel): IModelDiagnostic[] {
   const problems: IModelDiagnostic[] = [];
   for (const symbol of Object.values(model.symbols)) {
     const parent = symbol.parent === undefined ? undefined : model.symbols[symbol.parent];
-    const hidden = symbol.modifiers.includes('private') || symbol.modifiers.includes('protected');
+    const hidden =
+      symbol.modifiers.includes(MODIFIER.PRIVATE) || symbol.modifiers.includes(MODIFIER.PROTECTED);
     const visible = parent === undefined ? isPublic(symbol) : isPublic(parent) && !hidden;
-    if (visible && symbol.doc === undefined && symbol.kind !== 'constructor') {
+    if (visible && symbol.doc === undefined && symbol.kind !== SYMBOL_KIND.CONSTRUCTOR) {
       problems.push(
         at(
           symbol,
           'missing-doc',
-          'warning',
+          SEVERITY.WARNING,
           `The public ${symbol.kind} "${symbol.name}" has no doc comment.`,
         ),
       );
@@ -57,7 +61,7 @@ export function lintModel(model: IDocModel): IModelDiagnostic[] {
     const signatures = symbol.signatures ?? [];
     for (const signature of signatures) {
       const doc = signature.doc ?? (signatures.length === 1 ? symbol.doc : undefined);
-      const params = doc?.blocks.filter((block) => block.canonicalName === 'param') ?? [];
+      const params = doc?.blocks.filter((block) => block.canonicalName === TAG.PARAM) ?? [];
       if (params.length === 0) {
         continue;
       }
@@ -75,7 +79,7 @@ export function lintModel(model: IDocModel): IModelDiagnostic[] {
             at(
               symbol,
               'unknown-param',
-              'warning',
+              SEVERITY.WARNING,
               `"${symbol.name}" documents the parameter "${name}", which the signature does not have.`,
             ),
           );
@@ -88,7 +92,7 @@ export function lintModel(model: IDocModel): IModelDiagnostic[] {
               at(
                 symbol,
                 'missing-param',
-                'warning',
+                SEVERITY.WARNING,
                 `"${symbol.name}" documents some parameters, but not "${name}".`,
               ),
             );
@@ -98,12 +102,15 @@ export function lintModel(model: IDocModel): IModelDiagnostic[] {
     }
     for (const link of symbol.links) {
       const parsed = parseReference(link.text).reference;
-      if (parsed !== undefined && (parsed.syntax === 'tsdoc' || parsed.syntax === 'jsdoc')) {
+      if (
+        parsed !== undefined &&
+        (parsed.syntax === REFERENCE_SYNTAX.TSDOC || parsed.syntax === REFERENCE_SYNTAX.JSDOC)
+      ) {
         problems.push({
-          source: 'lint',
+          source: DIAGNOSTIC_SOURCE.LINT,
           code: 'reference-syntax',
-          severity: 'info',
-          message: `"${link.text}" uses the ${parsed.syntax === 'tsdoc' ? 'TSDoc' : 'JSDoc'} form. The Javadoc form is "${formatReference(parsed)}".${parsed.overloadIndex === undefined ? '' : ' Name the overload by its parameter types, for example "name(string)".'}`,
+          severity: SEVERITY.INFO,
+          message: `"${link.text}" uses the ${parsed.syntax === REFERENCE_SYNTAX.TSDOC ? 'TSDoc' : 'JSDoc'} form. The Javadoc form is "${formatReference(parsed)}".${parsed.overloadIndex === undefined ? '' : ' Name the overload by its parameter types, for example "name(string)".'}`,
           project: symbol.project,
           file: link.file,
           line: link.line,

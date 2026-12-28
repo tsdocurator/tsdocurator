@@ -7,9 +7,10 @@
  */
 
 import type { IExampleFile } from '../examples/examples.types.ts';
-import type { IProjectExtraction, ITypeData } from '../model.types.ts';
+import type { IProjectExtraction, ITypeData, TSeverity } from '../model.types.ts';
 import type { ILandingFile, IResource } from '../resources/resources.types.ts';
 import type { IModuleTree, IProjectInfo, TModuleId } from '../workspace/workspace.types.ts';
+import type { DIAGNOSTIC_SOURCE, PROJECT_STATUS } from './linked.const.ts';
 
 /**
  * @summary The id of a symbol in the linked model: a reference in the Javadoc form, such as `@fx/lib:PriorityQueue#peek`.
@@ -108,6 +109,12 @@ export interface IDocSymbol extends Omit<ITypeData, 'links'> {
 }
 
 /**
+ * @summary The result of a project in the model.
+ * @public
+ */
+export type TProjectStatus = (typeof PROJECT_STATUS)[keyof typeof PROJECT_STATUS];
+
+/**
  * @summary One project of the linked model.
  * @public
  */
@@ -115,7 +122,7 @@ export interface IProjectModel {
   /** The project, as discovery found it. */
   readonly info: IProjectInfo;
   /** `documented`, `failed` (compile errors or no usable TypeScript), or `skipped` (ignored role or no config). */
-  readonly status: 'documented' | 'failed' | 'skipped';
+  readonly status: TProjectStatus;
   /** The TypeScript version that read the project, when it was read. */
   readonly typescriptVersion?: string;
   /** The module tree, with symbol references in place of provisional ids, for a documented project. */
@@ -132,8 +139,7 @@ export interface IProjectModel {
  * links. `example`: the example files, their format and their links.
  * @public
  */
-export type TDiagnosticSource =
-  'program' | 'doc' | 'workspace' | 'link' | 'lint' | 'resource' | 'example';
+export type TDiagnosticSource = (typeof DIAGNOSTIC_SOURCE)[keyof typeof DIAGNOSTIC_SOURCE];
 
 /**
  * @summary One problem of the whole build, in one shape for all sources.
@@ -145,7 +151,7 @@ export interface IModelDiagnostic {
   /** The code of the problem, for example `unresolved-link` or `TS2322`. */
   readonly code: string;
   /** `error`, `warning`, or `info` for a suggestion. */
-  readonly severity: 'error' | 'warning' | 'info';
+  readonly severity: TSeverity;
   /** The text for the user. */
   readonly message: string;
   /** The project, when the problem belongs to one. */
