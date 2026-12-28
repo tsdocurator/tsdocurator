@@ -26,21 +26,21 @@
  * @author MathAid
  */
 
-export { runDoctor, type TDoctorCode, type IDoctorFinding } from './doctor.ts';
-export { extractProject, type IProjectRequest } from './extract-project.ts';
-export { extractProjects, type IPoolOptions } from './pool.ts';
+export { runDoctor, type TDoctorCode, type IDoctorFinding } from './doctor/index.ts';
+export { extractProject, type IProjectRequest } from './extract-project/index.ts';
+export { extractProjects, type IPoolOptions } from './pool/index.ts';
 export { createProjectProgram, type IProjectProgram } from './program.ts';
 export {
   findTsdocFile,
   readProjectTags,
   type IProjectTags,
   type IProjectTagsOptions,
-} from './tsdoc.ts';
+} from './tsdoc/index.ts';
 export {
   TypeScriptLoadError,
   loadTypeScript,
   type ILoadOptions,
   type ILoadedTypeScript,
   type TTypeScriptLoadErrorCode,
-} from './typescript.ts';
-export type { IWorkerReply, IWorkerTask } from './worker.ts';
+} from './typescript/index.ts';
+export type { IWorkerReply, IWorkerTask } from './pool/pool.worker.ts';

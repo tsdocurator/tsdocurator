@@ -29,14 +29,19 @@
  * @author MathAid
  */
 
-export { discoverWorkspace, type IDiscoverOptions } from './discover.ts';
+export { discoverWorkspace, type IDiscoverOptions } from './discover/index.ts';
 export {
   DEFAULT_CONDITIONS,
   resolveEntryPoints,
   type IEntryPoint,
   type IEntryResult,
-} from './entries.ts';
-export { APP_FILE, folderEntries, isAppProject } from './folder.ts';
-export { expandWorkspaceGlobs, globToRegExp } from './glob.ts';
-export { BUILT_IN_WORKSPACES, readPnpmPackages } from './managers.ts';
-export { DEFAULT_BARRELS, DEFAULT_EXCLUDES, buildModuleTree, type ITreeOptions } from './tree.ts';
+} from './entries/index.ts';
+export { APP_FILE, folderEntries, isAppProject } from './folder/index.ts';
+export { expandWorkspaceGlobs, globToRegExp } from './glob/index.ts';
+export { BUILT_IN_WORKSPACES, readPnpmPackages } from './managers/index.ts';
+export {
+  DEFAULT_BARRELS,
+  DEFAULT_EXCLUDES,
+  buildModuleTree,
+  type ITreeOptions,
+} from './tree/index.ts';

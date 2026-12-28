@@ -32,9 +32,9 @@ export {
   checkContentServer,
   type IContentCheck,
   type IContentCheckOptions,
-} from './conformance.ts';
+} from './conformance/index.ts';
 export {
   protectedContent,
   type IProtectedContentOptions,
   type TProtectedContentHandler,
-} from './middleware.ts';
+} from './middleware/index.ts';

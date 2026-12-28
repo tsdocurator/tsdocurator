@@ -22,7 +22,7 @@ import {
   buildTheme,
   type IIconEntry,
 } from '../src/index.ts';
-import { checkTokens } from '../src/webkrnl.ts';
+import { checkTokens } from '../src/webkrnl/index.ts';
 
 /**
  * @summary Returns a color as a hex color: a translucent `rgba()` color is mixed over a background.

@@ -16,7 +16,7 @@
  * @author MathAid
  */
 
-export { DEFAULT_ACCENTS, appearanceCss, type IAccent } from './appearance.ts';
+export { DEFAULT_ACCENTS, appearanceCss, type IAccent } from './appearance/index.ts';
 export {
   APPEARANCE_STORAGE_KEY,
   GOOGLE_FONTS_HREF,
@@ -24,7 +24,7 @@ export {
   buildTheme,
   type IBuiltTheme,
   type IThemeOptions,
-} from './build.ts';
+} from './theme.ts';
 export {
   DEFAULT_ICONS,
   DEFAULT_ICON_SOURCE,
@@ -33,6 +33,6 @@ export {
   type IBuiltIcons,
   type IIconEntry,
   type IIconOptions,
-} from './icons.ts';
-export { DOCS_TOKENS, glassCss } from './tokens.ts';
-export { type ITokenModes, type ITokenSet } from './webkrnl.ts';
+} from './icons/index.ts';
+export { DOCS_TOKENS, glassCss } from './tokens/index.ts';
+export type { ITokenModes, ITokenSet } from './webkrnl/index.ts';
