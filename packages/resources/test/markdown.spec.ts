@@ -121,6 +121,16 @@ describe('renderMarkdown', () => {
 });
 
 describe('markdownLinks', () => {
+  it('takes the title from the alternative text of a logo in the heading', () => {
+    const source =
+      '# <picture><source media="(prefers-color-scheme: dark)" srcset="dark.svg"><img src="light.svg" alt="Q &amp; A" height="64"></picture>\n\nText.\n';
+    expect(markdownLinks(source).title).toBe('Q & A');
+    const out = renderMarkdown(source, { dropTitle: true });
+    expect(out.title).toBe('Q & A');
+    expect(out.html).toBe('<p>Text.</p>\n');
+    expect(renderMarkdown('# <img src="light.svg"> Queue\n').title?.trim()).toBe('Queue');
+  });
+
   it('lists the addresses, the references and the title, with their lines', () => {
     const scan = markdownLinks(
       '# The title\n\n[a](a.md)\n\n![b](b.png)\n\n<img src="c.svg">\n\n{@link Queue}\n\n```md\n[no](no.md)\n```\n',

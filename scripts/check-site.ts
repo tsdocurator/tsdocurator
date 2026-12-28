@@ -12,6 +12,8 @@
  *
  * Then it checks that the code blocks have colors, also with the forced colors of Windows, that
  * the heading of a page stays in view, and that the footer is never above the end of the window.
+ * It also uses the Appearance panel as a reader does, and changes the colors and the contrast of
+ * the device: with "System", the page follows both.
  *
  * ```text
  *   sizes:  desktop 1920x1080 (the deck draws 4K at this size)  tablet 1024x768
@@ -630,6 +632,136 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
 }
 
 /**
+ * @summary What the Appearance panel and the colors of the page say.
+ */
+interface IAppearance {
+  /** The color scheme that the panel shows: `light`, `dark` or `system`. */
+  readonly scheme: string | undefined;
+  /** `true` when the panel shows high contrast. */
+  readonly contrast: boolean | undefined;
+  /** `true` when the panel shows liquid glass. */
+  readonly glass: boolean | undefined;
+  /** The accent and the color of the page. */
+  readonly colors: string;
+  /** The color of the panels. It is translucent with liquid glass. */
+  readonly panel: string;
+  /** The surfaces that the panel shows: `flat`, `outlined` or `raised`. */
+  readonly surfaces: string | undefined;
+  /** `true` when the reader can pick raised surfaces. */
+  readonly canRaise: boolean;
+  /** `true` when the rail has a shadow. */
+  readonly shadow: boolean;
+}
+
+/**
+ * @summary Finds the cases in which the Appearance panel, the page and the device do not agree.
+ * @description
+ * The device is light and has normal contrast at first. With "System", the page follows the color
+ * scheme and the contrast of the device, also when the reader has another accent, raised surfaces
+ * and liquid glass (Q-41, Q-43, B-012).
+ * @param {Browser} browser The browser.
+ * @param {string} address The page, over HTTP.
+ * @returns {Promise<string[]>} One line for each problem.
+ */
+async function checkAppearance(browser: Browser, address: string): Promise<string[]> {
+  const problems: string[] = [];
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+    contrast: 'no-preference',
+    reducedMotion: 'reduce',
+  });
+  await shareFonts(context);
+  const page = await context.newPage();
+  const read = (): Promise<IAppearance> =>
+    page.evaluate(async () => {
+      // The page hears of a change of the device before the next frame.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const isOn = (name: string): boolean | undefined =>
+        document.querySelector<HTMLInputElement>(`input[data-option="${name}"]`)?.checked;
+      const style = getComputedStyle(document.documentElement);
+      return {
+        scheme: document.querySelector<HTMLInputElement>('[data-option="colorScheme"]:checked')
+          ?.value,
+        contrast: isOn('contrast'),
+        glass: isOn('glass'),
+        colors: ['primary', 'page']
+          .map((name) => style.getPropertyValue(`--ds-color-${name}`))
+          .join(' '),
+        panel: style.getPropertyValue('--ds-color-panel'),
+        surfaces: document.querySelector<HTMLInputElement>('[data-option="surfaces"]:checked')
+          ?.value,
+        canRaise:
+          document.querySelector('[data-option="surfaces"][value="raised"]:enabled') !== null,
+        shadow:
+          getComputedStyle(document.querySelector('.tdc-rail') as Element).boxShadow !== 'none',
+      };
+    });
+  const pick = (value: string): Promise<void> =>
+    page.locator(`label:has([data-option="colorScheme"][value="${value}"])`).click();
+  const same = (what: string, found: unknown, wanted: unknown): void => {
+    if (JSON.stringify(found) !== JSON.stringify(wanted)) {
+      problems.push(`${what}: ${JSON.stringify(found)}, not ${JSON.stringify(wanted)}`);
+    }
+  };
+  await page.goto(address, { waitUntil: 'networkidle' });
+  const start = await read();
+  same('the first choice', [start.scheme, start.contrast, start.glass], ['system', false, false]);
+  const hints = await page
+    .locator('label:has([data-option="colorScheme"][value="system"])')
+    .evaluate((label) => [
+      label.getAttribute('title'),
+      label.querySelector('input')?.getAttribute('title'),
+    ]);
+  if (!hints[0] || hints[0] !== hints[1]) {
+    problems.push('"System" has no tooltip, or its radio button has another one');
+  }
+
+  await page.emulateMedia({ contrast: 'more' });
+  const high = await read();
+  same('high contrast on the device', [high.contrast, high.colors !== start.colors], [true, true]);
+  await page.emulateMedia({ contrast: 'no-preference' });
+
+  // Another accent, raised surfaces and liquid glass, which high contrast must not have.
+  await page.locator('.tdc-swatches label').last().click();
+  await page.locator('label:has([data-option="surfaces"][value="raised"])').click();
+  await page.locator('input[data-option="glass"]').click();
+  const glass = await read();
+  same('liquid glass', [glass.scheme, glass.contrast, glass.glass], ['system', false, true]);
+  same('raised', [glass.surfaces, glass.canRaise, glass.shadow], ['raised', true, true]);
+  await page.emulateMedia({ contrast: 'more' });
+  same(
+    'high contrast on the device wins over the accent, the shadow and the glass',
+    await read(),
+    high,
+  );
+  same('no shadows', [high.surfaces, high.canRaise, high.shadow], ['outlined', false, false]);
+  await page.emulateMedia({ contrast: 'no-preference' });
+  same('normal contrast on the device', await read(), glass);
+
+  await pick('dark');
+  const dark = await read();
+  same('dark', [dark.scheme, dark.colors !== glass.colors], ['dark', true]);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await pick('light');
+  same('light on a dark device', await read(), { ...glass, scheme: 'light' });
+  await page.reload({ waitUntil: 'networkidle' });
+  same('light on the next page', (await read()).scheme, 'light');
+
+  // "System" gives the contrast back to the device too. High contrast turned the glass off.
+  await page.locator('input[data-option="contrast"]').click();
+  same('high contrast', (await read()).contrast, true);
+  await pick('system');
+  const system = await read();
+  same('system', [system.scheme, system.contrast], ['system', false]);
+  same('system on a dark device', system.colors, dark.colors);
+  await page.reload({ waitUntil: 'networkidle' });
+  same('system on the next page', await read(), system);
+  await context.close();
+  return problems;
+}
+
+/**
  * @summary Runs the check: reads the arguments, serves the site, checks every page view, and writes the report and the review page.
  * @returns {Promise<number>} The exit code: 0 when every page view passes, 1 when one fails, 2 for wrong arguments.
  */
@@ -663,6 +795,7 @@ async function main(): Promise<number> {
   let search: ISearchTiming | undefined;
   let colors: readonly number[];
   let frame: readonly string[];
+  let appearance: readonly string[];
   try {
     // Each size and theme has its own browser context, so a few of them can run together.
     const views = THEMES.flatMap((theme) => SIZES.map((size) => ({ theme, size })));
@@ -727,6 +860,8 @@ async function main(): Promise<number> {
       browser,
       pages.map((path) => `${server.url}${path}`),
     );
+    appearance =
+      pages[0] === undefined ? [] : await checkAppearance(browser, `${server.url}${pages[0]}`);
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
     search =
       searchPage === undefined
@@ -777,7 +912,19 @@ async function main(): Promise<number> {
       .map((problem) => `\n     ${problem}`)
       .join('')}`,
   );
-  return failed.length > 0 || slow || isPlain || isIconHidden || frame.length > 0 ? 1 : 0;
+  console.log(
+    `${appearance.length > 0 ? 'FAIL' : 'ok  '} the Appearance panel works, and "System" follows the device${appearance
+      .map((problem) => `\n     ${problem}`)
+      .join('')}`,
+  );
+  return failed.length > 0 ||
+    slow ||
+    isPlain ||
+    isIconHidden ||
+    frame.length > 0 ||
+    appearance.length > 0
+    ? 1
+    : 0;
 }
 
 process.exitCode = await main();

@@ -639,35 +639,49 @@ function tocHtml(entries: readonly ITocEntry[]): string {
 }
 
 /**
+ * @summary What a choice of the Appearance panel can have beside its text.
+ */
+interface IChoiceExtras {
+  /** The color of an accent. The choice is then a circle in this color. */
+  readonly swatch?: string;
+  /** What the choice does. It is the tooltip of the choice, and screen readers say it too. */
+  readonly hint?: string;
+}
+
+/**
  * @summary Writes one group of choices of the Appearance panel, as radio buttons.
+ * @description
+ * The label shows a hint as its tooltip. The radio button has the same `title`, because a screen
+ * reader takes the description of a control from the control, and not from its label.
  * @param {string} option The option name, for example `textStyle`.
  * @param {string} label The text of the group.
  * @param {string} groupIcon The icon name of the group.
- * @param {ReadonlyArray<readonly [value: string, text: string, swatch?: string]>} choices The values, their texts and, for accents, their colors.
+ * @param {ReadonlyArray<readonly [value: string, text: string, extras?: IChoiceExtras]>} choices The values, their texts and what else they have.
  * @returns {string} The HTML.
  */
 function choicesHtml(
   option: string,
   label: string,
   groupIcon: string,
-  choices: ReadonlyArray<readonly [value: string, text: string, swatch?: string]>,
+  choices: ReadonlyArray<readonly [value: string, text: string, extras?: IChoiceExtras]>,
 ): string {
   const id = `tdc-option-${option}`;
   const items = choices
-    .map(([value, text, swatch]) => {
-      const input = `<input type="radio" name="${id}" value="${escapeHtml(value)}" data-option="${option}">`;
+    .map(([value, text, { swatch, hint } = {}]) => {
+      const tooltip = hint === undefined ? '' : ` title="${escapeHtml(hint)}"`;
+      const input = `<input type="radio" name="${id}" value="${escapeHtml(value)}" data-option="${option}"${tooltip}>`;
       return swatch === undefined
-        ? `<label>${input}${escapeHtml(text)}</label>`
+        ? `<label${tooltip}>${input}${escapeHtml(text)}</label>`
         : `<label style="--tdc-swatch:${escapeHtml(swatch)}" title="${escapeHtml(text)}">${input}<span class="tdc-visually-hidden">${escapeHtml(text)}</span></label>`;
     })
     .join('');
-  const kind = choices.some(([, , swatch]) => swatch !== undefined) ? ' tdc-swatches' : '';
+  const kind = choices.some(([, , extras]) => extras?.swatch !== undefined) ? ' tdc-swatches' : '';
   return `<div class="tdc-option tdc-option-group" role="radiogroup" aria-labelledby="${id}"><span class="tdc-option-label" id="${id}">${icon(groupIcon)}${escapeHtml(label)}</span><div class="tdc-choices${kind}">${items}</div></div>`;
 }
 
 /**
  * @summary Writes one switch of the Appearance panel.
- * @param {string} option The option name, for example `dark`.
+ * @param {string} option The option name, for example `glass`.
  * @param {string} label The text of the switch.
  * @param {string} switchIcon The icon name.
  * @returns {string} The HTML.
@@ -681,8 +695,9 @@ function switchHtml(option: string, label: string, switchIcon: string): string {
  *
  * @description
  * The panel has the text size, the text style, the accent of the runtime set, the
- * surfaces, dark mode, liquid glass, high contrast and the layout width. It is hidden in
- * the HTML, because its controls need the base script, which shows it.
+ * surfaces, the color scheme (light, dark or system), liquid glass, high contrast and the
+ * layout width. It is hidden in the HTML, because its controls need the base script, which
+ * shows it.
  *
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML.
@@ -693,7 +708,7 @@ function appearanceHtml(site: ISiteContext): string {
   const accents = Object.entries(site.accents).map(([name, accent]) => {
     const key = `accent.${name}`;
     const label = text(key);
-    return [name, label === key ? accent.label : label, accent.light] as const;
+    return [name, label === key ? accent.label : label, { swatch: accent.light }] as const;
   });
   return `<section class="tdc-appearance" aria-labelledby="tdc-appearance-title" hidden>
 <h2 class="tdc-panel-title" id="tdc-appearance-title">${icon('appearance')}${site.i18n.t('appearance.title')}</h2>
@@ -707,9 +722,13 @@ ${choicesHtml('accent', text('appearance.accent'), 'accent', accents)}
 ${choicesHtml('surfaces', text('appearance.surfaces'), 'surfaces', [
   ['flat', text('appearance.flat')],
   ['outlined', text('appearance.outlined')],
-  ['raised', text('appearance.raised')],
+  ['raised', text('appearance.raised'), { hint: text('appearance.raisedHint') }],
 ])}
-${switchHtml('dark', text('appearance.darkMode'), 'dark-mode')}
+${choicesHtml('colorScheme', text('appearance.colorScheme'), 'dark-mode', [
+  ['light', text('appearance.light')],
+  ['dark', text('appearance.dark')],
+  ['system', text('appearance.system'), { hint: text('appearance.systemHint') }],
+])}
 ${switchHtml('glass', text('appearance.liquidGlass'), 'liquid-glass')}
 ${switchHtml('contrast', text('appearance.highContrast'), 'high-contrast')}
 ${choicesHtml('width', text('appearance.layoutWidth'), 'layout-width', [

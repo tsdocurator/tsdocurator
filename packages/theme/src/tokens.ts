@@ -44,7 +44,8 @@ import { checkTokens, type ITokenSet } from './webkrnl.ts';
  * `base` is the light theme. `modes.dark` is the dark theme with liquid glass,
  * `modes.contrast` the light high-contrast theme and `modes.darkContrast` the dark
  * high-contrast theme. WebKrnl puts a mode over the base: the dark high-contrast mode
- * resets the glass and the gradient, because the dark mode sets them.
+ * resets the glass and the gradient, because the dark mode sets them. The two high-contrast
+ * modes have no shadows (Q-43): the borders show where a surface ends.
  *
  * The font stacks are the faces of the deck with fallbacks: Instrument Serif for headings,
  * Wire One for body text (R-29) and JetBrains Mono for code. Code colors are VS Code

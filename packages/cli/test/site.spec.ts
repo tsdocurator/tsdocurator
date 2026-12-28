@@ -435,7 +435,7 @@ describe('the Appearance panel, header links, social links, news and the enhance
       'fontScale',
       'textStyle',
       'surfaces',
-      'dark',
+      'colorScheme',
       'glass',
       'contrast',
       'width',
@@ -443,6 +443,13 @@ describe('the Appearance panel, header links, social links, news and the enhance
       expect(html).toContain(`data-option="${option}"`);
     }
     expect(html).toContain('<label style="--tdc-swatch:#4a55ad" title="Periwinkle">');
+    // Light, dark and system, and the tooltip of "System" is also the description of its button (Q-41).
+    expect(
+      [...html.matchAll(/value="(\w+)" data-option="colorScheme"/g)].map(([, name]) => name),
+    ).toEqual(['light', 'dark', 'system']);
+    expect(html).toMatch(
+      /<label title="(Uses the light or dark colors of your device\.[^"]+Windows[^"]+)"><input [^>]*value="system" data-option="colorScheme" title="\1">System<\/label>/,
+    );
     expect(html).toContain(
       '<a class="tdc-sheet-open" href="#tdc-rail" aria-label="Contents and appearance">',
     );

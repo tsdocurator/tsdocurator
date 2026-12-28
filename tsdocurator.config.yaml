@@ -1,12 +1,21 @@
 # yaml-language-server: $schema=./packages/cli/schema/config.schema.json
 # The docs of tsdocurator, made by tsdocurator: `pnpm self:docs`.
 title: tsdocurator
-out: .docs
+# `pnpm self:docs:serve` and the CI read the site from this folder too.
+out: .docs/tsdocurator
 workspace:
   roles:
     # The lint rules of this repository. Nobody installs them.
     'tools/*': ignored
 site:
+  # The name is a part of the logo, so the header shows no title beside it.
+  logo:
+    file: brand/logo.svg
+    dark: brand/logo-dark.svg
+    title: false
+  favicon:
+    file: brand/mark.svg
+    dark: brand/mark-dark.svg
   source: https://github.com/tsdocurator/tsdocurator/blob/{commit}/{file}#L{line}
   social:
     repository: https://github.com/tsdocurator/tsdocurator

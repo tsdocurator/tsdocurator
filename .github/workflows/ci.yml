@@ -130,7 +130,7 @@ jobs:
       - run: pnpm self:docs:lint --strict
       # The docs of tsdocurator in Chrome, as the docs of WebKrnl in the job "webkrnl".
       - run: pnpm self:docs:build
-      - run: pnpm check:site --site .docs --out "$RUNNER_TEMP/self-check"
+      - run: pnpm check:site --site .docs/tsdocurator --out "$RUNNER_TEMP/self-check"
 
   apps:
     name: Framework projects (${{ matrix.frameworks }})

@@ -1541,6 +1541,12 @@
     outline-offset: 2px;
   }
 
+  /* A choice that the theme does not have now, such as raised surfaces in high contrast. */
+  .tdc-choices label:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .tdc-swatches label {
     inline-size: 1.5rem;
     block-size: 1.5rem;
@@ -1598,6 +1604,11 @@
    * accent can be almost the color of the page. The ring of the selected one is thicker.
    */
   @media (forced-colors: active) {
+    .tdc-choices label:has(input:disabled) {
+      opacity: 1;
+      color: GrayText;
+    }
+
     .tdc-swatches label {
       border: 1px solid ButtonText;
       padding: 3px;

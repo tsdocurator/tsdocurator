@@ -333,14 +333,14 @@ Browsers restrict pages opened from `file://`: Chrome blocks ES modules, `fetch`
 | Reader option  | Source                                   | Note                                                        |
 | -------------- | ---------------------------------------- | ----------------------------------------------------------- |
 | Text size      | WebKrnl `fontScale`                      |                                                             |
-| Dark mode      | WebKrnl `colorScheme`                    |                                                             |
-| High contrast  | WebKrnl `contrast`                       |                                                             |
+| Color scheme   | WebKrnl `colorScheme`                    | light, dark or system. System also gives the contrast back to the device (Q-41). |
+| High contrast  | WebKrnl `contrast`                       | A choice that is the same as the device is saved as `system`, so the page follows the device. |
 | Reduced motion | WebKrnl `reducedMotion`                  |                                                             |
 | Density        | WebKrnl `density`                        |                                                             |
 | Layout width   | tsdocurator extension                       | Separate from density                                       |
 | Text style     | tsdocurator extension                       |                                                             |
 | Accent         | tsdocurator extension                       | From the runtime set                                        |
-| Surfaces       | tsdocurator extension                       | flat, outlined, raised                                      |
+| Surfaces       | tsdocurator extension                       | flat, outlined, raised. High contrast has no shadows, so raised is not available there (Q-43). |
 | Liquid glass   | tsdocurator extension                       | Independent toggle. It cannot be on with high contrast: turning one on turns the other off. |
 
 The extensions live in a tsdocurator layer over `@webkrnl/branding` (extra preference keys and token modes), so they can be moved into WebKrnl later.

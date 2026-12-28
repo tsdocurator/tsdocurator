@@ -15,7 +15,7 @@ The repository is [tsdocurator/tsdocurator](https://github.com/tsdocurator/tsdoc
 
 - **The organization has the name of the scope.** GitHub Packages takes `@tsdocurator/*` only from an owner with the name `tsdocurator`.
 - **Every package has the address of the repository** in `repository`. GitHub Packages and npm compare it with the repository of the workflow, so change both together.
-- **Nobody checked trademarks.** The name has "tsdoc" in it, and TSDoc is a standard of Microsoft ([`NAMES.md`](NAMES.md)). Check this before the first publish.
+- **The owner checked the name** on 2026-12-28, in trademarks and in code ([`NAMES.md`](NAMES.md)).
 
 ## Before each publish
 
@@ -125,11 +125,11 @@ It ends with exit code 1 while something is not ready, such as a version that is
 
 ## The docs of tsdocurator
 
-| Command                | Does                                                      |
-| ---------------------- | --------------------------------------------------------- |
-| `pnpm self:docs`       | Builds the docs of this repository, and serves them       |
-| `pnpm self:docs:build` | Builds them in `.docs/`, which Git ignores                |
-| `pnpm self:docs:serve` | Serves `.docs/`                                           |
-| `pnpm self:docs:lint`  | Finds the problems of the comments and the documents      |
+| Command                | Does                                                         |
+| ---------------------- | ------------------------------------------------------------ |
+| `pnpm self:docs`       | Builds the docs of this repository, and serves them          |
+| `pnpm self:docs:build` | Builds them in `.docs/tsdocurator/`, which Git ignores       |
+| `pnpm self:docs:serve` | Serves `.docs/tsdocurator/`                                  |
+| `pnpm self:docs:lint`  | Finds the problems of the comments and the documents         |
 
-The config is `tsdocurator.config.yaml` in the root. The folder is `.docs/` and not `docs/`, because `docs/` has these documents.
+The config is `tsdocurator.config.yaml` in the root, and its `out` is the folder of the site. The site is in `.docs/` and not in `docs/`, because `docs/` has these documents.

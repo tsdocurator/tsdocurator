@@ -28,6 +28,7 @@
  */
 
 import MarkdownIt from 'markdown-it';
+import { unescapeAll } from 'markdown-it/lib/common/utils.mjs';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 
@@ -205,7 +206,7 @@ export function slugify(text: string): string {
 }
 
 /**
- * @summary Returns the plain text of inline tokens.
+ * @summary Returns the plain text of inline tokens. An image gives its alternative text.
  * @param {readonly Token[]} tokens The children of an inline token.
  * @returns {string} The text.
  * @internal
@@ -225,6 +226,11 @@ export function plainText(tokens: readonly Token[]): string {
       }
       if (token.type === 'softbreak' || token.type === 'hardbreak') {
         return ' ';
+      }
+      if (token.type === 'html_inline') {
+        // A heading can be a logo, for example in a `<picture>` with an image for dark colors.
+        const alt = /^<img\s[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(token.content);
+        return unescapeAll(alt?.[1] ?? alt?.[2] ?? '');
       }
       return '';
     })

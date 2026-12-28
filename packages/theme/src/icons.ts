@@ -213,7 +213,7 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = {
   accent: 'marker',
   /** The surfaces setting. */
   surfaces: 'stack',
-  /** The dark mode setting. */
+  /** The color scheme setting. */
   'dark-mode': 'theme',
   /** The liquid glass setting. */
   'liquid-glass': 'drop',

@@ -41,7 +41,7 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
    - Footer: copyright and license.
 4. **Right rail:**
    - *On this page:* Overview, Signature, Constructor, Methods (with each method), Playground, News.
-   - *Appearance* panel: text size, text style (regular, italic, bold), accent, surfaces (flat, outlined, raised), dark mode, liquid glass, high contrast, layout width (compact, comfort, wide).
+   - *Appearance* panel: text size, text style (regular, italic, bold), accent, surfaces (flat, outlined, raised), color scheme (light, dark, system), liquid glass, high contrast, layout width (compact, comfort, wide).
 
 "Titular components are icons": each section heading carries an icon.
 
@@ -50,12 +50,12 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
 | Option        | Values                      | WebKrnl `AppearancePreferences` |
 | ------------- | --------------------------- | ------------------------------- |
 | Text size     | slider                      | `fontScale` (0.875 – 1.5)       |
-| Dark mode     | on/off (and system)         | `colorScheme`                   |
+| Color scheme  | light, dark, system         | `colorScheme`                   |
 | High contrast | on/off (and system)         | `contrast`                      |
 | Layout width  | compact, comfort, wide      | none: tsdocurator extension, separate from `density` |
 | Text style    | regular, italic, bold       | none                            |
 | Accent        | color choice                | none                            |
-| Surfaces      | flat, outlined, raised      | none                            |
+| Surfaces      | flat, outlined, raised (not with high contrast) | none        |
 | Liquid glass  | on/off; turns off high contrast | none: tsdocurator extension      |
 | Reduced motion| (not in the deck)           | `reducedMotion`                 |
 

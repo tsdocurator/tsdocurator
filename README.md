@@ -1,4 +1,4 @@
-# tsdocurator
+# <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo.svg" alt="tsdocurator" height="64"></picture>
 
 > **Status: in development.** The milestones up to M12 are built ([`docs/MILESTONES.md`](docs/MILESTONES.md)). The packages are not published yet. Open questions are in [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 
@@ -32,7 +32,7 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 - API pages, hierarchy and "Use" pages, an A–Z index and a deprecated list
 - Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
 - Internationalization and localization of all text, with ICU messages
-- Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: dark mode, high contrast, liquid glass, text size, accent and more
+- Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: light, dark or system colors, high contrast, liquid glass, text size, accent and more
 - Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags.
 - A landing page of your own, and a sign-in for the pages that are not public. A server that you supply gives those pages, only to a reader with a valid token
 - Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
@@ -98,7 +98,7 @@ Run every check: the type check, lint, formatting, the model schema, the tests a
 pnpm check
 ```
 
-`pnpm self:docs` builds the docs of tsdocurator itself in `.docs/`, and serves them. `pnpm build` makes the `dist` folder of each package for a release ([`docs/RELEASING.md`](docs/RELEASING.md)).
+`pnpm self:docs` builds the docs of tsdocurator itself in `.docs/tsdocurator/`, and serves them. `pnpm build` makes the `dist` folder of each package for a release ([`docs/RELEASING.md`](docs/RELEASING.md)).
 
 Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocurator lint <root>` or `pnpm tsdocurator doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 

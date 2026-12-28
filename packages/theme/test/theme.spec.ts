@@ -5,7 +5,7 @@
  */
 
 import { runInNewContext } from 'node:vm';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -306,6 +306,22 @@ describe('the reader options of the tsdocurator layer (M5.4)', () => {
     },
   );
 
+  it('has no shadows in high contrast (Q-43)', () => {
+    const shadows = Object.keys(DOCS_TOKENS.base).filter((name) => name.startsWith('shadow.'));
+    expect(shadows.length).toBeGreaterThan(0);
+    for (const mode of [DOCS_TOKENS.modes?.contrast, DOCS_TOKENS.modes?.darkContrast]) {
+      expect(shadows.map((name) => mode?.[name])).toEqual(shadows.map(() => 'none'));
+    }
+    // A shadow with its own colors would stay in high contrast. A ring and a scrim have no blur.
+    const css = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    const own = [...css.matchAll(/(?:box|text)-shadow:\s*([^;]+);|drop-shadow\(([^;]+);/g)]
+      .map((match) => match[1] ?? match[2] ?? '')
+      .filter(
+        (value) => !/^(?:none|var\(--ds-shadow-\w+\)|0 0 0 \w+ var\(--ds-color-\w+\))$/.test(value),
+      );
+    expect(own).toEqual([]);
+  });
+
   it('writes accent rules that leave high contrast alone, and glass for the light theme', () => {
     const css = appearanceCss(DEFAULT_ACCENTS);
     expect(css).toContain(
@@ -317,6 +333,14 @@ describe('the reader options of the tsdocurator layer (M5.4)', () => {
     expect(css).toContain(
       ':root[data-glass="on"][data-color-scheme="light"]:not([data-contrast="more"]){',
     );
+    // The contrast of the device wins too, but not over a reader who asks for normal contrast (B-012).
+    const [device = '', reader = ''] = css.split(/\n\}\n/);
+    expect(device).toMatch(/^@media not all and \(prefers-contrast:more\)\{\n/);
+    expect(device).toContain('[data-accent="teal"]');
+    expect(device).toContain('[data-glass="on"]');
+    const rules = reader.split('\n').filter((rule) => /data-(accent|glass)/.test(rule));
+    expect(rules.length).toBe(Object.keys(DEFAULT_ACCENTS).length * 3 + 2);
+    expect(rules.filter((rule) => !rule.includes('[data-contrast="normal"]'))).toEqual([]);
     expect(css).toContain(':root[data-width="compact"]{--tdc-content-width:46rem}');
     expect(() => appearanceCss({ 'Bad Name': DEFAULT_ACCENTS.teal as never })).toThrow(RangeError);
     expect(buildTheme().files.get('assets/css/site.css')).toContain('[data-accent="violet"]');

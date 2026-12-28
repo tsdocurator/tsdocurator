@@ -380,6 +380,7 @@ site:
 - **The size** of a logo is 32 px high, and 28 px on a phone. A wide logo gets smaller, so give the file a `viewBox`, or a width and a height.
 - **Each version has its own copy.** An old version keeps its logo until you build it again. The pages with all versions use the logo of the newest one.
 - **The images are public,** also for a site with sign-in, because every page has the header.
+- **A README can have the logo as its title,** for example `# <img src="brand/logo.svg" alt="Strata">`. The page shows the `alt` text as the title, because the header has the logo already.
 
 ## Links to the source
 

@@ -154,12 +154,18 @@
     return compiled ? formatNodes(compiled, params || {}, null) : key;
   }
 
+  /** The values that the browser did not save, by key. They last until the page closes. */
+  var unsaved = {};
+
   /**
-   * @summary Reads a saved value, or returns `null` when storage is not available.
+   * @summary Reads a saved value, or returns `null` when there is none.
    * @param {string} key The key.
    * @returns {string | null} The value.
    */
   function load(key) {
+    if (Object.prototype.hasOwnProperty.call(unsaved, key)) {
+      return unsaved[key];
+    }
     try {
       return window.localStorage.getItem(key);
     } catch {
@@ -168,7 +174,7 @@
   }
 
   /**
-   * @summary Saves a value, and does nothing when storage is not available.
+   * @summary Saves a value, for this page only when storage is not available.
    * @param {string} key The key.
    * @param {string} value The value.
    * @returns {void}
@@ -176,8 +182,10 @@
   function save(key, value) {
     try {
       window.localStorage.setItem(key, value);
+      delete unsaved[key];
     } catch {
       // Storage is blocked, for example in a private window. The page works without it.
+      unsaved[key] = value;
     }
   }
 
@@ -663,30 +671,67 @@
   }
 
   /**
+   * @summary Returns the color scheme that the reader chose.
+   * @description
+   * The attribute of the root cannot tell: the enhanced layer writes `light` or `dark` there
+   * for "System" too.
+   * @returns {string} `light`, `dark` or `system`.
+   */
+  function chosenScheme() {
+    var scheme = loadObject(THEME_KEY).colorScheme;
+    return scheme === 'light' || scheme === 'dark' ? scheme : 'system';
+  }
+
+  /**
    * @summary Tells if the page shows the dark theme now.
    * @returns {boolean} `true` for dark.
    */
   function isDark() {
-    var scheme = root.getAttribute('data-color-scheme');
-    return scheme ? scheme === 'dark' : matches('(prefers-color-scheme: dark)');
+    var scheme = chosenScheme();
+    return scheme === 'system' ? matches('(prefers-color-scheme: dark)') : scheme === 'dark';
   }
 
   /**
-   * @summary Tells if the page shows high contrast now.
+   * @summary Tells if the page shows high contrast now: the choice of the reader, else the device.
    * @returns {boolean} `true` for high contrast.
    */
   function isHighContrast() {
-    var contrast = root.getAttribute('data-contrast');
-    return contrast ? contrast === 'more' : matches('(prefers-contrast: more)');
+    var contrast = loadObject(THEME_KEY).contrast;
+    return contrast === 'normal' || contrast === 'more'
+      ? contrast === 'more'
+      : matches('(prefers-contrast: more)');
   }
 
   /**
-   * @summary Tells if the page shows liquid glass now: the saved choice, else on in the dark theme.
+   * @summary Tells if the page shows shadows now. High contrast has none, and a contrast theme of Windows takes them away (Q-43).
+   * @returns {boolean} `true` for shadows.
+   */
+  function hasShadows() {
+    return !isHighContrast() && !matches('(forced-colors: active)');
+  }
+
+  /**
+   * @summary Returns the contrast to save for a choice of the reader.
+   * @description
+   * A choice that is the same as the device is not saved as a choice: the page then follows the
+   * device, also after a later change of the device, such as a contrast theme in Windows.
+   * @param {boolean} isHigh `true` when the reader wants high contrast.
+   * @returns {string} `system`, `more` or `normal`.
+   */
+  function contrastFor(isHigh) {
+    if (isHigh === matches('(prefers-contrast: more)')) {
+      return 'system';
+    }
+    return isHigh ? 'more' : 'normal';
+  }
+
+  /**
+   * @summary Tells if the page shows liquid glass now: the saved choice, else on in the dark theme. High contrast has no glass.
    * @returns {boolean} `true` for glass.
    */
   function hasGlass() {
     var glass = root.getAttribute('data-glass');
-    return glass ? glass === 'on' : isDark() && !isHighContrast();
+    return !isHighContrast() && (glass ? glass === 'on' : isDark());
   }
 
   /**
@@ -784,10 +829,18 @@
       var name = input.getAttribute('data-option');
       if (name === 'fontScale') {
         input.value = String(typeof theme.fontScale === 'number' ? theme.fontScale : 1);
+      } else if (name === 'colorScheme') {
+        input.checked = input.value === chosenScheme();
       } else if (input.type === 'radio') {
-        input.checked = input.value === (options[name] || defaults[name]);
-      } else if (name === 'dark') {
-        input.checked = isDark();
+        var picked = options[name] || defaults[name];
+        if (name === 'surfaces' && !hasShadows()) {
+          // A raised surface with no shadow is an outlined one. The saved choice comes back later.
+          picked = picked === 'raised' ? 'outlined' : picked;
+          input.disabled = input.value === 'raised';
+        } else {
+          input.disabled = false;
+        }
+        input.checked = input.value === picked;
       } else if (name === 'glass') {
         input.checked = hasGlass();
       } else if (name === 'contrast') {
@@ -800,7 +853,8 @@
    * @summary Shows the Appearance panel and makes its controls work.
    * @description
    * Liquid glass and high contrast cannot be on together: turning one on turns the other
-   * off (docs/DESIGN.md section 4). Other tabs of the site follow the changes.
+   * off (docs/DESIGN.md section 4). "System" follows the device for the color scheme and for
+   * the contrast (Q-41). Other tabs of the site follow the changes.
    * @returns {void}
    */
   function setUpAppearance() {
@@ -818,21 +872,23 @@
       }
       if (name === 'fontScale') {
         change({ fontScale: Number(input.value) }, {});
+      } else if (name === 'colorScheme') {
+        change(
+          input.value === 'system'
+            ? { colorScheme: 'system', contrast: 'system' }
+            : { colorScheme: input.value },
+          {},
+        );
       } else if (input.type === 'radio') {
         var picked = {};
         picked[name] = input.value;
         change({}, picked);
-      } else if (name === 'dark') {
-        change({ colorScheme: input.checked ? 'dark' : 'light' }, {});
       } else if (name === 'glass') {
-        change(input.checked ? { contrast: 'normal' } : {}, {
+        change(input.checked ? { contrast: contrastFor(false) } : {}, {
           glass: input.checked ? 'on' : 'off',
         });
       } else if (name === 'contrast') {
-        change(
-          { contrast: input.checked ? 'more' : 'normal' },
-          input.checked ? { glass: 'off' } : {},
-        );
+        change({ contrast: contrastFor(input.checked) }, input.checked ? { glass: 'off' } : {});
       }
       showAppearance(panel);
     });
@@ -866,13 +922,15 @@
       }
       showAppearance(panel);
     });
-    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(function (query) {
-      if (typeof window.matchMedia === 'function') {
-        listen(window.matchMedia(query), 'change', function () {
-          showAppearance(panel);
-        });
-      }
-    });
+    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(forced-colors: active)'].forEach(
+      function (query) {
+        if (typeof window.matchMedia === 'function') {
+          listen(window.matchMedia(query), 'change', function () {
+            showAppearance(panel);
+          });
+        }
+      },
+    );
   }
 
   /** `true` after the page asked for the enhanced layer. Its module can still load. */

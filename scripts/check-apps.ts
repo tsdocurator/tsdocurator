@@ -1015,7 +1015,7 @@ async function checkFeatures(
   );
 
   // The theme, which stays on the next page.
-  await page.locator('input[data-option="dark"]').check();
+  await page.locator('.tdc-choices label', { hasText: 'Dark' }).click();
   await page.locator('.tdc-header-links a').last().click();
   await page.waitForFunction(
     () => document.documentElement.getAttribute('data-page') === 'index-all.html',
@@ -1024,7 +1024,8 @@ async function checkFeatures(
     `${name}: the theme of the Appearance panel stays on the next page`,
     await page.evaluate(() => [
       document.documentElement.getAttribute('data-color-scheme'),
-      document.querySelector<HTMLInputElement>('input[data-option="dark"]')?.checked,
+      document.querySelector<HTMLInputElement>('input[data-option="colorScheme"][value="dark"]')
+        ?.checked,
     ]),
     ['dark', true],
   );

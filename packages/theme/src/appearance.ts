@@ -16,7 +16,8 @@
  * | Liquid glass | `data-glass`       | `on`, `off` (none: on in dark, off in light) | none      |
  *
  * The site owner fixes the runtime set of accents. Each accent has a light and a dark
- * color. High contrast keeps its own accent, so the accent rules skip it.
+ * color. High contrast keeps its own accent, so the accent rules skip it, also when the high
+ * contrast comes from the device.
  *
  * @example
  * Write the CSS of the options
@@ -114,28 +115,47 @@ const LIGHT_GLASS =
  * @public
  */
 export function appearanceCss(accents: Readonly<Record<string, IAccent>>): string {
-  const rules: string[] = [];
-  const noContrast = ':not([data-contrast="more"])';
-  for (const [name, accent] of Object.entries(accents)) {
+  for (const name of Object.keys(accents)) {
     if (!/^[a-z][a-z0-9-]*$/.test(name)) {
       throw new RangeError(
         `The accent name "${name}" must be lower-case letters, digits and hyphens.`,
       );
     }
+  }
+  return [
+    // The device asks for no high contrast, and neither does the reader.
+    `@media not all and (prefers-contrast:more){\n${normalContrastCss(accents, ':not([data-contrast="more"])')}\n}`,
+    // The reader asks for normal contrast, so the contrast of the device does not count.
+    normalContrastCss(accents, '[data-contrast="normal"]'),
+    ':root[data-width="compact"]{--tdc-content-width:46rem}',
+    ':root[data-width="comfort"]{--tdc-content-width:64rem}',
+  ].join('\n');
+}
+
+/**
+ * @summary Writes the rules that high contrast must not have: the accents, and liquid glass in the light theme.
+ * @description
+ * CSS cannot put a media query and an attribute in one condition, so {@linkcode appearanceCss}
+ * writes these rules two times, each time for another state of the root.
+ * @param {Readonly<Record<string, IAccent>>} accents The runtime set of accents.
+ * @param {string} state The selector of the root in a state with normal contrast.
+ * @returns {string} The CSS.
+ */
+function normalContrastCss(accents: Readonly<Record<string, IAccent>>, state: string): string {
+  const rules: string[] = [];
+  for (const [name, accent] of Object.entries(accents)) {
     const light = `--ds-color-primary:${accent.light};--ds-color-focus:${accent.light};--ds-color-accent-line:${accent.dark};`;
     const dark = `--ds-color-primary:${accent.dark};--ds-color-focus:${accent.dark};--ds-color-accent-line:${accent.dark};`;
-    const root = `:root[data-accent="${name}"]${noContrast}`;
-    rules.push(`${root}{${light}}`);
-    rules.push(`${root}[data-color-scheme="dark"]{${dark}}`);
+    const root = `:root[data-accent="${name}"]${state}`;
     rules.push(
+      `${root}{${light}}`,
+      `${root}[data-color-scheme="dark"]{${dark}}`,
       `@media (prefers-color-scheme:dark){${root}:not([data-color-scheme="light"]){${dark}}}`,
     );
   }
   rules.push(
-    `:root[data-glass="on"][data-color-scheme="light"]${noContrast}{${LIGHT_GLASS}}`,
-    `@media (prefers-color-scheme:light){:root[data-glass="on"]:not([data-color-scheme="dark"])${noContrast}{${LIGHT_GLASS}}}`,
-    ':root[data-width="compact"]{--tdc-content-width:46rem}',
-    ':root[data-width="comfort"]{--tdc-content-width:64rem}',
+    `:root[data-glass="on"][data-color-scheme="light"]${state}{${LIGHT_GLASS}}`,
+    `@media (prefers-color-scheme:light){:root[data-glass="on"]:not([data-color-scheme="dark"])${state}{${LIGHT_GLASS}}}`,
   );
   return rules.join('\n');
 }
