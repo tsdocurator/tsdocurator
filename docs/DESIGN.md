@@ -95,6 +95,18 @@ Owner decisions after the M5.4 review (2026-10-11):
 - **Accordions.** The member groups of a symbol page and the sections of a module page fold. They start open, and a link into a folded section opens it.
 - **Sidebar order.** The symbols of each kind group in the left sidebar are in A–Z order.
 
+### Liquid glass
+
+Owner decision (2026-12-28, Q-44): the header and the main content have a gradient only when liquid glass is on. Without it, the page has one color. The glass has these rules:
+
+- **It is for navigation only.** The header, the package bar, the sidebar, "On this page", the bar with the heading, the menus, the search results and the hover card are glass. The text, the code and the tables of a page are not.
+- **It is over the content.** The page goes on under the header and the bar. The two side panels and the bar with the heading have a gap around them and round corners.
+- **It has an edge.** Each part has a thin light line, and a soft light from the top. A menu also has a shadow.
+- **Text stays readable.** The glass makes a white picture under it darker in the dark theme, and a black picture lighter in the light theme. So text on it has a contrast of 4.5:1 or more over any content. Text in the accent color goes toward the color of the text.
+- **It steps back.** There is no glass in high contrast, with forced colors, or when the device asks for less transparency.
+
+A drawer on a small screen has a solid color.
+
 **Version picker (M10.1).** The deck has no version picker. It is a pill beside the language picker, with the version in the code font. On a phone, the header has no room for it, so it is at the end of the package bar. The watch has neither of the two pickers. The menu has the glass surface of the other dropdowns.
 
 The theme tests check the contrast of the text, link and code tokens in all four themes (M5.2).

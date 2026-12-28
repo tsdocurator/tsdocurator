@@ -43,6 +43,47 @@
 }
 
 @layer tdc.base {
+  /*
+   * Liquid glass (Q-44). `--ds-glass-on` is 1 with the glass and 0 without it, so one rule can have
+   * both. With the glass, the header and the bar are one sheet, and the main part goes on under it
+   * (`--tdc-under`). The sidebar and the rail are panels with a gap around them (`--tdc-gap`).
+   */
+  :root {
+    --tdc-header: var(--ds-layout-header);
+    --tdc-bar: var(--ds-layout-bar);
+    --tdc-under: 0px;
+    --tdc-gap: calc(var(--ds-glass-on) * var(--ds-space-3));
+    /*
+     * The contrast and the brightness are a limit for what is behind the glass, such as a white
+     * picture under the dark glass. So text on the glass has a contrast of 4.5:1 or more.
+     */
+    --tdc-glass: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate))
+      contrast(var(--ds-glass-contrast)) brightness(var(--ds-glass-brightness));
+    --tdc-accent-text: var(--ds-color-primary);
+  }
+
+  /* Text in the accent color goes toward the color of the text on glass, for the same reason. */
+  @supports (color: color-mix(in srgb, red 50%, blue)) {
+    :root {
+      --tdc-accent-text: color-mix(
+        in srgb,
+        var(--ds-color-text) calc(var(--ds-glass-on) * 72%),
+        var(--ds-color-primary)
+      );
+    }
+  }
+
+  :root:not(:has(.tdc-bar)) {
+    --tdc-bar: 0px;
+  }
+
+  /* The scroll bar of the main part must start below the sheet, and this needs its own style. */
+  @supports selector(::-webkit-scrollbar) {
+    :root:has(.tdc-header) {
+      --tdc-under: calc(var(--ds-glass-on) * (var(--tdc-header) + var(--tdc-bar)));
+    }
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -155,11 +196,34 @@
 
   /* Header: logo, site name, then the actions of later milestones. */
   .tdc-header {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.875rem;
-    block-size: var(--ds-layout-header);
+    block-size: var(--tdc-header);
     padding-inline: var(--ds-space-6);
+  }
+
+  /*
+   * The glass of the header and the bar. It is not on the header itself: the menus of the header
+   * would then blur only the header, and not the page behind them.
+   */
+  .tdc-header::before {
+    content: '';
+    position: absolute;
+    z-index: calc(var(--ds-z-dropdown) - 2);
+    inset: 0 0 auto;
+    block-size: calc(var(--tdc-header) + var(--tdc-bar));
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    /* No rim: three sides are at the edges of the window, and the bar has a line at the fourth. */
+    opacity: var(--ds-glass-on);
+  }
+
+  /* Over the glass, and over the package bar: a menu of the header opens over the bar. */
+  .tdc-header > * {
+    z-index: calc(var(--ds-z-dropdown) + 1);
   }
 
   .tdc-brand {
@@ -276,7 +340,7 @@
     display: flex;
     align-items: center;
     gap: var(--ds-space-4);
-    min-block-size: var(--ds-layout-bar);
+    min-block-size: var(--tdc-bar);
     padding-inline: var(--ds-space-6);
     border-block-end: 1px solid var(--ds-color-border);
     color: var(--ds-color-text-muted);
@@ -385,6 +449,7 @@
   }
 
   .tdc-more-menu {
+    scrollbar-width: var(--ds-glass-scrollbar);
     position: absolute;
     inset-block-start: calc(100% + 0.375rem);
     inset-inline-start: 0;
@@ -395,10 +460,10 @@
     padding: var(--ds-space-2);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    box-shadow: var(--ds-shadow-card);
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-card);
   }
 
   /* A dropdown at the end of the bar opens toward the start, so it stays on the screen. */
@@ -431,7 +496,7 @@
   }
 
   .tdc-more-list a[aria-current] {
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
     font-weight: var(--ds-font-weight-medium);
   }
 
@@ -508,6 +573,7 @@
     flex: 1 1 auto;
     grid-template-columns: var(--ds-layout-sidebar) minmax(0, 1fr) var(--ds-layout-rail);
     min-block-size: 0;
+    margin-block-start: calc(-1 * var(--tdc-under));
   }
 
   .tdc-sidebar,
@@ -516,14 +582,17 @@
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    scrollbar-width: var(--ds-glass-scrollbar);
   }
 
   .tdc-sidebar,
   .tdc-rail {
-    background: var(--ds-color-panel);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    margin-block: calc(var(--tdc-under) + var(--tdc-gap)) var(--tdc-gap);
+    border-radius: calc(var(--ds-glass-on) * var(--ds-radius-lg));
+    background: var(--ds-glass-sheen), var(--ds-color-panel);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim);
     overflow-wrap: anywhere;
   }
 
@@ -531,13 +600,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--ds-space-1);
-    padding: var(--ds-space-6) 1.75rem;
-    border-inline-end: 1px solid var(--ds-color-border);
+    margin-inline-start: var(--tdc-gap);
+    /* The gap comes out of the padding, so the text keeps its width. */
+    padding: var(--ds-space-6) calc(1.75rem - var(--tdc-gap) / 2);
+    /* The rim of the glass takes the place of the line. */
+    border-inline-end: calc(1px * (1 - var(--ds-glass-on))) solid var(--ds-color-border);
   }
 
   .tdc-rail {
-    padding: var(--ds-space-6);
-    border-inline-start: 1px solid var(--ds-color-border);
+    margin-inline-end: var(--tdc-gap);
+    padding: var(--ds-space-6) calc(var(--ds-space-6) - var(--tdc-gap) / 2);
+    border-inline-start: calc(1px * (1 - var(--ds-glass-on))) solid var(--ds-color-border);
   }
 
   .tdc-main {
@@ -545,9 +618,56 @@
     --tdc-main-start: 2.5rem;
 
     min-inline-size: 0;
-    padding: var(--tdc-main-start) var(--tdc-main-space) 0;
+    padding: calc(var(--tdc-under) + var(--tdc-main-start)) var(--tdc-main-space) 0;
     /* The heading bar covers the start of the page, so the target of a link stops below it. */
-    scroll-padding-block-start: calc(var(--tdc-heading-bar) + var(--ds-space-3));
+    scroll-padding-block-start: calc(
+      var(--tdc-under) + var(--tdc-gap) + var(--tdc-heading-bar) + var(--ds-space-3)
+    );
+  }
+
+  /* These styles count only while `scrollbar-width` is `auto`, which is with liquid glass. */
+  :is(
+    .tdc-main,
+    .tdc-layout-wide,
+    .tdc-sidebar,
+    .tdc-rail,
+    .tdc-search-panel,
+    .tdc-version-menu,
+    .tdc-more-menu
+  )::-webkit-scrollbar {
+    inline-size: 0.625rem;
+  }
+
+  :is(
+    .tdc-main,
+    .tdc-layout-wide,
+    .tdc-sidebar,
+    .tdc-rail,
+    .tdc-search-panel,
+    .tdc-version-menu,
+    .tdc-more-menu
+  )::-webkit-scrollbar-track {
+    /* The bar stops before the round corners. */
+    margin-block: var(--ds-radius-lg);
+    background: transparent;
+  }
+
+  :is(.tdc-main, .tdc-layout-wide)::-webkit-scrollbar-track {
+    margin-block: var(--tdc-under) var(--tdc-gap);
+  }
+
+  :is(
+    .tdc-main,
+    .tdc-layout-wide,
+    .tdc-sidebar,
+    .tdc-rail,
+    .tdc-search-panel,
+    .tdc-version-menu,
+    .tdc-more-menu
+  )::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-color-text-muted) padding-box;
   }
 
   /* The height of the bar with the heading of the page. */
@@ -714,7 +834,7 @@
   }
 
   .tdc-side-list a[aria-current] {
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
   }
 
   .tdc-side-tree {
@@ -729,7 +849,13 @@
   }
 
   .tdc-side-tree a[aria-current] {
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
+  }
+
+  /* On glass, the color of the page that you read is near the color of the text, so it has a line. */
+  :is(.tdc-side-list, .tdc-side-tree) a[aria-current] {
+    background: linear-gradient(var(--ds-color-accent-line) 0 0) 0 100% / 100%
+      calc(var(--ds-glass-on) * 1px) no-repeat;
   }
 
   .tdc-panel-title {
@@ -758,7 +884,7 @@
   }
 
   .tdc-toc a:hover {
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
   }
 
   .tdc-toc ul {
@@ -1075,6 +1201,7 @@
     z-index: 2;
     /* A sticky element stops below the padding of the part that scrolls. */
     inset-block-start: calc(-1 * var(--tdc-main-start));
+    display: flow-root;
     block-size: 0;
     max-inline-size: none;
     margin-inline: calc(-1 * var(--tdc-main-space));
@@ -1093,11 +1220,14 @@
     align-items: center;
     gap: var(--ds-space-3);
     block-size: var(--tdc-heading-bar);
-    padding-inline: var(--tdc-main-space);
-    border-block-end: 2px solid var(--ds-color-accent-line);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    margin: var(--tdc-gap);
+    padding-inline: calc(var(--tdc-main-space) - var(--tdc-gap));
+    border-block-end: calc(2px * (1 - var(--ds-glass-on))) solid var(--ds-color-accent-line);
+    border-radius: calc(var(--ds-glass-on) * var(--ds-radius-lg));
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code);
     font-weight: var(--ds-font-weight-medium);
@@ -1214,9 +1344,9 @@
     gap: var(--ds-space-4);
     padding: var(--ds-space-2) var(--ds-space-6);
     border-block-end: 1px solid var(--ds-color-border);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
     font-size: var(--ds-font-size-small);
     font-weight: var(--ds-font-weight-prose);
     letter-spacing: var(--ds-font-tracking-prose);
@@ -1387,10 +1517,10 @@
     padding: 0.875rem var(--ds-space-4);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    box-shadow: var(--ds-shadow-card);
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-card);
     color: var(--ds-color-text);
     pointer-events: none;
   }
@@ -1443,6 +1573,7 @@
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    box-shadow: none;
   }
 
   :root[data-surfaces='flat'] :is(.tdc-signature, .tdc-code, .tdc-callout, .tdc-badge, .tdc-card) {
@@ -1455,7 +1586,7 @@
   }
 
   :root[data-surfaces='raised'] :is(.tdc-sidebar, .tdc-rail) {
-    box-shadow: var(--ds-shadow-md);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-md);
   }
 
   .tdc-main > * {
@@ -1679,10 +1810,10 @@
     padding: var(--ds-space-4) 0.75rem;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-pill);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    box-shadow: var(--ds-shadow-float);
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-float);
   }
 
   .tdc-social a {
@@ -1722,6 +1853,8 @@
   /* Symbol search (M6): the field of the deck header, and the panel of results. */
   .tdc-search {
     position: relative;
+    /* The results are over the bar. */
+    z-index: var(--ds-z-overlay);
     display: flex;
     flex: 0 1 32.5rem;
     align-items: center;
@@ -1769,6 +1902,7 @@
   }
 
   .tdc-search-panel {
+    scrollbar-width: var(--ds-glass-scrollbar);
     position: absolute;
     z-index: var(--ds-z-overlay);
     inset-block-start: calc(100% + 0.5rem);
@@ -1778,10 +1912,10 @@
     padding: var(--ds-space-2);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    box-shadow: var(--ds-shadow-card);
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-card);
   }
 
   .tdc-search-panel[hidden] {
@@ -1829,7 +1963,7 @@
 
   .tdc-search-name mark {
     background: none;
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
     text-decoration: underline;
     text-decoration-color: var(--ds-color-accent-line);
     text-underline-offset: 0.2em;
@@ -2045,6 +2179,7 @@
   }
 
   .tdc-version-menu {
+    scrollbar-width: var(--ds-glass-scrollbar);
     position: fixed;
     inset: auto;
     inline-size: max-content;
@@ -2055,10 +2190,10 @@
     overflow: auto;
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-card);
-    background: var(--ds-color-surface);
-    -webkit-backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    backdrop-filter: blur(var(--ds-glass-blur)) saturate(var(--ds-glass-saturate));
-    box-shadow: var(--ds-shadow-card);
+    background: var(--ds-glass-sheen), var(--ds-color-surface);
+    -webkit-backdrop-filter: var(--tdc-glass);
+    backdrop-filter: var(--tdc-glass);
+    box-shadow: var(--ds-glass-rim), var(--ds-shadow-card);
     color: var(--ds-color-text);
     font-family: var(--ds-font-family-code);
     font-size: var(--ds-font-size-code-small);
@@ -2093,7 +2228,7 @@
   }
 
   .tdc-version-list a[aria-current] {
-    color: var(--ds-color-primary);
+    color: var(--tdc-accent-text);
     font-weight: var(--ds-font-weight-medium);
   }
 
@@ -2150,7 +2285,10 @@
       display: block;
       overflow-y: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
+      scroll-padding-block-start: calc(
+        var(--tdc-under) + var(--tdc-gap) + var(--tdc-heading-bar) + var(--ds-space-3)
+      );
+      scrollbar-width: var(--ds-glass-scrollbar);
     }
 
     .tdc-layout-wide > .tdc-rail :is(.tdc-panel-title:has(+ .tdc-toc), .tdc-toc) {
@@ -2170,10 +2308,11 @@
 
     /* Here the main part does not scroll, so its padding does not count. */
     .tdc-layout-wide > .tdc-main > .tdc-heading-bar {
-      inset-block-start: 0;
+      inset-block-start: var(--tdc-under);
     }
 
     .tdc-layout-wide > .tdc-rail {
+      margin: var(--tdc-gap);
       border-inline-start: 0;
       border-block-start: 1px solid var(--ds-color-border);
     }
@@ -2551,11 +2690,12 @@
    * The id of a translated heading, beside the id of its source. The heading is its box, or
    * the main column, which scrolls, cannot scroll to it.
    */
-  .tdc-document :has(> .tdc-anchor) {
+  .tdc-document :has(> span.tdc-anchor) {
     position: relative;
   }
 
-  .tdc-anchor {
+  /* A `span` only: the permalink of a member is a link with this class, beside its name (B-013). */
+  span.tdc-anchor {
     position: absolute;
     inset-block-start: 0;
     scroll-margin-block-start: var(--ds-space-5);
@@ -2992,6 +3132,8 @@
       inset-inline-end: 0;
       z-index: var(--ds-z-modal);
       inline-size: min(22rem, 90vw);
+      margin: 0;
+      border-radius: 0;
       background: var(--ds-color-panel-solid);
       box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
     }
@@ -3049,7 +3191,9 @@
       inset-inline-start: 0;
       z-index: var(--ds-z-modal);
       inline-size: min(20rem, 85vw);
+      margin: 0;
       overflow-y: auto;
+      border-radius: 0;
       background: var(--ds-color-panel-solid);
       box-shadow: 0 0 0 100vmax var(--ds-color-scrim);
     }
@@ -3062,13 +3206,20 @@
 
   /* Phone: the header keeps the menu, and the sidebar is only a drawer. */
   @media (max-width: 767px) {
+    :root {
+      --tdc-header: 3.5rem;
+    }
+
+    :root:has(.tdc-bar) {
+      --tdc-bar: 2.5rem;
+    }
+
     .tdc-header,
     .tdc-bar {
       padding-inline: var(--ds-space-4);
     }
 
     .tdc-header {
-      block-size: 3.5rem;
       gap: var(--ds-space-3);
     }
 
@@ -3145,7 +3296,6 @@
     }
 
     .tdc-bar {
-      min-block-size: 2.5rem;
       font-size: var(--ds-font-size-code-tiny);
     }
 
@@ -3241,6 +3391,10 @@
       --tdc-heading-bar: 1.75rem;
     }
 
+    :root:has(.tdc-bar) {
+      --tdc-bar: 0px;
+    }
+
     body {
       font-size: 1.125rem;
     }
@@ -3307,6 +3461,11 @@
   }
 
   @media print {
+    :root:has(.tdc-header) {
+      --tdc-under: 0px;
+      --tdc-gap: 0px;
+    }
+
     body {
       display: block;
       block-size: auto;

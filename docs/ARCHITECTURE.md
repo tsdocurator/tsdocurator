@@ -349,7 +349,19 @@ The extensions live in a tsdocurator layer over `@webkrnl/branding` (extra prefe
 
 **Reader options (built in M5.4).** The Appearance panel saves the WebKrnl options to `platform:theme`, the key of WebKrnl's Design System, and the tsdocurator options (accent, text style, surfaces, layout width, glass) to `tdc:appearance`. Each tsdocurator option is a root attribute (`data-accent`, `data-text-style`, `data-surfaces`, `data-width`, `data-glass`). Over HTTP, the enhanced layer starts WebKrnl's Settings and Design System with the saved choices as defaults, and the panel saves through them. The Design System writes through an adapter root that passes only the theme attributes and the font sizes.
 
-**Liquid glass.** The dark mode makes the panels translucent and sets `glass.blur`. Every panel color has a `-solid` token. `data-glass="off"`, and browsers with no `backdrop-filter`, use the solid colors (R-26).
+**Liquid glass (Q-44).** The dark mode and a rule for the light theme have the values of the glass: translucent panels, the gradient of the page, and the `glass.*` tokens.
+
+| Token                                 | What it sets                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `glass.on`                            | 1 with the glass, else 0. The style sheet uses it in `calc()`, for the parts of the layout that change. |
+| `glass.blur`, `glass.saturate`        | The blur and the colors of what is behind the glass.                       |
+| `glass.contrast`, `glass.brightness`  | The limit of what is behind the glass, so that text stays readable.        |
+| `glass.rim`, `glass.sheen`            | The light on the edge, and the light on the surface.                       |
+| `glass.scrollbar`                     | `auto` with the glass, so that the scroll bars get the style of the theme. |
+
+Every panel color has a `-solid` token. One rule of `tokens.ts` sets the solid colors, no gradient and `glass.on: 0`. It applies for `data-glass="off"`, for a browser with no `backdrop-filter`, for forced colors, and for a device that asks for less transparency (R-26). A reader can still turn the glass on after that last one.
+
+The glass of the header is on a `::before`. An element with `backdrop-filter` is the limit of the blur of its children, so a menu in the header would not blur the page. The page goes on under the header only in a browser that can style its scroll bars (`::-webkit-scrollbar`). In Firefox, the page starts below the header.
 
 **Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files). The theme option `fonts` takes a URL, or `false` for no link.
 

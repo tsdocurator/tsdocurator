@@ -49,6 +49,66 @@ function seen(color: string, background: string, opacity = 1): string {
 }
 
 /**
+ * @summary Returns the red, green and blue of a hex color.
+ * @param {string} hex The color, such as `#0a3a6b`.
+ * @returns {number[]} Three numbers from 0 to 255.
+ */
+const channels = (hex: string): number[] =>
+  (hex.slice(1).match(/../g) ?? []).map((pair) => parseInt(pair, 16));
+
+/**
+ * @summary Does to a color what the glass does to the page behind it, without the blur.
+ * @description
+ * The steps are the CSS filters `saturate()`, `contrast()` and `brightness()`, in this order.
+ * Each step keeps a channel between 0 and 255, as the browser does.
+ * @param {string} color The hex color of the page.
+ * @param {Readonly<Record<string, string>>} tokens The tokens, with percentages such as `180%`.
+ * @returns {string} The hex color that comes through.
+ */
+function through(color: string, tokens: Readonly<Record<string, string>>): string {
+  const [s, c, b] = ['saturate', 'contrast', 'brightness'].map(
+    (name) => parseFloat(tokens[`glass.${name}`] as string) / 100,
+  ) as [number, number, number];
+  const clamp = (value: number): number => Math.min(255, Math.max(0, value));
+  const rgb = channels(color);
+  const gray = 0.213 * (rgb[0] as number) + 0.715 * (rgb[1] as number) + 0.072 * (rgb[2] as number);
+  return `#${rgb
+    .map((value) => clamp(gray + (value - gray) * s))
+    .map((value) => clamp((value - 127.5) * c + 127.5))
+    .map((value) =>
+      Math.round(clamp(value * b))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/**
+ * @summary The two themes with liquid glass. The light one is a rule of the reader options.
+ * @type {ReadonlyArray<[string, Readonly<Record<string, string>>, 'light' | 'dark']>}
+ */
+const GLASS: ReadonlyArray<readonly [string, Readonly<Record<string, string>>, 'light' | 'dark']> =
+  [
+    [
+      'light',
+      {
+        ...DOCS_TOKENS.base,
+        ...Object.fromEntries(
+          [
+            ...(
+              /\[data-glass="on"\]\[data-color-scheme="light"\][^{]*\{([^}]*)\}/.exec(
+                appearanceCss(DEFAULT_ACCENTS),
+              )?.[1] ?? ''
+            ).matchAll(/--ds-([a-z-]+?)-([^:;]+):([^;]+);/g),
+          ].map(([, group, name, value]) => [`${group}.${name}`, value as string]),
+        ),
+      },
+      'light',
+    ],
+    ['dark', { ...DOCS_TOKENS.base, ...DOCS_TOKENS.modes?.dark }, 'dark'],
+  ];
+
+/**
  * @summary The values of the four themes, with the modes put over the base as WebKrnl does.
  * @type {ReadonlyArray<[string, Readonly<Record<string, string>>]>}
  */
@@ -106,11 +166,72 @@ describe('the tokens', () => {
     expect(failures).toEqual([]);
   });
 
+  it.each(GLASS)('keep text readable on the glass of the %s theme (Q-44)', (_, tokens, scheme) => {
+    const colors = (value: string): string[] => value.match(/rgba?\([^)]+\)/g) ?? [];
+    const sheens = colors(tokens['glass.sheen'] as string);
+    const page = tokens['color.page'] as string;
+    // Any content can be under the header, the menus and the heading: white and black are the limits.
+    const sheets: Array<[string, string[]]> = [
+      ['color.surface', ['#ffffff', '#000000']],
+      ['color.panel', colors(tokens['color.page-image'] as string).map((stop) => seen(stop, page))],
+    ];
+    expect(sheens.length).toBe(3);
+    expect(sheets[1]?.[1].length).toBe(3);
+    const text = tokens['color.text'] as string;
+    const fronts: Array<[string, string]> = [
+      ['text', text],
+      ['muted text', tokens['color.text-muted'] as string],
+      // `--tdc-accent-text` in the style sheet has the same 72%.
+      ...Object.entries(DEFAULT_ACCENTS).map(([name, accent]): [string, string] => [
+        `the accent ${name}`,
+        seen(text, accent[scheme], 0.72),
+      ]),
+    ];
+    const failures: string[] = [];
+    for (const [tint, backs] of sheets) {
+      for (const back of backs) {
+        for (const sheen of sheens) {
+          const glass = seen(sheen, seen(tokens[tint] as string, through(back, tokens)));
+          for (const [name, front] of fronts) {
+            const ratio = contrastRatio(seen(front, glass), glass);
+            if (ratio < 4.5) {
+              failures.push(`${name} on ${tint} over ${back}, ${sheen}: ${ratio.toFixed(2)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
   it('turn high contrast to full opacity and switch glass off', () => {
     expect(DOCS_TOKENS.modes?.contrast?.['text.opacity.prose']).toBe('1');
     expect(DOCS_TOKENS.modes?.darkContrast?.['glass.blur']).toBe('0px');
     expect(DOCS_TOKENS.modes?.darkContrast?.['color.page-image']).toBe('none');
     expect(DOCS_TOKENS.modes?.dark?.['glass.blur']).toBe('20px');
+    expect(DOCS_TOKENS.modes?.dark?.['glass.on']).toBe('1');
+    for (const list of [DOCS_TOKENS.base, DOCS_TOKENS.modes?.darkContrast]) {
+      expect(list?.['glass.on']).toBe('0');
+    }
+  });
+
+  it('have the gradient of the page only with liquid glass (Q-44)', () => {
+    expect(DOCS_TOKENS.base['color.page-image']).toBe('none');
+    const css = buildTheme().files.get('assets/css/site.css') ?? '';
+    const root = ':root:not(#tdc-glass)';
+    // The choice of the reader, no support, a contrast theme of Windows, and less transparency.
+    for (const start of [
+      `${root}[data-glass="off"]{`,
+      `@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${root}{`,
+      `@media (forced-colors:active){${root}{`,
+      `@media (prefers-reduced-transparency:reduce){${root}:not([data-glass="on"]){`,
+    ]) {
+      const at = css.indexOf(start);
+      expect(at, start).toBeGreaterThan(-1);
+      const rule = css.slice(at + start.length, css.indexOf('}', at));
+      expect(rule).toContain('--ds-color-page-image:none');
+      expect(rule).toContain('--ds-glass-on:0');
+    }
   });
 });
 
@@ -310,14 +431,19 @@ describe('the reader options of the tsdocurator layer (M5.4)', () => {
     const shadows = Object.keys(DOCS_TOKENS.base).filter((name) => name.startsWith('shadow.'));
     expect(shadows.length).toBeGreaterThan(0);
     for (const mode of [DOCS_TOKENS.modes?.contrast, DOCS_TOKENS.modes?.darkContrast]) {
-      expect(shadows.map((name) => mode?.[name])).toEqual(shadows.map(() => 'none'));
+      // Not `none`, which is not valid in a list with the rim of the glass.
+      expect(shadows.map((name) => mode?.[name])).toEqual(shadows.map(() => '0 0 #0000'));
+      expect({ ...DOCS_TOKENS.base, ...mode }['glass.rim']).toBe('0 0 #0000');
     }
     // A shadow with its own colors would stay in high contrast. A ring and a scrim have no blur.
     const css = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
     const own = [...css.matchAll(/(?:box|text)-shadow:\s*([^;]+);|drop-shadow\(([^;]+);/g)]
       .map((match) => match[1] ?? match[2] ?? '')
       .filter(
-        (value) => !/^(?:none|var\(--ds-shadow-\w+\)|0 0 0 \w+ var\(--ds-color-\w+\))$/.test(value),
+        (value) =>
+          !/^(?:none|(?:(?:^|, )var\(--ds-(?:shadow-\w+|glass-rim)\))+|0 0 0 \w+ var\(--ds-color-\w+\))$/.test(
+            value,
+          ),
       );
     expect(own).toEqual([]);
   });

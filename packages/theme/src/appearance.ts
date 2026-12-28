@@ -83,8 +83,11 @@ export const DEFAULT_ACCENTS: Readonly<Record<string, IAccent>> = {
  */
 const LIGHT_GLASS =
   '--ds-color-page-image:linear-gradient(140deg, rgba(141, 150, 214, 0.45) 0%, rgba(141, 150, 214, 0) 46%, rgba(152, 215, 214, 0.35) 100%);' +
-  '--ds-color-panel:rgba(240, 241, 250, 0.55);--ds-color-surface:rgba(254, 253, 252, 0.55);' +
-  '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;--ds-glass-saturate:180%;';
+  '--ds-color-panel:rgba(240, 241, 250, 0.55);--ds-color-surface:rgba(254, 253, 252, 0.68);' +
+  '--ds-color-surface-raised:rgba(240, 241, 250, 0.6);--ds-glass-blur:20px;--ds-glass-saturate:180%;--ds-glass-contrast:45%;--ds-glass-brightness:140%;' +
+  '--ds-glass-on:1;--ds-glass-scrollbar:auto;' +
+  '--ds-glass-rim:inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(74, 85, 173, 0.18);' +
+  '--ds-glass-sheen:linear-gradient(165deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 38%, rgba(255, 255, 255, 0.2) 100%);';
 
 /**
  * @summary Writes the CSS of the reader options of the tsdocurator layer.

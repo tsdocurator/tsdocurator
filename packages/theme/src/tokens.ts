@@ -77,14 +77,20 @@ export const DOCS_TOKENS: ITokenSet = JSON.parse(
 checkTokens(DOCS_TOKENS);
 
 /**
- * @summary Writes the CSS of the liquid-glass extension: solid panels when glass is off or not supported.
+ * @summary Writes the CSS of the liquid-glass extension: solid panels and no gradient when glass is off or not supported.
  *
  * @description
  * The panel tokens of the dark theme are translucent, and `glass.blur` blurs what is
- * behind them. This CSS points the panel tokens at their `-solid` tokens and sets the blur
- * to zero in two cases: the root has `data-glass="off"` (a reader setting of milestone
- * M5.4), or the browser does not support `backdrop-filter`, so text stays readable over
- * the gradient (R-26). The rules do not name a theme, so they work in all four themes.
+ * behind them. This CSS points the panel tokens at their `-solid` tokens, sets the blur to
+ * zero, and takes away the gradient of the page and the rim of the panels (Q-44). It does this
+ * when:
+ *
+ * - the root has `data-glass="off"`, the choice of the reader;
+ * - the browser does not support `backdrop-filter`, so text stays readable (R-26);
+ * - the browser shows forced colors, such as a contrast theme of Windows;
+ * - the device asks for less transparency, and the reader did not turn the glass on.
+ *
+ * The rules do not name a theme, so they work in all four themes.
  *
  * @example
  * Example 1: Add the extension after the WebKrnl CSS
@@ -104,7 +110,8 @@ checkTokens(DOCS_TOKENS);
  */
 export function glassCss(): string {
   const solid =
-    '--ds-color-panel:var(--ds-color-panel-solid);--ds-color-surface:var(--ds-color-surface-solid);--ds-color-surface-raised:var(--ds-color-panel-solid);--ds-glass-blur:0px;--ds-glass-saturate:100%;';
+    '--ds-color-panel:var(--ds-color-panel-solid);--ds-color-surface:var(--ds-color-surface-solid);--ds-color-surface-raised:var(--ds-color-panel-solid);--ds-glass-blur:0px;--ds-glass-saturate:100%;--ds-glass-contrast:100%;--ds-glass-brightness:100%;' +
+    '--ds-glass-on:0;--ds-glass-rim:0 0 #0000;--ds-glass-sheen:none;--ds-glass-scrollbar:thin;--ds-color-page-image:none;';
   // The id in `:not()` raises the specificity over the mode rules of WebKrnl, such as
   // `:root[data-color-scheme="dark"]`. The values point at the solid tokens of the mode in
   // use, so winning over every mode is safe.
@@ -112,5 +119,7 @@ export function glassCss(): string {
   return [
     `${root}[data-glass="off"]{${solid}}`,
     `@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){${root}{${solid}}}`,
+    `@media (forced-colors:active){${root}{${solid}}}`,
+    `@media (prefers-reduced-transparency:reduce){${root}:not([data-glass="on"]){${solid}}}`,
   ].join('\n');
 }

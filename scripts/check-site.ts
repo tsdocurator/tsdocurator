@@ -579,11 +579,9 @@ async function countCodeColors(
  */
 async function checkFrame(browser: Browser, addresses: readonly string[]): Promise<string[]> {
   const problems: string[] = [];
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ] as const) {
-    const context = await browser.newContext({ viewport: { width, height } });
+  // Light has no glass, and dark has it: with glass, the page goes on under the header (Q-44).
+  const check = async (width: number, height: number, colorScheme: 'light' | 'dark') => {
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme });
     await shareFonts(context);
     const page = await context.newPage();
     for (const address of addresses) {
@@ -607,12 +605,34 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
         if (bar !== null && !bar.hidden) {
           out.push('the bar shows at the start of the page');
         }
+        // The permalink of a member is beside its name (B-013).
+        const lost = [...document.querySelectorAll('a.tdc-anchor')].filter((link) => {
+          const name = (link.parentElement as Element).getBoundingClientRect();
+          const { top, bottom } = link.getBoundingClientRect();
+          return bottom <= name.top || top >= name.bottom;
+        });
+        if (lost.length > 0) {
+          out.push(`${lost.length} permalinks are not beside their names`);
+        }
         scroller.scrollTop = scroller.scrollHeight;
         await frames();
         const edge = scroller.getBoundingClientRect();
-        const isGone = (heading?.getBoundingClientRect().bottom ?? edge.top + 1) <= edge.top;
-        const top = bar?.firstElementChild?.getBoundingClientRect().top ?? -1;
-        if (isGone && (bar === null || bar.hidden || Math.abs(top - edge.top) > 1)) {
+        // The page can go on under the header and the package bar.
+        const start = ['.tdc-header', '.tdc-bar']
+          .map((part) => document.querySelector(part)?.getBoundingClientRect().bottom ?? 0)
+          .reduce((one, two) => Math.max(one, two), edge.top);
+        const isGlass = edge.top < start - 1;
+        if (isGlass !== matchMedia('(prefers-color-scheme: dark)').matches) {
+          out.push(`the page starts at ${Math.round(edge.top)}, the header ends at ${start}`);
+        }
+        if (document.documentElement.scrollWidth > innerWidth) {
+          out.push('the page is wider than the window');
+        }
+        const isGone = (heading?.getBoundingClientRect().bottom ?? start + 1) <= start;
+        const top = (bar?.firstElementChild?.getBoundingClientRect().top ?? -1) - start;
+        // On glass, the bar has a gap of 12 px above it.
+        const gap = isGlass ? 12 : 0;
+        if (isGone && (bar === null || bar.hidden || Math.abs(top - gap) > 1)) {
           out.push('the heading is out of view, and the bar does not show it');
         }
         const end = footer?.getBoundingClientRect().bottom ?? 0;
@@ -624,11 +644,19 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
         }
         return out;
       });
-      problems.push(...found.map((problem) => `${address} (${width} px): ${problem}`));
+      problems.push(
+        ...found.map((problem) => `${address} (${width} px, ${colorScheme}): ${problem}`),
+      );
     }
     await context.close();
-  }
-  return problems;
+  };
+  await Promise.all([
+    check(1440, 900, 'light'),
+    check(390, 844, 'light'),
+    check(1440, 900, 'dark'),
+    check(390, 844, 'dark'),
+  ]);
+  return problems.sort();
 }
 
 /**
@@ -651,6 +679,10 @@ interface IAppearance {
   readonly canRaise: boolean;
   /** `true` when the rail has a shadow. */
   readonly shadow: boolean;
+  /** `true` when the page has a gradient, which only liquid glass has (Q-44). */
+  readonly gradient: boolean;
+  /** `true` when the page goes on under the header, as it does with liquid glass. */
+  readonly under: boolean;
 }
 
 /**
@@ -658,7 +690,7 @@ interface IAppearance {
  * @description
  * The device is light and has normal contrast at first. With "System", the page follows the color
  * scheme and the contrast of the device, also when the reader has another accent, raised surfaces
- * and liquid glass (Q-41, Q-43, B-012).
+ * and liquid glass (Q-41, Q-43, B-012). Only liquid glass has a gradient (Q-44).
  * @param {Browser} browser The browser.
  * @param {string} address The page, over HTTP.
  * @returns {Promise<string[]>} One line for each problem.
@@ -693,8 +725,14 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
           ?.value,
         canRaise:
           document.querySelector('[data-option="surfaces"][value="raised"]:enabled') !== null,
-        shadow:
-          getComputedStyle(document.querySelector('.tdc-rail') as Element).boxShadow !== 'none',
+        // A shadow with no size and no color is no shadow.
+        shadow: !/^(?:none|rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?:, )?)+$/.test(
+          getComputedStyle(document.querySelector('.tdc-rail') as Element).boxShadow,
+        ),
+        gradient: getComputedStyle(document.body).backgroundImage !== 'none',
+        under:
+          (document.querySelector('.tdc-layout') as Element).getBoundingClientRect().top <
+          (document.querySelector('.tdc-header') as Element).getBoundingClientRect().bottom,
       };
     });
   const pick = (value: string): Promise<void> =>
@@ -707,6 +745,7 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   await page.goto(address, { waitUntil: 'networkidle' });
   const start = await read();
   same('the first choice', [start.scheme, start.contrast, start.glass], ['system', false, false]);
+  same('no gradient without glass', [start.gradient, start.under], [false, false]);
   const hints = await page
     .locator('label:has([data-option="colorScheme"][value="system"])')
     .evaluate((label) => [
@@ -728,6 +767,7 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   await page.locator('input[data-option="glass"]').click();
   const glass = await read();
   same('liquid glass', [glass.scheme, glass.contrast, glass.glass], ['system', false, true]);
+  same('the gradient and the page under the glass', [glass.gradient, glass.under], [true, true]);
   same('raised', [glass.surfaces, glass.canRaise, glass.shadow], ['raised', true, true]);
   await page.emulateMedia({ contrast: 'more' });
   same(
@@ -755,8 +795,32 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   const system = await read();
   same('system', [system.scheme, system.contrast], ['system', false]);
   same('system on a dark device', system.colors, dark.colors);
+  same(
+    'dark with no glass has no gradient',
+    [system.glass, system.gradient, system.under],
+    [false, false, false],
+  );
   await page.reload({ waitUntil: 'networkidle' });
   same('system on the next page', await read(), system);
+
+  // Dark has glass by default, but not when the device asks for less transparency.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  const first = await read();
+  same('dark by default', [first.glass, first.gradient, first.under], [true, true, true]);
+  const session = await context.newCDPSession(page);
+  await session.send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-color-scheme', value: 'dark' },
+      { name: 'prefers-reduced-motion', value: 'reduce' },
+      { name: 'prefers-reduced-transparency', value: 'reduce' },
+    ],
+  });
+  const plain = await read();
+  same('less transparency', [plain.glass, plain.gradient, plain.under], [false, false, false]);
+  await page.locator('input[data-option="glass"]').click();
+  const asked = await read();
+  same('glass that the reader asks for', [asked.glass, asked.gradient], [true, true]);
   await context.close();
   return problems;
 }

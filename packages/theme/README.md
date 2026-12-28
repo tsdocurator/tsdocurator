@@ -42,7 +42,7 @@ The [config file](../../docs/CONFIG.md#options) has the same options under `them
 
 ## The CSS
 
-`assets/css/theme.css` has cascade layers, in this order: `tdc.reset`, `tdc.tokens`, `tdc.base`, `tdc.layout`, `tdc.components` and `tdc.responsive`. Liquid glass is an option of the reader. It is off in high contrast.
+`assets/css/theme.css` has cascade layers, in this order: `tdc.reset`, `tdc.tokens`, `tdc.base`, `tdc.layout`, `tdc.components` and `tdc.responsive`. Liquid glass is an option of the reader. It is off in high contrast. Only the glass has the gradient `color.page-image`. In your own CSS, use `backdrop-filter: var(--tdc-glass)` for the glass, and `var(--ds-glass-on)` (0 or 1) to know if it is on.
 
 ## The icons
 

@@ -546,10 +546,11 @@ describe('the review fixes after M5.4', () => {
     for (const menu of ['tdc-more-menu', 'tdc-version-menu']) {
       expect(css, menu).toMatch(
         new RegExp(
-          `\\.${menu} \\{[^}]*background: var\\(--ds-color-surface\\);[^}]*saturate\\(var\\(--ds-glass-saturate\\)\\)`,
+          `\\.${menu} \\{[^}]*background: var\\(--ds-glass-sheen\\), var\\(--ds-color-surface\\);[^}]*backdrop-filter: var\\(--tdc-glass\\);`,
         ),
       );
     }
+    expect(css).toMatch(/--tdc-glass: blur\(var\(--ds-glass-blur\)\)\s+saturate\(/);
     expect(css).toContain('--ds-glass-saturate:180%');
   });
 });

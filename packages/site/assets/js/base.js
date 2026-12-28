@@ -703,10 +703,10 @@
   }
 
   /**
-   * @summary Tells if the page shows shadows now. High contrast has none, and a contrast theme of Windows takes them away (Q-43).
-   * @returns {boolean} `true` for shadows.
+   * @summary Tells if the page can show shadows and glass now. High contrast has none, and a contrast theme of Windows takes them away (Q-43).
+   * @returns {boolean} `true` for shadows and glass.
    */
-  function hasShadows() {
+  function hasEffects() {
     return !isHighContrast() && !matches('(forced-colors: active)');
   }
 
@@ -726,12 +726,18 @@
   }
 
   /**
-   * @summary Tells if the page shows liquid glass now: the saved choice, else on in the dark theme. High contrast has no glass.
+   * @summary Tells if the page shows liquid glass now: the saved choice, else on in the dark theme.
+   * @description
+   * High contrast has no glass. A device that asks for less transparency has it only when the
+   * reader turns it on.
    * @returns {boolean} `true` for glass.
    */
   function hasGlass() {
     var glass = root.getAttribute('data-glass');
-    return !isHighContrast() && (glass ? glass === 'on' : isDark());
+    return (
+      hasEffects() &&
+      (glass ? glass === 'on' : isDark() && !matches('(prefers-reduced-transparency: reduce)'))
+    );
   }
 
   /**
@@ -833,7 +839,7 @@
         input.checked = input.value === chosenScheme();
       } else if (input.type === 'radio') {
         var picked = options[name] || defaults[name];
-        if (name === 'surfaces' && !hasShadows()) {
+        if (name === 'surfaces' && !hasEffects()) {
           // A raised surface with no shadow is an outlined one. The saved choice comes back later.
           picked = picked === 'raised' ? 'outlined' : picked;
           input.disabled = input.value === 'raised';
@@ -843,6 +849,8 @@
         input.checked = input.value === picked;
       } else if (name === 'glass') {
         input.checked = hasGlass();
+        // The reader cannot turn off the forced colors of the device here.
+        input.disabled = matches('(forced-colors: active)');
       } else if (name === 'contrast') {
         input.checked = isHighContrast();
       }
@@ -922,15 +930,18 @@
       }
       showAppearance(panel);
     });
-    ['(prefers-color-scheme: dark)', '(prefers-contrast: more)', '(forced-colors: active)'].forEach(
-      function (query) {
-        if (typeof window.matchMedia === 'function') {
-          listen(window.matchMedia(query), 'change', function () {
-            showAppearance(panel);
-          });
-        }
-      },
-    );
+    [
+      '(prefers-color-scheme: dark)',
+      '(prefers-contrast: more)',
+      '(forced-colors: active)',
+      '(prefers-reduced-transparency: reduce)',
+    ].forEach(function (query) {
+      if (typeof window.matchMedia === 'function') {
+        listen(window.matchMedia(query), 'change', function () {
+          showAppearance(panel);
+        });
+      }
+    });
   }
 
   /** `true` after the page asked for the enhanced layer. Its module can still load. */
@@ -1399,6 +1410,13 @@
     bar.append(row);
     main.prepend(bar);
     var observer;
+    // The bar under the header, or the header: with liquid glass, the page goes on under them.
+    var sheet = function () {
+      return ['.tdc-header', '.tdc-bar'].reduce(function (bottom, part) {
+        var element = document.querySelector(part);
+        return element ? Math.max(bottom, element.getBoundingClientRect().bottom) : bottom;
+      }, 0);
+    };
     var observe = function () {
       if (observer) {
         observer.disconnect();
@@ -1411,14 +1429,27 @@
           bar.hidden = entries[entries.length - 1].isIntersecting;
         },
         // The window has no end at the bottom, so only a heading that is above it is out of view.
-        { root: scroller, rootMargin: '0px 0px 1000000px 0px' },
+        {
+          root: scroller,
+          rootMargin:
+            -Math.max(0, Math.round(sheet() - scroller.getBoundingClientRect().top)) +
+            'px 0px 1000000px 0px',
+        },
       );
       observer.observe(heading);
     };
     observe();
     listen(window.matchMedia('(min-width: 1280px)'), 'change', observe);
+    // The main part gets another size with another window, and with liquid glass on or off.
+    var sizes = window.ResizeObserver && new window.ResizeObserver(observe);
+    if (sizes) {
+      sizes.observe(main, { box: 'border-box' });
+    }
     life.signal.addEventListener('abort', function () {
       observer.disconnect();
+      if (sizes) {
+        sizes.disconnect();
+      }
     });
   }
 
