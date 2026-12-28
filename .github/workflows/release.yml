@@ -1,4 +1,4 @@
-# Publishes a release (docs/RELEASING.md).
+# Publishes a release.
 #
 #   a tag such as v0.1.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true",
 #                            the GitHub release, and the website when DEPLOY_DOCS is "true"

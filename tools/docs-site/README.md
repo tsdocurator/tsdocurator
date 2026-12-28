@@ -71,4 +71,4 @@ The secrets for this go in the file `.dev.vars`, which Git ignores: `GITHUB_CLIE
 pnpm site:live http://localhost:8787
 ```
 
-The first setup on Cloudflare and GitHub is in [`docs/RELEASING.md`](../../docs/RELEASING.md#the-website).
+The first setup on Cloudflare and GitHub is in an internal document.

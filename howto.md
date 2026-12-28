@@ -409,4 +409,4 @@ A tag such as `v0.1.0` publishes the packages from GitHub Actions. To see what a
 pnpm release:publish --registry github --dry-run
 ```
 
-[Releasing](docs/RELEASING.md) has the steps before the first release, and says where the tokens come from.
+The steps before the first release, and the source of each token, are in an internal document.

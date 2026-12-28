@@ -71,12 +71,11 @@ Each package has a README and a guide:
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)   | Code and naming conventions                                   |
 | [`docs/DOC-COMMENTS.md`](docs/DOC-COMMENTS.md) | JS/TSDoc: a manifesto and a convention for doc comments       |
 | [`docs/CONFIG.md`](docs/CONFIG.md)             | The config file: formats, VS Code completion, options         |
-| [`docs/RELEASING.md`](docs/RELEASING.md)       | How to push, release and publish                              |
 | [`docs/WEBKRNL.md`](docs/WEBKRNL.md)           | How WebKrnl uses tsdocurator, and the comparison with TypeDoc |
 
 When `ARCHITECTURE.md` and `DESIGN.md` disagree, `ARCHITECTURE.md` is right.
 
-The plan, the decisions and the risks are internal documents. A number such as `Q-45`, `P-030` or `R-06` in a comment or in a document is the number of an entry there.
+The plan, the decisions, the risks and the steps of a release are internal documents. A number such as `Q-45`, `P-030` or `R-06` in a comment or in a document is the number of an entry there.
 
 ## Development
 
@@ -92,7 +91,7 @@ Run every check: the type check, lint, formatting, the model schema, the tests a
 pnpm check
 ```
 
-`pnpm self:docs` builds the docs of tsdocurator itself in `.docs/tsdocurator/`, and serves them. `pnpm build` makes the `dist` folder of each package for a release ([`docs/RELEASING.md`](docs/RELEASING.md)).
+`pnpm self:docs` builds the docs of tsdocurator itself in `.docs/tsdocurator/`, and serves them. `pnpm build` makes the `dist` folder of each package for a release.
 
 Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocurator lint <root>` or `pnpm tsdocurator doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 
