@@ -58,6 +58,39 @@ export interface IViolation {
 }
 
 /**
+ * @summary Opens a page, and waits for the complete page.
+ *
+ * @description
+ * `networkidle` is not sufficient. It means that there was no request for 500 ms, and on a slow
+ * computer Chrome can still read a large page then: the end of the page is not there, and its
+ * scripts did not run. So this function waits for the `load` event first.
+ *
+ * @example
+ * Example 1: Open a page of the site
+ * ```ts
+ * await openPage(page, `${server.url}1.0.0/en/index.html`);
+ * ```
+ *
+ * @example
+ * Example 2: Load the open page again
+ * ```ts
+ * await openPage(page);
+ * ```
+ *
+ * @param {Page} page The page of the browser.
+ * @param {string} [address] The address to open. With no address, the page loads again.
+ * @returns {Promise<void>} Resolves when the page is complete.
+ */
+export async function openPage(page: Page, address?: string): Promise<void> {
+  // The full index of a large project takes long on a slow computer that opens some pages at once.
+  const timeout = 120_000;
+  await (address === undefined
+    ? page.reload({ waitUntil: 'load', timeout })
+    : page.goto(address, { waitUntil: 'load', timeout }));
+  await page.waitForLoadState('networkidle');
+}
+
+/**
  * @summary The sizes of the deck.
  * @type {readonly ISize[]}
  */

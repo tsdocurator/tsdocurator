@@ -60,6 +60,7 @@ import type { Browser } from 'playwright-core';
 import {
   axeSource,
   launchChrome,
+  openPage,
   runAxe,
   shareFonts,
   SIZES,
@@ -282,7 +283,7 @@ async function timeSearch(
   const page = await context.newPage();
   const shared = (): ISharedData => (window as unknown as IWindowData).__TDC__ ?? {};
   try {
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await openPage(page, url);
     if ((await page.$('#tdc-search-input')) === null) {
       return undefined;
     }
@@ -397,7 +398,7 @@ async function checkForcedIcons(
     // An empty page reads the screenshots, because a page from disk cannot.
     const reader = await browser.newPage();
     for (const address of addresses) {
-      await page.goto(address, { waitUntil: 'networkidle' });
+      await openPage(page, address);
       // A font that comes late moves the icons.
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -585,7 +586,7 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
     await shareFonts(context);
     const page = await context.newPage();
     for (const address of addresses) {
-      await page.goto(address, { waitUntil: 'networkidle' });
+      await openPage(page, address);
       const found = await page.evaluate(async () => {
         const main = document.querySelector('.tdc-main') as HTMLElement;
         const scroller =
@@ -595,12 +596,6 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
         const bar = document.querySelector<HTMLElement>('.tdc-heading-bar');
         const heading = document.querySelector('h1');
         const footer = document.querySelector('.tdc-footer');
-        // The observer of the bar answers in the frame after the scroll.
-        const frames = async (): Promise<void> => {
-          for (let frame = 0; frame < 4; frame += 1) {
-            await new Promise((done) => requestAnimationFrame(done));
-          }
-        };
         const out: string[] = [];
         if (bar !== null && !bar.hidden) {
           out.push('the bar shows at the start of the page');
@@ -615,7 +610,6 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
           out.push(`${lost.length} permalinks are not beside their names`);
         }
         scroller.scrollTop = scroller.scrollHeight;
-        await frames();
         const edge = scroller.getBoundingClientRect();
         // The page can go on under the header and the package bar.
         const start = ['.tdc-header', '.tdc-bar']
@@ -629,6 +623,10 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
           out.push('the page is wider than the window');
         }
         const isGone = (heading?.getBoundingClientRect().bottom ?? start + 1) <= start;
+        // The observer of the bar answers some frames after the scroll, and later on a slow computer.
+        for (let frame = 0; isGone && bar?.hidden === true && frame < 120; frame += 1) {
+          await new Promise((done) => requestAnimationFrame(done));
+        }
         const top = (bar?.firstElementChild?.getBoundingClientRect().top ?? -1) - start;
         // On glass, the bar has a gap of 12 px above it.
         const gap = isGlass ? 12 : 0;
@@ -742,7 +740,7 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
       problems.push(`${what}: ${JSON.stringify(found)}, not ${JSON.stringify(wanted)}`);
     }
   };
-  await page.goto(address, { waitUntil: 'networkidle' });
+  await openPage(page, address);
   const start = await read();
   same('the first choice', [start.scheme, start.contrast, start.glass], ['system', false, false]);
   same('no gradient without glass', [start.gradient, start.under], [false, false]);
@@ -785,7 +783,7 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   await page.emulateMedia({ colorScheme: 'dark' });
   await pick('light');
   same('light on a dark device', await read(), { ...glass, scheme: 'light' });
-  await page.reload({ waitUntil: 'networkidle' });
+  await openPage(page);
   same('light on the next page', (await read()).scheme, 'light');
 
   // "System" gives the contrast back to the device too. High contrast turned the glass off.
@@ -800,12 +798,12 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
     [system.glass, system.gradient, system.under],
     [false, false, false],
   );
-  await page.reload({ waitUntil: 'networkidle' });
+  await openPage(page);
   same('system on the next page', await read(), system);
 
   // Dark has glass by default, but not when the device asks for less transparency.
   await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'networkidle' });
+  await openPage(page);
   const first = await read();
   same('dark by default', [first.glass, first.gradient, first.under], [true, true, true]);
   const session = await context.newCDPSession(page);
@@ -879,7 +877,7 @@ async function main(): Promise<number> {
       );
       const page = await context.newPage();
       for (const path of pages) {
-        await page.goto(`${server.url}${path}`, { waitUntil: 'networkidle' });
+        await openPage(page, `${server.url}${path}`);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
