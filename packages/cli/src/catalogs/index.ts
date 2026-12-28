@@ -24,11 +24,5 @@
  * @author MathAid
  */
 
-export {
-  catalogFile,
-  catalogFolder,
-  readCatalog,
-  readCatalogs,
-  writeCatalog,
-  type IReadCatalogs,
-} from './catalogs.ts';
+export { catalogFile, catalogFolder, readCatalog, readCatalogs, writeCatalog } from './catalogs.ts';
+export type { IReadCatalogs } from './catalogs.types.ts';

@@ -19,20 +19,14 @@
  * @author MathAid
  */
 
-export {
-  commitOf,
-  dateOf,
-  git,
-  githubName,
-  githubReleases,
-  gitTags,
-  NPM_REGISTRY,
-  npmVersions,
-  type IGitHubRelease,
-  type IGitHubResult,
-  type IGitResult,
-  type IGitTag,
-  type INpmPackage,
-  type INpmResult,
-  type INpmVersion,
-} from './release-sources.ts';
+export { commitOf, githubReleases, gitTags, npmVersions } from './release-sources.ts';
+export { dateOf, githubName } from './release-sources.utils.ts';
+export { NPM_REGISTRY } from './release-sources.const.ts';
+export type {
+  IGitHubRelease,
+  IGitHubResult,
+  IGitTag,
+  INpmPackage,
+  INpmResult,
+  INpmVersion,
+} from './release-sources.types.ts';

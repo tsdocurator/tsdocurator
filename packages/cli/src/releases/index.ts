@@ -25,16 +25,14 @@
  * @author MathAid
  */
 
-export {
-  findReleases,
-  keepFacts,
-  releaseStatuses,
-  tagReader,
-  type IFindReleasesOptions,
-  type IFoundRelease,
-  type IReleaseSearch,
-  type IReleaseStatus,
-  type ITagVersion,
-  type TReleaseSource,
-  type TReleaseState,
-} from './releases.ts';
+export { findReleases, releaseStatuses } from './releases.ts';
+export { keepFacts, tagReader } from './releases.utils.ts';
+export type {
+  IFindReleasesOptions,
+  IFoundRelease,
+  IReleaseSearch,
+  IReleaseStatus,
+  ITagVersion,
+  TReleaseSource,
+  TReleaseState,
+} from './releases.types.ts';

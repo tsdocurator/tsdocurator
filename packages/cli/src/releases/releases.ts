@@ -6,166 +6,21 @@
  * @author MathAid
  */
 
-import {
-  compareVersions,
-  sortReleases,
-  versionFolder,
-  versionKind,
-  type IRelease,
-} from '@tsdocurator/site';
-
-import type { IReleasesConfig } from '../config/index.ts';
-import {
-  commitOf,
-  git,
-  githubReleases,
-  gitTags,
-  npmVersions,
-  type IGitHubResult,
-  type IGitTag,
-  type INpmPackage,
-} from '../release-sources/index.ts';
-
-/**
- * @summary A source of releases.
- * @public
- */
-export type TReleaseSource = 'config' | 'git' | 'npm' | 'github';
-
-/**
- * @summary A past release, with the place of its code.
- * @public
- */
-export interface IFoundRelease extends IRelease {
-  /** The sources that know the release. */
-  readonly sources: readonly TReleaseSource[];
-  /** The commit of the release, when the clone has it. */
-  readonly commit?: string;
-  /** Why the docs of the release cannot be built. Missing for a release with a commit. */
-  readonly problem?: string;
-}
-
-/**
- * @summary The options of {@linkcode findReleases}.
- * @public
- */
-export interface IFindReleasesOptions {
-  /** The packages that give the version of the site, with their registries. None: npm and tags with `{name}` do not count. */
-  readonly packages?: readonly INpmPackage[];
-  /** The `releases` options of the config. */
-  readonly config?: IReleasesConfig;
-  /** The `owner/name` of the GitHub repository. Default: GitHub does not count. */
-  readonly github?: string;
-  /** The environment, for the token of GitHub. Default: `process.env`. */
-  readonly env?: NodeJS.ProcessEnv;
-}
-
-/**
- * @summary The result of {@linkcode findReleases}.
- * @public
- */
-export interface IReleaseSearch {
-  /** The releases, the newest first. */
-  readonly releases: readonly IFoundRelease[];
-  /** The problems of the sources, for the user. */
-  readonly warnings: readonly string[];
-  /** The sources on the network that did not answer. */
-  readonly failed: ReadonlySet<TReleaseSource>;
-}
-
-/**
- * @summary The forms of a tag when the config has none: `v1.2.0`, `1.2.0` and `@x/core@1.2.0`.
- * @type {readonly string[]}
- */
-const TAG_PATTERNS: readonly string[] = ['v{version}', '{version}', '{name}@{version}'];
-
-/**
- * @summary A version in a tag: two numbers or more, and a prerelease or a build.
- * @type {string}
- */
-const TAG_VERSION = String.raw`(\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)`;
-
-/**
- * @summary Makes a function that reads the version from a tag.
- *
- * @example
- * Example 1: The default patterns
- * ```ts
- * tagReader(undefined, ['@x/core'])('@x/core@1.2.0'); // { version: '1.2.0', pattern: 2 }
- * ```
- *
- * @example
- * Example 2: A pattern of the config
- * ```ts
- * tagReader(['release-{version}'], [])('v1.2.0'); // undefined
- * ```
- *
- * @param {readonly string[]} [patterns] The patterns, with `{version}` and `{name}`.
- * @param {readonly string[]} [names] The names of the packages, for `{name}`.
- * @returns {(tag: string) => { version: string, pattern: number } | undefined} The function. It returns the version and the position of the pattern.
- *
- * @internal
- */
-export function tagReader(
-  patterns: readonly string[] = TAG_PATTERNS,
-  names: readonly string[] = [],
-): (tag: string) => ITagVersion | undefined {
-  const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
-  const expressions = patterns.map((pattern) =>
-    pattern.includes('{name}') && names.length === 0
-      ? undefined
-      : new RegExp(
-          `^${pattern
-            .split(/(\{version\}|\{name\})/)
-            .map((part) =>
-              part === '{version}'
-                ? TAG_VERSION
-                : part === '{name}'
-                  ? `(?:${names.map(escaped).join('|')})`
-                  : escaped(part),
-            )
-            .join('')}$`,
-        ),
-  );
-  return (tag) => {
-    for (const [pattern, expression] of expressions.entries()) {
-      const version = expression?.exec(tag)?.[1];
-      if (version !== undefined) {
-        return { version, pattern };
-      }
-    }
-    return undefined;
-  };
-}
-
-/**
- * @summary The version of a tag.
- * @internal
- */
-export interface ITagVersion {
-  /** The version. */
-  readonly version: string;
-  /** The position of the pattern that matched. */
-  readonly pattern: number;
-}
-
-/**
- * @summary The answer of GitHub for a project that does not use it.
- * @type {IGitHubResult}
- */
-const NO_GITHUB: IGitHubResult = { releases: [] };
-
-/**
- * @summary A release while the sources add to it.
- */
-type TDraft = {
-  -readonly [Key in keyof IFoundRelease]?: IFoundRelease[Key] | undefined;
-} & {
-  /** The version. */
-  readonly version: string;
-  /** The sources so far. */
-  readonly sources: TReleaseSource[];
-};
+import { sortReleases, versionKind } from '@tsdocurator/site';
+import { environment, git } from '../cli.io.ts';
+import type { IReleasesConfig } from '../config/config.types.ts';
+import { commitOf, githubReleases, gitTags, npmVersions } from '../release-sources/index.ts';
+import type { IGitTag } from '../release-sources/release-sources.types.ts';
+import { GROUP_SIZE, NO_GITHUB } from './releases.const.ts';
+import type {
+  IFindReleasesOptions,
+  IFoundRelease,
+  IReleaseSearch,
+  IReleaseStatus,
+  TDraft,
+  TReleaseSource,
+} from './releases.types.ts';
+import { finish, inRange, tagReader } from './releases.utils.ts';
 
 /**
  * @summary Finds the past releases of a project in the config, the git tags, the npm registry and the GitHub releases.
@@ -203,7 +58,7 @@ export async function findReleases(
   root: string,
   options: IFindReleasesOptions = {},
 ): Promise<IReleaseSearch> {
-  const { packages = [], config = {}, github, env = process.env } = options;
+  const { packages = [], config = {}, github, env = environment() } = options;
   const warnings: string[] = [];
   const failed = new Set<TReleaseSource>();
   const drafts = new Map<string, TDraft>();
@@ -308,103 +163,6 @@ export async function findReleases(
 }
 
 /**
- * @summary Completes a release: its kind, and the reason when it can have no docs.
- * @param {TDraft} draft The release.
- * @returns {IFoundRelease} The release.
- */
-function finish(draft: TDraft): IFoundRelease {
-  const { version, sources, date, npm, github, kind = versionKind(version) } = draft;
-  let { commit, problem } = draft;
-  try {
-    versionFolder(version);
-  } catch (error) {
-    commit = undefined;
-    problem = (error as Error).message;
-  }
-  return {
-    version,
-    kind,
-    ...(date === undefined ? {} : { date }),
-    ...(npm === undefined ? {} : { npm }),
-    ...(github === undefined ? {} : { github }),
-    sources,
-    ...(commit === undefined
-      ? {
-          problem:
-            problem ??
-            'No tag has this version, and npm does not name its commit. Add a tag, or name the commit in "releases.list".',
-        }
-      : { commit }),
-  };
-}
-
-/**
- * @summary What a site does with a release.
- *
- * - `built`: the site has its docs.
- * - `chosen`: `tsdocurator releases build` builds its docs.
- * - `left-out`: the options leave it out.
- * - `no-commit`: its docs cannot be built.
- * @public
- */
-export type TReleaseState = 'built' | 'chosen' | 'left-out' | 'no-commit';
-
-/**
- * @summary A release, with what the site does with it.
- * @public
- */
-export interface IReleaseStatus {
-  /** The release. */
-  readonly release: IFoundRelease;
-  /** What the site does with it. */
-  readonly state: TReleaseState;
-  /** The reason, for `left-out` and `no-commit`. */
-  readonly reason?: string;
-}
-
-/**
- * @summary Compares two versions with the operator of a range.
- * @type {Readonly<Record<string, (order: number) => boolean>>}
- */
-const OPERATORS: Readonly<Record<string, (order: number) => boolean>> = {
-  /** Later, or the same. */
-  '>=': (order) => order >= 0,
-  /** Earlier, or the same. */
-  '<=': (order) => order <= 0,
-  /** Later. */
-  '>': (order) => order > 0,
-  /** Earlier. */
-  '<': (order) => order < 0,
-  /** The same. */
-  '=': (order) => order === 0,
-};
-
-/**
- * @summary Tells if a version is in a range such as `>=1.2 <3`.
- * @param {string} range The comparisons. Every one must be true.
- * @param {string} version The version.
- * @returns {boolean} `true` for a version in the range.
- */
-function inRange(range: string, version: string): boolean {
-  return [...range.matchAll(/(>=|<=|>|<|=)\s*(\S+)/g)].every(([, operator, limit]) =>
-    OPERATORS[operator as string]?.(compareVersions(version, limit as string)),
-  );
-}
-
-/**
- * @summary The number of numbers of a version that make its group, by the option `newestOf`.
- * @type {Readonly<Record<NonNullable<IReleasesConfig['newestOf']>, number>>}
- */
-const GROUP_SIZE: Readonly<Record<NonNullable<IReleasesConfig['newestOf']>, number>> = {
-  /** `2.1.3` is in the group `2`. */
-  major: 1,
-  /** `2.1.3` is in the group `2.1`. */
-  minor: 2,
-  /** `2.1.3` is in a group of its own. */
-  patch: 3,
-};
-
-/**
  * @summary Says for each release whether the site has its docs, gets them, or not, and why.
  *
  * @description
@@ -481,50 +239,4 @@ export function releaseStatuses(
       ? { release, state: 'chosen' }
       : { release, state: 'left-out', reason };
   });
-}
-
-/**
- * @summary Keeps what an earlier search found, for the sources that did not answer now.
- *
- * @description
- * A registry that is down for a minute must not remove the notes and the npm tags from a
- * site. So the facts of the source that failed come from the list of the site.
- *
- * @example
- * Example 1: GitHub did not answer
- * ```ts
- * keepFacts(readReleases(out), search).find((release) => release.version === '1.2.0')?.github;
- * ```
- *
- * @example
- * Example 2: Every source answered, so the new list wins
- * ```ts
- * keepFacts(before, { releases, warnings: [], failed: new Set() }); // releases
- * ```
- *
- * @param {readonly IRelease[]} before The releases of the site.
- * @param {IReleaseSearch} search The new search.
- * @returns {IRelease[]} The releases, the newest first.
- *
- * @internal
- */
-export function keepFacts(before: readonly IRelease[], search: IReleaseSearch): IRelease[] {
-  if (search.failed.size === 0) {
-    return [...search.releases];
-  }
-  const known = new Map(before.map((release) => [release.version, release]));
-  const merged = search.releases.map((release): IRelease => {
-    const old = known.get(release.version);
-    known.delete(release.version);
-    return {
-      ...release,
-      ...(search.failed.has('npm') && release.npm === undefined && old?.npm !== undefined
-        ? { npm: old.npm, ...(old.date === undefined ? {} : { date: old.date }) }
-        : {}),
-      ...(search.failed.has('github') && release.github === undefined && old?.github !== undefined
-        ? { github: old.github, kind: old.kind }
-        : {}),
-    };
-  });
-  return sortReleases([...merged, ...known.values()]);
 }

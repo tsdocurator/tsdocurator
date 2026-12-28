@@ -61,4 +61,5 @@ export {
 } from './releases/index.ts';
 export { NPM_REGISTRY, type INpmPackage } from './release-sources/index.ts';
 export { siteOptions, type ISiteOptions } from './site-options/index.ts';
-export { run, type IOutput, type IWritable } from './run/index.ts';
+export { run } from './run/index.ts';
+export type { IOutput, IWritable } from './cli.types.ts';

@@ -26,4 +26,4 @@
  * @author MathAid
  */
 
-export { run, type IOutput, type IWritable } from './run.ts';
+export { run } from './run.ts';

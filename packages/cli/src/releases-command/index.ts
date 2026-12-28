@@ -21,4 +21,5 @@
  * @author MathAid
  */
 
-export { releasesCommand, type IReleasesCommand } from './releases-command.ts';
+export { releasesCommand } from './releases-command.ts';
+export type { IReleasesCommand } from './releases-command.types.ts';

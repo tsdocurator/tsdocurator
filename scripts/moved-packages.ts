@@ -17,6 +17,7 @@
  */
 export const MOVED_PACKAGES: readonly string[] = Object.freeze([
   'app',
+  'cli',
   'core',
   'program',
   'protected',

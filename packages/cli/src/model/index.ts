@@ -22,9 +22,9 @@
  * @author MathAid
  */
 
-export {
-  createModel,
-  type ICreateModelExamples,
-  type ICreateModelOptions,
-  type ICreateModelResources,
-} from './model.ts';
+export { createModel } from './model.ts';
+export type {
+  ICreateModelExamples,
+  ICreateModelOptions,
+  ICreateModelResources,
+} from './model.types.ts';

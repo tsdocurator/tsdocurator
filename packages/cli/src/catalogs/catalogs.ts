@@ -6,23 +6,12 @@
  * @author MathAid
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import type { ICatalog } from '@tsdocurator/site';
-
-import { ConfigError, configPath, type ILoadedConfig } from '../config/index.ts';
-
-/**
- * @summary The catalogs of the targets, and the warnings for the user.
- * @public
- */
-export interface IReadCatalogs {
-  /** The catalogs, by target locale. A target with no file has none. */
-  readonly catalogs: Readonly<Record<string, ICatalog>>;
-  /** The warnings, for example a target with no catalog. */
-  readonly warnings: readonly string[];
-}
+import { isThere, readText, writeText } from '../cli.io.ts';
+import type { ILoadedConfig } from '../config/config.types.ts';
+import { ConfigError, configPath } from '../config/index.ts';
+import type { IReadCatalogs } from './catalogs.types.ts';
 
 /**
  * @summary Returns the folder of the catalogs of a config.
@@ -55,12 +44,12 @@ export function catalogFile(loaded: ILoadedConfig, locale: string): string {
  */
 export function readCatalog(loaded: ILoadedConfig, locale: string): ICatalog | undefined {
   const file = catalogFile(loaded, locale);
-  if (!existsSync(file)) {
+  if (!isThere(file)) {
     return undefined;
   }
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    value = JSON.parse(readText(file).replace(/^\uFEFF/, ''));
   } catch (error) {
     throw new ConfigError(file, [`It cannot be read: ${(error as Error).message}`]);
   }
@@ -123,7 +112,6 @@ export function readCatalogs(loaded: ILoadedConfig): IReadCatalogs {
  */
 export function writeCatalog(loaded: ILoadedConfig, catalog: ICatalog): string {
   const file = catalogFile(loaded, catalog.locale);
-  mkdirSync(catalogFolder(loaded), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);
+  writeText(file, `${JSON.stringify(catalog, null, 2)}\n`);
   return file;
 }

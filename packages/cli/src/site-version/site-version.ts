@@ -8,33 +8,8 @@
 
 import type { IPackageManifest, IProjectModel } from '@tsdocurator/core/model';
 
-/**
- * @summary The name of a version when nothing gives one.
- * @type {string}
- */
-const CURRENT = 'current';
-
-/**
- * @summary The version of a site, and what the user has to know about it.
- * @internal
- */
-export interface ISiteVersion {
-  /** The version. */
-  readonly version: string;
-  /** Why the packages do not give one version. */
-  readonly warning?: string;
-}
-
-/**
- * @summary The options of {@linkcode siteVersion}.
- * @internal
- */
-export interface ISiteVersionOptions {
-  /** The version in the root `package.json`. */
-  readonly root?: string;
-  /** The package that gives the version, from `versionPackage` in the config. */
-  readonly package?: string;
-}
+import { CURRENT } from './site-version.const.ts';
+import type { ISiteVersion, ISiteVersionOptions } from './site-version.types.ts';
 
 /**
  * @summary Returns the packages that give the version of a site: the one that the config names, else the published ones, else the private ones.

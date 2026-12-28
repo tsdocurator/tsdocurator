@@ -6,100 +6,30 @@
  * @author MathAid
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, relative, sep } from 'node:path';
-
+import { join } from 'node:path';
 import {
-  loadNews,
-  protection,
-  readBrandImage,
-  readVersions,
   type IBrandImage,
   type IBrandOptions,
   type IGenerateOptions,
-  type ILandingOptions,
   type IPlaygroundOptions,
   type ISignInOptions,
+  loadNews,
+  readBrandImage,
+  readVersions,
 } from '@tsdocurator/site';
-import { DOCS_TOKENS, type IThemeOptions, type ITokenSet } from '@tsdocurator/theme';
-
+import type { IThemeOptions } from '@tsdocurator/theme';
 import { readCatalogs } from '../catalogs/index.ts';
-import {
-  ConfigError,
-  configPath,
-  type IFaviconConfig,
-  type ILoadedConfig,
-  type ILogoConfig,
-  type IPlaygroundConfig,
-  type ISignInConfig,
-} from '../config/index.ts';
-
-/**
- * @summary The generator options of a config, and the warnings for the user.
- * @public
- */
-export interface ISiteOptions {
-  /** The options of `generateSite` that the config sets. */
-  readonly options: IGenerateOptions;
-  /** The warnings, for example a news feed that cannot be read. */
-  readonly warnings: readonly string[];
-}
-
-/**
- * @summary The token modes of the config and of a token set.
- * @type {ReadonlyArray<'dark' | 'contrast' | 'darkContrast'>}
- */
-const MODES: ReadonlyArray<'dark' | 'contrast' | 'darkContrast'> = [
-  'dark',
-  'contrast',
-  'darkContrast',
-];
-
-/**
- * @summary Makes the token set of a config: the default set, with the token values and the font families of the config.
- * @param {ILoadedConfig} loaded The loaded config.
- * @returns {ITokenSet} The token set.
- * @throws {ConfigError} When the config names a token that the theme does not have.
- */
-function tokensOf(loaded: ILoadedConfig): ITokenSet {
-  const theme = loaded.config.theme ?? {};
-  const overrides = theme.tokens ?? {};
-  const unknown = [
-    ...Object.keys(overrides.base ?? {}).map((name) => ['base', name] as const),
-    ...MODES.flatMap((mode) =>
-      Object.keys(overrides[mode] ?? {}).map((name) => [mode, name] as const),
-    ),
-  ].filter(([, name]) => !Object.hasOwn(DOCS_TOKENS.base, name));
-  if (unknown.length > 0) {
-    throw new ConfigError(
-      loaded.file ?? loaded.dir,
-      unknown.map(([mode, name]) => `/theme/tokens/${mode}: the theme has no token "${name}"`),
-    );
-  }
-  const fonts = theme.fonts === false || theme.fonts === undefined ? {} : theme.fonts;
-  const families: Record<string, string> = {};
-  if (fonts.heading !== undefined) {
-    families['font.family.heading'] = fonts.heading;
-  }
-  if (fonts.body !== undefined) {
-    families['font.family.body'] = fonts.body;
-    families['font.family.sans'] = fonts.body;
-  }
-  if (fonts.code !== undefined) {
-    families['font.family.code'] = fonts.code;
-    families['font.family.mono'] = fonts.code;
-  }
-  const modes = DOCS_TOKENS.modes ?? {};
-  return {
-    base: { ...DOCS_TOKENS.base, ...families, ...overrides.base },
-    modes: {
-      ...modes,
-      dark: { ...modes.dark, ...overrides.dark },
-      contrast: { ...modes.contrast, ...overrides.contrast },
-      darkContrast: { ...modes.darkContrast, ...overrides.darkContrast },
-    },
-  };
-}
+import { isThere, readText } from '../cli.io.ts';
+import type {
+  IFaviconConfig,
+  ILoadedConfig,
+  ILogoConfig,
+  IPlaygroundConfig,
+  ISignInConfig,
+} from '../config/config.types.ts';
+import { ConfigError, configPath } from '../config/index.ts';
+import type { ISiteOptions } from './site-options.types.ts';
+import { isPlainAddress, landingOf, tokensOf } from './site-options.utils.ts';
 
 /**
  * @summary Makes the theme options of a config.
@@ -114,7 +44,7 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
   if (theme.css !== undefined) {
     const path = configPath(loaded, theme.css);
     try {
-      css = readFileSync(path, 'utf8');
+      css = readText(path);
     } catch (error) {
       throw new ConfigError(loaded.file ?? loaded.dir, [
         `/theme/css: the file ${path} cannot be read: ${(error as Error).message}`,
@@ -138,25 +68,6 @@ function themeOf(loaded: ILoadedConfig): IThemeOptions {
         }),
     ...(css === undefined ? {} : { css }),
   };
-}
-
-/**
- * @summary Returns whether an address leads to this computer: `localhost`, a name under it, or a loopback address.
- * @param {string} address The address.
- * @returns {boolean} `true` for this computer.
- * @internal
- */
-export function isLoopback(address: string): boolean {
-  return /^(?:(?:.+\.)?localhost|127(?:\.\d+){3}|\[::1\])$/.test(new URL(address).hostname);
-}
-
-/**
- * @summary Returns whether an address has no encryption, and leads to another computer. A browser refuses it on a page with https.
- * @param {string} address The address.
- * @returns {boolean} `true` for `ws:` or `http:` to another computer.
- */
-function isPlainAddress(address: string): boolean {
-  return /^(?:ws|http):$/.test(new URL(address).protocol) && !isLoopback(address);
 }
 
 /**
@@ -185,7 +96,7 @@ function playgroundOf(
   const environments = (playground.environments ?? []).map((environment, index) => {
     const path = configPath(loaded, environment.manifest);
     try {
-      const manifest = readFileSync(path, 'utf8');
+      const manifest = readText(path);
       const value: unknown = JSON.parse(manifest.replace(/^\uFEFF/, ''));
       if (value === null || typeof value !== 'object' || Array.isArray(value)) {
         throw new TypeError('it is not a JSON object');
@@ -206,36 +117,6 @@ function playgroundOf(
     ...(playground.runtimes === undefined ? {} : { runtimes: playground.runtimes }),
     environments,
   };
-}
-
-/**
- * @summary Returns the landing page of a config, as an absolute path.
- * @param {ILoadedConfig} loaded The loaded config.
- * @returns {string | undefined} The path, or `undefined` when the config names no file.
- * @internal
- */
-export function landingFile(loaded: ILoadedConfig): string | undefined {
-  const { landing } = loaded.config;
-  const file = typeof landing === 'object' ? landing.file : landing;
-  return file === undefined || file === false ? undefined : configPath(loaded, file);
-}
-
-/**
- * @summary Makes the options of the landing page.
- * @param {ILoadedConfig} loaded The loaded config.
- * @returns {ILandingOptions | undefined} The options, or `undefined` for the defaults.
- */
-function landingOf(loaded: ILoadedConfig): ILandingOptions | undefined {
-  const { landing } = loaded.config;
-  if (landing === undefined || typeof landing === 'string') {
-    return undefined;
-  }
-  return landing === false
-    ? { readme: false }
-    : {
-        ...(landing.layout === undefined ? {} : { layout: landing.layout }),
-        ...(landing.packages === undefined ? {} : { packages: landing.packages }),
-      };
 }
 
 /**
@@ -299,7 +180,7 @@ function signInOf(
   const path = configPath(loaded, signIn.handlers);
   let handlers: string;
   try {
-    handlers = readFileSync(path, 'utf8');
+    handlers = readText(path);
   } catch (error) {
     throw new ConfigError(loaded.file ?? loaded.dir, [
       `/signIn/handlers: the file ${path} cannot be read: ${(error as Error).message}`,
@@ -329,60 +210,6 @@ function signInOf(
 }
 
 /**
- * @summary Returns the folder of the protected pages: `signIn.out`, or the folder of the site with `-protected` at its end.
- *
- * @example
- * Example 1: The default
- * ```ts
- * protectedFolder({ config: { signIn }, dir: '/repo' }, '/repo/docs-out'); // '/repo/docs-out-protected'
- * ```
- *
- * @example
- * Example 2: A site with no sign-in
- * ```ts
- * protectedFolder({ config: {}, dir: '/repo' }, '/repo/docs-out'); // undefined
- * ```
- *
- * @param {ILoadedConfig} loaded The loaded config.
- * @param {string} out The output folder of a static site, or the folder of a framework project, as an absolute path. All of it can be on a public web server.
- * @returns {string | undefined} The absolute path, or `undefined` for a site with no sign-in.
- * @throws {ConfigError} When one folder is in the other one, because a web server would give the protected pages to everybody.
- * @internal
- */
-export function protectedFolder(loaded: ILoadedConfig, out: string): string | undefined {
-  const { signIn } = loaded.config;
-  if (signIn === undefined) {
-    return undefined;
-  }
-  const folder = signIn.out === undefined ? `${out}-protected` : configPath(loaded, signIn.out);
-  const isInside = (inner: string, outer: string): boolean => {
-    const path = relative(outer, inner);
-    return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path));
-  };
-  if (isInside(folder, out) || isInside(out, folder)) {
-    throw new ConfigError(loaded.file ?? loaded.dir, [
-      `/signIn/out: the folder ${folder} and the folder ${out} must not be one in the other. A web server of the site would give the protected pages to everybody.`,
-    ]);
-  }
-  return folder;
-}
-
-/**
- * @summary Returns the folder that keeps the facts of the past releases, `releases.json`.
- * @description The notes of the releases are content. So a site that is all protected keeps them with the protected pages.
- * @param {ILoadedConfig} loaded The loaded config.
- * @param {string} out The folder of the public pages, as an absolute path.
- * @param {string} [closed] The folder of the protected pages, from {@linkcode protectedFolder}.
- * @returns {string} The absolute path.
- * @internal
- */
-export function factsFolder(loaded: ILoadedConfig, out: string, closed?: string): string {
-  return closed !== undefined && protection(loaded.config.signIn?.protect ?? []).everything
-    ? closed
-    : out;
-}
-
-/**
  * @summary Tells if the folder of the protected pages has the pages of another kind of site.
  * @description A static site and a framework project of the same config can have the same `signIn.out`. Each build would remove the pages of the other one.
  * @param {string} closed The folder of the protected pages.
@@ -393,7 +220,7 @@ export function factsFolder(loaded: ILoadedConfig, out: string, closed?: string)
 export function hasOtherPages(closed: string, isApp: boolean): boolean {
   return readVersions(closed).some(({ folder, locales }) => {
     const page = join(closed, folder, locales[0] ?? '', 'index.html');
-    return isApp ? existsSync(page) : existsSync(`${page}.json`);
+    return isApp ? isThere(page) : isThere(`${page}.json`);
   });
 }
 

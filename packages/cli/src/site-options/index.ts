@@ -27,12 +27,6 @@
  * @author MathAid
  */
 
-export {
-  factsFolder,
-  hasOtherPages,
-  isLoopback,
-  landingFile,
-  protectedFolder,
-  siteOptions,
-  type ISiteOptions,
-} from './site-options.ts';
+export { factsFolder, isLoopback, landingFile, protectedFolder } from './site-options.utils.ts';
+export { hasOtherPages, siteOptions } from './site-options.ts';
+export type { ISiteOptions } from './site-options.types.ts';

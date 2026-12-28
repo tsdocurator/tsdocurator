@@ -25,12 +25,11 @@
  * @author MathAid
  */
 
-export {
-  buildRelease,
-  cleanEnvironment,
-  installOf,
-  type IBuildReleaseOptions,
-  type IBuildReleaseResult,
-  type ICleanOptions,
-  type IInstall,
-} from './release-build.ts';
+export { buildRelease, installOf } from './release-build.ts';
+export { cleanEnvironment } from './release-build.utils.ts';
+export type {
+  IBuildReleaseOptions,
+  IBuildReleaseResult,
+  ICleanOptions,
+  IInstall,
+} from './release-build.types.ts';

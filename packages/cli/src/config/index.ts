@@ -35,31 +35,28 @@
  * @author MathAid
  */
 
-export {
-  CONFIG_FILES,
-  ConfigError,
-  configPath,
-  configProblems,
-  defineConfig,
-  loadConfig,
-  type IEnvironmentConfig,
-  type IExamplesConfig,
-  type IFaviconConfig,
-  type IFontsConfig,
-  type IHeaderConfig,
-  type ILandingConfig,
-  type IListedRelease,
-  type ILoadedConfig,
-  type ILocalesConfig,
-  type ILogoConfig,
-  type INewsConfig,
-  type IPlaygroundConfig,
-  type IReleasesConfig,
-  type IResourcesConfig,
-  type ISignInConfig,
-  type ISiteConfig,
-  type IThemeConfig,
-  type ITokenOverrides,
-  type ITsdocuratorConfig,
-  type IWorkspaceConfig,
-} from './config.ts';
+export { CONFIG_FILES } from './config.const.ts';
+export { ConfigError } from './config.error.ts';
+export { configPath, configProblems, defineConfig, loadConfig } from './config.ts';
+export type {
+  IEnvironmentConfig,
+  IExamplesConfig,
+  IFaviconConfig,
+  IFontsConfig,
+  IHeaderConfig,
+  ILandingConfig,
+  IListedRelease,
+  ILoadedConfig,
+  ILocalesConfig,
+  ILogoConfig,
+  INewsConfig,
+  IPlaygroundConfig,
+  IReleasesConfig,
+  IResourcesConfig,
+  ISignInConfig,
+  ISiteConfig,
+  IThemeConfig,
+  ITokenOverrides,
+  ITsdocuratorConfig,
+  IWorkspaceConfig,
+} from './config.types.ts';

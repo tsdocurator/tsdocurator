@@ -6,61 +6,29 @@
  * @author MathAid
  */
 
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import { checkZone } from '@tsdocurator/app';
 import {
+  type IGenerateOptions,
   readReleases,
   readVersions,
   refreshRoot,
   RELEASES_FILE,
   releasesJson,
   writeSite,
-  type IGenerateOptions,
 } from '@tsdocurator/site';
-import { discoverWorkspace, type IDiscoverOptions } from '@tsdocurator/workspace';
-
-import type { ILoadedConfig } from '../config/index.ts';
+import { discoverWorkspace } from '@tsdocurator/workspace';
+import { git, readText } from '../cli.io.ts';
 import { buildRelease } from '../release-build/index.ts';
-import { git, githubName, NPM_REGISTRY, type INpmPackage } from '../release-sources/index.ts';
-import {
-  findReleases,
-  keepFacts,
-  releaseStatuses,
-  type IReleaseSearch,
-  type IReleaseStatus,
-} from '../releases/index.ts';
-import type { IOutput } from '../run/index.ts';
+import { githubName, NPM_REGISTRY } from '../release-sources/index.ts';
+import type { INpmPackage } from '../release-sources/release-sources.types.ts';
+import { findReleases, keepFacts, releaseStatuses } from '../releases/index.ts';
+import type { IReleaseSearch, IReleaseStatus } from '../releases/releases.types.ts';
 import { factsFolder, protectedFolder, siteOptions } from '../site-options/index.ts';
 import { versionPackages } from '../site-version/index.ts';
-
-/**
- * @summary What the command needs from the command line and the config.
- * @internal
- */
-export interface IReleasesCommand {
-  /** The root folder of the workspace. */
-  readonly root: string;
-  /** The config. */
-  readonly loaded: ILoadedConfig;
-  /** The options of the workspace discovery. */
-  readonly discovery: IDiscoverOptions;
-  /** The folder of the pages: the output folder of a static site, or the folder of the data in a framework project. */
-  readonly out: string;
-  /** The framework project that gets the docs. Default: none, and `out` is a static site. */
-  readonly app?: string;
-  /** Replaces the generated files of the framework project that the user changed. */
-  readonly isForced: boolean;
-  /** The title of the site. */
-  readonly title?: string;
-  /** `true` to write the list as JSON. */
-  readonly isJson: boolean;
-  /** Arguments of `tsdocurator build` that the user gave, such as `--typescript`. */
-  readonly args: readonly string[];
-  /** The streams. */
-  readonly output: IOutput;
-}
+import { onInterrupt } from './releases-command.io.ts';
+import type { IReleasesCommand } from './releases-command.types.ts';
+import { listText, releasesToBuild } from './releases-command.utils.ts';
 
 /**
  * @summary The fields of a `package.json` that name the places of its releases.
@@ -87,7 +55,7 @@ interface IReleaseManifest {
  */
 function manifestIn(folder: string): IReleaseManifest {
   try {
-    return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as IReleaseManifest;
+    return JSON.parse(readText(join(folder, 'package.json'))) as IReleaseManifest;
   } catch {
     return {};
   }
@@ -144,86 +112,6 @@ function repositoryOf({ root, loaded }: IReleasesCommand): string | undefined {
   const { repository } = manifestIn(root);
   const address = typeof repository === 'string' ? repository : repository?.url;
   return githubName(address ?? git(root, ['remote', 'get-url', 'origin']).text);
-}
-
-/**
- * @summary The text of each state in the list.
- * @type {Readonly<Record<IReleaseStatus['state'], string>>}
- */
-const STATES: Readonly<Record<IReleaseStatus['state'], string>> = {
-  /** The site has the docs. */
-  built: 'yes',
-  /** `releases build` builds them. */
-  chosen: 'to build',
-  /** The options leave the release out. */
-  'left-out': 'no',
-  /** The release has no commit. */
-  'no-commit': 'no commit',
-};
-
-/**
- * @summary Makes the text of the list: one line for each release, and the reasons under them.
- * @param {readonly IReleaseStatus[]} statuses The releases.
- * @returns {string} The text.
- */
-function listText(statuses: readonly IReleaseStatus[]): string {
-  // Many releases have the same reason, so each reason is there one time, with a number.
-  const reasons = [...new Set(statuses.flatMap(({ reason }) => reason ?? []))];
-  const rows = statuses.map(({ release, state, reason }) => [
-    release.version,
-    release.date ?? '-',
-    release.commit?.slice(0, 7) ?? '-',
-    release.npm === undefined
-      ? '-'
-      : [...release.npm.tags, ...(release.npm.deprecated === undefined ? [] : ['deprecated'])].join(
-          ', ',
-        ) || 'yes',
-    `${STATES[state]}${reason === undefined ? '' : ` [${reasons.indexOf(reason) + 1}]`}`,
-  ]);
-  const table = [['VERSION', 'DATE', 'COMMIT', 'NPM', 'DOCS'], ...rows];
-  const widths = [0, 1, 2, 3].map((column) =>
-    Math.max(...table.map((row) => (row[column] as string).length)),
-  );
-  return [
-    ...table.map((row) =>
-      row
-        .map((cell, column) => cell.padEnd(widths[column] ?? 0))
-        .join('  ')
-        .trimEnd(),
-    ),
-    ...(reasons.length === 0 ? [] : ['']),
-    ...reasons.map((reason, index) => `[${index + 1}] ${reason}`),
-    '',
-  ].join('\n');
-}
-
-/**
- * @summary Finds the releases to build.
- * @param {readonly IReleaseStatus[]} statuses The releases.
- * @param {readonly string[]} names The versions that the user named. None: the releases that the options choose.
- * @returns {{ readonly todo: readonly IReleaseStatus[], readonly unknown: readonly string[] }} The releases, and the names with no release.
- */
-function releasesToBuild(
-  statuses: readonly IReleaseStatus[],
-  names: readonly string[],
-): {
-  /** The releases to build. */
-  readonly todo: readonly IReleaseStatus[];
-  /** The names that no release has. */
-  readonly unknown: readonly string[];
-} {
-  if (names.length === 0) {
-    return { todo: statuses.filter(({ state }) => state === 'chosen'), unknown: [] };
-  }
-  const find = (name: string): IReleaseStatus | undefined =>
-    statuses.find(({ release }) => release.version === name) ??
-    statuses.find(({ release }) => `v${release.version}` === name);
-  return {
-    todo: [...new Set(names.flatMap((name) => find(name) ?? []))].filter(
-      ({ state }) => state !== 'built',
-    ),
-    unknown: names.filter((name) => find(name) === undefined),
-  };
 }
 
 /**
@@ -371,8 +259,7 @@ async function buildAll(
   const shown = new Set<string>();
   const stopped = new AbortController();
   // Without this, Ctrl+C would leave the temporary worktree of the release.
-  const stop = (): void => stopped.abort();
-  process.once('SIGINT', stop);
+  const ignore = onInterrupt(() => stopped.abort());
   let failed = 0;
   try {
     for (const { release, reason } of todo) {
@@ -412,7 +299,7 @@ async function buildAll(
       }
     }
   } finally {
-    process.off('SIGINT', stop);
+    ignore();
   }
   return failed;
 }

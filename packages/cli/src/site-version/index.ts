@@ -23,9 +23,5 @@
  * @author MathAid
  */
 
-export {
-  siteVersion,
-  versionPackages,
-  type ISiteVersion,
-  type ISiteVersionOptions,
-} from './site-version.ts';
+export { siteVersion, versionPackages } from './site-version.ts';
+export type { ISiteVersion, ISiteVersionOptions } from './site-version.types.ts';

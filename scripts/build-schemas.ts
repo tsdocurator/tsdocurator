@@ -8,7 +8,7 @@
  * | Type              | Source                                     | Schema                                               |
  * | ----------------- | ------------------------------------------ | ---------------------------------------------------- |
  * | `IDocModel`       | `packages/core/src/model/index.ts`         | `packages/core/schema/model.schema.json`             |
- * | `ITsdocuratorConfig` | `packages/cli/src/config/config.ts` | `packages/cli/schema/config.schema.json`             |
+ * | `ITsdocuratorConfig` | `packages/cli/src/config/config.types.ts` | `packages/cli/schema/config.schema.json`             |
  * | every type        | `packages/runner-protocol/src/messages/messages.types.ts` | `packages/runner-protocol/schema/messages.schema.json` |
  *
  * With `--check`, the script writes nothing and exits with code 1 when a file is not what
@@ -78,7 +78,7 @@ const TARGETS: readonly ISchemaTarget[] = [
   },
   {
     type: 'ITsdocuratorConfig',
-    source: join(ROOT, 'packages', 'cli', 'src', 'config', 'config.ts'),
+    source: join(ROOT, 'packages', 'cli', 'src', 'config', 'config.types.ts'),
     output: join(ROOT, 'packages', 'cli', 'schema', 'config.schema.json'),
     id: 'https://tsdocurator.invalid/schema/config.schema.json',
     title: 'tsdocurator config',

@@ -6,89 +6,18 @@
  * @author MathAid
  */
 
-import { spawnSync } from 'node:child_process';
-
-/**
- * @summary The address of the public npm registry.
- * @type {string}
- * @public
- */
-export const NPM_REGISTRY = 'https://registry.npmjs.org';
-
-/**
- * @summary The time that a registry or GitHub has for one answer, in milliseconds.
- * @type {number}
- */
-const TIMEOUT = 30_000;
-
-/**
- * @summary The number of pages of releases that the function reads from GitHub, with 100 releases on each.
- * @type {number}
- */
-const GITHUB_PAGES = 10;
-
-/**
- * @summary A value of a JSON answer whose fields are not known.
- */
-type TJson = Readonly<Record<string, unknown>>;
-
-/**
- * @summary The result of a git command.
- * @internal
- */
-export interface IGitResult {
-  /** `true` when git ended with the code 0. */
-  readonly ok: boolean;
-  /** The standard output, with no line break at the end. */
-  readonly text: string;
-  /** The standard error. */
-  readonly error: string;
-}
-
-/**
- * @summary Runs git in a folder.
- * @param {string} folder The folder.
- * @param {readonly string[]} args The arguments.
- * @returns {IGitResult} The result. A computer with no git gives `ok: false`.
- * @internal
- */
-export function git(folder: string, args: readonly string[]): IGitResult {
-  const result = spawnSync('git', ['--no-pager', ...args], {
-    cwd: folder,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-    windowsHide: true,
-  });
-  return {
-    ok: result.status === 0,
-    text: (result.stdout ?? '').trimEnd(),
-    error: (result.stderr ?? result.error?.message ?? '').trim(),
-  };
-}
-
-/**
- * @summary Writes a time as a date.
- * @param {string | number} time A date text, or milliseconds.
- * @returns {string | undefined} The date, `YYYY-MM-DD` in UTC, or `undefined` for a text that is not a date.
- * @internal
- */
-export function dateOf(time: string | number): string | undefined {
-  const date = new Date(time);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
-}
-
-/**
- * @summary A tag of the repository.
- * @internal
- */
-export interface IGitTag {
-  /** The name, for example `v1.2.0`. */
-  readonly name: string;
-  /** The commit. */
-  readonly commit: string;
-  /** The date of the tag. A tag with no message has the date of its commit. */
-  readonly date?: string;
-}
+import { git } from '../cli.io.ts';
+import { GITHUB_PAGES, NPM_REGISTRY } from './release-sources.const.ts';
+import { fetchJson } from './release-sources.io.ts';
+import type {
+  IGitHubRelease,
+  IGitHubResult,
+  IGitTag,
+  INpmPackage,
+  INpmResult,
+  IPackageVersion,
+} from './release-sources.types.ts';
+import { dateOf, joinVersion, objectOf, versionsOf } from './release-sources.utils.ts';
 
 /**
  * @summary Lists the tags of a repository.
@@ -136,150 +65,6 @@ export function commitOf(root: string, ref: string): string | undefined {
     `${ref}^{commit}`,
   ]);
   return ok && /^[0-9a-f]{40,64}$/.test(text) ? text : undefined;
-}
-
-/**
- * @summary Fetches JSON.
- * @param {string} url The address.
- * @param {Readonly<Record<string, string>>} headers The headers.
- * @returns {Promise<{ readonly status: number, readonly value: unknown, readonly headers: Headers }>} The status, the value and the headers.
- */
-async function fetchJson(
-  url: string,
-  headers: Readonly<Record<string, string>>,
-): Promise<{
-  /** The status of the answer. */
-  readonly status: number;
-  /** The value. `undefined` for an answer that is not a success. */
-  readonly value: unknown;
-  /** The headers of the answer. */
-  readonly headers: Headers;
-}> {
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'tsdocurator', ...headers },
-    signal: AbortSignal.timeout(TIMEOUT),
-  });
-  if (!response.ok) {
-    // An unread body keeps the connection open.
-    await response.body?.cancel();
-    return { status: response.status, value: undefined, headers: response.headers };
-  }
-  return { status: response.status, value: await response.json(), headers: response.headers };
-}
-
-/**
- * @summary A package to ask for in a registry.
- * @internal
- */
-export interface INpmPackage {
-  /** The name. */
-  readonly name: string;
-  /** The address of the registry. */
-  readonly registry: string;
-  /** `false` for a package that is never published: no registry gets its name. Default: `true`. */
-  readonly isPublic?: boolean;
-}
-
-/**
- * @summary A version that the registry has, over every package that has it.
- * @internal
- */
-export interface INpmVersion {
-  /** The version. */
-  readonly version: string;
-  /** The date of the first package with this version. */
-  readonly date?: string;
-  /** The npm tags. */
-  readonly tags: readonly string[];
-  /** The message, when every package with this version is deprecated. */
-  readonly deprecated?: string;
-  /** The commit that the publisher named. */
-  readonly commit?: string;
-  /** The page of the version on npmjs.com. */
-  readonly url?: string;
-}
-
-/**
- * @summary What a source on the network gave.
- * @internal
- */
-export interface INpmResult {
-  /** The versions. */
-  readonly versions: readonly INpmVersion[];
-  /** The problems, for the user. */
-  readonly warnings: readonly string[];
-  /** `true` when a registry did not answer, so versions can be missing. */
-  readonly failed: boolean;
-}
-
-/**
- * @summary One version of one package.
- */
-interface IPackageVersion extends INpmVersion {
-  /** The time of the publication. */
-  readonly time: string;
-}
-
-/**
- * @summary Returns a value as an object, or an empty one. An answer from the network can have any form.
- * @param {unknown} value The value.
- * @returns {TJson} The object.
- */
-function objectOf(value: unknown): TJson {
-  return typeof value === 'object' && value !== null ? (value as TJson) : {};
-}
-
-/**
- * @summary Reads the versions of a package from the answer of a registry.
- * @param {INpmPackage} npmPackage The package.
- * @param {unknown} answer The answer.
- * @returns {IPackageVersion[]} The versions.
- */
-function versionsOf({ name, registry }: INpmPackage, answer: unknown): IPackageVersion[] {
-  const { versions, time, 'dist-tags': tags } = objectOf(answer);
-  const times = objectOf(time);
-  const isPublic = new URL(registry).hostname === new URL(NPM_REGISTRY).hostname;
-  return Object.entries(objectOf(versions)).map(([version, manifest]) => {
-    const { gitHead, deprecated } = objectOf(manifest);
-    const at = times[version];
-    return {
-      version,
-      time: typeof at === 'string' ? at : '',
-      tags: Object.entries(objectOf(tags))
-        .filter(([, target]) => target === version)
-        .map(([tag]) => tag),
-      // An empty message takes a deprecation back.
-      ...(typeof deprecated === 'string' && deprecated !== '' ? { deprecated } : {}),
-      ...(typeof gitHead === 'string' && /^[0-9a-f]{40,64}$/.test(gitHead)
-        ? { commit: gitHead }
-        : {}),
-      ...(isPublic
-        ? { url: `https://www.npmjs.com/package/${name}/v/${encodeURIComponent(version)}` }
-        : {}),
-    };
-  });
-}
-
-/**
- * @summary Joins what the packages say about one version.
- * @param {readonly IPackageVersion[]} parts The version in each package that has it.
- * @returns {INpmVersion} The version.
- */
-function joinVersion(parts: readonly IPackageVersion[]): INpmVersion {
-  const { version, url } = parts[0] as IPackageVersion;
-  const first = parts.map(({ time }) => time).sort()[0] ?? '';
-  const date = first === '' ? undefined : dateOf(first);
-  const messages = parts.flatMap(({ deprecated }) => deprecated ?? []);
-  const commit = parts.find((part) => part.commit !== undefined)?.commit;
-  return {
-    version,
-    tags: [...new Set(parts.flatMap(({ tags }) => tags))].sort(),
-    ...(date === undefined ? {} : { date }),
-    // One package that is gone, such as a renamed one, does not make the release deprecated.
-    ...(messages.length === parts.length ? { deprecated: [...new Set(messages)].join(' ') } : {}),
-    ...(commit === undefined ? {} : { commit }),
-    ...(url === undefined ? {} : { url }),
-  };
 }
 
 /**
@@ -332,64 +117,6 @@ export async function npmVersions(packages: readonly INpmPackage[]): Promise<INp
         : [`${warnings[0]}${more === 0 ? '' : ` (${more + 1} packages have this problem.)`}`],
     failed: more >= 0,
   };
-}
-
-/**
- * @summary A release of a GitHub repository.
- * @internal
- */
-export interface IGitHubRelease {
-  /** The tag. */
-  readonly tag: string;
-  /** The page of the release. */
-  readonly url: string;
-  /** The date. */
-  readonly date?: string;
-  /** The notes, in Markdown. */
-  readonly notes?: string;
-  /** `true` when GitHub marks the release as a prerelease. */
-  readonly isPrerelease: boolean;
-}
-
-/**
- * @summary The releases of GitHub, or why there are none.
- * @internal
- */
-export interface IGitHubResult {
-  /** The releases, the newest first. */
-  readonly releases: readonly IGitHubRelease[];
-  /** The problem, for the user. */
-  readonly warning?: string;
-}
-
-/**
- * @summary Finds the `owner/name` of a GitHub repository in an address.
- *
- * @example
- * Example 1: The remote of a clone
- * ```ts
- * githubName('git@github.com:x/lib.git'); // 'x/lib'
- * ```
- *
- * @example
- * Example 2: The `repository` of a package.json
- * ```ts
- * githubName('github:x/lib'); // 'x/lib'
- * githubName('https://gitlab.com/x/lib'); // undefined
- * ```
- *
- * @param {string} address The address.
- * @returns {string | undefined} The name, or `undefined` for another host.
- *
- * @internal
- */
-export function githubName(address: string): string | undefined {
-  const match =
-    /^(?:github:)?([\w.-]+\/[\w.-]+)$/.exec(address) ??
-    /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?(?:www\.)?github\.com[/:]([\w.-]+\/[\w.-]+?)\/?(?:#.*)?$/i.exec(
-      address,
-    );
-  return match?.[1]?.replace(/\.git$/, '');
 }
 
 /**
