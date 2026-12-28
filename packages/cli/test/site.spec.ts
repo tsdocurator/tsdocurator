@@ -123,7 +123,9 @@ describe('the static site of the pnpm fixture', () => {
       /<a href="\.\.\/\.\.\/\.\.\/text\.padStart\.html">(?:<span[^>]*><\/span>)*<code>padStart<\/code>/,
     );
     // The menu is open at the barrel.
-    expect(html).toContain('<span class="tdc-more-current">text</span>');
+    expect(html).toContain(
+      '<span class="tdc-more-current"><span class="tdc-more-name">text</span></span>',
+    );
   });
 
   it('lists on an entry point the symbols whose page is on the root entry point', () => {
@@ -259,14 +261,16 @@ describe('the static site of the pnpm fixture', () => {
     expect(packages.match(/<li><a href=/g)?.length).toBe(2 * 5);
     expect(packages).toContain(
       // The visible label is part of the name of the control (WCAG 2.5.3).
-      '<summary><span class="tdc-more-current">@fx/lib-barrels</span><span class="tdc-visually-hidden">All packages</span>',
+      '<summary><span class="tdc-more-current"><span class="tdc-more-folder">@fx</span><span class="tdc-more-name">/lib-barrels</span></span><span class="tdc-visually-hidden">All packages</span>',
     );
     const modules = html.slice(
       html.indexOf('<div class="tdc-bar-section tdc-modules">'),
       html.indexOf('</nav>', html.indexOf('tdc-modules')),
     );
     // The current module is open in the tree, and its entry point is the current tab.
-    expect(modules).toContain('<span class="tdc-more-current">utils/range</span>');
+    expect(modules).toContain(
+      '<span class="tdc-more-folder">utils</span><span class="tdc-more-name">/range</span>',
+    );
     expect(modules).toMatch(
       /<a href="index.html" aria-current="page" title="@fx\/lib-barrels\/utils\/range">/,
     );

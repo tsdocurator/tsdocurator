@@ -12,6 +12,8 @@
  *
  * Then it checks that the code blocks have colors, also with the forced colors of Windows, that
  * the heading of a page stays in view, and that the footer is never above the end of the window.
+ * On a phone, the page must fit in the window under the address bar, also after a shelf closes, and
+ * the dropdowns of the package bar must not overlap.
  * It also uses the Appearance panel as a reader does, and changes the colors and the contrast of
  * the device: with "System", the page follows both.
  *
@@ -59,6 +61,7 @@ import type { Browser } from 'playwright-core';
 
 import {
   axeSource,
+  checkPhone,
   launchChrome,
   openPage,
   runAxe,
@@ -898,6 +901,7 @@ async function main(): Promise<number> {
   let search: ISearchTiming | undefined;
   let colors: readonly number[];
   let frame: readonly string[];
+  let phone: readonly string[];
   let appearance: readonly string[];
   try {
     // Each size and theme has its own browser context, so a few of them can run together.
@@ -963,6 +967,10 @@ async function main(): Promise<number> {
       browser,
       pages.map((path) => `${server.url}${path}`),
     );
+    phone = await checkPhone(
+      browser,
+      pages.map((path) => `${server.url}${path}`),
+    );
     appearance =
       pages[0] === undefined ? [] : await checkAppearance(browser, `${server.url}${pages[0]}`);
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
@@ -1016,6 +1024,11 @@ async function main(): Promise<number> {
       .join('')}`,
   );
   console.log(
+    `${phone.length > 0 ? 'FAIL' : 'ok  '} the page and the package bar fit on a phone${phone
+      .map((problem) => `\n     ${problem}`)
+      .join('')}`,
+  );
+  console.log(
     `${appearance.length > 0 ? 'FAIL' : 'ok  '} the Appearance panel works, and "System" follows the device${appearance
       .map((problem) => `\n     ${problem}`)
       .join('')}`,
@@ -1025,6 +1038,7 @@ async function main(): Promise<number> {
     isPlain ||
     isIconHidden ||
     frame.length > 0 ||
+    phone.length > 0 ||
     appearance.length > 0
     ? 1
     : 0;

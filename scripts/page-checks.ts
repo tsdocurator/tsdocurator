@@ -236,3 +236,135 @@ export function launchChrome(args: readonly string[] = []): Promise<Browser> {
 export function axeSource(): string {
   return readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 }
+
+/**
+ * @summary The height of the address bar of a phone, in CSS pixels, as Chrome on Android has it.
+ * @type {number}
+ */
+const ADDRESS_BAR = 56;
+
+/** The links that open the shelves of a small screen, by the name of the shelf. */
+const SHELVES = Object.freeze({
+  sidebar: '.tdc-header .tdc-menu',
+  'settings sheet': '.tdc-header .tdc-sheet-open',
+} as const);
+
+/**
+ * @summary Finds the pages that do not fit on a phone: under its address bar, and in the row of the dropdowns.
+ * @description
+ * On a phone, `vh` is a part of the window without the address bar, and `dvh` is a part of the window
+ * that the reader sees. Chrome on a computer has no such bar, so both are the same there. The check
+ * makes each `vh` of the style sheets larger, and the page then has the units of a phone:
+ *
+ * ```text
+ *   +-------------+  --            --
+ *   | address bar |   | 56 px       |
+ *   +-------------+  --             | 100vh
+ *   |             |   | 100dvh      |
+ *   |   the page  |   | (window)    |
+ *   +-------------+  --            --
+ * ```
+ *
+ * A page that is higher than the window hides its footer. The button that closes a shelf is a link to
+ * `#main`, so it then scrolls the window, and the header goes out of view. A reload does not help,
+ * because the address still has `#main`.
+ *
+ * The dropdowns of the package bar must stay beside each other. The check gives them long names, so the
+ * result does not depend on the names of the project.
+ *
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The pages.
+ * @returns {Promise<string[]>} One line for each problem.
+ */
+export async function checkPhone(
+  browser: Browser,
+  addresses: readonly string[],
+): Promise<string[]> {
+  const problems: string[] = [];
+  const check = async (width: number, height: number): Promise<void> => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+    await shareFonts(context);
+    await context.route(/\.css(?:\?|$)/, async (route) => {
+      if (/^https:\/\/fonts\./.test(route.request().url())) {
+        await route.fallback();
+        return;
+      }
+      // The server closes a connection that waits. The browser asks again then, and `fetch` must too.
+      const response = await route.fetch({ maxRetries: 3 });
+      const css = await response.text();
+      const larger = `calc($1 * (1vh + ${ADDRESS_BAR / 100}px))`;
+      await route.fulfill({ response, body: css.replace(/(?<![\w.-])(\d+)vh\b/g, larger) });
+    });
+    const page = await context.newPage();
+    const look = async (address: string, when: string): Promise<void> => {
+      const found = await page.evaluate(() => {
+        const out: string[] = [];
+        const place = (selector: string): DOMRect | undefined =>
+          document.querySelector(selector)?.getBoundingClientRect();
+        const end = place('.tdc-main')?.bottom ?? 0;
+        if (end > innerHeight + 1) {
+          out.push(`the page ends at ${Math.round(end)}, and the window at ${innerHeight}`);
+        }
+        if (scrollY > 0) {
+          out.push(`the header went up by ${Math.round(scrollY)} px`);
+        }
+        const close = place(':is(.tdc-sidebar, .tdc-rail):target .tdc-drawer-close');
+        if (/^#tdc-/.test(location.hash) && close === undefined) {
+          out.push('the shelf is not open');
+        }
+        if (close !== undefined && (close.top < 0 || close.bottom > innerHeight)) {
+          out.push('the button that closes the shelf is not in the window');
+        }
+        const names = [...document.querySelectorAll('.tdc-more-name')];
+        const before = names.map(({ textContent }) => textContent);
+        for (const more of ['', '-with-more', '-with-a-very-long-name-that-does-not-fit']) {
+          names.forEach((name, index) => {
+            name.textContent = `${before[index]}${more}`;
+          });
+          const boxes = ['.tdc-packages summary', '.tdc-modules summary', '.tdc-version']
+            .map((part) =>
+              document.querySelector<HTMLElement>(`:is(.tdc-bar, .tdc-header) ${part}`),
+            )
+            .filter((part) => part !== null && part.offsetParent !== null)
+            .map((part) => (part as HTMLElement).getBoundingClientRect())
+            .filter(({ top }) => top >= (place('.tdc-bar')?.top ?? 0))
+            .sort((one, two) => one.left - two.left);
+          if (boxes.some(({ left }, index) => left < (boxes[index - 1]?.right ?? 0))) {
+            out.push(
+              `the dropdowns of the bar overlap, with "${names.map(({ textContent }) => textContent).join('" and "')}"`,
+            );
+          }
+        }
+        names.forEach((name, index) => {
+          name.textContent = before[index] ?? '';
+        });
+        return out;
+      });
+      problems.push(...found.map((text) => `${address} (${width}x${height}, ${when}): ${text}`));
+    };
+    for (const address of addresses) {
+      await openPage(page, address);
+      await look(address, 'at the start');
+      for (const [name, opener] of Object.entries(SHELVES)) {
+        // A landing page has no shelf, and then it has no link either.
+        if (await page.locator(opener).isVisible()) {
+          await page.locator(opener).click();
+          await look(address, `with the ${name}`);
+          await page.locator(':target .tdc-drawer-close').click();
+          await look(address, `after the ${name}`);
+        }
+      }
+      await openPage(page);
+      await look(address, 'after a reload');
+    }
+    await context.close();
+  };
+  // A phone in both directions, and a tablet.
+  await Promise.all([check(360, 612), check(740, 288), check(1024, 700)]);
+  return problems.sort();
+}

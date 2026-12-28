@@ -125,6 +125,23 @@ export function moduleIcon(project: IProjectModel, node: IViewNode): string {
 }
 
 /**
+ * @summary Writes the name on a dropdown of the bar, in two parts when it has a `/`.
+ *
+ * @description
+ * On a phone with little room, the style sheet makes the first part shorter, and then the second one.
+ * So `@scope/core` shows as `@sc…/core`, because all packages of a project can have the same scope.
+ *
+ * @param {string} name The name of a package or of a module.
+ * @returns {string} The HTML.
+ */
+function currentHtml(name: string): string {
+  const end = Math.max(0, name.lastIndexOf('/'));
+  const folder =
+    end === 0 ? '' : `<span class="tdc-more-folder">${escapeHtml(name.slice(0, end))}</span>`;
+  return `<span class="tdc-more-current">${folder}<span class="tdc-more-name">${escapeHtml(name.slice(end))}</span></span>`;
+}
+
+/**
  * @summary Writes one section of the package bar: the tabs that fit, and a dropdown with every item.
  *
  * @description
@@ -153,7 +170,7 @@ function barSectionHtml(
   const title = `<span class="tdc-bar-label">${icon(kind)}${label}</span>`;
   return `<div class="tdc-bar-section tdc-${kind}">
 ${kind === 'packages' ? title : ''}<ul class="tdc-tabs">${tabs}</ul>
-<details class="tdc-more"><summary>${current === '' ? '' : `<span class="tdc-more-current">${escapeHtml(current)}</span>`}<span class="tdc-visually-hidden">${all}</span><span class="tdc-more-count" hidden></span>${icon('choose', true)}</summary>
+<details class="tdc-more"><summary>${current === '' ? '' : currentHtml(current)}<span class="tdc-visually-hidden">${all}</span><span class="tdc-more-count" hidden></span>${icon('choose', true)}</summary>
 <div class="tdc-more-menu"><ul class="tdc-more-list${kind === 'modules' ? ' tdc-tree-list' : ''}">${menu}</ul></div>
 </details>
 ${kind === 'modules' ? title : ''}</div>`;
