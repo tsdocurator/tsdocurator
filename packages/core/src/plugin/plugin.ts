@@ -37,9 +37,9 @@
  * @author MathAid
  */
 
-import { validateTagDefinition } from '../doctree/tags.ts';
-import type { ITagDefinition } from '../doctree/types.ts';
-import type { TProjectRole } from '../model/workspace.ts';
+import { validateTagDefinition } from '../doctree/tags/index.ts';
+import type { ITagDefinition } from '../doctree/doctree.types.ts';
+import type { TProjectRole } from '../model/workspace/index.ts';
 
 /**
  * @summary The version of the model schema that this release of tsdocurator makes.

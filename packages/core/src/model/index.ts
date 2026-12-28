@@ -16,8 +16,8 @@
  * @author MathAid
  */
 
-export type * from './examples.ts';
-export type * from './linked.ts';
-export type * from './resources.ts';
-export type * from './types.ts';
-export type * from './workspace.ts';
+export type * from './examples/index.ts';
+export type * from './linked/index.ts';
+export type * from './resources/index.ts';
+export type * from './model.types.ts';
+export type * from './workspace/index.ts';

@@ -21,7 +21,7 @@ import {
   MODULE_SCRIPTS,
   distOf,
   vendorFiles,
-} from '../src/vendor.ts';
+} from '../src/vendor/index.ts';
 
 /**
  * @summary The folder of the scripts of the site.

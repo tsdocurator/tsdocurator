@@ -44,7 +44,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { BROWSER_COPY, VENDOR_FOLDER, vendorFiles } from '../packages/site/src/vendor.ts';
+import { BROWSER_COPY, VENDOR_FOLDER, vendorFiles } from '../packages/site/src/vendor/index.ts';
 import { releasePackages, ROOT, runProgram, type IManifest } from './workspace-packages.ts';
 
 /** The folder of the copy of WebKrnl, in `dist`. */

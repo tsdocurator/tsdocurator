@@ -6,7 +6,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "bin": {
-    "tsdocurator": "./src/bin.ts"
+    "tsdocurator": "./src/bin/bin.ts"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -21,7 +21,7 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
-      "tsdocurator": "./dist/bin.js"
+      "tsdocurator": "./dist/bin/bin.js"
     },
     "exports": {
       ".": {

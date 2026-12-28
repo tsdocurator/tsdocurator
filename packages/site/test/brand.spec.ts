@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { brandHtml, brandIcons, isBrand, planBrand } from '../src/brand.ts';
+import { brandHtml, brandIcons, isBrand, planBrand } from '../src/brand/index.ts';
 import { readBrandImage } from '../src/index.ts';
 
 /**

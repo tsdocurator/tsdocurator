@@ -16,5 +16,5 @@
  * @author MathAid
  */
 
-export { evaluate } from './evaluate.ts';
-export { extractProgram, type IExtractOptions, type TProgramContents } from './extract.ts';
+export { evaluate } from './evaluate/index.ts';
+export { extractProgram, type IExtractOptions, type TProgramContents } from './extract/index.ts';

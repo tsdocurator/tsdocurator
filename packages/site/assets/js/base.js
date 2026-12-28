@@ -976,7 +976,7 @@
     enhancedAsked = true;
     var scripts = folder + 'assets/js/';
     var vendor = scripts + 'vendor/webkrnl/';
-    // A copy of VENDORED_MODULES in packages/site/src/vendor.ts.
+    // A copy of VENDORED_MODULES in packages/site/src/vendor.
     var imports = {
       '@webkrnl/core': vendor + 'core/index.js',
       // Only a site with sign-in has this one.

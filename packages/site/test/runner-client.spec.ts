@@ -26,7 +26,7 @@ import {
   type IWebkrnlParts,
   type RunnerClientError,
 } from '../assets/js/runner-client.js';
-import { VENDORED_MODULES, distOf } from '../src/vendor.ts';
+import { VENDORED_MODULES, distOf } from '../src/vendor/index.ts';
 
 /**
  * @summary An event of the small event source.

@@ -34,7 +34,7 @@ export {
   type IThemeConfig,
   type ITokenOverrides,
   type IWorkspaceConfig,
-} from './config.ts';
+} from './config/index.ts';
 export {
   catalogFile,
   catalogFolder,
@@ -42,13 +42,13 @@ export {
   readCatalogs,
   writeCatalog,
   type IReadCatalogs,
-} from './catalogs.ts';
+} from './catalogs/index.ts';
 export {
   createModel,
   type ICreateModelExamples,
   type ICreateModelOptions,
   type ICreateModelResources,
-} from './model.ts';
+} from './model/index.ts';
 export {
   findReleases,
   releaseStatuses,
@@ -58,7 +58,7 @@ export {
   type IReleaseStatus,
   type TReleaseSource,
   type TReleaseState,
-} from './releases.ts';
-export { NPM_REGISTRY, type INpmPackage } from './release-sources.ts';
-export { siteOptions, type ISiteOptions } from './site-options.ts';
-export { run, type IOutput, type IWritable } from './run.ts';
+} from './releases/index.ts';
+export { NPM_REGISTRY, type INpmPackage } from './release-sources/index.ts';
+export { siteOptions, type ISiteOptions } from './site-options/index.ts';
+export { run, type IOutput, type IWritable } from './run/index.ts';

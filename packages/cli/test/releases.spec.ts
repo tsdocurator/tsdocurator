@@ -12,9 +12,9 @@ import { versionKind, type IVersionList } from '@tsdocurator/site';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { run, type IFoundRelease, type IReleasesConfig } from '../src/index.ts';
-import { cleanEnvironment, installOf } from '../src/release-build.ts';
-import { githubName } from '../src/release-sources.ts';
-import { keepFacts, releaseStatuses, tagReader } from '../src/releases.ts';
+import { cleanEnvironment, installOf } from '../src/release-build/index.ts';
+import { githubName } from '../src/release-sources/index.ts';
+import { keepFacts, releaseStatuses, tagReader } from '../src/releases/index.ts';
 import { capture, TYPESCRIPT_FROM } from './helpers.ts';
 import { releaseRepository, type IReleaseRepository } from './release-repository.ts';
 import { textTree } from './versioned-site.ts';

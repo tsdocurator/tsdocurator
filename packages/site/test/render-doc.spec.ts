@@ -13,7 +13,7 @@ import {
   summaryHtml,
   summaryText,
   type IRenderContext,
-} from '../src/render-doc.ts';
+} from '../src/render-doc/index.ts';
 
 /**
  * @summary Parses a doc comment and returns its tree.

@@ -10,16 +10,16 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { refreshRoot } from '../src/generate.ts';
-import { notesHtml } from '../src/release-pages.ts';
+import { refreshRoot } from '../src/generate/index.ts';
+import { notesHtml } from '../src/release-pages/index.ts';
 import {
   readReleases,
   RELEASES_FILE,
   releasesJson,
   sortReleases,
   type IRelease,
-} from '../src/releases.ts';
-import { versionFolder, versionKind, type IVersionRecord } from '../src/versions.ts';
+} from '../src/releases/index.ts';
+import { versionFolder, versionKind, type IVersionRecord } from '../src/versions/index.ts';
 
 /**
  * @summary Makes a release.

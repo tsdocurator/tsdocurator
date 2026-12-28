@@ -15,6 +15,6 @@
  * @author MathAid
  */
 
-export { linkModel, type ILinkInput } from './link.ts';
-export { lintModel } from './lint.ts';
-export { resolveReference, type IResolvedReference } from './resolve.ts';
+export { linkModel, type ILinkInput } from './link/index.ts';
+export { lintModel } from './lint/index.ts';
+export { resolveReference, type IResolvedReference } from './resolve/index.ts';

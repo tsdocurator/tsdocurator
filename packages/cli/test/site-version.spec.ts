@@ -7,7 +7,7 @@
 import type { IProjectModel } from '@tsdocurator/core/model';
 import { describe, expect, it } from 'vitest';
 
-import { siteVersion } from '../src/site-version.ts';
+import { siteVersion } from '../src/site-version/index.ts';
 
 /**
  * @summary Makes a project of the model with the fields that the function reads.

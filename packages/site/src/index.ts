@@ -26,7 +26,7 @@ export {
   type IBrandImage,
   type IBrandOptions,
   type IBrandRecord,
-} from './brand.ts';
+} from './brand/index.ts';
 export {
   generateSite,
   refreshRoot,
@@ -36,9 +36,9 @@ export {
   type INewsOptions,
   type ISourceOptions,
   type ISocialLinks,
-} from './generate.ts';
-export { loadNews, type ILoadedNews, type INewsItem } from './news.ts';
-export { contentSources } from './extract.ts';
+} from './generate/index.ts';
+export { loadNews, type ILoadedNews, type INewsItem } from './news/index.ts';
+export { contentSources } from './extract/index.ts';
 export {
   builtInMessages,
   commentParts,
@@ -53,20 +53,20 @@ export {
   type IExtractReport,
   type ITranslator,
   type ITranslatorOptions,
-} from './i18n.ts';
-export { MODULE_SCRIPTS, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor.ts';
-export { escapeAttribute, escapeHtml, escapeUrl } from './html.ts';
+} from './i18n/index.ts';
+export { MODULE_SCRIPTS, VENDORED_MODULES, VENDOR_FOLDER, vendorFiles } from './vendor/index.ts';
+export { escapeAttribute, escapeHtml, escapeUrl } from './html/index.ts';
 export type {
   IPageIcon,
   IPageParts,
   IPageRecord,
   IPageRegion,
   IRedirectRecord,
-} from './page-writer.ts';
-export { navFileOf, type ILandingOptions, type ISiteContext } from './pages.ts';
-export { protection, publicModel, type IProtection } from './protected.ts';
-export { visibleModel, type TVisibility } from './visibility.ts';
-export type { ISignInOptions } from './sign-in.ts';
+} from './page-writer/index.ts';
+export { navFileOf, type ILandingOptions, type ISiteContext } from './pages/index.ts';
+export { protection, publicModel, type IProtection } from './protected/index.ts';
+export { visibleModel, type TVisibility } from './visibility/index.ts';
+export type { ISignInOptions } from './sign-in/index.ts';
 export {
   isPrivate,
   planSite,
@@ -76,7 +76,7 @@ export {
   type ISitePlan,
   type ISymbolPage,
   type ITranslatedFile,
-} from './plan.ts';
+} from './plan/index.ts';
 export {
   buildSearchIndex,
   packSearchIndex,
@@ -86,8 +86,8 @@ export {
   type TPackedEntry,
   type TPackedPage,
   type TSearchEntry,
-} from './search.ts';
-export type { IPlaygroundEnvironment, IPlaygroundOptions } from './playground.ts';
+} from './search/index.ts';
+export type { IPlaygroundEnvironment, IPlaygroundOptions } from './playground/index.ts';
 export {
   readReleases,
   RELEASES_FILE,
@@ -96,9 +96,9 @@ export {
   type IGitHubState,
   type INpmState,
   type IRelease,
-} from './releases.ts';
-export { serveSite, type IRunningServer, type IServeOptions } from './serve.ts';
-export { anchorFor, fileNameFor, moduleFolder, relativeUrl } from './urls.ts';
+} from './releases/index.ts';
+export { serveSite, type IRunningServer, type IServeOptions } from './serve/index.ts';
+export { anchorFor, fileNameFor, moduleFolder, relativeUrl } from './urls/index.ts';
 export {
   compareVersions,
   LATEST,
@@ -113,5 +113,5 @@ export {
   type IVersionRecord,
   type TVersionKind,
   type TVersionPages,
-} from './versions.ts';
-export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write.ts';
+} from './versions/index.ts';
+export { OUTPUT_MARKER, writeSite, type IWriteOptions } from './write/index.ts';

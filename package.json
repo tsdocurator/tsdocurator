@@ -19,7 +19,7 @@
     "build": "node scripts/build-packages.ts",
     "build:schemas": "node scripts/build-schemas.ts",
     "check:schemas": "node scripts/build-schemas.ts --check",
-    "tsdocurator": "node packages/cli/src/bin.ts",
+    "tsdocurator": "node packages/cli/src/bin/bin.ts",
     "check:apps": "node scripts/check-apps.ts",
     "check:site": "node scripts/check-site.ts",
     "check:playground": "node scripts/check-playground.ts",
@@ -29,9 +29,9 @@
     "check:webkrnl-docs": "node scripts/check-webkrnl-docs.ts",
     "release:publish": "node scripts/publish.ts",
     "self:docs": "pnpm self:docs:build && pnpm self:docs:serve",
-    "self:docs:build": "node packages/cli/src/bin.ts build .",
-    "self:docs:lint": "node packages/cli/src/bin.ts lint .",
-    "self:docs:serve": "node packages/cli/src/bin.ts serve .docs/tsdocurator",
+    "self:docs:build": "node packages/cli/src/bin/bin.ts build .",
+    "self:docs:lint": "node packages/cli/src/bin/bin.ts lint .",
+    "self:docs:serve": "node packages/cli/src/bin/bin.ts serve .docs/tsdocurator",
     "webkrnl:canary": "node scripts/webkrnl-canary.ts"
   },
   "devEngines": {

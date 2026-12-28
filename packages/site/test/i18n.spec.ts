@@ -22,9 +22,9 @@ import {
   type ICatalog,
   type IContentEntry,
   type IContentSource,
-} from '../src/i18n.ts';
-import { inlineHtml } from '../src/render-doc.ts';
-import { parseMessage } from '../src/webkrnl-i18n.ts';
+} from '../src/i18n/index.ts';
+import { inlineHtml } from '../src/render-doc/index.ts';
+import { parseMessage } from '../src/webkrnl-i18n/index.ts';
 
 /**
  * @summary One part of a compiled ICU message, as far as the tests read it.
@@ -371,7 +371,8 @@ describe('the message keys', () => {
     const english = new Set(Object.keys(builtInMessages('en') ?? {}));
     const missing: string[] = [];
     let count = 0;
-    for (const name of readdirSync(folder).filter((file) => file.endsWith('.ts'))) {
+    const files = readdirSync(folder, { recursive: true, encoding: 'utf8' });
+    for (const name of files.filter((file) => file.endsWith('.ts'))) {
       const code = readFileSync(new URL(name, folder), 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '');
       for (const [, key = ''] of code.matchAll(/\b(?:t|text)\(\s*'([a-z]\w*(?:\.\w+)+)'/g)) {
         count += 1;

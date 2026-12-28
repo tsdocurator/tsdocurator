@@ -13,10 +13,10 @@
  *   index.prefix  "1.0.0/en"                  the folder of the pages; result paths start with it
  *   index.kinds   [kind, ...]                 icon names, for example "class"
  *   index.folders [folder, ...]               folders of the pages, relative to the prefix
- *   index.pages   [folder, [folder, file], ...]  the pages, with no ".html" (TPackedPage in packages/site/src/search.ts)
+ *   index.pages   [folder, [folder, file], ...]  the pages, with no ".html" (TPackedPage in packages/site/src/search)
  *   index.places  [place, ...]                module ids and package names
  *   index.owners  [owner, ...]                owners of members and headings; the first is ""
- *   index.entries [[name, kind, ...], ...]    packed rows (TPackedEntry in packages/site/src/search.ts)
+ *   index.entries [[name, kind, ...], ...]    packed rows (TPackedEntry in packages/site/src/search)
  * ```
  *
  * `prepare` unpacks it: `pages` are paths, and each entry has all its fields:

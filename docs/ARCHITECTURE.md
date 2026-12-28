@@ -189,7 +189,7 @@ PriorityQueue#peek             (resolved from the current module's scope, as in 
 
 - The parameter list picks one overload, as in Javadoc. Without it, the link goes to the first overload.
 - For compatibility, `{@link}` also accepts JSDoc namepaths (`module:foo~Bar#baz`) and TSDoc declaration references (`@scope/pkg!Bar#baz`). They are converted to the Javadoc form, and `tsdocurator lint` can suggest the change.
-- **Grammar (fixed in M1, 2026-10-11).** The full grammar is in the file overview of `packages/core/src/doctree/reference.ts`. In short:
+- **Grammar (fixed in M1, 2026-10-11).** The full grammar is in the file overview of `packages/core/src/doctree/reference/reference.ts`. In short:
   - The import path ends at the `:` outside quotes and nested parts. Only one such `:` is allowed, after an optional scheme such as `node:`, which stays in the path: `node:fs:readFile`.
   - `@scope/pkg:` with nothing after the colon refers to the module itself.
   - `default` is the name of a default export.
@@ -511,7 +511,7 @@ config: playground.server         build                         page
   (no server)              -->    no mark, no script            playground-frame.js: a `web` module in a sandbox
 ```
 
-- **The build** (`packages/site/src/playground.ts`) marks the examples that can run. `any` gets every runtime of the config, `browser` gets only `web`, and `none` gets no mark. A site with no server has no mark, no script of the playground and no WebKrnl transport. So its examples are source only.
+- **The build** (`packages/site/src/playground/playground.ts`) marks the examples that can run. `any` gets every runtime of the config, `browser` gets only `web`, and `none` gets no mark. A site with no server has no mark, no script of the playground and no WebKrnl transport. So its examples are source only.
 - **The client** (`runner-client.js`) uses Realtime of `@webkrnl/transport`, which has a pluggable protocol. The encoder writes `publish` as a JSON-RPC message and the heartbeat as a `ping` request. The first try is a WebSocket and the second is HTTP. The page connects when the reader selects Run, not before, and it leaves after two minutes with no run. A lost connection ends the runs, because a session of the server ends with it. The next run connects again.
 - **The editor** is a text field for each source file. Tab moves the focus, as on the rest of the page, and Ctrl+Enter runs. The input of a program (`run/stdin`) has no field yet.
 - **The sandbox** (R-22). A `web` module runs in an `<iframe sandbox="allow-scripts">`. With no sandbox page (§15.3), the frame never has `allow-same-origin`. Its console goes to the page as messages, with values written as Node.js writes them. The page accepts a message only from the window of the frame. An endless loop does not stop the page, and Stop removes the frame.
@@ -655,7 +655,7 @@ WebKrnl groups its features into these packages since the canary of December 202
 
 The published packages (npm, JSR and GitHub Packages, Q-26) are for users who take WebKrnl on their own. tsdocurator does not use them now.
 
-The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor.ts`). A site with a playground has 11 more files, for Realtime. They load at the first run.
+The static site gets WebKrnl as files copied from `node_modules` into `assets/js/vendor/webkrnl/` at build time, not from a CDN, so the site works offline. The build copies only the modules that the site imports, and what they import (58 files, about 374 KB). The import map of the page names the entry modules (`VENDORED_MODULES` of `packages/site/src/vendor/vendor.ts`). A site with a playground has 11 more files, for Realtime. They load at the first run.
 
 tsdocurator is the official documentation tool of the WebKrnl project and will run in its CI (owner decision, 2026-12-26).
 

@@ -13,7 +13,7 @@ import {
   moduleTitle,
   moduleTrail,
   moduleTree,
-} from '../src/module-tree.ts';
+} from '../src/module-tree/index.ts';
 
 /**
  * @summary Makes a node.

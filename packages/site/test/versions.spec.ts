@@ -25,7 +25,7 @@ import {
   versionKind,
   versionList,
   type IVersionRecord,
-} from '../src/versions.ts';
+} from '../src/versions/index.ts';
 
 /**
  * @summary Makes the record of a version.

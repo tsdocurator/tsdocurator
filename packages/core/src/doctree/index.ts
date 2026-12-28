@@ -28,22 +28,22 @@
  * @author MathAid
  */
 
-export { stripComment, type ICommentText } from './lines.ts';
-export { parseDocComment, type IParseOptions, type IParseResult } from './parser.ts';
-export { printDocComment, printInline, type IPrintOptions } from './printer.ts';
+export { stripComment, type ICommentText } from './lines/index.ts';
+export { parseDocComment, type IParseOptions, type IParseResult } from './parser/index.ts';
+export { printDocComment, printInline, type IPrintOptions } from './printer/index.ts';
 export {
   formatReference,
   parseReference,
   splitLinkContent,
   type ILinkContent,
   type IReferenceResult,
-} from './reference.ts';
-export { STANDARD_TAGS, TagRegistry, validateTagDefinition } from './tags.ts';
+} from './reference/index.ts';
+export { STANDARD_TAGS, TagRegistry, validateTagDefinition } from './tags/index.ts';
 export {
   createTagRegistry,
   readTsdocConfig,
   type ICreateRegistryOptions,
   type ITsdocConfig,
   type TTsdocConfigLoader,
-} from './tsdoc-config.ts';
-export type * from './types.ts';
+} from './tsdoc-config/index.ts';
+export type * from './doctree.types.ts';

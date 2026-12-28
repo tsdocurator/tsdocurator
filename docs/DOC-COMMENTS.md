@@ -296,4 +296,4 @@ The manifesto says that no text is lost in silence. These parts of tsdocurator d
 - [TSDoc](https://tsdoc.org/)
 - [The JSDoc that TypeScript reads](https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html)
 - [ASD-STE100 Simplified Technical English](https://asd-ste100.org)
-- The definitions in this repository: [`tags.ts`](../packages/core/src/doctree/tags.ts) and [`reference.ts`](../packages/core/src/doctree/reference.ts)
+- The definitions in this repository: [`tags.ts`](../packages/core/src/doctree/tags/tags.ts) and [`reference.ts`](../packages/core/src/doctree/reference/reference.ts)
