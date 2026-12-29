@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/program",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Loads the TypeScript of each project, makes one program per project, and runs the extractor of tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",

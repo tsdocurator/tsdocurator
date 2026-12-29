@@ -1,7 +1,5 @@
 # @tsdocurator/theme
 
-> **Status: milestone M12.**
-
 This package is the default design system of tsdocurator: the design tokens of four themes, the CSS, the fonts and the icons. It makes files, and `@tsdocurator/site` puts them in each version of a site.
 
 To change your first color, see [Get started](getting-started.md).

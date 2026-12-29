@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/eslint-plugin-internal",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "ESLint rules that enforce the conventions of this repository (docs/CONVENTIONS.md).",
   "type": "module",

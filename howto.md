@@ -403,7 +403,7 @@ A job starts with an empty folder, so it must get the published site first, buil
 
 ## Release tsdocurator
 
-A tag such as `v0.1.0` publishes the packages from GitHub Actions. To see what a publish would do, run this on your computer:
+A tag such as `v1.0.0` publishes the packages from GitHub Actions. To see what a publish would do, run this on your computer:
 
 ```bash
 pnpm release:publish --registry github --dry-run

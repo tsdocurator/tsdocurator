@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/runner-protocol",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The tsdocurator Runner Protocol: the messages, their JSON Schema, fixtures and a conformance runner for servers that run examples.",
   "type": "module",
   "main": "./src/index.ts",

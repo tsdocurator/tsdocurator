@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo.svg" alt="tsdocurator" height="64"></picture>
 
-> **Status: in development.** The milestones up to M12 are built. The first release is `1.0.0`.
+> **Version:** `1.0.0` is the first release.
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 

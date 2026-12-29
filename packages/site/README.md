@@ -1,7 +1,5 @@
 # @tsdocurator/site
 
-> **Status: milestone M12.**
-
 This package makes the documentation site from the linked model. It is the default generator of tsdocurator, as the standard doclet is for Javadoc. The site is static: one HTML file for each page, which works from a web server and from the disk, and with no JavaScript.
 
 To make your first site with it, see [Get started](getting-started.md).

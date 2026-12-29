@@ -3,7 +3,7 @@
 The docs of tsdocurator on Cloudflare Workers. Everybody can read the docs. Only the readers in a list can read the internal documents, after a sign-in with GitHub.
 
 ```text
-                      +-- /0.1.0/en/index.html   the public files. Cloudflare gives them, and no code runs.
+                      +-- /1.0.0/en/index.html   the public files. Cloudflare gives them, and no code runs.
   a browser --------->|
                       +-- /auth/...              src/site.ts: the sign-in with GitHub
                       +-- /protected/...         src/site.ts: checks the token

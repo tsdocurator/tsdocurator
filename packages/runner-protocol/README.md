@@ -1,7 +1,5 @@
 # @tsdocurator/runner-protocol
 
-> **Status: milestone M9.**
-
 This package is the **tsdocurator Runner Protocol**: how a docs site asks a server to run an example. tsdocurator does not compile or run code. You supply the server, in any language. [`@tsdocurator/runner`](../runner/README.md) is a server to start from.
 
 To check your first message, see [Get started](getting-started.md).

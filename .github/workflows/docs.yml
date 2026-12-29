@@ -2,7 +2,7 @@
 #
 #   a push to main                              publishes main, after CI passed
 #   release.yml                                 calls it for each release
-#   gh workflow run docs.yml --ref v0.1.0       publishes the site of that release again
+#   gh workflow run docs.yml --ref v1.0.0       publishes the site of that release again
 #
 # It does nothing until the variable DEPLOY_DOCS is "true". Each deploy replaces all files of the site,
 # so the job builds the docs of the past releases too.

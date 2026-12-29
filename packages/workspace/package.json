@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/workspace",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Finds the projects of a workspace, gives each a role, and builds the module tree of each project for tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",

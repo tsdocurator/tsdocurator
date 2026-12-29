@@ -1,7 +1,5 @@
 # @tsdocurator/runner
 
-> **Status: milestone M9.**
-
 This package is the reference server of the [tsdocurator Runner Protocol](../runner-protocol/README.md). It compiles and runs the examples of a docs site on Node.js, and it compiles them for the page of the reader.
 
 To run your first program from a script, see [Get started](getting-started.md).

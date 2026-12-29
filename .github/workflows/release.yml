@@ -1,6 +1,6 @@
 # Publishes a release.
 #
-#   a tag such as v0.1.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true", JSR when
+#   a tag such as v1.0.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true", JSR when
 #                            PUBLISH_TO_JSR is "true", the GitHub release, and the website when
 #                            DEPLOY_DOCS is "true"
 #   gh workflow run          the registry that you name. A dry run by default.

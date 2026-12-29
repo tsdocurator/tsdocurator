@@ -1,7 +1,5 @@
 # @tsdocurator/protected
 
-> **Status: milestone M10.3.**
-
 This package is the reference content server of a site with sign-in. It gives a protected page only to a reader with a valid token.
 
 To see it work with a small folder, follow [Get started](getting-started.md).
