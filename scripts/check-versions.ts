@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary The exit check of milestone M10.1: two versions of a site, built one after the other, list each other in Chrome, over HTTP and from `file://`.
+ * @summary Checks the versions of a site. Two versions of a site, built one after the other,
+ * list each other in Chrome, over HTTP and from `file://`.
  * @description
  * The script builds the pnpm fixture as `packages/cli/test/versioned-site.ts` says: the
  * versions `1.0.0` and `1.1.0`, and the channel `canary`. Then it checks:
@@ -65,7 +66,8 @@ const GONE = 'api/@fx/lib-barrels/RingBuffer.html';
 const failures: string[] = [];
 
 /**
- * @summary The past releases of the page of the releases: with docs and without, deprecated, and with notes that have a table, code and a long word.
+ * @summary The past releases for the page of the releases. Some have docs, one is deprecated, and
+ * one has notes with a table, code and a long word.
  * @type {readonly IRelease[]}
  */
 const RELEASES: readonly IRelease[] = [
@@ -449,7 +451,11 @@ async function checkViews(browser: Browser, name: string, url: string, out: stri
           violations.length === 0 && layout.cut.length === 0 && layout.wide <= 0 && !layout.outside,
           { violations, ...layout },
         );
-        await page.screenshot({ path: join(out, `${view.replaceAll(' ', '-')}.png`) });
+        // A picture waits for the fonts of the page too.
+        await page.screenshot({
+          path: join(out, `${view.replaceAll(' ', '-')}.png`),
+          timeout: 20_000,
+        });
       }
       await context.close();
     }),
@@ -471,7 +477,7 @@ async function main(): Promise<number> {
   const site = join(out, 'site');
   mkdirSync(out, { recursive: true });
   if (!values.keep || !existsSync(join(site, 'versions.json'))) {
-    // A build into a folder that has the versions already would change the first of them.
+    // A build into a folder that has the versions already changes the first of them.
     writeSite(new Map(), site, { replace: ['1.0.0', '1.1.0', 'canary', 'latest'] });
     const built = await buildVersionedSite(site);
     built.fixture.remove();

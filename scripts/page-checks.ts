@@ -71,8 +71,8 @@ export interface ICopyCheck {
  * @summary Opens a page, and waits for the complete page.
  *
  * @description
- * `networkidle` is not sufficient. It means that there was no request for 500 ms, and on a slow
- * computer Chrome can still read a large page then: the end of the page is not there, and its
+ * `networkidle` is not sufficient. It means that there was no request for 500 ms. On a slow
+ * computer, Chrome can still read a large page then. The end of the page is not there, and its
  * scripts did not run. So this function waits for the `load` event first.
  *
  * @example
@@ -197,8 +197,8 @@ const fonts = new Map<string, Promise<IFontFile>>();
 /**
  * @summary Loads each font file one time for all contexts of a check.
  * @description
- * A new context has an empty cache, so each one would load the fonts again. On a slow network,
- * the pages then wait longer than a check does. The pages still get the real fonts.
+ * A new context has an empty cache, so each one loads the fonts again. On a slow network, the pages
+ * then wait longer than a check does. The pages still get the real fonts.
  * @param {BrowserContext} context The context.
  * @returns {Promise<void>}
  */
@@ -262,8 +262,8 @@ const SHELVES = Object.freeze({
 /**
  * @summary Finds the pages that do not fit on a phone: under its address bar, and in the row of the dropdowns.
  * @description
- * On a phone, `vh` is a part of the window without the address bar, and `dvh` is a part of the window
- * that the reader sees. Chrome on a computer has no such bar, so both are the same there. The check
+ * On a phone, `vh` is a part of the window with no address bar. `dvh` is a part of the window that
+ * the reader sees. Chrome on a computer has no such bar, so both are the same there. The check
  * makes each `vh` of the style sheets larger, and the page then has the units of a phone:
  *
  * ```text
@@ -440,6 +440,12 @@ export async function checkCopy(
         async ({ isPhone, clipboard }) => {
           const out: string[] = [];
           const copied: readonly string[] = Reflect.get(window, 'copied');
+          // A page with many examples starts with closed accordions, and nothing in them gets the focus.
+          for (const accordion of document.querySelectorAll<HTMLDetailsElement>(
+            'details:has(pre)',
+          )) {
+            accordion.open = true;
+          }
           const blocks = [...document.querySelectorAll('pre')];
           const wait = async (done: () => boolean): Promise<void> => {
             for (let tries = 0; tries < 60 && !done(); tries += 1) {
@@ -459,8 +465,8 @@ export async function checkCopy(
             if ((button.getAttribute('aria-label') ?? '').startsWith('copy.')) {
               out.push(`${name} has a button with no text`);
             }
-            // A block in a closed accordion has no place on the page.
-            if (pre.offsetParent !== null) {
+            // A block that is hidden has no place on the page.
+            if (pre.checkVisibility()) {
               const place = button.getBoundingClientRect();
               if (place.width < 24 || place.height < 24) {
                 out.push(`${name} has a small button`);
@@ -496,7 +502,7 @@ export async function checkCopy(
             ) {
               out.push(`the button of ${name} copies another text`);
             }
-            if (pre.offsetParent !== null && document.activeElement !== button) {
+            if (pre.checkVisibility() && document.activeElement !== button) {
               out.push(`the button of ${name} loses the focus`);
             }
           }
