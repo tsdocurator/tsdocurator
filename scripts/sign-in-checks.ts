@@ -30,6 +30,7 @@ import { installedPnpmFixture } from '../packages/cli/test/helpers.ts';
 import {
   addProtectedParts,
   identityServer,
+  PICTURE,
   PASSWORD,
   signInConfig,
 } from '../packages/cli/test/sign-in-site.ts';
@@ -150,6 +151,12 @@ export async function startServers(
  * @returns {Promise<void>}
  */
 export async function signIn(page: Page, name: string, password = PASSWORD): Promise<void> {
+  await page.context().route(PICTURE, (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="72" height="72"><path fill="#8250df" d="M0 0h8v8H0z"/><path fill="#fff" d="M2 2h1v1H2zM5 2h1v1H5zM2 5h4v1H2z"/></svg>',
+    }),
+  );
   if (!(await page.locator('.tdc-dialog').isVisible())) {
     await page.locator('.tdc-sign-in-open:visible, .tdc-sign-in:visible').first().click();
   }
@@ -226,9 +233,12 @@ export async function checkReader(
   const page = await context.newPage();
   const errors = errorsOf(page);
   const asked: string[] = [];
+  const asksPicture: Record<string, string>[] = [];
   page.on('request', (request) => {
     if (request.url().startsWith(servers.content)) {
       asked.push(request.url().slice(servers.content.length));
+    } else if (request.url() === PICTURE) {
+      asksPicture.push(request.headers());
     }
   });
   await page.goto(`${servers.site}${PLAN}#steps`);
@@ -272,6 +282,17 @@ export async function checkReader(
     ['The plan of the year · Queues', 'The plan of the year', true],
   );
   same('the address stays', page.url(), `${servers.site}${PLAN}#steps`);
+  const picture = page.locator('.tdc-account > summary > img');
+  await picture.waitFor();
+  same(
+    'the picture of the reader takes the place of the icon, and its server does not learn the page',
+    [
+      await picture.getAttribute('src'),
+      await page.locator('.tdc-account > summary > .tdc-icon').count(),
+      asksPicture.map((headers) => headers['referer'] ?? 'none'),
+    ],
+    [PICTURE, 0, ['none']],
+  );
   same(
     'an image that needs the token shows',
     await page
@@ -384,7 +405,7 @@ export async function checkReader(
 export async function checkProblems(
   context: BrowserContext,
   servers: IServers,
-  { record }: IReport,
+  { record, same }: IReport,
 ): Promise<void> {
   const page = await context.newPage();
   await page.goto(`${servers.site}${PLAN}`);
@@ -397,6 +418,19 @@ export async function checkProblems(
   record(
     'the same reader can read the other protected pages',
     ((await page.locator('main').textContent()) ?? '').includes('The numbers to add'),
+  );
+  await context.route(PICTURE, (route) => route.abort());
+  const failed = page.waitForEvent('requestfailed', (request) => request.url() === PICTURE);
+  await page.reload();
+  await complete(page);
+  await failed;
+  same(
+    'a picture that does not load leaves the icon',
+    [
+      await page.locator('.tdc-account > summary > .tdc-icon').count(),
+      await page.locator('.tdc-account img').count(),
+    ],
+    [1, 0],
   );
   await context.route(`${servers.content}**`, (route) => route.abort());
   await page.goto(`${servers.site}${SUM}`);

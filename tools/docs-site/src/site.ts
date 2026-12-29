@@ -36,6 +36,9 @@ const GITHUB: IGitHubAddresses = Object.freeze({
   user: 'https://api.github.com/user',
 });
 
+/** The start of the addresses of the pictures on GitHub. The number of the account follows. */
+const PICTURES = 'https://avatars.githubusercontent.com/u/';
+
 /** The start of the addresses of the internal files. `signIn.content` of the config names it. */
 const PROTECTED = '/protected/';
 
@@ -303,7 +306,8 @@ async function session(request: Request, env: ISiteEnv): Promise<Response> {
   const end = Date.now() + SHORT * 1000;
   return Response.json(
     {
-      user: { id, name, roles: [], permissions: [], level: 0 },
+      // The header shows 24 pixels, so 72 are enough for a screen with a density of 3.
+      user: { id, name, picture: `${PICTURES}${id}?s=72`, roles: [], permissions: [], level: 0 },
       accessToken: await seal('access', { id }, end, env.SESSION_KEY),
       // The cookie renews the session, so the page has nothing that can do it.
       refreshToken: 'cookie',

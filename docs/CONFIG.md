@@ -465,7 +465,7 @@ const session = async (path, body) => {
   if (result === null) {
     throw new Error('The identity server refused the request.');
   }
-  // { user: { id, name, roles, permissions, level }, accessToken, refreshToken, accessExpiresAt }
+  // { user: { id, name, picture, roles, permissions, level }, accessToken, refreshToken, accessExpiresAt }
   return result;
 };
 
@@ -479,6 +479,7 @@ export const handlers = {
 
 - `login` gets `{ username, password }` from the dialog. With `form: none` it gets nothing, and it can send the reader to another page.
 - `restore` gives the session back on the next page, or `null` for a reader with no session. The tokens stay in the memory of one page, and never go to storage. So keep the session in an `HttpOnly` cookie of your identity server. Without `restore`, a reader must sign in on each page.
+- `user.picture` is optional: the address of a picture of the reader, for the header. It starts with `https:`, or it is on the origin of the site. The browser gets the picture from that address, and does not tell its server which page is open. With no picture, or with one that does not load, the header has an icon.
 - A token that ends is renewed one time with `refresh`. Then the reader must sign in again.
 
 **The content server.** For Node.js, use [`@tsdocurator/protected`](../packages/protected/README.md). It also has the rules for a server in another language, and a check for them. The content server must allow the origin of the site (CORS), or be on the same origin.

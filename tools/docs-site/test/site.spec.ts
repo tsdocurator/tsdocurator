@@ -219,7 +219,11 @@ describe('The session', () => {
   it('gives the page a token, and refuses a request with no cookie', async () => {
     const response = await ask('/auth/session', { headers: { cookie: cookies(await signIn()) } });
     expect(await response.json()).toMatchObject({
-      user: { id: '4242', name: 'reader' },
+      user: {
+        id: '4242',
+        name: 'reader',
+        picture: 'https://avatars.githubusercontent.com/u/4242?s=72',
+      },
       accessExpiresAt: NOW + 600_000,
     });
     expect(response.headers.get('cache-control')).toBe('no-store');

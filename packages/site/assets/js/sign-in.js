@@ -371,6 +371,40 @@ function forget() {
 }
 
 /**
+ * @summary Shows the picture of the reader in place of the icon of the account.
+ * @description
+ * The icon stays when the session has no picture, and when the picture does not load. The picture can
+ * be on another server, so the request does not have the address of the page.
+ * @param {HTMLElement} account The account in the header.
+ * @param {unknown} picture The address, as the handlers of the owner gave it.
+ * @returns {Promise<void>}
+ */
+async function showPicture(account, picture) {
+  const icon = account.querySelector('summary > .tdc-icon');
+  if (!icon || typeof picture !== 'string') {
+    return;
+  }
+  try {
+    const { href, origin, protocol } = new URL(picture, location.href);
+    if (protocol !== 'https:' && origin !== location.origin) {
+      return;
+    }
+    // The name is beside the picture, so the picture needs no text. "src" is the last attribute,
+    // because the request starts there.
+    const image = make('img', {
+      class: 'tdc-account-picture',
+      alt: '',
+      referrerpolicy: 'no-referrer',
+      src: href,
+    });
+    await image.decode();
+    icon.replaceWith(image);
+  } catch {
+    // The address is wrong, or the picture did not load. The icon stays.
+  }
+}
+
+/**
  * @summary Shows the name of the reader and the button to log out, in place of the sign-in button.
  * @param {object} control The control of the auth unit.
  * @returns {void}
@@ -398,6 +432,7 @@ function showAccount(control) {
     }
   });
   account.hidden = false;
+  void showPicture(account, user?.picture);
 }
 
 /**

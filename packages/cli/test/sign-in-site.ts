@@ -141,6 +141,9 @@ export function signInConfig(
   };
 }
 
+/** The picture of each reader. No server has this name, so a check in a browser answers itself. */
+export const PICTURE = 'https://pictures.test/reader.svg';
+
 /**
  * @summary An identity server for the tests, with the readers `ada` and `guest`.
  */
@@ -181,7 +184,7 @@ export function identityServer(origin: () => string): IIdentityServer {
           tokens.set(token, name);
           response.end(
             JSON.stringify({
-              user: { id: name, name, roles: [], permissions: [], level: 0 },
+              user: { id: name, name, picture: PICTURE, roles: [], permissions: [], level: 0 },
               accessToken: token,
               refreshToken: null,
               accessExpiresAt: null,

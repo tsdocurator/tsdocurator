@@ -2388,6 +2388,18 @@
     min-inline-size: 10rem;
   }
 
+  /* The picture is larger than the icon. The margin takes the rest, so the header does not move. */
+  .tdc-account-picture {
+    --tdc-picture-size: 1.5rem;
+
+    flex: none;
+    inline-size: var(--tdc-picture-size);
+    block-size: var(--tdc-picture-size);
+    margin: calc((var(--ds-icon-size) - var(--tdc-picture-size)) / 2);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
   .tdc-account-name {
     overflow: hidden;
     max-inline-size: 10rem;
