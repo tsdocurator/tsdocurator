@@ -1,4 +1,4 @@
-# Runs all checks. release.yml publishes.
+# Runs all checks on Node, Bun and Deno. release.yml publishes.
 
 name: CI
 

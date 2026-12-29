@@ -765,7 +765,7 @@ The loader is `loadConfig` of `@tsdocurator/cli`. The schema `packages/cli/schem
 - tsdocurator uses the **project's own TypeScript compiler API** to create the program (§5). It reads the `tsconfig.json` or `jsconfig.json` of the project. A JavaScript project needs `allowJs`, and `checkJs` for all JSDoc types.
 - **TypeScript 7.** The native compiler does not have the JavaScript compiler API yet. A project that uses only TypeScript 7 also installs a TypeScript with that API, for example `@typescript/typescript6`. It names that package in the config (`typescript`). tsdocurator can use TypeScript 7 when its API is stable **(P-031)**.
 - **Memory.** Each worker has one program in memory at a time, and releases it after the extraction of its project. The config sets the number of workers.
-- The CLI runs on **the runtime the user invokes**: Node, Bun or Deno. The code uses only `node:` APIs. CI tests Node.js 22 and 24. It does not test Bun and Deno yet.
+- The CLI runs on **the runtime the user invokes**: Node, Bun or Deno. The code uses only `node:` APIs that all three have. CI runs the tests on all three.
 - **Versions are the user's responsibility (Q-31, decided).** tsdocurator does not set a lowest version of TypeScript. This section names the versions of the tests. At the start, tsdocurator looks for the APIs that it needs, and stops with a clear message when one is missing.
 - **Tested TypeScript range:** 5.8.3 (the oldest) and 6.0 (the newest with the JavaScript API). For TypeScript 7.0.2, tsdocurator reports `no-compiler-api`. A new version of TypeScript can change the docs, so build the project and its docs with the same version.
 
