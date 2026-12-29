@@ -10,6 +10,7 @@
  *   files   the build of 1.1.0 changes nothing in the folder 1.0.0
  *   picker  over HTTP and from file://: the list, the same page, the section, the language,
  *           the nearest page of a page that moved or is gone, the banner, the keyboard
+ *   stale   the banner when the list of the last visit is older than the site
  *   links   the redirects of `latest`, of the root and of a channel, and a page with no script
  *   since   the filter of the index
  *   views   axe and sideways scroll with an open menu, at four sizes in four themes, and in Arabic
@@ -141,6 +142,16 @@ function placeOf(page: Page, base: string): string {
 }
 
 /**
+ * @summary Returns the canonical address of a page, relative to the site.
+ * @param {string | null} href The address in the page.
+ * @param {string} base The address of the site.
+ * @returns {string} The path.
+ */
+function placeOfCanonical(href: string | null, base: string): string {
+  return decodeURIComponent(href ?? '').slice(decodeURIComponent(base).length);
+}
+
+/**
  * @summary Opens the menu of the versions.
  * @param {Page} page The page.
  * @returns {Promise<void>}
@@ -227,9 +238,7 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
   );
   same(
     `${name}: its canonical address is the same page of the newest release`,
-    decodeURIComponent(
-      (await page.locator('link[rel="canonical"]').getAttribute('href')) ?? '',
-    ).slice(decodeURIComponent(base).length),
+    placeOfCanonical(await page.locator('link[rel="canonical"]').getAttribute('href'), base),
     `1.1.0/fr/${QUEUE}`,
   );
 
@@ -298,6 +307,97 @@ async function checkPicker(page: Page, name: string, base: string): Promise<void
     0,
   );
   same(`${name}: the console has no error`, errors, []);
+}
+
+/**
+ * @summary A promise that waits until the check opens it.
+ */
+interface IGate {
+  /** Settles when the gate is open. */
+  readonly opened: Promise<void>;
+  /** Opens the gate. */
+  readonly open: () => void;
+}
+
+/**
+ * @summary Makes a closed gate.
+ * @returns {IGate} The gate.
+ */
+function makeGate(): IGate {
+  let open = (): void => {};
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { opened, open: () => open() };
+}
+
+/**
+ * @summary Checks the newest release for a reader whose browser has the list of an older site.
+ * @description
+ * The page shows the saved list before the answer of the server. The check holds the answer for the
+ * list, and the pages of the old release, to look at the page before and after them.
+ * @param {Page} page A new page.
+ * @param {string} base The address of the site, with `/` at its end.
+ * @returns {Promise<void>}
+ */
+async function checkStaleList(page: Page, base: string): Promise<void> {
+  const entry = (folder: string): object => ({
+    folder,
+    version: folder,
+    kind: 'release',
+    date: '2026-01-01',
+    locales: ['en'],
+    build: 'old',
+  });
+  const address = `1.1.0/en/${QUEUE}`;
+  const banners = page.locator('.tdc-version-notice');
+  for (const [what, folders, before] of [
+    ['a list that is older than the page', ['1.0.0'], 0],
+    ['a list with another newest release', ['1.1.0', '1.0.0'], 1],
+  ] as const) {
+    await page.goto(`${base}${address}`);
+    await page.locator('button.tdc-version').waitFor();
+    const list = { format: 1, aliases: { latest: '1.0.0' }, versions: folders.map(entry) };
+    await page.evaluate((text) => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('tdc:versions:')) {
+          localStorage.setItem(key, text);
+        }
+      }
+    }, JSON.stringify(list));
+    const answer = makeGate();
+    const pages = makeGate();
+    await page.route('**/versions.json', async (route) => {
+      await answer.opened;
+      await route.continue();
+    });
+    await page.route('**/1.0.0/data/pages.js*', async (route) => {
+      await pages.opened;
+      await route.continue();
+    });
+    // The two requests are open, so the page is never complete here.
+    await page.goto(`${base}${address}`, { waitUntil: 'commit' });
+    await page.waitForFunction(
+      () => 'TDCVersions' in globalThis && document.readyState !== 'loading',
+    );
+    same(`stale: ${what}, before the answer of the server`, await banners.count(), before);
+    answer.open();
+    await page.waitForFunction(() =>
+      Object.entries(localStorage).some(
+        ([key, text]) => key.startsWith('tdc:versions:') && String(text).includes('canary'),
+      ),
+    );
+    same(`stale: ${what}, after it`, await banners.count(), 0);
+    pages.open();
+    await page.waitForLoadState('networkidle');
+    same(`stale: ${what}, after the pages of the old release`, await banners.count(), 0);
+    same(
+      `stale: ${what}: the canonical address is the page`,
+      placeOfCanonical(await page.locator('link[rel="canonical"]').getAttribute('href'), base),
+      address,
+    );
+    await page.unrouteAll({ behavior: 'wait' });
+  }
 }
 
 /**
@@ -501,6 +601,7 @@ async function main(): Promise<number> {
     await Promise.all([
       inPage((page) => checkPicker(page, 'http', server.url)),
       inPage((page) => checkPicker(page, 'file', file)),
+      inPage((page) => checkStaleList(page, server.url)),
       inPage((page) => checkSince(page, server.url)),
       checkNoScript(browser, server.url),
     ]);

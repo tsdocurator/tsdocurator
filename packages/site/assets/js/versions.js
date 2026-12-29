@@ -7,10 +7,12 @@
  * page, it also does these steps:
  *
  * 1. Read the list of the versions. The copy of the last visit is first, so nothing moves on the
- *    page. Then comes `versions.json` (over HTTP) or `versions.js` (from disk).
+ *    page. A copy that does not have the version of the page is too old, and has no effect. Then
+ *    comes `versions.json` (over HTTP) or `versions.js` (from disk).
  * 2. Put a menu in place of the link to `versions.html`. The link stays when the list has
  *    one version, when the list cannot load, and in a browser with no popover.
- * 3. Show a banner on a page of an old release, of a prerelease or of a channel.
+ * 3. Show a banner on a page of an old release, of a prerelease or of a channel. When the new list
+ *    says something else than the copy, the banner changes or goes.
  * 4. Show a note when the address has `?was=<page>`: the reader wanted a page that this
  *    version does not have.
  *
@@ -169,6 +171,9 @@
 
   /** The list of the versions, after the first page of the document has it. */
   var freshList = null;
+
+  /** The list that the page shows now. A late answer for another list changes nothing. */
+  var shownList = null;
 
   /** The data and the functions that the scripts of the page share. */
   var shared = (global.__TDC__ = global.__TDC__ || {});
@@ -548,8 +553,13 @@
    * @returns {void}
    */
   function showState(list) {
-    // An answer can come after the reader left the page.
+    // An answer can come after the reader left the page, or after a newer list.
     var signal = life.signal;
+    shownList = list;
+    // The list of the last visit can show a banner that is not true for the new list.
+    document.querySelectorAll('.tdc-version-notice').forEach(function (each) {
+      each.remove();
+    });
     var find = function (folder) {
       return list.versions.filter(function (entry) {
         return entry.folder === folder;
@@ -604,7 +614,7 @@
     };
     show(shared.pages && shared.pages[newest.folder] ? shared.pages[newest.folder].pages : null);
     loadPages(newest, function (pages) {
-      if (!pages || signal.aborted) {
+      if (!pages || signal.aborted || shownList !== list) {
         return;
       }
       if (nearestPage(pages, page) !== page) {
@@ -703,7 +713,19 @@
       return;
     }
     try {
-      show(text === null ? null : JSON.parse(text));
+      var last = text === null ? null : JSON.parse(text);
+      // A list with no entry for this page is older than the page, so it cannot tell which release
+      // is the newest.
+      var known =
+        readable(last) &&
+        last.versions.some(function (entry) {
+          return entry.folder === here;
+        });
+      if (known) {
+        show(last);
+      } else {
+        text = null;
+      }
     } catch {
       text = null;
     }
