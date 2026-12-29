@@ -26,6 +26,8 @@ export interface IManifest {
   readonly name: string;
   /** The version. */
   readonly version: string;
+  /** What the package is, in one sentence. */
+  readonly description?: string;
   /** `true` for a package that nobody publishes. */
   readonly private?: boolean;
   /** The license, as an SPDX name, or `UNLICENSED`. */

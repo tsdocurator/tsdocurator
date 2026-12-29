@@ -1,12 +1,14 @@
 /**
  * @fileoverview
- * @summary Publishes the packages to GitHub Packages or to npm, with a token that never goes into the repository.
+ * @summary Publishes the packages to GitHub Packages, npm or JSR, with a token that never goes into the repository.
  * @description
  * ```text
  *   checks --> build --> token --> an npmrc in a temporary folder --> pnpm publish -r --> remove the folder
  *                          |
  *                          +-- the environment: GITHUB_TOKEN in GitHub Actions
  *                          +-- "gh auth token" on your computer
+ *
+ *   checks --> build --> stageForJsr(), in a temporary folder --> deno publish --> remove the folder
  * ```
  *
  * **Why not the secrets of GitHub?** GitHub gives a secret only to a workflow. `gh secret list`
@@ -21,6 +23,9 @@
  * it would hold the token as text. The temporary file holds only the name of a variable, and the
  * token is in the environment of `pnpm publish`.
  *
+ * **JSR** gets the same build in another form (`jsr-packages.ts`), from the `publish` command of Deno.
+ * There is no token here either. JSR trusts the workflow, and on a computer Deno opens the browser.
+ *
  * @example
  * Look at what a publish would do
  * ```bash
@@ -31,6 +36,12 @@
  * Publish to npm with your own login (`pnpm login`)
  * ```bash
  * pnpm release:publish --registry npm
+ * ```
+ *
+ * @example
+ * Run the checks of JSR. This needs Deno
+ * ```bash
+ * pnpm release:publish --registry jsr --dry-run
  * ```
  * @author MathAid
  */
@@ -43,6 +54,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { buildPackages } from './build-packages.ts';
+import { stageForJsr } from './jsr-packages.ts';
 import { releasePackages, ROOT, runProgram, type IWorkspacePackage } from './workspace-packages.ts';
 
 /** The scope of the packages. On GitHub Packages, it is the name of the organization. */
@@ -51,7 +63,7 @@ const SCOPE = '@tsdocurator';
 /** The variable that holds the token for `pnpm publish`. The npmrc has only its name. */
 const TOKEN_VARIABLE = 'TSDOCURATOR_PUBLISH_TOKEN';
 
-/** The branch that a publish from a computer needs. */
+/** The only branch that a release can come from. */
 const BRANCH = 'main';
 
 /**
@@ -59,14 +71,14 @@ const BRANCH = 'main';
  */
 export interface IRegistry {
   /** `test` is a registry on this computer, for `check-packages.ts`. */
-  readonly kind: 'github' | 'npm' | 'test';
+  readonly kind: 'github' | 'npm' | 'jsr' | 'test';
   /** The address, with a `/` at its end. */
   readonly url: string;
 }
 
 /**
  * @summary Reads the option `--registry`.
- * @param {string | undefined} name `github`, `npm`, or the address of a registry on this computer.
+ * @param {string | undefined} name `github`, `npm`, `jsr`, or the address of a registry on this computer.
  * @returns {IRegistry} The registry.
  * @throws {Error} When the name is something else.
  */
@@ -77,10 +89,13 @@ export function registryOf(name: string | undefined): IRegistry {
   if (name === 'npm') {
     return { kind: 'npm', url: 'https://registry.npmjs.org/' };
   }
+  if (name === 'jsr') {
+    return { kind: 'jsr', url: 'https://jsr.io/' };
+  }
   if (name !== undefined && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(name)) {
     return { kind: 'test', url: name };
   }
-  throw new Error('Name the registry: --registry github, or --registry npm.');
+  throw new Error('Name the registry: --registry github, --registry npm, or --registry jsr.');
 }
 
 /**
@@ -105,7 +120,8 @@ export type TRunGh = (args: readonly string[]) => IProgramAnswer;
  * For GitHub Packages, the token is `GITHUB_TOKEN` or `GH_TOKEN` of the environment, as in a
  * workflow. On a computer with neither, it is the token of `gh`, which needs the scope
  * `write:packages`. For npm, it is `NPM_TOKEN`. With no `NPM_TOKEN`, pnpm uses trusted publishing
- * in GitHub Actions, and your own npm login on a computer.
+ * in GitHub Actions, and your own npm login on a computer. For JSR there is never a token, because
+ * Deno signs in itself.
  *
  * @example
  * Example 1: In a workflow
@@ -137,6 +153,9 @@ export function findToken(
   }
   if (registry.kind === 'npm') {
     return first('NPM_TOKEN');
+  }
+  if (registry.kind === 'jsr') {
+    return undefined;
   }
   const given = first('GITHUB_TOKEN', 'GH_TOKEN');
   if (given !== undefined) {
@@ -258,6 +277,73 @@ export function tagOf(version: string): string {
 }
 
 /**
+ * @summary Publishes the built packages to JSR.
+ * @param {string} folder An empty folder outside the repository.
+ * @param {readonly IWorkspacePackage[]} packages The packages.
+ * @param {boolean} isDry `true` to run the checks of JSR and send nothing.
+ * @returns {number} The exit code.
+ */
+function publishToJsr(
+  folder: string,
+  packages: readonly IWorkspacePackage[],
+  isDry: boolean,
+): number {
+  stageForJsr(folder, packages);
+  const { status, error } = runProgram(
+    'deno',
+    // The compiler checked the types in the build. The folder is not in Git, so Deno cannot see that
+    // it is clean.
+    ['publish', '--no-check', '--allow-dirty', ...(isDry ? ['--dry-run'] : [])],
+    { cwd: folder },
+  );
+  if (error !== undefined) {
+    console.error(
+      'problem: Deno did not start. Install it, or run "gh workflow run release.yml -f registry=jsr".',
+    );
+    return 1;
+  }
+  if (status !== 0) {
+    console.error(
+      'The publish failed. You can run it again: it skips the versions that are there.',
+    );
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * @summary Finds why the files of the repository are not ready for a release.
+ *
+ * @example
+ * Example 1: A branch for work
+ * ```ts
+ * findTreeProblem('', { GITHUB_REF_NAME: 'rc/main' });
+ * // 'This is the branch "rc/main". A release goes from "main".'
+ * ```
+ *
+ * @example
+ * Example 2: A tag in a workflow
+ * ```ts
+ * findTreeProblem('', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.0.0' }); // undefined
+ * ```
+ *
+ * @param {string} changes The output of `git status --porcelain`.
+ * @param {Readonly<Record<string, string | undefined>>} env The branch or the tag, in the variables of GitHub Actions.
+ * @returns {string | undefined} One sentence. `undefined` when a release can start. The workflow checks where the commit of a tag is.
+ */
+export function findTreeProblem(
+  changes: string,
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  if (env.GITHUB_REF_TYPE !== 'tag' && env.GITHUB_REF_NAME !== BRANCH) {
+    return `This is the branch "${env.GITHUB_REF_NAME ?? ''}". A release goes from "${BRANCH}".`;
+  }
+  return changes === ''
+    ? undefined
+    : 'There are changes that are not committed. Commit them first, so that the packages are the same as a commit.';
+}
+
+/**
  * @summary Runs the command.
  * @param {readonly string[]} args The arguments.
  * @returns {number} The exit code.
@@ -283,16 +369,33 @@ function main(args: readonly string[]): number {
     console.error('Nothing was published.');
     return 1;
   }
+  const isAction = process.env.GITHUB_ACTIONS === 'true';
+  if (!isDry && !isTest) {
+    // pnpm looks at this too, but only after the build and only on a computer. Deno does not see it.
+    const git = (...words: string[]): string =>
+      runProgram('git', words, { isQuiet: true }).stdout.trim();
+    const problem = findTreeProblem(
+      isAction ? '' : git('status', '--porcelain'),
+      isAction ? process.env : { GITHUB_REF_NAME: git('branch', '--show-current') },
+    );
+    if (problem !== undefined) {
+      console.error(`problem: ${problem}\nNothing was published.`);
+      return 1;
+    }
+  }
   const token = findToken(registry, process.env, (words) => {
     const { status, stdout } = spawnSync('gh', words, { encoding: 'utf8' });
     return { status, stdout: stdout ?? '' };
   });
   buildPackages((line) => console.log(line));
 
-  const isAction = process.env.GITHUB_ACTIONS === 'true';
   const tag = values.tag ?? tagOf(packages[0]?.manifest.version ?? '');
   const folder = mkdtempSync(join(tmpdir(), 'tsdocurator-publish-'));
   try {
+    if (registry.kind === 'jsr') {
+      console.log(`${isDry ? 'Dry run' : 'Publish'}: ${registry.url}`);
+      return publishToJsr(folder, packages, isDry) || (problems.length > 0 ? 1 : 0);
+    }
     const env: NodeJS.ProcessEnv = { ...process.env };
     // With no token on a computer, pnpm uses the npm login of the person, so their npmrc stays.
     if (token !== undefined || isAction) {

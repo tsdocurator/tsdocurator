@@ -56,7 +56,7 @@ const BUILD: IRunReport = {
   commits: [{ sha: 'a'.repeat(40), title: 'Add a thing', author: 'Ada' }],
 };
 
-/** A release that went to GitHub Packages only. */
+/** A release that went to GitHub Packages and to JSR. */
 const RELEASE: IRunReport = {
   ...BUILD,
   workflow: 'Release',
@@ -65,6 +65,7 @@ const RELEASE: IRunReport = {
     job('Check'),
     job('GitHub Packages'),
     job('npm', 'skipped'),
+    job('JSR'),
     job('GitHub Release'),
     job('Docs / Deploy'),
   ],
@@ -114,7 +115,9 @@ describe('Telegram gets the summary', () => {
 
   it('of a release', () => {
     const text = telegramMessage(RELEASE);
-    expect(text).toContain('2 packages. GitHub Packages: published. npm: not published.');
+    expect(text).toContain(
+      '2 packages. GitHub Packages: published. npm: not published. JSR: published.',
+    );
     expect(text).toContain('Docs: https://docs.test');
     expect(text).toContain('>Release notes</a>');
     expect(telegramMessage(BROKEN_RELEASE)).toContain('npm: failed, a part can be there.');
@@ -142,7 +145,7 @@ describe('Zulip gets the details', () => {
     );
     expect(text).toContain('**Docs:** https://docs.test');
     expect(text).toContain(
-      '| @s/core | [0.1.0](https://github.com/o/r/pkgs/npm/core) | not published |',
+      '| @s/core | [0.1.0](https://github.com/o/r/pkgs/npm/core) | not published | [0.1.0](https://jsr.io/@s/core@0.1.0) |',
     );
     expect(text).toContain('| ⚪ did not run |  |  |');
     expect(text).toContain('Add a thing (Ada)');
@@ -413,7 +416,7 @@ describe('The workflows', () => {
       expect(read(file)).toMatch(new RegExp(`^name: ${name}$`, 'm'));
       expect(read('notify.yml')).toMatch(new RegExp(`workflows: \\[.*\\b${name}\\b.*\\]`));
     }
-    for (const name of ['GitHub Packages', 'npm', 'Docs']) {
+    for (const name of ['GitHub Packages', 'npm', 'JSR', 'Docs']) {
       expect(read('release.yml')).toMatch(new RegExp(`^ {4}name: ${name}$`, 'm'));
     }
   });

@@ -1,6 +1,6 @@
 # How to
 
-Short answers for each task. The packages are not published yet. So every command here runs in a clone of this repository, as `pnpm tsdocurator <command>`. After the first release, install `@tsdocurator/cli` in your project and use the same commands there.
+Short answers for each task. Every command here runs in a clone of this repository, as `pnpm tsdocurator <command>`. For your own project, install `@tsdocurator/cli` and use the same commands there.
 
 **Start**
 

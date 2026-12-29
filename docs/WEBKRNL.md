@@ -6,7 +6,7 @@ tsdocurator is the official documentation tool of WebKrnl (A-41). This page says
 
 ## Before you start
 
-The packages of tsdocurator are not published yet. Do these steps after the first publish.
+These steps need the packages of tsdocurator from a registry, version `1.0.0` or later.
 
 ## Use it for WebKrnl
 

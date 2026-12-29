@@ -19,6 +19,11 @@
  *
  * pnpm gives a package only the dependencies that it names, so a missing name is an error.
  *
+ * The script does this two times: for the packages of npm and GitHub Packages, and for the npm
+ * packages that JSR makes (`npx jsr add`). Nothing can run JSR on a computer, so the second round
+ * uses a model of it (`toNpmForm` in `jsr-packages.ts`). `pnpm release:publish --registry jsr
+ * --dry-run` runs the real checks of JSR.
+ *
  * ```bash
  * pnpm check:packages
  * ```
@@ -43,11 +48,15 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
+import { stageForJsr, toNpmForm } from './jsr-packages.ts';
 import { start, startRegistry, type ITestRegistry } from './test-registry.ts';
 import { programOf, releasePackages, ROOT } from './workspace-packages.ts';
 
 /** The checks that failed. */
 const failures: string[] = [];
+
+/** Where a user gets the packages: from npm and GitHub Packages, or from JSR. */
+type TForm = 'npm' | 'JSR';
 
 /**
  * @summary Writes the result of one check.
@@ -138,13 +147,14 @@ function checkContents(registry: ITestRegistry): void {
  * @summary Writes the empty project: a small library with a page that needs a sign-in, and a file that imports every package.
  * @param {string} dir The folder.
  * @param {string} registry The address of the registry.
+ * @param {TForm} form The form of the packages.
  * @returns {void}
  */
-function writeProject(dir: string, registry: string): void {
+function writeProject(dir: string, registry: string, form: TForm): void {
   const packages = releasePackages().map(({ manifest }) => manifest);
   const json = (value: unknown): string => JSON.stringify(value, null, 2);
   const files: Readonly<Record<string, string>> = {
-    '.npmrc': `@tsdocurator:registry=${registry}\n`,
+    '.npmrc': `${form === 'JSR' ? '@jsr' : '@tsdocurator'}:registry=${registry}\n`,
     // The packages are some seconds old, and pnpm waits one day by default.
     'pnpm-workspace.yaml': 'minimumReleaseAge: 0\npackages: []\n',
     'package.json': json({
@@ -153,7 +163,13 @@ function writeProject(dir: string, registry: string): void {
       type: 'module',
       exports: './src/index.ts',
       devDependencies: {
-        ...Object.fromEntries(packages.map(({ name, version }) => [name, version])),
+        ...Object.fromEntries(
+          packages.map(({ name, version }) => [
+            name,
+            // `npx jsr add` writes the same.
+            form === 'JSR' ? `npm:@jsr/${name.slice(1).replace('/', '__')}@${version}` : version,
+          ]),
+        ),
         '@types/node': '^24.0.0',
         typescript: 'npm:@typescript/typescript6@6.0.2',
       },
@@ -244,33 +260,64 @@ function readTree(dir: string): Map<string, string> {
 }
 
 /**
+ * @summary Returns the file of the command of an installed package. A package of JSR has an entry point in place of a command.
+ * @param {string} folder The folder of the package.
+ * @param {TForm} form The form of the packages.
+ * @returns {string} The path of the file.
+ */
+function commandOf(folder: string, form: TForm): string {
+  if (form === 'npm') {
+    return programOf(folder);
+  }
+  const { exports } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
+    /** The entry points. */
+    readonly exports: {
+      /** The command. */
+      readonly './bin': {
+        /** The JavaScript file. */
+        readonly default: string;
+      };
+    };
+  };
+  return join(folder, exports['./bin'].default);
+}
+
+/**
  * @summary Uses the installed packages: the entry points, the types and the commands.
  * @param {string} dir The folder of the project.
+ * @param {TForm} form The form of the packages.
  * @returns {Promise<void>}
  */
-async function checkUse(dir: string): Promise<void> {
+async function checkUse(dir: string, form: TForm): Promise<void> {
   const node = process.execPath;
   const installed = join(dir, 'node_modules', '@tsdocurator');
   const env = { ...process.env, SOURCE_DATE_EPOCH: '1767225600' };
-  const command = programOf(join(installed, 'cli'));
+  const command = commandOf(join(installed, 'cli'), form);
   const commandOfSource = programOf(join(ROOT, 'packages', 'cli'));
   const [load, types, built, source, help] = await Promise.all([
     start(node, ['load.mjs'], dir),
     start(node, ['node_modules/typescript/lib/tsc.js', '-p', 'types'], dir),
     start(node, [command, 'build', '.', '--out', 'site'], dir, env),
     start(node, [commandOfSource, 'build', '.', '--out', 'site-of-source'], dir, env),
-    start(node, [programOf(join(installed, 'runner')), '--help'], dir),
+    start(node, [commandOf(join(installed, 'runner'), form), '--help'], dir),
   ]);
-  record('every entry point loads', load.status === 0, load.text);
+  record(`${form}: every entry point loads`, load.status === 0, load.text);
   record(
-    'the types of every package compile, with the check of the libraries',
+    `${form}: the types of every package compile, with the check of the libraries`,
     types.status === 0,
     types.text,
   );
-  record('the command builds a site, with worker threads', built.status === 0, built.text);
-  record('tsdocurator-runner starts', help.status === 0 && help.text.includes('Usage:'), help.text);
-  for (const name of ['tsdocurator', 'tsdocurator-runner']) {
-    record(`the command ${name} is there`, existsSync(join(dir, 'node_modules', '.bin', name)));
+  record(`${form}: the command builds a site, with worker threads`, built.status === 0, built.text);
+  record(
+    `${form}: tsdocurator-runner starts`,
+    help.status === 0 && help.text.includes('Usage:'),
+    help.text,
+  );
+  for (const name of form === 'npm' ? ['tsdocurator', 'tsdocurator-runner'] : []) {
+    record(
+      `${form}: the command ${name} is there`,
+      existsSync(join(dir, 'node_modules', '.bin', name)),
+    );
   }
   if (built.status === 0 && source.status === 0) {
     for (const part of ['', '-protected']) {
@@ -280,7 +327,7 @@ async function checkUse(dir: string): Promise<void> {
         (path) => actual.get(path) !== expected.get(path),
       );
       record(
-        `the ${part === '' ? 'public' : 'protected'} folder is the same as from the source (${actual.size} files)`,
+        `${form}: the ${part === '' ? 'public' : 'protected'} folder is the same as from the source (${actual.size} files)`,
         actual.size > 0 && different.length === 0,
         different,
       );
@@ -310,7 +357,7 @@ async function checkUse(dir: string): Promise<void> {
     (path) => ofPackage?.get(path) !== ofSource?.get(path),
   );
   record(
-    `create-app writes the same project as from the source (${ofPackage?.size} files)`,
+    `${form}: create-app writes the same project as from the source (${ofPackage?.size} files)`,
     apps.every(({ status }) => status === 0) &&
       ofPackage?.has('docs-app/.gitignore') === true &&
       changed.length === 0,
@@ -341,12 +388,55 @@ async function checkUse(dir: string): Promise<void> {
   );
   const [packed, own] = templates.map((place) => [...readTree(join(dir, place))].sort());
   record(
-    `the package has every template (${packed?.length} files)`,
+    `${form}: the package has every template (${packed?.length} files)`,
     made.every(({ status }) => status === 0) &&
       (packed?.length ?? 0) > 0 &&
       JSON.stringify(packed) === JSON.stringify(own),
     { text: made.map(({ text }) => text) },
   );
+}
+
+/**
+ * @summary Installs the packages of the registry in an empty project, and uses them.
+ * @param {string} dir The folder of the project.
+ * @param {ITestRegistry} registry The registry.
+ * @param {TForm} form The form of the packages.
+ * @returns {Promise<void>}
+ */
+async function checkProject(dir: string, registry: ITestRegistry, form: TForm): Promise<void> {
+  writeProject(dir, registry.url, form);
+  const install = await start('pnpm', ['install', '--ignore-scripts', '--prefer-offline'], dir);
+  record(`${form}: pnpm installs them in an empty project`, install.status === 0, install.text);
+  if (install.status === 0) {
+    await checkUse(dir, form);
+  }
+}
+
+/**
+ * @summary Publishes the npm packages that JSR makes to the registry.
+ * @param {string} dir An empty folder.
+ * @param {ITestRegistry} registry The registry.
+ * @returns {Promise<boolean>} `true` when the registry has them.
+ */
+async function publishAsJsr(dir: string, registry: ITestRegistry): Promise<boolean> {
+  const packages = releasePackages();
+  stageForJsr(dir, packages);
+  for (const { folder } of packages) {
+    toNpmForm(join(dir, folder));
+  }
+  const npmrc = join(dir, 'npmrc');
+  writeFileSync(
+    npmrc,
+    `@jsr:registry=${registry.url}\n${registry.url.replace(/^http:/, '')}:_authToken=for-the-test\n`,
+  );
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), "packages: ['*']\n");
+  writeFileSync(join(dir, 'package.json'), '{ "name": "jsr", "private": true }\n');
+  const { status, text } = await start('pnpm', ['-r', 'publish', '--no-git-checks'], dir, {
+    ...process.env,
+    NPM_CONFIG_USERCONFIG: npmrc,
+  });
+  record('the packages have a form for JSR', status === 0, text);
+  return status === 0;
 }
 
 /**
@@ -356,6 +446,11 @@ async function checkUse(dir: string): Promise<void> {
 async function main(): Promise<number> {
   const registry = await startRegistry();
   const dir = mkdtempSync(join(tmpdir(), 'tsdocurator-packages-'));
+  const [ofNpm, ofJsr, staged] = ['npm', 'jsr', 'staged'].map((name) => join(dir, name)) as [
+    string,
+    string,
+    string,
+  ];
   try {
     const published = await start(
       process.execPath,
@@ -369,17 +464,15 @@ async function main(): Promise<number> {
     );
     if (published.status === 0) {
       checkContents(registry);
-      writeProject(dir, registry.url);
-      const install = await start('pnpm', ['install', '--ignore-scripts', '--prefer-offline'], dir);
-      record('pnpm installs them in an empty project', install.status === 0, install.text);
-      if (install.status === 0) {
-        await checkUse(dir);
+      await checkProject(ofNpm, registry, 'npm');
+      if (await publishAsJsr(staged, registry)) {
+        await checkProject(ofJsr, registry, 'JSR');
       }
     }
   } finally {
     await registry.close();
     if (process.argv.includes('--keep')) {
-      console.log(`The project is in ${dir}.`);
+      console.log(`The projects are in ${dir}.`);
     } else {
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }

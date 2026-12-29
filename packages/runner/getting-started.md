@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/runner
 
-> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/runner`.
 
 In this guide you start the reference server, and run a small program on it.
 

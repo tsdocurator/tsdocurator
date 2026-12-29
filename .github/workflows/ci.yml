@@ -127,6 +127,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Publishes to a registry in the job, installs from it, and uses the packages.
       - run: pnpm check:packages
+      # JSR has rules of its own, and only Deno knows them. This sends nothing.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pnpm release:publish --registry jsr --dry-run
       - run: pnpm self:docs:lint --strict
       # The docs of tsdocurator in Chrome, as the docs of WebKrnl in the job "webkrnl".
       - run: pnpm self:docs:build

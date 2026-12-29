@@ -28,6 +28,7 @@
     "check:versions": "node scripts/check-versions.ts",
     "check:webkrnl-docs": "node scripts/check-webkrnl-docs.ts",
     "release:publish": "node scripts/publish.ts",
+    "release:jsr-setup": "node scripts/jsr-setup.ts",
     "self:docs": "pnpm self:docs:build && pnpm self:docs:serve",
     "self:docs:build": "node packages/cli/src/bin/bin.ts build .",
     "self:docs:lint": "node packages/cli/src/bin/bin.ts lint .",

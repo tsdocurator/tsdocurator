@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/protected
 
-> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/protected`.
 
 In this guide you start a content server for a small folder, and ask it for a page with and without a token.
 

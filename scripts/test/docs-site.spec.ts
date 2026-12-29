@@ -119,6 +119,7 @@ describe('The release notes', () => {
     tag: 'v0.2.0',
     message: 'Private code has pages.',
     packages: ['@s/core'],
+    registries: ['github'],
     before: 'v0.1.0',
     commits: [{ hash: 'abc1234', title: 'Read `@param <T>` and @throws in <T> (Q-1)' }],
     docs: 'https://docs.test/0.2.0/en/index.html',
@@ -133,7 +134,7 @@ describe('The release notes', () => {
         '',
         '## Packages, 0.2.0',
         '',
-        '- [`@s/core`](https://github.com/tsdocurator/tsdocurator/pkgs/npm/core)',
+        '- `@s/core`: [GitHub Packages](https://github.com/tsdocurator/tsdocurator/pkgs/npm/core)',
         '',
         '## Changes',
         '',
@@ -142,6 +143,12 @@ describe('The release notes', () => {
         '[All changes since v0.1.0](https://github.com/tsdocurator/tsdocurator/compare/v0.1.0...v0.2.0)',
         '',
       ].join('\n'),
+    );
+  });
+
+  it('link each package to every registry that has it', () => {
+    expect(releaseNotes({ ...facts, registries: ['github', 'npm', 'jsr'] })).toContain(
+      ', [npm](https://www.npmjs.com/package/@s/core/v/0.2.0), [JSR](https://jsr.io/@s/core@0.2.0)\n',
     );
   });
 

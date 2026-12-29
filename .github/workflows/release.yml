@@ -1,12 +1,14 @@
 # Publishes a release.
 #
-#   a tag such as v0.1.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true",
-#                            the GitHub release, and the website when DEPLOY_DOCS is "true"
+#   a tag such as v0.1.0     GitHub Packages, npm when the variable PUBLISH_TO_NPM is "true", JSR when
+#                            PUBLISH_TO_JSR is "true", the GitHub release, and the website when
+#                            DEPLOY_DOCS is "true"
 #   gh workflow run          the registry that you name. A dry run by default.
 #
-# The jobs that publish packages have no token of yours. GitHub makes GITHUB_TOKEN for each run, and
-# npm trusts this workflow file (trusted publishing). npm knows the name of the file, so do not rename
-# it. notify.yml knows the name of the workflow and of the jobs, and tells the owner how it went.
+# The jobs that publish packages have no token of yours. GitHub makes GITHUB_TOKEN for each run, npm
+# trusts this workflow file (trusted publishing), and JSR trusts this repository. npm knows the name
+# of the file, so do not rename it. notify.yml knows the name of the workflow and of the jobs, and
+# tells the owner how it went.
 
 name: Release
 
@@ -18,7 +20,7 @@ on:
       registry:
         description: The registry
         type: choice
-        options: [github, npm, both]
+        options: [github, npm, jsr, all]
         default: github
       dry-run:
         description: Only show what a publish would do
@@ -38,6 +40,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The next step needs the history.
+          fetch-depth: 0
+      # A tag can be on any branch, and nobody can take a published version back.
+      - name: The tag must be on main
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - uses: pnpm/action-setup@v6
         with:
           version: 11
@@ -49,11 +58,16 @@ jobs:
       - run: pnpm check
       # Publishes to a registry in the job, installs from it, and uses the packages.
       - run: pnpm check:packages
+      # JSR has rules of its own, and only Deno knows them.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pnpm release:publish --registry jsr --dry-run
 
   github:
     name: GitHub Packages
     needs: check
-    if: github.event_name == 'push' || inputs.registry != 'npm'
+    if: github.event_name == 'push' || inputs.registry == 'github' || inputs.registry == 'all'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -75,7 +89,9 @@ jobs:
   npm:
     name: npm
     needs: check
-    if: (github.event_name == 'push' && vars.PUBLISH_TO_NPM == 'true') || (github.event_name == 'workflow_dispatch' && inputs.registry != 'github')
+    if: >-
+      (github.event_name == 'push' && vars.PUBLISH_TO_NPM == 'true') ||
+      inputs.registry == 'npm' || inputs.registry == 'all'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -93,18 +109,47 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm release:publish --registry npm ${{ inputs.dry-run && '--dry-run' || '' }}
 
+  jsr:
+    name: JSR
+    needs: check
+    if: >-
+      (github.event_name == 'push' && vars.PUBLISH_TO_JSR == 'true') ||
+      inputs.registry == 'jsr' || inputs.registry == 'all'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # JSR checks the identity of this workflow in place of a token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:publish --registry jsr ${{ inputs.dry-run && '--dry-run' || '' }}
+
   release:
     name: GitHub Release
-    needs: [github, npm]
-    # npm is skipped until PUBLISH_TO_NPM is on. A registry that failed stops the release.
+    needs: [github, npm, jsr]
+    # npm and JSR are skipped until their variables are on. A registry that failed stops the release.
     if: >-
       !cancelled() && github.event_name == 'push' && needs.github.result == 'success' &&
-      (needs.npm.result == 'success' || needs.npm.result == 'skipped')
+      (needs.npm.result == 'success' || needs.npm.result == 'skipped') &&
+      (needs.jsr.result == 'success' || needs.jsr.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       TAG: ${{ github.ref_name }}
+      # The registries that the notes link to.
+      REGISTRIES: github ${{ needs.npm.result == 'success' && 'npm' || '' }} ${{ needs.jsr.result == 'success' && 'jsr' || '' }}
       DOCS_URL: ${{ vars.DEPLOY_DOCS == 'true' && vars.DOCS_URL || '' }}
       CLOUDFLARE_SUBDOMAIN: ${{ vars.DEPLOY_DOCS == 'true' && secrets.CLOUDFLARE_SUBDOMAIN || '' }}
       GH_TOKEN: ${{ github.token }}

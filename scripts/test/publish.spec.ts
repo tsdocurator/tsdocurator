@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   findProblems,
+  findTreeProblem,
   findToken,
   npmrcText,
   registryOf,
@@ -88,10 +89,11 @@ describe('findToken', () => {
     expect(() => findToken(GITHUB, {}, fakeGh('', 1).gh)).toThrow(/gh auth login/);
   });
 
-  it('for npm, takes NPM_TOKEN, or lets pnpm find the login, and never sends a GitHub token', () => {
+  it('for npm, takes NPM_TOKEN, or lets pnpm find the login, and never sends a token to another registry', () => {
     const { gh, calls } = fakeGh('');
     expect(findToken(NPM, { NPM_TOKEN: 'token-of-npm' }, gh)).toBe('token-of-npm');
     expect(findToken(NPM, { GITHUB_TOKEN: 'token-of-actions' }, gh)).toBeUndefined();
+    expect(findToken(registryOf('jsr'), { NPM_TOKEN: 'token-of-npm' }, gh)).toBeUndefined();
     expect(calls).toEqual([]);
   });
 });
@@ -106,11 +108,12 @@ describe('npmrcText', () => {
 });
 
 describe('registryOf and tagOf', () => {
-  it('take only GitHub Packages, npm and a registry on this computer', () => {
+  it('take only GitHub Packages, npm, JSR and a registry on this computer', () => {
     expect(registryOf('http://127.0.0.1:4873/').kind).toBe('test');
+    expect(registryOf('jsr')).toEqual({ kind: 'jsr', url: 'https://jsr.io/' });
     for (const name of [
       undefined,
-      'jsr',
+      'yarn',
       'https://registry.example.com/',
       'http://127.0.0.1.x:1/',
     ]) {
@@ -161,5 +164,22 @@ describe('findProblems', () => {
     expect(findProblems([pack()], NPM, env, true)).toEqual([
       expect.stringMatching(/The tag must be v1\.0\.0/),
     ]);
+  });
+});
+
+describe('findTreeProblem', () => {
+  it('lets a release go only from main, or from a tag', () => {
+    expect(findTreeProblem('', { GITHUB_REF_NAME: 'main' })).toBeUndefined();
+    expect(findTreeProblem('', { GITHUB_REF_TYPE: 'branch', GITHUB_REF_NAME: 'rc/main' })).toMatch(
+      /"rc\/main".*from "main"/,
+    );
+    expect(findTreeProblem('', { GITHUB_REF_NAME: '' })).toMatch(/from "main"/);
+    expect(
+      findTreeProblem('', { GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.0.0' }),
+    ).toBeUndefined();
+  });
+
+  it('needs a commit of each change', () => {
+    expect(findTreeProblem(' M README.md', { GITHUB_REF_NAME: 'main' })).toMatch(/not committed/);
   });
 });

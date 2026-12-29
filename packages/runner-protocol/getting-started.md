@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/runner-protocol
 
-> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/runner-protocol`.
 
 In this guide you check messages of the protocol, and find the address of a server for each transport.
 

@@ -22,6 +22,29 @@ import { releasePackages, ROOT } from './workspace-packages.ts';
 /** The repository. */
 const REPOSITORY = 'https://github.com/tsdocurator/tsdocurator';
 
+/** The registries: their names, and the address of a package in each one. */
+const REGISTRIES = Object.freeze({
+  github: {
+    label: 'GitHub Packages',
+    address: (name: string): string =>
+      `${REPOSITORY}/pkgs/npm/${name.slice(name.indexOf('/') + 1)}`,
+  },
+  npm: {
+    label: 'npm',
+    address: (name: string, version: string): string =>
+      `https://www.npmjs.com/package/${name}/v/${version}`,
+  },
+  jsr: {
+    label: 'JSR',
+    address: (name: string, version: string): string => `https://jsr.io/${name}@${version}`,
+  },
+});
+
+/**
+ * @summary The short name of a registry, as in `--registry` of `publish.ts`.
+ */
+export type TRegistryName = keyof typeof REGISTRIES;
+
 /** The most commits in the notes. */
 const COMMIT_LIMIT = 100;
 
@@ -45,6 +68,8 @@ export interface IReleaseFacts {
   readonly message: string;
   /** The names of the packages. */
   readonly packages: readonly string[];
+  /** The registries that have the packages. */
+  readonly registries: readonly TRegistryName[];
   /** The tag of the release before this one. Missing for the first release. */
   readonly before?: string;
   /** The commits since that release, the newest first. */
@@ -79,11 +104,15 @@ export function safeTitle(title: string): string {
  * @returns {string} The notes in Markdown.
  */
 export function releaseNotes(facts: IReleaseFacts): string {
-  const { tag, message, packages, before, commits, docs } = facts;
+  const { tag, message, packages, registries, before, commits, docs } = facts;
   const version = tag.replace(/^v/, '');
-  const list = packages.map(
-    (name) => `- [\`${name}\`](${REPOSITORY}/pkgs/npm/${name.slice(name.indexOf('/') + 1)})`,
-  );
+  const list = packages.map((name) => {
+    const links = registries.map(
+      (registry) =>
+        `[${REGISTRIES[registry].label}](${REGISTRIES[registry].address(name, version)})`,
+    );
+    return `- \`${name}\`: ${links.join(', ')}`;
+  });
   const changes =
     before === undefined
       ? ['This is the first release.']
@@ -122,10 +151,11 @@ function git(args: readonly string[]): string | undefined {
  * @summary Reads what the notes say from Git and from the packages.
  * @param {string} tag The tag.
  * @param {string | undefined} site The address of the website, when the release publishes the docs.
+ * @param {string} published The short names of the registries that have the release, with spaces between them.
  * @returns {IReleaseFacts} The facts.
  * @throws {Error} When Git does not have the tag.
  */
-function factsOf(tag: string, site: string | undefined): IReleaseFacts {
+function factsOf(tag: string, site: string | undefined, published: string): IReleaseFacts {
   const kind = git(['cat-file', '-t', `refs/tags/${tag}`]);
   if (kind === undefined) {
     throw new Error(`Git has no tag ${tag}.`);
@@ -146,6 +176,9 @@ function factsOf(tag: string, site: string | undefined): IReleaseFacts {
     tag,
     message: message ?? '',
     packages: releasePackages().map(({ manifest }) => manifest.name),
+    registries: (Object.keys(REGISTRIES) as TRegistryName[]).filter((name) =>
+      published.split(' ').includes(name),
+    ),
     commits,
     ...(before === undefined ? {} : { before }),
     ...(site === undefined
@@ -156,5 +189,7 @@ function factsOf(tag: string, site: string | undefined): IReleaseFacts {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [tag = ''] = process.argv.slice(2);
-  process.stdout.write(releaseNotes(factsOf(tag, docsAddress(process.env))));
+  process.stdout.write(
+    releaseNotes(factsOf(tag, docsAddress(process.env), process.env['REGISTRIES'] ?? 'github')),
+  );
 }

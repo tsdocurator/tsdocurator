@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/program
 
-> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/program`.
 
 In this guide you check a TypeScript project, and read its public symbols.
 

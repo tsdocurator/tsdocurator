@@ -1,3 +1,5 @@
+// @ts-self-types="./news.d.ts"
+
 /**
  * @fileoverview
  * @summary Reads a news feed in one of three formats: JSON, Markdown with front matter, or an HTML fragment.

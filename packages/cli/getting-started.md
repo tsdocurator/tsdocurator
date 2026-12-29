@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/cli
 
-> The packages are not published yet, so this guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository).
+> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/cli`.
 
 In this guide you make a small library, check it, build its docs and read them in a browser. You need no config file.
 

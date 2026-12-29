@@ -37,6 +37,7 @@ const LOG_MINIMUM = 200;
 export const RELEASE_JOBS = Object.freeze({
   github: 'GitHub Packages',
   npm: 'npm',
+  jsr: 'JSR',
 } as const);
 
 /**
@@ -250,7 +251,7 @@ export function telegramMessage(report: IRunReport): string {
   if (release !== undefined) {
     const place = (job: string): string => PUBLISHED[publishedTo(report, job)];
     lines.push(
-      `${release.packages.length} packages. GitHub Packages: ${place(RELEASE_JOBS.github)}. npm: ${place(RELEASE_JOBS.npm)}.`,
+      `${release.packages.length} packages. GitHub Packages: ${place(RELEASE_JOBS.github)}. npm: ${place(RELEASE_JOBS.npm)}. JSR: ${place(RELEASE_JOBS.jsr)}.`,
       release.docs === undefined ? 'Docs: not published.' : `Docs: ${escapeHtml(release.docs)}`,
     );
   } else if (head !== undefined) {
@@ -362,12 +363,12 @@ function packagePart(report: IRunReport, release: IRunRelease): string {
   };
   const rows = release.packages.map((name) => {
     const short = name.slice(name.indexOf('/') + 1);
-    return `| ${name} | ${cell(RELEASE_JOBS.github, `https://github.com/${report.repository}/pkgs/npm/${short}`)} | ${cell(RELEASE_JOBS.npm, `https://www.npmjs.com/package/${name}/v/${release.version}`)} |`;
+    return `| ${name} | ${cell(RELEASE_JOBS.github, `https://github.com/${report.repository}/pkgs/npm/${short}`)} | ${cell(RELEASE_JOBS.npm, `https://www.npmjs.com/package/${name}/v/${release.version}`)} | ${cell(RELEASE_JOBS.jsr, `https://jsr.io/${name}@${release.version}`)} |`;
   });
   return [
     '**Packages**\n',
-    '| Package | GitHub Packages | npm |',
-    '| --- | --- | --- |',
+    '| Package | GitHub Packages | npm | JSR |',
+    '| --- | --- | --- | --- |',
     ...rows,
   ].join('\n');
 }
