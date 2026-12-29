@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary Finds a Node.js that takes the rights of a program away.
  * @description
- * The runner itself can run on Bun or Deno. They accept the option `--permission` and do not
- * obey it, so a program would have every right of the server. The runner asks each candidate
- * what a program may do, and uses only one that says no to everything.
+ * The runner itself can run on Bun or Deno. They accept the option `--permission` and do not obey
+ * it, so a program there has every right of the server. The runner asks each candidate for the
+ * rights of a program, and uses only one that gives none.
  *
  * ```text
  *   the program that runs the server, then each `node` on PATH

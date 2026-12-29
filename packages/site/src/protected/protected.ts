@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Splits a model into its public part and its protected part, for a site with sign-in (M10.3).
+ * @summary Splits a model into its public part and its protected part, for a site with sign-in.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -237,8 +237,8 @@ export function withoutIds(
  * @summary Returns a model without its protected parts: the public site comes from it.
  *
  * @description
- * The function removes the protected projects, modules, symbols, documents, examples and
- * files, and every reference to them that the pages show: the exports of a module, the other
+ * The function removes the protected projects, modules, symbols, documents, examples and files. It
+ * also removes every reference to them that the pages show: the exports of a module, the other
  * modules of a symbol, and a doc comment that comes from a protected symbol. A file that only
  * protected documents link to goes away too.
  *

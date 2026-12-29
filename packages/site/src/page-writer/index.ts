@@ -3,7 +3,7 @@
  * @summary Writes the parts of a page: as an HTML document for the static site, or as a JSON record for a framework project.
  * @description
  * The templates make the same parts for both outputs, so a framework project has the same pages
- * as the static site (section 18 of `docs/ARCHITECTURE.md`):
+ * as the static site:
  *
  * ```text
  *   templates --> IPageParts --> HTML_WRITER   --> 1.0.0/en/tree.html        a document

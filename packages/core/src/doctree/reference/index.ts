@@ -2,8 +2,7 @@
  * @fileoverview
  * @summary Reads and writes references: the targets of `{@link}`, `@see` and similar tags.
  * @description
- * tsdocurator writes references in a Javadoc form (P-030, section 7.1 of
- * `docs/ARCHITECTURE.md`). This file fixes its grammar:
+ * tsdocurator writes references in a Javadoc form (P-030). This file fixes its grammar:
  *
  * ```text
  *   reference  := [ importPath ":" ] [ name { "." name } [ "(" types ")" ] ] [ "#" member [ "(" types ")" ] ]
@@ -20,7 +19,7 @@
  * - A parameter list after the last name, as in `format(string)`, picks an overload of a
  *   function. It is not allowed when a `#member` follows.
  * - `default` is the name of a default export.
- * - A symbol with a name that is not an identifier, for example `"my-name"`, is quoted.
+ * - A name that is not an identifier has quotes, for example `"my-name"`.
  *
  * The parser also reads TSDoc declaration references (`@scope/pkg!Foo#bar:member(1)`),
  * JSDoc namepaths (`module:foo/bar~Baz#qux`) and web addresses, and gives them the same
@@ -32,8 +31,6 @@
  * const { reference } = parseReference('@strata/core!PriorityQueue#peek');
  * formatReference(reference!); // '@strata/core:PriorityQueue#peek'
  * ```
- *
- * @see [Section 7.1: Symbol references](/docs/ARCHITECTURE.md)
  * @author MathAid
  */
 

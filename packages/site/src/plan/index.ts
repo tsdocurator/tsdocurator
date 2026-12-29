@@ -13,7 +13,7 @@
  *   member             --> an anchor on the page of its top-level symbol, if it is not private
  *   type with uses     --> a "Use" page: <module folder>/~use/<file name>.html
  *   whole site         --> tree.html, deprecated.html, index-all.html
- *   resource           --> resources/<path>.html, and resources.html, the list of all (M8)
+ *   resource           --> resources/<path>.html, and resources.html, the list of all
  *   asset              --> <version>/assets/<path>: one copy for every locale
  * ```
  *

@@ -96,7 +96,8 @@ export interface IRunOptions {
  * @param {readonly string[]} args The arguments.
  * @param {IRunOptions} [options] The folder, the environment, and where the output goes.
  * @returns {SpawnSyncReturns<string>} The exit code and the output.
- * @throws {Error} When a command file on Windows gets an argument that a shell could read as more than one word.
+ * @throws {Error} When a command file on Windows gets an argument that a shell can read as more
+ * than one word.
  */
 export function runProgram(
   program: string,

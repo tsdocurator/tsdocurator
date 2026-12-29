@@ -100,7 +100,7 @@ describe('protectedContent', () => {
       headers: { ...headers, 'if-none-match': first.headers.get('etag') ?? '' },
     });
     expect(again.status).toBe(304);
-    // A 304 for a reader with no token would tell that the file did not change.
+    // With a 304, a reader with no token knows that the file did not change.
     const stranger = await fetch(url + PAGE, {
       headers: { 'if-none-match': first.headers.get('etag') ?? '' },
     });

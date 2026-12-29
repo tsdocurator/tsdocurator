@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M8.1: the resources of the pnpm fixture in the model, their pages, their links, the search index and the build.
+ * @summary End-to-end tests: the resources of the pnpm fixture in the model, their pages, their links, the search index and the build.
  * @author MathAid
  */
 
@@ -132,8 +132,8 @@ describe('the resource pages', () => {
       /<a href="[^"]*\/limit\.html"><code>The limit function<\/code><\/a>/,
     );
     const notes = page('docs/notes/LINKS.html');
-    // The site has no page for a missing file, a secret or a file out of the workspace, so
-    // those links are text, as an unresolved reference is.
+    // The site has no page for a missing file, a secret or a file out of the workspace. So those
+    // links are text, as an unresolved reference is.
     expect(notes).toContain(
       'A <span class="tdc-unlinked">missing page</span>, a <span class="tdc-unlinked">secret</span>',
     );

@@ -29,11 +29,10 @@ import type { ICreateModelOptions } from './model.types.ts';
  * @summary Runs discovery, extraction, the module trees and the linker on a workspace.
  *
  * @description
- * The function discovers the projects of the workspace at `root`, extracts each config of
- * the projects that are not ignored, builds the module tree of each documented project,
- * and links everything into one {@linkcode IDocModel}. A project with compile errors is
- * `failed` in the model, with its errors in the diagnostics. The function throws only for
- * a bug in tsdocurator.
+ * The function finds the projects of the workspace at `root`, and extracts each config of the
+ * projects that are not ignored. Then it builds the module tree of each documented project, and
+ * links everything into one {@linkcode IDocModel}. A project with compile errors is `failed` in the
+ * model, with its errors in the diagnostics. The function throws only for a bug in tsdocurator.
  *
  * @example
  * Example 1: The default run

@@ -20,8 +20,7 @@ export const MODEL_SCHEMA_VERSION = '0.1.0';
 /**
  * @summary The names of all extension points that a plugin can use.
  * @description
- * Each name is a key of {@linkcode TPluginHooks}. The list follows the table in section 4
- * of `docs/ARCHITECTURE.md`.
+ * Each name is a key of {@linkcode TPluginHooks}.
  *
  * | Kind              | Extension point                                   |
  * | ----------------- | ------------------------------------------------- |

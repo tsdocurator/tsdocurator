@@ -14,8 +14,8 @@
  *    the source offsets.
  * 2. A block tag starts only at the start of a line, outside a code fence, as in Javadoc.
  *    So `@webkrnl/core` in the import of an example, or `@media` in CSS, is not a tag.
- * 3. The body and each block tag are read by the syntax of the tag definition. Inline
- *    content has text, code spans, code fences and inline tags.
+ * 3. The parser reads each block tag with the syntax of its definition. Inline content has text,
+ *    code spans, code fences and inline tags.
  *
  * The parser does not throw. It reports problems as diagnostics and continues.
  *

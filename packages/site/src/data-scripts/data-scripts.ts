@@ -67,10 +67,10 @@ export function navScript(name: string, nodes: readonly INavNode[]): string {
  * @summary Makes the classic script with the hover-card data of every symbol and member that has a page.
  *
  * @description
- * The script adds `globalThis.__TDC__.cards` for one locale: by output path (with the anchor of a member),
- * the kind, the name, the place and the plain-text summary. The base script loads it the
- * first time the reader points at a link, so pages that need no card do not load it. It is
- * a classic script, so it works from `file://` too.
+ * The script adds `globalThis.__TDC__.cards` for one locale. The key is the output path (with the
+ * anchor of a member). The value has the kind, the name, the place and the plain-text summary. The
+ * base script loads it the first time the reader points at a link, so pages that need no card do
+ * not load it. It is a classic script, so it works from `file://` too.
  *
  * @param {ISiteContext} site The site of one locale: its model, plan and translations.
  * @returns {string} The script.

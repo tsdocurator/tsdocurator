@@ -23,10 +23,10 @@ import { hasEntries } from './visibility.utils.ts';
  * @summary Returns the model of the parts that a site shows.
  *
  * @description
- * With `public`, the function removes what the table in `index.ts` says, and every reference to
- * it: the exports of a module, the members of a class and the other modules of a symbol. A type
- * in a signature keeps its name, with no link. A comment that a public member has from an
- * internal one stays.
+ * With `public`, the function removes the parts that the table in `index.ts` names. It also removes
+ * every reference to them: the exports of a module, the members of a class and the other modules of
+ * a symbol. A type in a signature keeps its name, with no link. A comment that a public member has
+ * from an internal one stays.
  *
  * @example
  * Example 1: The symbols that a user can import

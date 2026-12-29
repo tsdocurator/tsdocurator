@@ -1,6 +1,6 @@
 # @tsdocurator/cli
 
-The `tsdocurator` command, and `createModel`, the library call that reads a workspace: discovery, extraction, module trees and the linker.
+This package has the `tsdocurator` command. It also has `createModel`, the function that reads a workspace and returns its linked model.
 
 To build your first site, see [Get started](getting-started.md). [How to](../../howto.md) has a short answer for each task.
 

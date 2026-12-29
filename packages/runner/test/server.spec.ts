@@ -300,7 +300,7 @@ throw new TypeError(box.value);
     );
     void Promise.allSettled(runs);
     await other.request('ping', undefined);
-    // Without a folder here, the test would look at the wrong place and always pass.
+    // Without a folder here, the test looks at the wrong place and always passes.
     await expect.poll(() => folders().length, { timeout: 8000 }).toBeGreaterThan(0);
     other.close();
     await expect.poll(folders, { timeout: 8000 }).toEqual([]);

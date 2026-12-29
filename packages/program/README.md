@@ -1,6 +1,6 @@
 # @tsdocurator/program
 
-This package reads the projects of a workspace. For each project, it loads the project's own TypeScript, makes one program from the `tsconfig.json` (or `jsconfig.json`), checks it for compile errors, and runs the extractor of `@tsdocurator/core`. A project with compile errors is not documented. Its errors are reported, and the other projects continue.
+This package reads the projects of a workspace. For each project, it loads the TypeScript of the project, and makes one program from the `tsconfig.json` or `jsconfig.json`. Then it looks for compile errors, and runs the extractor of `@tsdocurator/core`. A project with compile errors gets no docs. The result has its errors, and the other projects continue.
 
 To read your first project, see [Get started](getting-started.md).
 
@@ -27,7 +27,7 @@ The default is the `typescript` package of the project. To use another one, set 
 
 TypeScript 7 has no JavaScript compiler API yet. For a project that uses only TypeScript 7, install a TypeScript with the API, for example `@typescript/typescript6`, and name it in `typescript`.
 
-The extractor is tested with TypeScript 5.8.3 and 6.0.
+The tests of the extractor use TypeScript 5.8.3 and 6.0.
 
 ## Check projects
 

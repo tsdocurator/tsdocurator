@@ -6,7 +6,7 @@
  *   ISiteContext + a path in the site --> a relative address, or the options for a comment
  * ```
  *
- * Each page asks this module for its links, so all the pages follow the same rules: a link into a
+ * Each page asks this module for its links, so all the pages follow the same rules. A link to a
  * page that the site does not have becomes text.
  * @author MathAid
  */

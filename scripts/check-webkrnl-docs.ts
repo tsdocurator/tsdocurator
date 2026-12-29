@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The exit check of milestone M12: WebKrnl makes its docs with tsdocurator in place of TypeDoc, JSDoc and API Documenter.
+ * @summary Checks that WebKrnl makes its docs with tsdocurator in place of TypeDoc, JSDoc and API Documenter.
  * @description
  * The script works in a copy of WebKrnl, so the repository of WebKrnl does not change:
  *

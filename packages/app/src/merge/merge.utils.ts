@@ -77,7 +77,8 @@ export function areSame(a: readonly string[], b: readonly string[]): boolean {
 
 /**
  * @summary Writes a part that both sides changed, with the marks of git.
- * @description The lines that both sides have at the start and at the end of the part are not in the conflict.
+ * @description
+ * The lines that both sides have at the start and at the end of the part are not in the conflict.
  * @param {readonly string[]} ours The lines of the user.
  * @param {readonly string[]} theirs The lines of the template.
  * @returns {string[]} The lines.
@@ -123,7 +124,8 @@ function valueOf(object: Record<string, unknown>, key: string): unknown {
 }
 
 /**
- * @summary Returns the keys of two objects: the ones of the user in their order, and each new key after the key that is before it in the template.
+ * @summary Returns the keys of two objects. The keys of the user keep their order. Each new key
+ * goes after the key that is before it in the template.
  * @param {Record<string, unknown>} ours The object of the user.
  * @param {Record<string, unknown>} theirs The object of the template.
  * @returns {string[]} The keys.

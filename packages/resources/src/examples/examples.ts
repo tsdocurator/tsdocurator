@@ -117,9 +117,9 @@ function readExample(
  * @summary Reads the examples of an example file.
  *
  * @description
- * Each `##` section is one example. With `single`, a text with no marker on a `##` section is
- * one example as a whole: its title is the `#` heading, and its `##` sections are part of its
- * text. Use `single` for a `*.example.md` file.
+ * Each `##` section is one example. With `single`, a text with no marker on a `##` section is one
+ * example. Its title is the `#` heading, and its `##` sections are a part of its text. Use `single`
+ * for a `*.example.md` file.
  *
  * An example with no `file=` on its code blocks and only one block of code uses that block as
  * its entry point, `main.<language>`.
@@ -199,10 +199,10 @@ export function parseExamples(source: string, single = false): IParsedExamples {
  * @summary Finds the example files of the projects and reads them.
  *
  * @description
- * The function walks the folder of each project, but not the folder of another project in it,
- * `node_modules`, `dist`, `coverage`, folders that start with a dot, and the `skip` folders.
- * An `EXAMPLES.md` in a resource folder such as `docs/` is a document, so it has a page of its
- * own and is not here.
+ * The function walks the folder of each project. It skips the folder of another project in it,
+ * `node_modules`, `dist`, `coverage`, folders that start with a dot, and the `skip` folders. An
+ * `EXAMPLES.md` in a resource folder such as `docs/` is a document, so it has a page of its own and
+ * is not here.
  *
  * An example with no id in its marker gets one from its file and its title. The ids of the
  * result are unique: a second example with the same id gets a number, and a diagnostic.

@@ -19,15 +19,15 @@
  * gh workflow run release.yml
  * ```
  *
- * **Why not `.npmrc` in the repository?** pnpm does not put a variable in the token of that file, so
- * it would hold the token as text. The temporary file holds only the name of a variable, and the
- * token is in the environment of `pnpm publish`.
+ * **Why not `.npmrc` in the repository?** pnpm does not put a variable in the token of that file,
+ * so the file must then have the token as text. The temporary file holds only the name of a
+ * variable, and the token is in the environment of `pnpm publish`.
  *
  * **JSR** gets the same build in another form (`jsr-packages.ts`), from the `publish` command of Deno.
  * There is no token here either. JSR trusts the workflow, and on a computer Deno opens the browser.
  *
  * @example
- * Look at what a publish would do
+ * See the plan of a publish
  * ```bash
  * pnpm release:publish --registry github --dry-run
  * ```

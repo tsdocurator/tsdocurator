@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The exit test of milestone M3 for the fixtures: the module tree of each project matches a reviewed snapshot.
+ * @summary The test of the module trees on the fixtures: the module tree of each project matches a reviewed snapshot.
  * @description
  * The pnpm and npm fixtures are installed in temporary copies. Each documented project
  * gets a text summary of its module tree, compared with the snapshot in

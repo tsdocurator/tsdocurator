@@ -2,10 +2,10 @@
  * @fileoverview
  * @summary Turns the `exports` map of a package into entry points, each mapped back to a source file (R-55).
  * @description
- * An `exports` target usually names a built file, such as `./dist/collections/index.js`.
- * The module tree needs the source file, such as `src/collections/index.ts`. This file
- * reads the `exports` map (or `main`, `module` and `types`), picks the targets of each
- * subpath in a preferred order of conditions, and maps each target back to a source file:
+ * An `exports` target usually names a built file, such as `./dist/collections/index.js`. The module
+ * tree needs the source file, such as `src/collections/index.ts`. This file reads the `exports` map
+ * (or `main`, `module` and `types`), and picks the targets of each subpath in a fixed order of
+ * conditions. Then it maps each target back to a source file:
  *
  * ```text
  *   ./dist/collections/index.js

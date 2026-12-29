@@ -1,32 +1,31 @@
 /**
  * @fileoverview
- * @summary The types of the linked documentation model: the output of `tsdocurator json` (milestone M4).
+ * @summary The types of the linked documentation model: the output of `tsdocurator json`.
  * @description
  * The linker turns the extractions and the module trees of a workspace into one
  * {@linkcode IDocModel}. In this model:
  *
- * - every symbol id is a **symbol reference** in the Javadoc form of section 7.1 of
- *   `docs/ARCHITECTURE.md`, at the page of the symbol, for example
- *   `@fx/lib:PriorityQueue#peek`;
- * - every file path is relative to the workspace root, with `/` separators, so the model
- *   has no absolute paths (R-06);
- * - every reference in a doc comment has a {@linkcode ILinkTarget}, or none when it is
- *   unresolved, which is also a diagnostic.
+ * - Every symbol id is a **symbol reference** in the Javadoc form, at the page of the symbol, for
+ *   example `@fx/lib:PriorityQueue#peek`.
+ * - Every file path is relative to the workspace root, with `/` separators, so the model has no
+ *   absolute paths (R-06).
+ * - Every reference in a doc comment has a {@linkcode ILinkTarget}. An unresolved reference has none,
+ *   and it is also a diagnostic.
  *
  * ```text
  *   IDocModel
  *   +-- projects: IProjectModel[]      info, status, module tree, overview links
  *   +-- symbols: Record<TSymbolRef, IDocSymbol>
  *   |       +-- page, since, inheritedFrom, links (resolved)
- *   +-- resources: IResource[]         Markdown documents (M8)
+ *   +-- resources: IResource[]         Markdown documents
  *   +-- assets: string[]                local files that the resources link to
- *   +-- examples: IExampleFile[]        the examples of EXAMPLES.md and *.example.md (M8)
- *   +-- landing: ILandingFile           the landing page of the config (M10.3)
+ *   +-- examples: IExampleFile[]        the examples of EXAMPLES.md and *.example.md
+ *   +-- landing: ILandingFile           the landing page of the config
  *   +-- diagnostics: IModelDiagnostic[]  program | doc | workspace | link | lint | resource | example
  * ```
  *
- * The JSON Schema of this model is `packages/core/schema/model.schema.json`, made from
- * these types.
+ * The JSON Schema of this model is `packages/core/schema/model.schema.json`. It comes from these
+ * types.
  *
  * @example
  * Find the page of every class

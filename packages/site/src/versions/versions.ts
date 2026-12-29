@@ -22,8 +22,8 @@ import { latestOf, pagePaths, redirectHtml, versionFolder } from './versions.uti
  *
  * @description
  * A folder with no record is not a version. A folder with a record that this tsdocurator cannot
- * read is not in the result either, so the picker does not show it: `warn` gets the reason.
- * The name of the folder wins over the name in the record.
+ * read is not in the result either, so the picker does not show it. `warn` gets the reason. The
+ * name of the folder wins over the name in the record.
  *
  * @example
  * Example 1: The versions before a build

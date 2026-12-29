@@ -46,7 +46,7 @@ A site on this computer can always use a server on this computer. Every other si
 - **The network is open** to a program. It can send requests to your network.
 - It does not check types. It removes them, as a bundler does.
 - It does not compile Vue, Svelte or Angular files.
-- It installs only the manifests that you gave with `--environment`. A manifest from a client that you did not give is refused. The install runs no scripts of the packages.
+- It installs only the manifests that you gave with `--environment`. It refuses all other manifests of a client. The install runs no scripts of the packages.
 - A package of the workspace whose `exports` do not lead back to `src` needs its build.
 
 ## Use it as a library

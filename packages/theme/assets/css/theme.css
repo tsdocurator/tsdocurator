@@ -128,7 +128,8 @@
     opacity: 1;
   }
 
-  /* Muted text has its own color; the prose opacity on top would fail contrast (WCAG 1.4.3). */
+  /* Muted text has its own color. With the opacity of the prose, its contrast is too low (WCAG
+     1.4.3). */
   .tdc-main :is(.tdc-kind, .tdc-source, .tdc-news-meta, .tdc-footer p, .tdc-muted) {
     opacity: 1;
   }
@@ -204,8 +205,8 @@
   }
 
   /*
-   * The glass of the header and the bar. It is not on the header itself: the menus of the header
-   * would then blur only the header, and not the page behind them.
+   * The glass of the header and the bar. It is not on the header itself, because the menus of the
+   * header then blur only the header.
    */
   .tdc-header::before {
     content: '';
@@ -500,9 +501,9 @@
   }
 
   /*
-   * Trees (the module dropdown and the module tree of the sidebar): a branch has its link,
-   * and a toggle of 24 by 24 pixels at its start. The toggle is not inside the link, so the
-   * two controls do not nest (WCAG 2.5.8 target size, ARIA nested controls).
+   * Trees (the module dropdown and the module tree of the sidebar). A branch has its link, and a
+   * toggle of 24 by 24 pixels at its start. The toggle is not inside the link, so the two controls
+   * do not nest (WCAG 2.5.8 target size, ARIA nested controls).
    */
   .tdc-tree-list,
   .tdc-tree-list ul {
@@ -689,8 +690,8 @@
   }
 
   /*
-   * The footer wants to be below the window, and it cannot leave the main part. So on a short page
-   * it is at the bottom of the window, and on a long page it is at the end of the page.
+   * The footer is at the bottom of the window on a short page, and at the end of a long page. Its
+   * position is below the window, and it cannot leave the main part.
    */
   .tdc-main > .tdc-footer {
     position: sticky;
@@ -1341,9 +1342,9 @@
   }
 
   /*
-   * A line in the accent color of the reader is between two definitions: the overloads, the
-   * members, the groups of members, and the blocks of the symbol itself, such as its type
-   * parameters. The blocks of one member have no line, so the lines show where a member ends.
+   * A line in the accent color of the reader is between two definitions. A definition is an
+   * overload, a member, a group of members, or a block of the symbol, such as its type parameters.
+   * The blocks of one member have no line, so the lines show where a member ends.
    */
   .tdc-overload + .tdc-overload,
   .tdc-member + .tdc-member,
@@ -1945,7 +1946,7 @@
 }
 
 @layer tdc.components {
-  /* Symbol search (M6): the field of the deck header, and the panel of results. */
+  /* Symbol search: the field of the deck header, and the panel of results. */
   .tdc-search {
     position: relative;
     /* The results are over the bar. */
@@ -2092,7 +2093,7 @@
 }
 
 /*
- * Languages and scripts (M7, R-28).
+ * Languages and scripts (R-28).
  *
  *   code and names    always left to right, isolated from the text around them
  *   arrows            turn the other way on right-to-left pages
@@ -2197,8 +2198,8 @@
   }
 
   /*
-   * The links in the contents: one line high, so they are large enough to touch, and the
-   * tall glyphs of a script such as Arabic do not make them overlap.
+   * The links in the contents are one line high, so they are large enough to touch. The tall glyphs
+   * of a script such as Arabic do not make them overlap.
    */
   .tdc-toc a {
     display: inline-block;
@@ -2215,8 +2216,8 @@
   }
 
   /*
-   * The corner of these arrows follows the direction of the summary, not of the page: a text
-   * with no translation goes from left to right on a page in Arabic.
+   * The corner of these arrows follows the direction of the summary, not of the page. A text with
+   * no translation goes from left to right on a page in Arabic.
    */
   .tdc-branch > details > summary:dir(rtl)::before,
   .tdc-accordion > summary:dir(rtl)::after {
@@ -2432,8 +2433,8 @@
   }
 
   /*
-   * The sign-in: the button and the account menu of the header, the page in place of a
-   * protected page, and the dialog for the name and the password.
+   * The sign-in: the button, the account menu, the page in place of a protected page, and the
+   * dialog for the name and the password.
    */
   :is(.tdc-sign-in, .tdc-sign-in-open, .tdc-account)[hidden] {
     display: none;
@@ -2691,7 +2692,7 @@
 }
 
 /*
- * Resource pages (M8): Markdown documents, their layouts, and the list of resources.
+ * Resource pages: Markdown documents, their layouts, and the list of resources.
  *
  *   .tdc-document     the rendered Markdown: headings, lists, quotes, tables, images
  *   .tdc-numbered     architecture, conventions and guides: 1., 1.1 before the headings
@@ -2769,7 +2770,7 @@
   }
 
   /*
-   * Translated documents (M8.3). A document with some translations marks each part that has
+   * Translated documents. A document with some translations marks each part that has
    * none. A heading has the note after its text, because the layouts put numbers before it.
    */
   [data-untranslated-heading]::after {
@@ -2809,8 +2810,8 @@
   }
 
   /*
-   * The Markdown of doc comments (M8.2). A comment is in a summary, a table cell, a callout
-   * and more, so its lists, quotes, headings and rules have a class of their own.
+   * The Markdown of doc comments. A comment can be in a summary, a table cell or a callout.
+   * So its lists, quotes, headings and rules have a class of their own.
    */
   .tdc-md {
     max-inline-size: var(--ds-layout-content);
@@ -2827,7 +2828,7 @@
   }
 
   /*
-   * Example files (M8.2): the examples of a module page.
+   * Example files: the examples of a module page.
    *
    *   .tdc-example-file      one EXAMPLES.md: its title, its intro and its examples
    *   .tdc-example-item      one example, an accordion on a raised surface
@@ -2890,7 +2891,7 @@
     font-size: var(--ds-font-size-code-tiny);
   }
 
-  /* Not `margin: 0`: that would also remove the space between the blocks. */
+  /* Not `margin: 0`, because it also removes the space between the blocks. */
   .tdc-example-block {
     margin-inline: 0;
     margin-block-end: 0;
@@ -2907,7 +2908,7 @@
   }
 
   /*
-   * The playground (M9.2): the controls that its script adds to an example.
+   * The playground: the controls that its script adds to an example.
    *
    *   .tdc-play-bar       runtimes, Run or Stop, Edit or Reset, and the status
    *   .tdc-play-editor    the source as a text field
@@ -3204,7 +3205,7 @@
       display: inline-flex;
     }
 
-    /* The search field folds to a button, as in the deck; the button opens it under the header. */
+    /* The search field folds to a button, as in the deck. The button opens it under the header. */
     .tdc-header .tdc-search-open {
       display: inline-flex;
     }

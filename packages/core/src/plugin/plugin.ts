@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary The plugin interface of tsdocurator: plugin objects, hook kinds and their checks.
  * @description
- * A plugin is an object with a name, the model schema version that it supports, and one
- * hook object for each extension point that it uses (P-013). This
- * file defines that shape and the functions that check a plugin before tsdocurator uses it.
+ * A plugin is an object with a name, the version of the model schema that it supports, and its
+ * hooks. It has one hook object for each extension point that it uses (P-013). This file defines
+ * that shape and the functions that check a plugin before tsdocurator uses it.
  *
  * ```text
  *   IPlugin
@@ -15,8 +15,7 @@
  *       +-- generator   { ... }
  * ```
  *
- * This is the skeleton of milestone M0. Each hook object has no fixed members yet. The
- * milestone that builds an extension point also defines the members of its hook.
+ * The hooks `tag` and `workspace` work. The other hooks have a name, and no fixed members yet.
  *
  * @example
  * Define a plugin that adds a workspace hook
@@ -31,8 +30,6 @@
  * ```
  *
  * @throws {PluginError} When a plugin has a wrong shape or an incompatible schema version.
- *
- * @see [Section 4: Plugins](/docs/ARCHITECTURE.md)
  * @author MathAid
  */
 

@@ -5,9 +5,9 @@
  * This plugin holds the lint rules that enforce `docs/CONVENTIONS.md`. It is private and is
  * not published. The root `eslint.config.js` loads it under the name `internal`.
  *
- * | Rule                  | Convention                         |
- * | --------------------- | ---------------------------------- |
- * | `internal/field-docs` | Section 3, a doc comment on every field |
+ * | Rule                  | Convention                   |
+ * | --------------------- | ---------------------------- |
+ * | `internal/field-docs` | A doc comment on every field |
  *
  * @example
  * Load the plugin in the root flat config
@@ -36,7 +36,7 @@ const plugin = {
   meta: { name: '@tsdocurator/eslint-plugin-internal' },
   /** The rules of the plugin, by name. */
   rules: {
-    /** Section 3 of the conventions: a doc comment on every field. */
+    /** A doc comment on every field. */
     'field-docs': fieldDocs,
   },
 };

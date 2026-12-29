@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tells the owner about a workflow run: a summary in Telegram and the details in Zulip.
+ * @summary Sends the result of a workflow run: a summary to Telegram and the details to Zulip.
  * @description
  * `notify.yml` starts this script when a run of `CI`, `Release` or `Docs` is complete.
  *
@@ -184,7 +184,8 @@ export class ServiceError extends Error {
  * @param {string} url The address.
  * @param {RequestInit} init The request.
  * @returns {Promise<Response>} The answer, with a status of success.
- * @throws {ServiceError} When the service refuses the request, or gives no answer in all attempts.
+ * @throws {ServiceError} When the service refuses the request, or gives no answer after the last
+ * try.
  */
 async function request(
   service: string,

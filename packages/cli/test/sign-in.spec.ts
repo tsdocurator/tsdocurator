@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M10.3: the landing page, and a site whose protected parts are only in the protected folder.
+ * @summary End-to-end tests: the landing page, and a site whose protected parts are only in the protected folder.
  * @author MathAid
  */
 

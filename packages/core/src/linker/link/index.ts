@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary The linker: turns the extractions and module trees of a workspace into one linked {@linkcode IDocModel}.
  * @description
- * {@linkcode linkModel} is step 6 of the pipeline (section 5 of `docs/ARCHITECTURE.md`).
- * It needs no compiler: the checker already resolved what it could during extraction.
+ * {@linkcode linkModel} is step 6 of the pipeline. It needs no compiler, because the
+ * extraction has the results of the checker.
  *
  * ```text
  *   1. references   page of each top-level symbol --> "@fx/lib:PriorityQueue"

@@ -44,9 +44,9 @@ interface ICandidate extends IAlsoExported {
  * @summary Builds the module tree of one project.
  *
  * @description
- * The function keeps the modules of `extraction` whose files are in the folder of the
- * project and are not excluded (tests, by default), with paths relative to that folder.
- * Then it does these steps:
+ * The function keeps the modules of `extraction` with a file in the folder of the project, with
+ * paths relative to that folder. It leaves out the excluded files (tests, by default). Then it does
+ * these steps:
  *
  * 1. It maps the `exports` of the project to entry points (`resolveEntryPoints`).
  * 2. It marks barrels, and marks each module that an entry point reaches as public.
@@ -54,9 +54,9 @@ interface ICandidate extends IAlsoExported {
  *    children, nested as the re-exports nest. A file that is not a barrel passes its
  *    re-exports through. A barrel stands under the first parent that reaches it.
  * 4. It makes the Files view: folders, then barrels, then other files, by name.
- * 5. It chooses the page of each top-level symbol: the config, a `@canonical` tag, the
- *    shallowest entry point that exports it, a namespace export, the nearest barrel
- *    above its file that exports it, or its file.
+ * 5. It chooses the page of each top-level symbol: the config, a `@canonical` tag, the entry point
+ *    with the shortest path that exports it, a namespace export, the nearest barrel above its file
+ *    that exports it, or its file.
  * 6. It reports unmapped entry points, a library with no entry point, `export *`
  *    conflicts and re-export cycles.
  *

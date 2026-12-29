@@ -12,8 +12,8 @@ import type { IAccent } from './appearance.types.ts';
  * @summary The default runtime set of accents. Periwinkle is the accent of the deck.
  *
  * @description
- * Every accent meets WCAG AA contrast (4.5:1) on the panels of its theme. The theme tests
- * check this, and a project that gives its own set should check it too.
+ * Every accent meets WCAG AA contrast (4.5:1) on the panels of its theme. The theme tests check
+ * this. A project with its own set must check it too.
  *
  * @example
  * Example 1: The accent of the deck

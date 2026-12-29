@@ -10,7 +10,7 @@
  *                      set its description, its repository and the runtimes that it works on
  * ```
  *
- * Without `--apply`, the script only shows what it would do. With it, the script shows an address of
+ * Without `--apply`, the script only shows its plan. With it, the script shows an address of
  * jsr.io. A member of the scope opens it, and approves the script there. So nobody makes a token or
  * copies one. JSR gives the script an access of one hour, and the script keeps it in memory only.
  *
@@ -69,7 +69,7 @@ export interface IJsrRequest {
 }
 
 /**
- * @summary Lists the requests that set up one package. The first one makes it.
+ * @summary Lists the requests that prepare one package. The first one makes it.
  *
  * @example
  * Example 1: The number of requests

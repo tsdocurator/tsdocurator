@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Finds the resources of a workspace: the READMEs, the Markdown files of the resource folders, the Markdown files they link to, and the local files they embed.
+ * @summary Finds the resources of a workspace: the READMEs, the Markdown files of the resource
+ * folders, and the files that they link to.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -41,9 +42,9 @@ import { projectOf, resolveLocalLink, translationFiles } from './discover.utils.
  * @summary Finds the resources of a workspace and the files they link to.
  *
  * @description
- * The function reads the READMEs, then every Markdown file of the resource folders, then
- * every Markdown file that one of them links to, until no new file is found. For each
- * file it keeps the front matter, the body, the title and the layout:
+ * The function reads the READMEs, and then every Markdown file of the resource folders. Then it
+ * follows the links to other Markdown files, until there is no new file. For each file it keeps the
+ * front matter, the body, the title and the layout:
  *
  * - The title is `title` in the front matter, else the first `#` heading, else the file name.
  * - The layout is `type` in the front matter, else it comes from the file name

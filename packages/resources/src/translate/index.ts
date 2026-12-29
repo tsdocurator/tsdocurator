@@ -1,10 +1,10 @@
 /**
  * @fileoverview
- * @summary Splits a Markdown document into its text parts, and puts the translations of the parts in place (milestone M8.3).
+ * @summary Splits a Markdown document into its text parts, and puts the translations of the parts in place.
  * @description
- * A text part is the inline text of one block: a heading, a paragraph, an item of a list or
- * a cell of a table. The structure of the document always comes from the source, so a
- * translation cannot break it, and a change to one item of a list touches one part only.
+ * A text part is the inline text of one block: a heading, a paragraph, an item of a list or a cell
+ * of a table. The structure of the document always comes from the source, so a translation cannot
+ * break it. A change to one item of a list changes one part only.
  *
  * ```text
  *   ## Install            --> "Install"                      part

@@ -30,8 +30,8 @@ import { finish, inRange, tagReader } from './releases.utils.ts';
  * network. A source that fails gives a warning, and the others still count. The folder does
  * not change.
  *
- * Two tags for one version give one release: the tag of the first pattern wins, and then the
- * first name in the order of the alphabet.
+ * Two tags for one version give one release. The tag of the first pattern wins. For the same
+ * pattern, the first name in A-Z order wins.
  *
  * @example
  * Example 1: Git tags only

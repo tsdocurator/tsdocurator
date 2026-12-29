@@ -2,9 +2,8 @@
  * @fileoverview
  * @summary Tests of `extractProject` on the pnpm fixture, with the newest and the oldest tested TypeScript.
  * @description
- * The fixture copy is installed once. Each test reads one project and checks the kinds,
- * modifiers, signatures, types, decorators, docs and exports that the M2 exit criterion
- * names.
+ * The fixture copy is installed once. Each test reads one project, and checks its kinds, modifiers,
+ * signatures, types, decorators, docs and exports.
  * @author MathAid
  */
 

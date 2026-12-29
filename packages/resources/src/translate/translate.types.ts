@@ -31,7 +31,7 @@ export interface IMarkdownPartCount {
 }
 
 /**
- * @summary What the renderer needs to know about a heading, kept on its opening token.
+ * @summary The data of a heading for the renderer. It is on the opening token of the heading.
  * @internal
  */
 export interface IHeadingMeta {

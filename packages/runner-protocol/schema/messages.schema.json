@@ -32,7 +32,7 @@
         "output-limit",
         "failed"
       ],
-      "description": "`exit`: the program ended by itself. `stopped`: the client sent `run/stop`. `timeout` and\n`output-limit`: the server ended it. `failed`: the server could not start it."
+      "description": "`exit`: the program ended by itself. `stopped`: the client sent `run/stop`. `timeout` and\n`output-limit`: the server ended it. `failed`: the program did not start."
     },
     "IPeerInfo": {
       "type": "object",
@@ -164,7 +164,7 @@
           "items": {
             "$ref": "#/definitions/TEnvironmentHash"
           },
-          "description": "The hashes of the environments that are ready, so the client does not have to prepare them."
+          "description": "The hashes of the environments that are ready. The client does not prepare them again."
         }
       },
       "required": [
@@ -741,7 +741,7 @@
               "type": "null"
             }
           ],
-          "description": "The id of the request, or `null` when the server could not read it."
+          "description": "The id of the request, or `null` when the server cannot read it."
         },
         "error": {
           "$ref": "#/definitions/IRpcError",

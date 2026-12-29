@@ -15,8 +15,8 @@
  *   +---------------------------+           +------------------------------+
  * ```
  *
- * The page is one HTML file with its scripts in it, so any host can give it: `tsdocurator build`
- * writes it, the reference server gives it, and your own server can give it too.
+ * The page is one HTML file with its scripts in it, so any host can give it. `tsdocurator build`
+ * writes it, and the reference server gives it. Your own server can give it too.
  *
  * @example
  * Give the page from your own server

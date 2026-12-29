@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary Writes the signatures of a symbol as HTML, with links on the type names.
  * @description
- * A signature is built from the parts of the model, not copied from the source, so every
- * type name that the model resolved becomes a link:
+ * A signature comes from the parts of the model. So every type name that the model resolved becomes
+ * a link:
  *
  * | Kind                                   | Form                                                   |
  * | -------------------------------------- | ------------------------------------------------------ |

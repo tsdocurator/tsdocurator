@@ -21,12 +21,11 @@ export type TPluginHookKind = (typeof PLUGIN_HOOK_KINDS)[number];
 /**
  * @summary The object that a plugin gives for one extension point.
  * @description
- * In milestone M0 a hook has no fixed members. The milestone that builds an extension
- * point replaces this shape with the members of that hook.
+ * This is the shape of a hook that tsdocurator does not use yet. It has no fixed members.
  * @public
  */
 export interface IPluginHook {
-  /** A member of the hook. The milestone that builds the extension point names them. */
+  /** A member of the hook. */
   readonly [member: string]: unknown;
 }
 
@@ -34,9 +33,9 @@ export interface IPluginHook {
  * @summary The `tag` hook: tag definitions that a plugin adds (a Javadoc taglet).
  *
  * @description
- * The hook has one member, `definitions`. {@linkcode createTagRegistry} adds them to the
- * tag registry after the standard tags and the `tsdoc.json` tags, so a plugin can add a
- * tag or change a standard tag. Milestone M1 defines this hook.
+ * The hook has one member, `definitions`. {@linkcode createTagRegistry} adds them to the tag
+ * registry after the standard tags and the `tsdoc.json` tags. So a plugin can add a tag or change a
+ * standard tag.
  *
  * @example
  * Example 1: A plugin that adds a block tag
@@ -78,10 +77,10 @@ export interface IWorkspaceLayout {
  * @summary The `workspace` hook: finds the projects of a kind of workspace (P-023).
  *
  * @description
- * The hook has one member, `detect`. tsdocurator calls the `detect` function of each plugin
- * with the workspace root, in the order of the config, and then the built-in package
- * managers. The first one that returns a layout wins. A hook returns `undefined` when the
- * root is not its kind of workspace. Milestone M3 defines this hook.
+ * The hook has one member, `detect`. tsdocurator calls the `detect` function of each plugin with
+ * the workspace root, in the order of the config, and then the built-in package managers. The first
+ * one that returns a layout wins. A hook returns `undefined` when the root is not its kind of
+ * workspace.
  *
  * @example
  * Example 1: A hook for Lerna
@@ -112,15 +111,16 @@ export interface IWorkspaceHook {
 /**
  * @summary The hooks of a plugin, one optional entry for each extension point.
  * @description
- * A plugin sets only the entries of the extension points that it uses. A key that is not
- * in {@linkcode PLUGIN_HOOK_KINDS} makes the plugin invalid. The `tag` hook has the shape
- * {@linkcode ITagHook}. The other hooks get their shapes in later milestones.
+ * A plugin sets only the entries of the extension points that it uses. A key that is not in
+ * {@linkcode PLUGIN_HOOK_KINDS} makes the plugin invalid. The `tag` hook has the shape
+ * {@linkcode ITagHook}. The `workspace` hook has the shape {@linkcode IWorkspaceHook}. The other
+ * hooks have no fixed shape yet.
  * @public
  */
 export type TPluginHooks = {
-  /** Tag definitions (milestone M1). */
+  /** Tag definitions. */
   readonly tag?: ITagHook;
-  /** Workspace discovery (milestone M3). */
+  /** Workspace discovery. */
   readonly workspace?: IWorkspaceHook;
 } & { readonly [K in Exclude<TPluginHookKind, 'tag' | 'workspace'>]?: IPluginHook };
 
@@ -132,9 +132,9 @@ export type TPluginHooks = {
  * package name. `schemaVersion` is the version of the model schema that the plugin
  * supports. `hooks` holds one object for each extension point that the plugin uses.
  *
- * tsdocurator loads plugins from the `plugins` list of the config. Before it uses a
- * plugin, it calls {@linkcode assertPlugin}. The built-in behavior of tsdocurator is written
- * as plugins too, so a user can replace it.
+ * `createModel` of `@tsdocurator/cli` takes the plugins in its option `plugins`. The config file
+ * has no list of plugins yet. {@linkcode definePlugin} checks a plugin with
+ * {@linkcode assertPlugin}.
  *
  * @example
  * Example 1: A plugin with one hook

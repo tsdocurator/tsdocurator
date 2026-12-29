@@ -10,7 +10,7 @@
  * ```
  *
  * The title of a commit and the lines of a log are text that anybody can write. So this file makes
- * them safe for each service: a title cannot start HTML in Telegram, and cannot call a person or a
+ * them safe for each service. A title cannot start HTML in Telegram, and cannot call a person or a
  * channel in Zulip.
  * @author MathAid
  */

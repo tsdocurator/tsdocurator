@@ -2,10 +2,10 @@
  * @fileoverview
  * @summary Makes every file of the static site from the linked model, in memory.
  * @description
- * {@linkcode generateSite} plans the pages, writes each page with the templates, adds the
- * sidebar data of each project, the design system of `@tsdocurator/theme` and the base
- * script, and returns all files in a map. It does not write to disk, so tests and other
- * tools can read the result. `writeSite` writes the map to a folder.
+ * {@linkcode generateSite} plans the pages, and writes each page with the templates. It adds the
+ * sidebar data of each project, the design system of `@tsdocurator/theme` and the base script. It
+ * returns all files in a map. It does not write to disk, so tests and other tools can read the
+ * result. `writeSite` writes the map to a folder.
  *
  * ```text
  *   <out>/<version>/assets/css/site.css             the theme: tokens, icons, components

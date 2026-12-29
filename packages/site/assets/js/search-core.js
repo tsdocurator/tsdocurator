@@ -65,7 +65,9 @@
   };
 
   /**
-   * @summary Returns the positions where the words of a name start: the first letter, an upper-case letter after a lower-case one, and a letter after `_`, `.`, `-`, `$` or a space.
+   * @summary Returns the positions where the words of a name start. A word starts at the first
+   * letter, at an upper-case letter after a lower-case one, and after `_`, `.`, `-`, `$` or a
+   * space.
    * @param {string} name The name.
    * @returns {number[]} The positions.
    */
@@ -217,10 +219,10 @@
    * @summary Finds the entries that match a query, best first.
    *
    * @description
-   * The query is split at spaces into terms, in lower case. Every term must match. The
-   * score of an entry is the sum of its term scores, plus a bonus for the main kinds, minus
-   * the length of the name, so `Queue` ranks before `QueueOptions`. Equal scores keep the
-   * order of the index.
+   * The function splits the query at spaces into terms, in lower case. Every term must match. The
+   * score of an entry is the sum of its term scores, plus a bonus for the main kinds, minus the
+   * length of the name. So `Queue` ranks before `QueueOptions`. Equal scores keep the order of the
+   * index.
    *
    * @param {object} index The search index. The function prepares it on first use.
    * @param {string} text The query.

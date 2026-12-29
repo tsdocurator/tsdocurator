@@ -169,11 +169,11 @@ function parseJsdoc(text: string): TReferenceParts | string {
  * @summary Reads a reference in the Javadoc, TSDoc or JSDoc form, or a web address.
  *
  * @description
- * The function finds the syntax from the text: a web address starts with a scheme and
- * `//` (or `mailto:`), a JSDoc namepath starts with `module:` or has a `~`, a TSDoc
- * reference has a `!`, and every other text is the Javadoc form. It returns the parts of
- * the reference, or a problem message when the text does not match its syntax. The
- * function does not throw and does not resolve the reference.
+ * The function finds the syntax from the text. A web address starts with a scheme and `//`, or with
+ * `mailto:`. A JSDoc namepath starts with `module:` or has a `~`. A TSDoc reference has a `!`.
+ * Every other text is the Javadoc form. It returns the parts of the reference, or a problem message
+ * when the text does not match its syntax. The function does not throw and does not resolve the
+ * reference.
  *
  * The comment parser calls this function for each `{@link}`, `{@linkcode}`, `{@linkplain}`,
  * `{@value}`, `{@inheritDoc}`, `@see` and `@canonical`. Other tools can call it directly.
@@ -227,10 +227,10 @@ export function parseReference(text: string, start = 0): IReferenceResult {
  * @summary Writes a reference in the Javadoc form of tsdocurator.
  *
  * @description
- * The function joins the parts of an {@linkcode IReference}: the module specifier and a
- * colon, the names with dots, then `#`, the member and the parameter list. A name that is
- * not an identifier is quoted. A web address is written as it is. The Javadoc form has no
- * overload number, so `overloadIndex` is not written.
+ * The function joins the parts of an {@linkcode IReference}. The order is the module specifier and
+ * a colon, the names with dots, then `#`, the member and the parameter list. A name that is not an
+ * identifier gets quotes. A web address stays as it is. The Javadoc form has no overload number, so
+ * the text has no `overloadIndex`.
  *
  * `tsdocurator lint` uses this function to suggest the Javadoc form for a TSDoc or JSDoc
  * reference. For a reference in the Javadoc form, the result is the same reference.
@@ -271,11 +271,10 @@ export function formatReference(reference: IReference): string {
  * @summary Splits the content of a link tag into its target and its label.
  *
  * @description
- * The function accepts the three forms in use. TSDoc puts a pipe between the target and
- * the label: `{@link Foo | the foo}`. JSDoc and Javadoc put white space:
- * `{@link Foo the foo}`. A Javadoc target can have white space inside its parameter list,
- * as in `{@link Foo#bar(int, String) label}`, so the target ends at the first white space
- * outside quotes, brackets and parentheses.
+ * The function accepts the three forms in use. TSDoc puts a pipe between the target and the label:
+ * `{@link Foo | the foo}`. JSDoc and Javadoc put white space: `{@link Foo the foo}`. A Javadoc
+ * target can have white space in its parameter list, as in `{@link Foo#bar(int, String) label}`. So
+ * the target ends at the first white space outside quotes, brackets and parentheses.
  *
  * @example
  * Example 1: The TSDoc form

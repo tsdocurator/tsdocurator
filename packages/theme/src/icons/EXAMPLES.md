@@ -37,11 +37,11 @@ rmSync(folder, { recursive: true });
 class uses the default set: false
 ```
 
-## Find out why an icon is refused
+## See why an icon is refused
 
 <!-- example id="theme/icon-error" runtime="none" -->
 
-Each problem is an `IconError`. Its `code` says which problem it is, so a program does not need to read the message.
+Each problem is an `IconError`. Its `code` says which problem it is, so a program can use it in place of the message.
 
 ```ts file=main.ts
 import { buildIcons, IconError } from '@tsdocurator/theme';

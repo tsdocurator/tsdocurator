@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Writes the resource pages of the site: one page for each Markdown document, and the list of all of them (milestone M8).
+ * @summary Writes the resource pages of the site: one page for each Markdown document, and the list of all of them.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -286,10 +286,10 @@ function resourceSidebar(site: ISiteContext, path: string): string {
  * @summary Writes the page of one resource.
  *
  * @description
- * The page has the title of the resource with the icon of its layout, the parts of the
- * layout, the document and a line with its source file. In a target locale, a document with
- * no translation has the language, the direction and the "not translated" note of a fallback.
- * A whole-file translation that is older than its source has a notice with a link to it.
+ * The page has the title of the resource with the icon of its layout, the parts of the layout, the
+ * document and a line with its source file. In a target locale, a document with no translation has
+ * the language and the direction of the source, and a "not translated" note. A whole-file
+ * translation that is older than its source has a notice with a link to the source.
  *
  * @example
  * Example 1: One page

@@ -25,7 +25,7 @@
  * | `number`  | `tdc-number`  | a number, an added line of a diff       |
  * | `comment` | `tdc-comment` | a comment                               |
  *
- * The signatures of the symbols use the same classes. The code is never compiled and never run.
+ * The signatures of the symbols use the same classes. tsdocurator never compiles or runs the code.
  *
  * @example
  * Write a code block

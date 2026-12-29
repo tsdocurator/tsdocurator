@@ -108,10 +108,10 @@ function addSymbol(context: IContext, id: TSymbolId, parts: ISymbolParts): TSymb
 /**
  * @summary Reads the members of a class, an interface or an object type literal.
  * @description
- * Members with the same name and the same `static` flag are one symbol: the overloads of a
- * method, or the `get` and `set` of an accessor. Parameter properties of the constructor
- * become fields. A field whose type is an object type, such as `commands: { … }`, has the
- * members of that type. Index signatures, static blocks and semicolons are skipped.
+ * Members with the same name and the same `static` flag are one symbol. Examples are the overloads
+ * of a method, and the `get` and `set` of an accessor. Parameter properties of the constructor
+ * become fields. A field whose type is an object type, such as `commands: { … }`, has the members
+ * of that type. The function skips index signatures, static blocks and semicolons.
  * @param {IContext} context The extraction state.
  * @param {TSymbolId} parentId The id of the class, the interface or the type alias.
  * @param {readonly TS.Node[]} members The member nodes, in source order.

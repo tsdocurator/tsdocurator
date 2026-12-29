@@ -6,8 +6,7 @@
  * Its content comes from the first of these that the site has:
  *
  * 1. The landing page of the config (`landing`): a Markdown file, or an HTML file. The HTML goes
- *    into the page as the owner wrote it, with its local addresses changed to the addresses of
- *    the site.
+ *    into the page as it is, and only its local addresses change to the addresses of the site.
  * 2. The README of the workspace root.
  * 3. The title of the site.
  *

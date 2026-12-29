@@ -248,7 +248,8 @@ function parseInline(context: IContext, start: number, end: number): TInlineNode
 
 /**
  * @summary Reads an optional type expression in braces, such as `{string}`.
- * @description `{@` starts an inline tag, not a type, so it is not read here.
+ * @description
+ * `{@` starts an inline tag, not a type, so it is not read here.
  * @param {IContext} context The parse state.
  * @param {number} offset The offset to start at.
  * @param {number} limit The offset after the section.
@@ -516,10 +517,9 @@ function parseReferenceBlock(
  * list of {@linkcode IDocDiagnostic} problems. It does not throw: when the part is not a
  * doc comment, the comment is empty and the list has one `not-a-doc-comment` problem.
  *
- * The extractor (milestone M2) calls this function for each doc comment of each symbol,
- * with the whole file as `source`, so the node ranges are offsets in the file. Give a
- * {@linkcode TagRegistry} with the tags of a `tsdoc.json` file or of tag plugins in
- * `options.registry`.
+ * The extractor calls this function for each doc comment of each symbol. It gives the whole file as
+ * `source`, so the ranges of the nodes are offsets in the file. Give a {@linkcode TagRegistry} with
+ * the tags of a `tsdoc.json` file or of tag plugins in `options.registry`.
  *
  * @example
  * Example 1: A comment with a body and block tags

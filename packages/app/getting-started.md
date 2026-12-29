@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/app
 
-> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/app`.
+> This guide works in a clone of the repository. To make the clone ready, see [Prepare the repository](../../howto.md#prepare-the-repository). For your own project, install `@tsdocurator/app`.
 
 In this guide you make a Vue project that shows the docs of your code. Then you change a part of it.
 

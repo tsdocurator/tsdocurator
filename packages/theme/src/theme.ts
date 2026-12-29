@@ -14,10 +14,9 @@
  *   icons --> assets/icons/<name>.svg, map.json, license
  * ```
  *
- * The theme script is the WebKrnl script, so the reader settings of milestone M5.4
- * (`@webkrnl/branding`, storage key `platform:theme`) set the same attributes. The
- * tsdocurator part marks pages that come from disk (`data-file`), reads the liquid-glass
- * choice and the closed icon notice.
+ * The theme script is the WebKrnl script, so the settings of the reader (`@webkrnl/branding`,
+ * storage key `platform:theme`) set the same attributes. The tsdocurator part marks pages that come
+ * from disk (`data-file`). It also reads the choice of liquid glass and the closed icon notice.
  *
  * @example
  * Make the theme files
@@ -44,14 +43,14 @@ import { checkTokens, renderThemeCss, renderThemeScriptBody } from './webkrnl/in
 /**
  * @summary Writes the tsdocurator part of the theme script.
  * @description
- * The script marks pages from disk (`data-file`), applies the saved options of the tsdocurator
- * layer as root attributes before the first paint, and records the closed icon notice. It
- * also puts the font-size tokens in `window.__TDC__.fontTokens`, so the Appearance panel can
- * change the text size at once, as the WebKrnl script does at load.
+ * The script marks pages from disk (`data-file`), and records the closed icon notice. Before the
+ * first paint, it applies the saved options of the tsdocurator layer as root attributes. It also
+ * puts the font-size tokens in `window.__TDC__.fontTokens`, so the Appearance panel can change the
+ * text size at once.
  *
- * A site can have a favicon for each color scheme, and the favicon follows the system (Q-38). It is
- * on the tab of the browser, which has the colors of the system, so the theme that the reader
- * chooses for the pages does not count. Not every browser reads `media` on the link of an icon, so
+ * A site can have a favicon for each color scheme, and the favicon follows the system (Q-38). The
+ * tab of the browser has the colors of the system, so the theme that the reader chooses for the
+ * pages does not count. Not every browser reads `media` on the link of an icon. So
  * `window.__TDC__.icons` keeps only the link that fits, and changes it with the system.
  * @param {Readonly<Record<string, string>>} fontTokens The font-size tokens, by token name.
  * @returns {string} The script.
@@ -92,12 +91,11 @@ window.__TDC__.icons(document.querySelectorAll('link[rel="icon"][data-scheme]'))
  * @summary Makes the design-system files of a site.
  *
  * @description
- * The function checks the token set, writes the CSS of the tokens with WebKrnl's
- * `renderThemeCss` into the `tdc.tokens` layer, adds the liquid-glass extension, the icon
- * classes and the component CSS of the package, and puts it all in one file,
- * `assets/css/site.css`, so a page needs one request. It writes the theme script with
- * WebKrnl's `renderThemeScript` and the tsdocurator extension to `assets/js/theme.js`, and the
- * icon files with `buildIcons`.
+ * The function checks the token set, and writes the CSS of the tokens into the `tdc.tokens` layer
+ * with `renderThemeCss` of WebKrnl. It adds the rules of liquid glass, the icon classes and the
+ * component CSS of the package. All of it is in one file, `assets/css/site.css`, so a page needs
+ * one request. The script `assets/js/theme.js` comes from `renderThemeScript` of WebKrnl and the
+ * tsdocurator extension. `buildIcons` makes the icon files.
  *
  * While any icon comes from `@jetbrains/icons`, `iconNotice` is `true` and `warnings` has
  * the build warning of R-25.

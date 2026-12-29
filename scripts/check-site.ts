@@ -1,21 +1,20 @@
 /**
  * @fileoverview
- * @summary The exit check of milestone M5: a built site in a real browser, at four sizes in four themes, with axe.
+ * @summary Checks a built site in a real browser, at four sizes in four themes, with axe.
  * @description
- * The script serves a built site, opens its main kinds of page in Chrome through
- * `playwright-core` (the installed Chrome; no browser download), and for each size and
- * theme:
+ * The script serves a built site, and opens its main kinds of page with `playwright-core`. It uses
+ * the installed Chrome, so it downloads no browser. For each size and theme:
  *
- * 1. runs axe-core with the WCAG 2.2 A and AA rules, and records every violation;
- * 2. checks that the page does not scroll sideways;
- * 3. takes a screenshot.
+ * 1. It runs axe-core with the WCAG 2.2 A and AA rules, and records every violation.
+ * 2. It checks that the page does not scroll sideways.
+ * 3. It takes a screenshot.
  *
- * Then it checks that the code blocks have colors, also with the forced colors of Windows, that
- * the heading of a page stays in view, and that the footer is never above the end of the window.
- * On a phone, the page must fit in the window under the address bar, also after a shelf closes, and
- * the dropdowns of the package bar must not overlap.
- * It also uses the Appearance panel as a reader does, and changes the colors and the contrast of
- * the device: with "System", the page follows both.
+ * Then it checks that the code blocks have colors, also with the forced colors of Windows. The
+ * heading of a page must stay in view, and the footer must never be above the end of the window. On
+ * a phone, the page must fit in the window under the address bar, also after a shelf closes. The
+ * dropdowns of the package bar must not overlap. The script also uses the Appearance panel as a
+ * reader does. Then it changes the colors and the contrast of the device, and the page must follow
+ * both with "System".
  *
  * ```text
  *   sizes:  desktop 1920x1080 (the deck draws 4K at this size)  tablet 1024x768
@@ -27,10 +26,9 @@
  * timing runs alone, after the others, so they do not make it slower.
  *
  * It writes `report.json` and `index.html`, a review page with every screenshot. With
- * `--deck <folder>` (the slides of the design deck as HTML files), the review page shows
- * each slide next to the screenshots, for the comparison by eye that the exit criterion
- * asks for. The script exits with code 1 when axe finds a violation or a page scrolls
- * sideways.
+ * `--deck <folder>` (the slides of the design deck as HTML files), the review page shows each slide
+ * next to the screenshots. A person then compares them. The script exits with code 1 when axe finds
+ * a violation or a page scrolls sideways.
  *
  * It also exits with code 1 when an icon does not show with the forced colors of Windows
  * (high contrast), over HTTP or from disk.
@@ -107,10 +105,11 @@ const DECK_SLIDES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * @summary Picks the pages to check: the overview, a package page, a symbol page with members, the page with the most examples, the index, and the resources.
+ * @summary Picks the pages to check. They are the overview, a package page, a symbol page with
+ * members, the page with the most examples, the index, and the resources.
  * @description
  * The pages come from the first locale of the site. For each other locale, such as a
- * right-to-left one, the check adds its overview and its symbol page (M7).
+ * right-to-left one, the check adds its overview and its symbol page.
  * @param {string} site The folder of the site.
  * @returns {string[]} The paths of the pages, relative to the site.
  */
@@ -146,13 +145,13 @@ function pickPages(site: string): string[] {
   const index = html.find(
     (path) => path.startsWith(`${first}/`) && path.endsWith('/index-all.html'),
   );
-  // The list of resources and the largest resource page, which has the most Markdown (M8).
+  // The list of resources and the largest resource page, which has the most Markdown.
   const resources = html.filter((path) => path.startsWith(`${first}/resources/`));
   const resource = resources
     .map((path) => [path, statSync(join(site, path)).size] as const)
     .sort((a, b) => b[1] - a[1])[0]?.[0];
   const resourceList = html.find((path) => path === `${first}/resources.html`);
-  // The module page with the most examples (M8.2).
+  // The module page with the most examples.
   const examples = api
     .map(
       (path) =>
@@ -170,7 +169,7 @@ function pickPages(site: string): string[] {
       const locale = path.split('/').slice(0, 2).join('/');
       const other =
         symbol === undefined ? undefined : `${locale}/${symbol.slice((first ?? '').length + 1)}`;
-      // A document with translations has most of the marks of a fallback (M8.3).
+      // A document with translations has most of the marks of a fallback.
       const documents = html.filter(
         (each) => each.startsWith(`${locale}/resources/`) && /\/(GUIDE|README)\.html$/.test(each),
       );
@@ -192,7 +191,7 @@ interface ISharedData {
   readonly searchCount?: number;
   /** The time of the last search, from the input to the rendered results, in milliseconds. */
   readonly searchTiming?: number;
-  /** The search index, when the page loaded it (from disk; over HTTP the worker has it). */
+  /** The search index, when the page loaded it from disk. Over HTTP the worker has it. */
   readonly search?: ISearchRows;
 }
 
@@ -208,7 +207,7 @@ interface IWindowData {
  * @summary The rows of the search index, as far as the check reads them.
  */
 interface ISearchRows {
-  /** The rows; the first cell is the name. */
+  /** The rows. The first cell is the name. */
   readonly entries: ReadonlyArray<readonly [string]>;
 }
 
@@ -229,7 +228,7 @@ interface ISearchTiming {
 }
 
 /**
- * @summary The M6 exit budget of a search on a mid-range phone, in milliseconds.
+ * @summary The budget of a search on a mid-range phone, in milliseconds.
  * @type {number}
  */
 const SEARCH_BUDGET = 50;
@@ -262,14 +261,13 @@ const FALLBACK_WORDS: readonly string[] = [
 ];
 
 /**
- * @summary Times the symbol search on a phone with a slowed CPU (M6 exit: under 50 ms).
+ * @summary Times the symbol search on a phone with a slowed CPU (the limit is 50 ms).
  *
  * @description
- * The page is a phone of 390 by 844 pixels, with the CPU four times slower, which is the
- * "mid-tier mobile" setting of the Chrome DevTools. The function types partial names into
- * the search field, one at a time, and reads the time from the input to the rendered
- * results that the base script records. The first query loads the index and is not
- * counted.
+ * The page is a phone of 390 by 844 pixels with the CPU four times slower. This is the "mid-tier
+ * mobile" setting of the Chrome DevTools. The function types partial names into the search field,
+ * one at a time. The base script records the time from the input to the results on the page. The
+ * first query loads the index, so it does not count.
  *
  * The search opens through the search button of the phone, as a reader opens it, and axe
  * checks the page with the results shown.
@@ -579,8 +577,8 @@ async function countCodeColors(
 /**
  * @summary Finds the pages whose heading goes out of view, or whose footer is not at the bottom.
  * @description
- * On a page that scrolls, the bar with the heading is at the top of the main part when the reader
- * is at the end, and it is not there at the start. The footer ends where the main part ends.
+ * On a page that scrolls, the bar with the heading is not there at the start. At the end of the
+ * page, it is at the top of the main part. The footer ends where the main part ends.
  * @param {Browser} browser The browser.
  * @param {readonly string[]} addresses The pages.
  * @returns {Promise<string[]>} One line for each problem.
@@ -694,8 +692,8 @@ interface IAppearance {
  * @summary Finds the cases in which the Appearance panel, the page and the device do not agree.
  * @description
  * The device is light and has normal contrast at first. With "System", the page follows the color
- * scheme and the contrast of the device, also when the reader has another accent, raised surfaces
- * and liquid glass (Q-41, Q-43, B-012). Only liquid glass has a gradient (Q-44).
+ * scheme and the contrast of the device. It also does this when the reader has another accent,
+ * raised surfaces and liquid glass (Q-41, Q-43, B-012). Only liquid glass has a gradient (Q-44).
  * @param {Browser} browser The browser.
  * @param {string} address The page, over HTTP.
  * @returns {Promise<string[]>} One line for each problem.

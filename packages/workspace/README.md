@@ -1,6 +1,6 @@
 # @tsdocurator/workspace
 
-This package finds the projects of a workspace, gives each project a role, and builds the module tree of each project: its entry points, barrels, files and folders, in two views, and the page of each symbol.
+This package finds the projects of a workspace, and gives each project a role. It also builds the module tree of each project: the entry points, the barrels, the files and the folders, and the page of each symbol.
 
 To find your first projects, see [Get started](getting-started.md).
 
@@ -22,7 +22,12 @@ A project finds its `tsconfig.json` or `jsconfig.json` in its folder or in the n
 
 A folder with `.tsdocurator/app.json` is a [framework project](../app/README.md) that shows the docs. Discovery leaves it out. `isAppProject(folder)` finds one.
 
-The role of a project comes from the config (`roles`), then a plugin, then the folder (`apps/` is an application, `packages/` is a library, `fixtures/` is ignored), then `package.json` (`bin` is a tool, a private package with no entry point is an application).
+The first of these sources with an answer gives the role of a project:
+
+1. The config (`roles`).
+2. A plugin.
+3. The folder. `apps/` has applications, `packages/` has libraries, and `fixtures/` is ignored.
+4. The `package.json`. A package with `bin` is a tool. A private package with no entry point is an application.
 
 ## Build a module tree
 
@@ -41,8 +46,8 @@ tree.canonical['src/utils/clamp.ts:clamp']; // { module: '@fx/lib', name: 'limit
 - Entry points come from `exports` (or `main`, `module` and `types`). A built target such as `./dist/index.js` maps back to its source file through `outDir` and `rootDir`.
 - A barrel is an `index` file, or a file that only re-exports.
 - The tree leaves out test files by default (`test/`, `tests/`, `__tests__/`, `*.spec.*`, `*.test.*`).
-- The page of a symbol is the shallowest entry point that exports it, then an `export * as name` on an entry point, then the nearest barrel that exports it, then its file. A `@canonical` tag or the `canonical` option overrides this.
+- The page of a symbol is at the entry point with the shortest path that exports it. The next choices are an `export * as name` on an entry point, the nearest barrel that exports it, and its file. A `@canonical` tag or the `canonical` option names another place.
 
 ## Known limit
 
-With Yarn Plug'n'Play, tsdocurator does not resolve modules through `.pnp.cjs` yet, so imports between packages may not resolve. Discovery reports this. Use `nodeLinker: node-modules` until it is supported.
+With Yarn Plug'n'Play, tsdocurator does not resolve modules through `.pnp.cjs` yet, so an import of another package can have no target. Discovery reports this. For now, use `nodeLinker: node-modules`.

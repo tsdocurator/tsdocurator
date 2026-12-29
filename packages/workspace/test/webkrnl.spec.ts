@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The exit test of milestone M3 for WebKrnl: the module tree of each WebKrnl package matches a reviewed snapshot.
+ * @summary The test of the module trees on WebKrnl: the module tree of each WebKrnl package matches a reviewed snapshot.
  * @description
  * Set `WEBKRNL_DIR` to a WebKrnl checkout with its dependencies installed, at the commit
  * that the CI job `webkrnl` uses. The test discovers the workspace, extracts its one root

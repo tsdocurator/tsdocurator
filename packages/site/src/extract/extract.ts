@@ -18,11 +18,10 @@ import { exampleParts, resourceParts } from '../resource-i18n/index.ts';
  * @summary Lists the translatable parts of every comment that the site shows, with their keys and source texts.
  *
  * @description
- * The function plans the pages to know what the site shows, then walks the top-level
- * symbols with a page and their members that are not private, and the modules with a page
- * and a file overview. The text parts of the resources and of the example files come last.
- * A resource with a translation of the whole file for `locale` has no parts. Each key
- * appears once.
+ * The function plans the pages to know what the site shows. Then it walks the top-level symbols
+ * with a page, and their members that are not private. It also walks the modules with a page and a
+ * file overview. The text parts of the resources and of the example files come last. A resource
+ * with a translation of the whole file for `locale` has no parts. Each key appears once.
  *
  * @example
  * Example 1: Count the parts

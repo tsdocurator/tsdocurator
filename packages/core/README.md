@@ -1,6 +1,6 @@
 # @tsdocurator/core
 
-This package is the core library of tsdocurator. It has the model, the comment tree, the extractor, the linker and the plugin interface. It is the `jdk.javadoc` of tsdocurator: other tools can use it without the generated site. It has no dependencies.
+This package is the core library of tsdocurator. It has the model, the comment tree, the extractor, the linker and the plugin interface. Other tools can use it with no site, as they use `jdk.javadoc` in Java. It has no dependencies.
 
 To read your first comment with it, see [Get started](getting-started.md).
 

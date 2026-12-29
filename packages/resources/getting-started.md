@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/resources
 
-> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/resources`.
+> This guide works in a clone of the repository. To make the clone ready, see [Prepare the repository](../../howto.md#prepare-the-repository). For your own project, install `@tsdocurator/resources`.
 
 In this guide you render a Markdown document, and change its links.
 

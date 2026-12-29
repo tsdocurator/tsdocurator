@@ -11,8 +11,8 @@
  *   res:<path>#<hash of the text>                                    a text part of a resource or an example file
  * ```
  *
- * An inherited comment has the keys of the symbol it comes from, so it is translated once.
- * Private members are not on the pages, so their comments are not in the catalog.
+ * An inherited comment has the keys of its source symbol, so it needs one translation. Private
+ * members are not on the pages, so their comments are not in the catalog.
  *
  * @example
  * List the parts of a model

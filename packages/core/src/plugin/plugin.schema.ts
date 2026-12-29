@@ -85,11 +85,10 @@ export function isSchemaCompatible(
  * @summary Finds every problem in the shape of a plugin.
  *
  * @description
- * The function examines a value that should be an {@linkcode IPlugin}. It returns one
- * message for each problem it finds, or an empty array when the value is a valid plugin.
- * It does not throw. It checks that `name` is a text that is not empty, that
- * `schemaVersion` is a version string, that `hooks` is an object, that each key of
- * `hooks` is a kind in {@linkcode PLUGIN_HOOK_KINDS}, and that each hook is an object.
+ * The function checks if a value is an {@linkcode IPlugin}. It returns one message for each
+ * problem, or an empty array for a valid plugin. It does not throw. `name` must be a text that is
+ * not empty, and `schemaVersion` a version string. `hooks` must be an object with an object for
+ * each hook, and each key must be a kind in {@linkcode PLUGIN_HOOK_KINDS}.
  *
  * Use this function to show all problems at once, for example in `tsdocurator doctor`. Use
  * {@linkcode assertPlugin} to stop at the first invalid plugin.

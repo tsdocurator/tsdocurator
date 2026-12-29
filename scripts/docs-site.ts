@@ -62,7 +62,7 @@ const TIMEOUT = 20_000;
 /** How often `live` asks again. A new Worker needs some seconds before every place in the world has it. */
 const ATTEMPTS = 6;
 
-/** The time between two attempts, in milliseconds. */
+/** The time between two tries, in milliseconds. */
 const PAUSE = 10_000;
 
 /** The secrets of the public Worker, and the secret of GitHub that has each one. A secret of GitHub cannot start with `GITHUB_`. */

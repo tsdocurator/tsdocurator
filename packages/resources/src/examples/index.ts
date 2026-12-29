@@ -9,9 +9,8 @@
  * | `EXAMPLES.md`       | one example for each `##` heading             | the module of its folder        |
  * | `NAME.example.md`   | one example, or one for each marked `##` heading | the module `NAME` beside it  |
  *
- * The format is the format of WebKrnl. A marker after the heading gives the id and the
- * runtime, a code block with `file=` is a source file, and a `text output` block is what the
- * example prints:
+ * The format is the format of WebKrnl. A marker after the heading gives the id and the runtime. A
+ * code block with `file=` is a source file. A `text output` block has the output of the example:
  *
  * ````text
  *   # Examples: the queue                               title of the file
@@ -23,9 +22,8 @@
  *   ```text output                                      output
  * ````
  *
- * tsdocurator does not check that the code works (A-33). It reports only what makes an example
- * hard to show or to run later: no marker, an unknown runtime, an id that two examples have,
- * and no code.
+ * tsdocurator does not check that the code works (A-33). It reports only four problems: no marker,
+ * an unknown runtime, an id that two examples have, and no code.
  *
  * @example
  * The examples of a workspace

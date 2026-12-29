@@ -2,10 +2,9 @@
  * @fileoverview
  * @summary The standard tag definitions and the tag registry.
  * @description
- * This file lists the tags that tsdocurator knows with no configuration: the Javadoc tags
- * first (P-030), then the JSDoc and TSDoc tags that existing code
- * uses, then the tags of tsdocurator. It also holds {@linkcode TagRegistry}, the lookup table
- * that the parser uses.
+ * This file lists the tags that tsdocurator knows with no configuration. The Javadoc tags are first
+ * (P-030). Then come the JSDoc and TSDoc tags that existing code uses, and the tags of tsdocurator.
+ * The file also has {@linkcode TagRegistry}, the table of tags for the parser.
  *
  * ```text
  *   STANDARD_TAGS --+
@@ -13,9 +12,9 @@
  *   tag plugins ----+
  * ```
  *
- * Names are matched with no regard to case, as in TSDoc. A later definition of the same
- * name replaces an earlier one, so a plugin can change a standard tag. A `tsdoc.json` file
- * cannot: see {@linkcode createTagRegistry}.
+ * The case of a name has no effect, as in TSDoc. A later definition of the same name replaces an
+ * earlier one, so a plugin can change a standard tag. A `tsdoc.json` file cannot: see
+ * {@linkcode createTagRegistry}.
  *
  * @example
  * Make a registry with one more tag

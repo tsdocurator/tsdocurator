@@ -1,4 +1,4 @@
-# Runs all checks on Node, Bun and Deno. release.yml publishes.
+# Runs all checks. release.yml publishes.
 
 name: CI
 
@@ -51,8 +51,8 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The commit of the canary release in pnpm-workspace.yaml (A-36). `pnpm webkrnl:canary`
-      # moves both. The M3 snapshots were reviewed at this commit: update them together.
+      # The commit of the canary release in pnpm-workspace.yaml (A-36). `pnpm webkrnl:canary` moves
+      # both. The snapshots of the module trees belong to this commit, so update them together.
       - name: Check out and install WebKrnl
         run: |
           git init "$RUNNER_TEMP/WebKrnl"
@@ -63,20 +63,20 @@ jobs:
         run: pnpm exec vitest run packages/program/test/webkrnl.spec.ts packages/workspace/test/webkrnl.spec.ts packages/cli/test/webkrnl.spec.ts packages/runner/test/webkrnl.spec.ts
         env:
           WEBKRNL_DIR: ${{ runner.temp }}/WebKrnl
-      # The exit check of M5: the WebKrnl site in Chrome (installed on the runner) at four
-      # sizes in four themes, with axe. The review page goes up as an artifact.
+      # The WebKrnl site in Chrome (installed on the runner) at four sizes in four themes, with axe.
+      # The review page goes up as an artifact.
       - name: Build the WebKrnl site and check it in Chrome
         run: |
           echo '{ "playground": { "server": "ws://127.0.0.1:4280", "sandbox": "http://sandbox.localhost:4280/" } }' > "$RUNNER_TEMP/WebKrnl/playground.config.json"
           pnpm tsdocurator build "$RUNNER_TEMP/WebKrnl" --config "$RUNNER_TEMP/WebKrnl/playground.config.json" --out "$RUNNER_TEMP/site"
           pnpm check:site --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/site-check"
-      # The exit check of M9: a reader runs and edits the examples with the reference runner.
+      # A reader runs and edits the examples with the reference runner.
       - name: Check the playground in Chrome
         run: pnpm check:playground --site "$RUNNER_TEMP/site" --workspace "$RUNNER_TEMP/WebKrnl" --example example-core-views --out "$RUNNER_TEMP/site-check/playground"
-      # The exit check of M10.1: two versions of a fixture, built one after the other, in the picker.
+      # Two versions of a fixture, built one after the other, in the picker.
       - name: Check the versions in Chrome
         run: pnpm check:versions --out "$RUNNER_TEMP/versions-check"
-      # The exit check of M10.3: a reader signs in, and the content server gives the protected pages.
+      # A reader signs in, and the content server gives the protected pages.
       - name: Check the sign-in in Chrome
         run: pnpm check:sign-in --out "$RUNNER_TEMP/sign-in-check"
       # The projects install their own packages, so they are outside the workspace.
@@ -108,8 +108,8 @@ jobs:
           git init "$RUNNER_TEMP/WebKrnl"
           git -C "$RUNNER_TEMP/WebKrnl" fetch --depth 1 https://github.com/tonyoruovo/WebKrnl.git 15ac386c6c53245ffa4a05ede6b625863023e494
           git -C "$RUNNER_TEMP/WebKrnl" checkout FETCH_HEAD
-      # The exit check of M12: WebKrnl installs tsdocurator in place of TypeDoc, JSDoc and API
-      # Documenter, and its script docs:site makes the site (docs/WEBKRNL.md).
+      # WebKrnl installs tsdocurator in place of TypeDoc, JSDoc and API Documenter, and its script
+      # docs:site makes the site (docs/WEBKRNL.md).
       - run: pnpm check:webkrnl-docs --workspace "$RUNNER_TEMP/WebKrnl"
 
   packages:
@@ -154,8 +154,8 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The exit check of M11: each project has the pages and the features of the static site in
-      # Chrome, and a second build changes only the generated zone.
+      # In Chrome, each project has the pages and the features of the static site. A second build
+      # changes only the generated zone.
       - run: pnpm check:apps --out "$RUNNER_TEMP/apps-check" $(printf ' --framework %s' ${{ matrix.frameworks }})
 
   bun:

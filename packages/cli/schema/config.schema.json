@@ -411,7 +411,7 @@
               "$ref": "#/definitions/IFaviconConfig"
             }
           ],
-          "description": "The icon in the tabs of a browser: an SVG, PNG or ICO image, relative to this file, or an object with an image for light and for dark colors. It follows the system, because a tab has the colors of the system and not of the page. Default: none."
+          "description": "The icon in the tabs of a browser. The value is an SVG, PNG or ICO image, relative to this file, or an object with an image for light and for dark colors. The icon follows the colors of the system, because a tab has them. Default: none."
         },
         "source": {
           "type": "string",

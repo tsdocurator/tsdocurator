@@ -75,10 +75,10 @@ export function installOf(root: string, top: string): IInstall | undefined {
  * @summary Builds the docs of one past release.
  *
  * @description
- * The function makes a git worktree of the commit in a temporary folder, installs the
+ * The function makes a git worktree of the commit in a temporary folder. It installs the
  * dependencies from the lockfile of the commit, and runs `tsdocurator build` in a process of its
- * own. A commit with no lockfile has no install. The function does not throw: a release that
- * cannot be built has a `problem`, so the next one still gets its docs (R-59).
+ * own. A commit with no lockfile has no install. The function does not throw: a release that cannot
+ * be built has a `problem`, so the next one still gets its docs (R-59).
  *
  * @example
  * Example 1: A release of a repository

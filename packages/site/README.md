@@ -36,7 +36,7 @@ writeSite(site.files, 'docs-out', { replace: [site.folder, LATEST], copies });
 | `versions.json`, `versions.html` | The list of the versions, for the picker and for a reader           |
 | `releases.json`, `releases.html` | The past releases, when `tsdocurator releases build` found them     |
 
-Section 16 of [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) has the rules between the versions.
+[`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) has the rules between the versions.
 
 ## Other parts
 
@@ -45,7 +45,7 @@ Section 16 of [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) has the rules betw
 - **Versions:** `readVersions`, `compareVersions` and `latestOf` read and sort the versions of a folder.
 - **Past releases:** `readReleases` and `releasesJson` read and write what npm and GitHub know about each release. `refreshRoot` makes the root pages again with no new version.
 - **Protected pages:** with the option `signIn`, the result has `protectedPart`: the files for a content server. Write them to another folder than the site. `publicModel` removes the protected parts from a model.
-- **Framework projects:** with `output: 'records'`, each page is a JSON file with the parts of the page, and not an HTML document. [`@tsdocurator/app`](../app/README.md) writes these files into a project.
+- **Framework projects:** with `output: 'records'`, each page is a JSON file with the parts of the page. [`@tsdocurator/app`](../app/README.md) writes these files into a project.
 - **Server:** `serveSite` serves a folder on `127.0.0.1`, for a look at the result.
 
 ## Rules

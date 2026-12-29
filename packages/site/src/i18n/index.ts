@@ -8,14 +8,14 @@
  * | -------- | -------------------------------------- | ----------------------- | ---------------------------------------- |
  * | UI       | `site.*`, `nav.*`, `kind.*` and others | ICU MessageFormat       | `i18n/<locale>.json` of this package, then the `ui` section of the project catalog |
  * | Content  | `sym:<ref>#summary`, `#param:<name>` … | doc-comment text        | the `content` section of the project catalog |
- * | Content  | `res:<path>#<hash>`                    | inline Markdown         | the same section: the parts of resources and examples (M8.3) |
+ * | Content  | `res:<path>#<hash>`                    | inline Markdown         | the same section: the parts of resources and examples |
  *
- * Content entries are comment text, not ICU: comment text is full of `{@link …}` braces,
- * which ICU would make translators escape. A translated part keeps its links: each link
- * tag in the translation takes the target of the link tag of the source part that has the
- * same reference text. A content entry keeps the source text and its hash, so a changed
- * source marks the translation stale. A missing or stale translation falls back to the
- * source text, marked with the source language and a "not translated" note.
+ * A content entry is the text of a comment, not an ICU message. Such a text has many `{@link …}`
+ * braces, and in ICU a translator must escape each one. A translated part keeps its links. Each
+ * link tag takes the target of the link tag in the source with the same reference text. A content
+ * entry has the source text and its hash, so a changed source makes the translation stale. For a
+ * missing or stale translation, the page shows the source text, with its language and a "not
+ * translated" note.
  *
  * ```text
  *   catalog (fr.json)                         page (fr)

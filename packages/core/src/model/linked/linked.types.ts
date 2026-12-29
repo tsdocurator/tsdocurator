@@ -74,12 +74,12 @@ export interface IPage {
  * @summary One symbol of the linked model.
  *
  * @description
- * The symbol has the members of {@linkcode ITypeData}, with these changes: `id`,
- * `parent`, `members`, decorator targets and type reference targets hold symbol references
- * (`TSymbolRef`), and file paths are relative to the workspace root. `links` holds the
- * resolved references of the doc comments, `page` the page of the symbol, `since` the text
- * of its `@since` tag, and `inheritedFrom` the symbol that its doc comes from with
- * `{@inheritDoc}`, or by the Javadoc rule for an override with no doc.
+ * The symbol has the members of {@linkcode ITypeData}. The ids and the targets (`id`, `parent`,
+ * `members`, decorators and type references) are symbol references (`TSymbolRef`). The file paths
+ * are relative to the workspace root. `links` has the resolved references of the doc comments,
+ * `page` the page of the symbol, and `since` the text of its `@since` tag. `inheritedFrom` is the
+ * symbol that its doc comes from, with `{@inheritDoc}` or by the Javadoc rule for an override with
+ * no doc.
  *
  * @example
  * Example 1: The link targets of a symbol

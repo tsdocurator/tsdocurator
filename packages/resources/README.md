@@ -14,12 +14,12 @@ const { resources, assets, diagnostics } = discoverResources('/repo', {
 });
 ```
 
-Discovery reads the README of the root and of each project and every Markdown file under the resource folders (default `docs`). Then it follows the local links of each document:
+Discovery reads the README of the root and of each project, and every Markdown file under the resource folders (default `docs`). Then it follows the local links of each document:
 
 - A link to another Markdown file adds that file.
 - A link or an image to another file of the workspace adds an asset, which the site copies.
-- A link to source code adds nothing: the site links to the page of its module.
-- A file that can hold secrets (`.env`, keys, certificates, `.npmrc`) is never copied. The link is an error.
+- A link to source code adds nothing. On the site, it goes to the page of the module.
+- The site never copies a file that can hold secrets (`.env`, keys, certificates, `.npmrc`). The link is an error.
 - A link to a missing file, or to a file out of the workspace, is a warning.
 
 The title comes from `title` in the front matter, else the first `#` heading, else the file name. The layout comes from `type` in the front matter, else the file name (`CHANGELOG.md` is a changelog), else `document`.
@@ -48,7 +48,7 @@ const page = renderMarkdown(resource.body, {
 // page.html, page.headings (with GitHub ids), page.title, page.unresolved
 ```
 
-The renderer is markdown-it with CommonMark, tables and strikethrough. It adds GitHub heading ids, `{@link}` tags, the code and table markup of the site, and an `href` hook that can rewrite a link, keep it, or turn it into text (`null`). Repository HTML is kept (A-09); pass `html: false` for text from outside the repository.
+The renderer is markdown-it with CommonMark, tables and strikethrough. It adds the heading ids of GitHub, `{@link}` tags, and the code and table markup of the site. The function `href` can change a link, keep it, or turn it into text (`null`). The renderer keeps the HTML of the repository (A-09). For text from outside the repository, pass `html: false`.
 
 ## Translate a document
 
@@ -95,4 +95,4 @@ The function reads `EXAMPLES.md` and `*.example.md` in the folder of each projec
 
 ## Render the Markdown of a doc comment
 
-`renderCommentMarkdown` uses the same renderer with the rules of a comment: headings go three levels down, only closed formatting elements stay as HTML, and `Promise<T>` keeps its `<T>`. The caller puts `commentPlaceholder(n)` in the text for each part that is HTML already, such as a resolved `{@link}`.
+`renderCommentMarkdown` uses the same renderer with the rules of a comment. Headings go three levels down. Only closed formatting elements stay as HTML, so `Promise<T>` keeps its `<T>`. The caller puts `commentPlaceholder(n)` in the text for each part that is HTML already, such as a resolved `{@link}`.

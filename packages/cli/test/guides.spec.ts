@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of the guides: every package has its README and its `getting-started.md`, their code gives the output that they show, and `howto.md` uses commands and links that exist.
+ * @summary Tests of the guides. Every package has a README and a `getting-started.md`, and their
+ * code gives the output that they show. The commands and the links of `howto.md` exist.
  * @description
  * The guides mark their parts as an example file does:
  *

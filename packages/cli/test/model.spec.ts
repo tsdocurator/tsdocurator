@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M4: the linked model of the pnpm fixture, the lint rules, and the CLI commands.
+ * @summary End-to-end tests: the linked model of the pnpm fixture, the lint rules, and the CLI commands.
  * @author MathAid
  */
 
@@ -185,14 +185,14 @@ describe('the lint rules and diagnostics', () => {
         'packages/lib-links/src/format.ts:26 missing-param',
         'packages/lib-links/src/format.ts:26 unknown-param',
         'packages/lib-links/src/format.ts:30 missing-doc',
-        // The resources of the fixture link to a missing file, a secret, a file out of the
-        // workspace and a symbol that does not exist, on purpose (M8).
+        // The fixture has four bad links on purpose: to a missing file, a secret, a file out of the
+        // workspace and a symbol that does not exist.
         'docs/notes/LINKS.md:11 broken-link',
         'docs/notes/LINKS.md:11 outside-workspace',
         'docs/notes/LINKS.md:11 secret-file',
         'docs/notes/LINKS.md:13 unresolved-link',
         // The example files have no marker, an unknown runtime, an id that is not unique and a
-        // reference that does not resolve, on purpose (M8.2).
+        // reference that does not resolve, on purpose.
         'packages/lib-barrels/src/collections/EXAMPLES.md:42 example-marker',
         'packages/lib-barrels/src/text/EXAMPLES.md:5 example-id',
         'packages/lib-barrels/src/text/EXAMPLES.md:5 example-runtime',

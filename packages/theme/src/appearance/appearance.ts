@@ -13,10 +13,10 @@ import type { IAccent } from './appearance.types.ts';
  * @summary Writes the CSS of the reader options of the tsdocurator layer.
  *
  * @description
- * The CSS has one rule set for each accent of the runtime set (light, dark by attribute,
- * and dark by the system), the text styles, the surfaces, the layout widths and liquid
- * glass in the light theme. The accent rules leave high contrast alone. The rules go in
- * the `tdc.tokens` layer, after the WebKrnl rules, so their higher specificity wins.
+ * The CSS has rules for each accent of the runtime set (light, dark by attribute, and dark by the
+ * system). It also has the text styles, the surfaces, the layout widths and liquid glass in the
+ * light theme. The accent rules do not change high contrast. The rules are in the `tdc.tokens`
+ * layer after the WebKrnl rules, and their higher specificity wins.
  *
  * @example
  * Example 1: The default set
@@ -58,7 +58,7 @@ export function appearanceCss(accents: Readonly<Record<string, IAccent>>): strin
 /**
  * @summary Writes the rules that high contrast must not have: the accents, and liquid glass in the light theme.
  * @description
- * CSS cannot put a media query and an attribute in one condition, so {@linkcode appearanceCss}
+ * CSS cannot put a media query and an attribute in one condition. So {@linkcode appearanceCss}
  * writes these rules two times, each time for another state of the root.
  * @param {Readonly<Record<string, IAccent>>} accents The runtime set of accents.
  * @param {string} state The selector of the root in a state with normal contrast.

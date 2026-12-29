@@ -17,10 +17,10 @@ import type { IWriteOptions } from './write.types.ts';
  * @summary Writes the files of a site to a folder.
  *
  * @description
- * The function checks the folder first (see the table in `index.ts`). When the folder has
- * the marker, it removes the old files of each folder in `replace`, so pages that a symbol
- * no longer has do not stay. Then it writes the marker, and every file whose text is not the
- * same as before. A page that did not change is never missing during a build.
+ * The function checks the folder first (see the table in `index.ts`). When the folder has the
+ * marker, it removes the old files of each folder in `replace`. So the page of a symbol that is
+ * gone does not stay. Then it writes the marker, and every file whose text is not the same as
+ * before. A page that did not change is never missing during a build.
  *
  * @example
  * Example 1: Write a new site

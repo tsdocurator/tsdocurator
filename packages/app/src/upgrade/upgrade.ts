@@ -65,7 +65,7 @@ export function hasNewTemplate(app: string): boolean {
  *
  * @description
  * The function merges every file before it writes the first one, so a project with a file that
- * cannot be read stays as it is. It never loses a change of the user: a file or a value that both
+ * cannot be read stays as it is. It never loses a change of the user. A file or a value that both
  * sides changed is a `conflict`, and both changes are in the file or in the notes. The new first
  * copy is the last file, so a second call has nothing to do.
  *

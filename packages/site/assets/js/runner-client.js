@@ -41,7 +41,7 @@ const CONNECT_MS = 15_000;
  * @summary A problem that the page shows to the reader.
  * @description
  * `kind` is `unreachable` (no server), `lost` (the connection ended) or `refused` (the server
- * answered with an error, and `code` and `data` are those of the protocol).
+ * answered with an error). For `refused`, `code` and `data` are those of the protocol.
  */
 export class RunnerClientError extends Error {
   /**

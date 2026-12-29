@@ -2,10 +2,10 @@
  * @fileoverview
  * @summary The worker that extracts projects for `extractProjects`.
  * @description
- * The pool starts this file in a worker thread. The worker gets one
- * {@linkcode IProjectRequest} in each message, extracts it with `extractProject`, and posts
- * back one {@linkcode IWorkerReply}. Each worker has its own heap, and the program of a
- * project is free after the reply, so a large monorepo does not need one large heap.
+ * The pool starts this file in a worker thread. The worker gets one {@linkcode IProjectRequest} in
+ * each message, extracts it with `extractProject`, and posts back one {@linkcode IWorkerReply}.
+ * Each worker has its own heap, and it releases the program of a project after the reply. So a
+ * large monorepo does not need one large heap.
  *
  * ```text
  *   pool --request--> worker --extractProject--> reply --> pool

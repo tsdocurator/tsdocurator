@@ -30,7 +30,7 @@ export type TOutputStream = 'stdout' | 'stderr';
  * @summary Why a run ended.
  * @description
  * `exit`: the program ended by itself. `stopped`: the client sent `run/stop`. `timeout` and
- * `output-limit`: the server ended it. `failed`: the server could not start it.
+ * `output-limit`: the server ended it. `failed`: the program did not start.
  * @public
  */
 export type TExitReason = (typeof EXIT_REASON)[keyof typeof EXIT_REASON];
@@ -122,7 +122,7 @@ export interface IInitializeResult {
   readonly limits: ILimits;
   /** Whether a program can read input from `run/stdin`. */
   readonly stdin: boolean;
-  /** The hashes of the environments that are ready, so the client does not have to prepare them. */
+  /** The hashes of the environments that are ready. The client does not prepare them again. */
   readonly environments: readonly TEnvironmentHash[];
 }
 
@@ -483,7 +483,7 @@ export interface IResultResponse {
 export interface IErrorResponse {
   /** The version of JSON-RPC. */
   readonly jsonrpc: '2.0';
-  /** The id of the request, or `null` when the server could not read it. */
+  /** The id of the request, or `null` when the server cannot read it. */
   readonly id: TRequestId | null;
   /** The error. */
   readonly error: IRpcError;

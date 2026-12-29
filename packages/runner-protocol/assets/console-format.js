@@ -11,9 +11,9 @@
  *     --> "the map has Map(1) { 'a' => 1 }"
  * ```
  *
- * Three things are different from Node.js: an error has no stack (the lines of a compiled
- * module in a frame help nobody), a long array has one value on each line (Node.js puts short
- * values in columns), and a promise does not show its state (a page cannot read it).
+ * Three things are different from Node.js. An error has no stack, because its lines are the lines
+ * of the compiled module. A long array has one value on each line, and Node.js puts short values in
+ * columns. A promise does not show its state, because a page cannot read it.
  *
  * The file is a classic script, because the frame loads it from another origin with no CORS.
  * @author MathAid

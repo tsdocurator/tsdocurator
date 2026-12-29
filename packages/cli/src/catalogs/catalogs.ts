@@ -64,9 +64,9 @@ export function readCatalog(loaded: ILoadedConfig, locale: string): ICatalog | u
  * @summary Reads the catalogs of every target locale of a config.
  *
  * @description
- * A target with no catalog file still gets its pages: the UI is in its language when
- * tsdocurator has a catalog for it, and the content shows the source text with a "not
- * translated" note. The function warns about such a target.
+ * A target with no catalog file still gets its pages. The UI is in its language when tsdocurator
+ * has a catalog for it. The content shows the source text with a "not translated" note. The
+ * function warns about such a target.
  *
  * @example
  * Example 1: The catalogs of a build

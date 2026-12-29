@@ -1,11 +1,12 @@
 /**
  * @fileoverview
- * @summary The WebKrnl part of the M2 exit test: extract the WebKrnl monorepo with its own TypeScript.
+ * @summary The test of the extractor on WebKrnl: extract the WebKrnl monorepo with its own
+ * TypeScript.
  * @description
- * Set `WEBKRNL_DIR` to the folder of a WebKrnl checkout with its dependencies installed.
- * The test extracts the root `tsconfig.json` of WebKrnl with the TypeScript that WebKrnl
- * installs, and checks that the project is clean and that its main symbols are there.
- * When `WEBKRNL_DIR` is not set, the test is skipped and says so.
+ * Set `WEBKRNL_DIR` to the folder of a WebKrnl checkout with its dependencies installed. The test
+ * extracts the root `tsconfig.json` of WebKrnl with the TypeScript of WebKrnl. It checks that the
+ * project is clean and that its main symbols are there. With no `WEBKRNL_DIR`, the test does not
+ * run, and says so.
  * @author MathAid
  */
 

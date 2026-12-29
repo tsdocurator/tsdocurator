@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary The environments of the reference server: a `package.json` with its installed packages.
  * @description
- * The operator gives the manifests. A client sends a manifest too, but only one with the same
- * hash works: a manifest from a client would let any page install packages on the server.
+ * The operator gives the manifests. A client sends a manifest too, but only one with the same hash
+ * works. Without this rule, any page can install packages on the server.
  *
  * ```text
  *   --environment docs/examples.package.json

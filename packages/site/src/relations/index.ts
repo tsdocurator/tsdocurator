@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary Finds the relations between symbols for the Javadoc pages: the class and interface hierarchy, and where each type is used.
  * @description
- * {@linkcode findRelations} reads the type references of the linked model once:
+ * {@linkcode findRelations} reads the type references of the linked model one time:
  *
  * ```text
  *   heritage.extends     class --> its base class         interface --> its base interfaces

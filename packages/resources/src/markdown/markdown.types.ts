@@ -61,13 +61,16 @@ export interface IMarkdownOptions {
   readonly reference?: (target: string) => string | undefined;
   /** Keeps the HTML of the document. Default: `true`, for repository content (A-09). */
   readonly html?: boolean;
-  /** Leaves out a `#` heading at the start of the document; the page shows the title itself. Default: `false`. */
+  /**
+   * Leaves out a `#` heading at the start of the document, because the page shows the title.
+   * Default: `false`.
+   */
   readonly dropTitle?: boolean;
   /** Ids that the page uses already, so the heading ids do not repeat them. */
   readonly reservedIds?: readonly string[];
   /** A text before each heading id, for a document that is only a part of a page. Default: none. */
   readonly idPrefix?: string;
-  /** The translations of the text parts of the document (M8.3). Default: none. */
+  /** The translations of the text parts of the document. Default: none. */
   readonly translation?: IMarkdownTranslation;
   /** The headings of the source, for a whole-file translation: the same headings get the same ids. */
   readonly sourceHeadings?: readonly IMarkdownHeading[];

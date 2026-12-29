@@ -19,10 +19,10 @@ import type { IDoctorFinding, TDoctorCode } from './doctor.types.ts';
  * @summary Checks each project and returns one finding for each.
  *
  * @description
- * For each request, the function loads the TypeScript as `extractProject` would and
- * makes the program. It reports the first problem that stops the extraction, with a
- * message that says what to change, or `ok` with the TypeScript version and the number
- * of source files. It does not read symbols, so it is faster than an extraction.
+ * For each request, the function loads the TypeScript as `extractProject` does, and makes the
+ * program. It reports the first problem that stops the extraction, with a message that says what to
+ * change. With no problem, it reports `ok` with the TypeScript version and the number of source
+ * files. It does not read symbols, so it is faster than an extraction.
  *
  * @example
  * Example 1: A project that uses only TypeScript 7

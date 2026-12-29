@@ -144,8 +144,8 @@ export function convertType(state: IState, configDir: string, type: ITypeText): 
         start: reference.start,
         end: reference.end,
         ...(ref === undefined ? {} : { target: ref }),
-        // A foreign reference that does not map is a workspace file: its relative path is
-        // not kept, so no path outside the workspace can reach the model (R-06).
+        // A foreign reference that does not map is a workspace file. The function does not keep its
+        // relative path, so no path outside the workspace can be in the model (R-06).
         ...(ref === undefined && reference.external !== undefined && reference.foreign === undefined
           ? { external: reference.external }
           : {}),

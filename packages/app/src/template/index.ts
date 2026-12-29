@@ -13,8 +13,8 @@
  * `_hosting.md` is not a file of the project. It is the part of the README about servers.
  *
  * `{{title}}` and the other names in double braces get their values. `.tsdocurator/app.json` keeps
- * the values and the text of every file, because an update of the template needs them to find the
- * changes of the user (`upgrade.ts`).
+ * the values and the text of every file. An update of the template uses them to find the changes of
+ * the user (`upgrade.ts`).
  * @author MathAid
  */
 

@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of milestone M7: the UI catalogs, the translator, the content catalogs and `i18n extract`.
+ * @summary Tests of the UI catalogs, the translator, the content catalogs and `i18n extract`.
  * @author MathAid
  */
 
@@ -331,7 +331,7 @@ describe('extractCatalog', () => {
     expect(report.stale).toEqual([now[0]?.key]);
     expect(report.added).toEqual([now[2]?.key, now[3]?.key]);
     expect(report.translated).toBe(1);
-    // The entry with no translation is gone; the other one stays until a person removes it.
+    // The entry with no translation is gone. The other one stays until a person removes it.
     expect(report.obsolete).toEqual([resourceKey('docs/A.md', 'A removed line.')]);
     expect(Object.keys(report.catalog.content ?? {})).toHaveLength(5);
     // A second run changes nothing.
@@ -366,7 +366,7 @@ describe('the translations of Markdown files', () => {
 
 describe('the message keys', () => {
   it('that the generator uses are all in the English catalog', () => {
-    // A key that is not there shows as the key itself, as `notice.untranslated` did in M8.1.
+    // A key that is not in the catalog shows as the key itself, such as `notice.untranslated`.
     const folder = new URL('../src/', import.meta.url);
     const english = new Set(Object.keys(builtInMessages('en') ?? {}));
     const missing: string[] = [];

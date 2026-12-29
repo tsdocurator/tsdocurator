@@ -12,11 +12,11 @@ import { RESERVED } from './urls.const.ts';
  * @summary Makes a file name from a symbol name that is safe on every file system.
  *
  * @description
- * The function keeps letters, digits, `.`, `_`, `$` and `-`, and encodes every other
- * character as `~` and its code point in hexadecimal. A Windows device name, such as
- * `con`, gets a `_` before it. When `used` already has a name that differs only by case,
- * the function adds `~2`, `~3` and so on, so pages do not overwrite each other on a
- * case-insensitive file system. It adds the new name to `used`.
+ * The function keeps letters, digits, `.`, `_`, `$` and `-`, and encodes every other character as
+ * `~` and its code point in hexadecimal. A Windows device name, such as `con`, gets a `_` before
+ * it. When `used` already has a name that differs only by case, the function adds `~2`, `~3` and so
+ * on. So no page replaces another one on a file system that ignores case. It adds the new name to
+ * `used`.
  *
  * @example
  * Example 1: Names that need encoding

@@ -3,9 +3,9 @@
  * @summary Moves tsdocurator to the newest canary build of WebKrnl, or checks that the pinned build is the newest.
  * @description
  * tsdocurator always uses the canary build of WebKrnl (A-36). The pin has two parts that must
- * change together: the tag in the tarball URLs of the `webkrnl` catalog, and the commit that
- * the CI job `webkrnl` checks out. This script reads both from the manifest of the moving
- * release `canary` and writes them.
+ * change together. One is the tag in the tarball URLs of the `webkrnl` catalog. The other is the
+ * commit for the CI job `webkrnl`. This script reads both from the manifest of the moving release
+ * `canary` and writes them.
  *
  * ```text
  *   canary/manifest.json --tag-----> pnpm-workspace.yaml       (catalog webkrnl)

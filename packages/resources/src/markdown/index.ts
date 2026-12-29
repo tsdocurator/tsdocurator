@@ -9,7 +9,7 @@
  * | `## Two words`                   | `<h2 id="two-words">`: GitHub ids, so links to `#two-words` work |
  * | `[text](other.md#part)`          | the address that the caller gives, such as the page of `other.md` |
  * | `![alt](image.png)`, `<img src>` | the address of the copied file                             |
- * | `{@link Queue}`, `{@linkcode}`    | a link to the page of the symbol; text when unresolved     |
+ * | `{@link Queue}`, `{@linkcode}` | a link to the page of the symbol, or text when unresolved |
  * | a code fence                     | `<pre class="tdc-code" tabindex="0" data-language>`, with the classes of `highlightCode` |
  * | a table                          | in a focusable box that scrolls sideways                   |
  *

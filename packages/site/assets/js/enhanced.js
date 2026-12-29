@@ -3,7 +3,7 @@
  * @summary The enhanced layer of the site: WebKrnl's design system and settings, the live news feed, and the start of the playground.
  * @description
  * The base script loads this ES module only over HTTP, with an import map that points the
- * `@webkrnl/*` names at `assets/js/vendor/webkrnl/` (section 9.5 of `docs/ARCHITECTURE.md`).
+ * `@webkrnl/*` names at `assets/js/vendor/webkrnl/`.
  * When the module fails, the base layer keeps working, because every option already works
  * there.
  *
@@ -21,9 +21,9 @@
  * This layer makes the same groups with `defineGroup` and one member each, so the page loads
  * about a third of the code.
  *
- * The adapter root lets the Design System set the theme attributes and the font sizes, but
- * not the other tokens: the style sheet already has every mode, and the tsdocurator options
- * (accent, glass) are style rules that inline values would hide.
+ * The adapter root lets the Design System set only the theme attributes and the font sizes. The
+ * style sheet already has every mode. The tsdocurator options (accent, glass) are style rules, and
+ * inline values hide them.
  *
  * Settings has no store of its own here, so the saved choices become the defaults of the
  * settings. Nothing is lost on start, and the first paint stays right.
@@ -261,11 +261,10 @@ async function refreshNews() {
 /**
  * @summary Runs the symbol search in a worker, so a large index never blocks typing.
  * @description
- * The build marks the search form with `data-search-worker` only when the index is large
- * (over 1 MB), because for a small index the messages cost more than the query.
- * The worker loads the same engine and index as the page. The base script asks
- * `window.__TDC__.searchProvider` first; when the worker fails, it removes the provider and
- * searches on the page.
+ * The build marks the search form with `data-search-worker` only for a large index (over 1 MB). For
+ * a small index, the messages cost more than the query. The worker loads the same engine and index
+ * as the page. The base script asks `window.__TDC__.searchProvider` first. When the worker fails,
+ * it removes the provider and searches on the page.
  * @returns {Promise<void>}
  */
 async function startSearchWorker() {

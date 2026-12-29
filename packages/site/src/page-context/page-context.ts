@@ -122,10 +122,10 @@ export function hrefOf(site: ISiteContext, path: string, target: ILinkTarget): s
 /**
  * @summary Returns the URL of a Markdown address: the page of a resource, of the examples or of a module, or the copy of an asset.
  * @description
- * The function serves resources, doc comments and examples, so a link works the same way in
- * each of them. An address on the web, and an anchor of the same page, stay as written. A
- * link to a whole-file translation goes to the page of its locale, and a link from a
- * translation to its own source goes to the source locale, so `[English](GUIDE.md)` works.
+ * The function serves resources, doc comments and examples, so a link works the same way in each of
+ * them. An address on the web, and an anchor of the same page, stay as written. A link to a
+ * whole-file translation goes to the page of its locale. A link from a translation to its own
+ * source goes to the source locale, so `[English](GUIDE.md)` works.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
  * @param {string} from The file that has the link, relative to the workspace root.

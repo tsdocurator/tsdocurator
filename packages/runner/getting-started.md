@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/runner
 
-> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/runner`.
+> This guide works in a clone of the repository. To make the clone ready, see [Prepare the repository](../../howto.md#prepare-the-repository). For your own project, install `@tsdocurator/runner`.
 
 In this guide you start the reference server, and run a small program on it.
 
@@ -63,6 +63,6 @@ exit 0
 
 ## Next steps
 
-- To run the examples of your docs, start the server from the command line in your workspace, and put its address in the config of the docs. The [README](README.md#start-it) has both steps.
+- To run the examples of your docs, start the server in your workspace with the command. Then put its address in the config of the docs. The [README](README.md#start-it) has both steps.
 - To let another site use your server, name it with `--origin`.
 - To set the limits of a run, give `limits` to `serveRunner`.

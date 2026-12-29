@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary The main entry point of `@tsdocurator/core`.
  * @description
- * This entry point exports the comment tree (milestone M1), the model types and the
- * extractor (milestone M2), and the plugin interface.
+ * This entry point exports the comment tree, the model types, the extractor and the plugin
+ * interface.
  * @example
  * Import from the main entry point
  * ```ts

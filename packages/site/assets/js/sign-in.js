@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary The sign-in of a site with protected pages: it gets a session from `@webkrnl/security`, and shows the complete pages of the content server.
  * @description
- * The enhanced layer loads this module only when the site has a sign-in (section 9.4 of
- * `docs/ARCHITECTURE.md`). The tokens stay in the memory of this module, and never go to
- * storage (R-35). `localStorage` has only a mark that says that the reader has a session.
+ * The enhanced layer loads this module only when the site has a sign-in. The tokens stay in the
+ * memory of this module, and never go to storage (R-35). `localStorage` has only a mark that says
+ * that the reader has a session.
  *
  * ```text
  *   page of the web server
@@ -19,11 +19,11 @@
  *   the complete page takes the place of the document, and its scripts start again
  * ```
  *
- * The complete page comes from the build of the owner, as the public page does, so it has the
- * same trust. `document.write` runs its scripts in order, as a normal load does. This module
- * stays loaded, so the token stays too.
+ * The complete page comes from the same build as the public page, so it has the same trust.
+ * `document.write` runs its scripts in order, as a normal load does. This module stays loaded, so
+ * the token stays too.
  *
- * A framework project (section 18) shows all its pages in one document, so nothing takes the place
+ * A framework project shows all its pages in one document, so nothing takes the place
  * of the document there. This module gives its client {@linkcode complete}, which makes the
  * complete record from the public one:
  *
@@ -70,7 +70,10 @@ let reader = null;
 /** `true` while the app waits for the answer of the identity server. */
 let isAsking = false;
 
-/** `true` after a page that needs a session asked for one with no mark. Each other page would get the same answer. */
+/**
+ * `true` after a page that needs a session asked for one with no mark. Each other page gets the
+ * same answer.
+ */
 let hasAsked = false;
 
 /** The key of the message for each page of an app that the content server did not give, by path. */
@@ -250,7 +253,9 @@ function blobAddress(path) {
 
 /**
  * @summary Returns the address of a data file for a signed-in reader: the one of the content server, else the public one.
- * @description The base layer calls it as `window.__TDC__.source` for the search index, the hover cards and the lists of the pages.
+ * @description
+ * The base layer calls it as `window.__TDC__.source` for the search index, the hover cards and the
+ * lists of the pages.
  * @param {string} url The public address of the file.
  * @returns {Promise<string>} The address to load.
  */
@@ -683,7 +688,9 @@ async function restoreSession() {
 
 /**
  * @summary Shows the account or the sign-in buttons on a page of an app, and loads the files that need the token.
- * @description The enhanced layer calls it for each page. A static site loads this module again for each page, and calls only {@linkcode startSignIn}.
+ * @description
+ * The enhanced layer calls it for each page. A static site loads this module again for each page,
+ * and calls only {@linkcode startSignIn}.
  * @returns {Promise<void>}
  */
 export async function showSession() {

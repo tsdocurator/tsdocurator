@@ -27,7 +27,7 @@ import type { TIconErrorCode } from './icons.types.ts';
  * ```
  *
  * @example
- * Example 2: Find out if a file is missing
+ * Example 2: Look if a file is missing
  * ```ts
  * error instanceof IconError && error.code === 'missing-file';
  * ```

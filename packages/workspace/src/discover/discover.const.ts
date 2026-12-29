@@ -9,7 +9,7 @@
 import type { TProjectRole } from '@tsdocurator/core/model';
 
 /**
- * @summary The first folder names that give a role by convention (section 6.2 of the architecture).
+ * @summary The first folder names that give a role by convention.
  * @type {Readonly<Record<string, TProjectRole>>}
  */
 export const FOLDER_ROLES: Readonly<Record<string, TProjectRole>> = Object.freeze({

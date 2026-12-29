@@ -68,7 +68,7 @@ export interface IGenerateOptions {
   readonly source?: ISourceOptions;
   /** The sign-in and the protected files. Default: none, and every page is public. */
   readonly signIn?: ISignInOptions;
-  /** `html`: the documents of a static site. `records`: the JSON pages of a framework project (section 18 of the architecture). Default: `html`. */
+  /** `html`: the documents of a static site. `records`: the JSON pages of a framework project. Default: `html`. */
   readonly output?: 'html' | 'records';
 }
 
@@ -84,7 +84,7 @@ export interface ISourceOptions {
 }
 
 /**
- * @summary The files that only a signed-in reader gets, for the content server (M10.3).
+ * @summary The files that only a signed-in reader gets, for the content server.
  * @public
  */
 export interface IProtectedPart {

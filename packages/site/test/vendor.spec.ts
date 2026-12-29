@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary Tests of the WebKrnl modules that the site ships: the import map, the closed set of files and the start of the enhanced layer.
  * @description
- * tsdocurator follows the canary build of WebKrnl (A-36), so these tests show at once when an
- * update moves or renames a module that the enhanced layer needs.
+ * tsdocurator follows the canary build of WebKrnl (A-36), and an update can move or rename a
+ * module. These tests then show which module of the enhanced layer is missing.
  * @author MathAid
  */
 

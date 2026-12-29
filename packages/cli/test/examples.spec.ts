@@ -11,8 +11,8 @@
  *     text output      ------------------------------> must be the same text
  * ```
  *
- * One more test checks the types of all the examples with the options of the repository, because
- * Node.js removes the types and does not read them.
+ * One more test checks the types of all the examples with the options of the repository. Node.js
+ * only removes the types.
  *
  * The check of the structure (`pnpm check:structure`) finds a public module with no file.
  * @author MathAid

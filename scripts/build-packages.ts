@@ -11,10 +11,10 @@
  *                       -------------> packages/site/dist/webkrnl-browser/<name>/
  * ```
  *
- * **WebKrnl is in the packages.** tsdocurator uses a canary build of WebKrnl (A-36). Its address
- * is a file of a GitHub release that WebKrnl deletes after 20 newer ones, and pnpm refuses such an
- * address in a package of a package. So a release has a copy of the modules that it uses, with their
- * license, and `@webkrnl/*` are only development dependencies.
+ * **WebKrnl is in the packages.** tsdocurator uses a canary build of WebKrnl (A-36). WebKrnl
+ * deletes the release on GitHub after 20 newer ones. pnpm also refuses such an address in a package
+ * of a package. So a release has a copy of the modules that it uses, with their license, and
+ * `@webkrnl/*` are only development dependencies.
  *
  * - `theme` and `site` run WebKrnl. Their copy has the modules that they reach, and each import is a
  *   relative path.

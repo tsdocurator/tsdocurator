@@ -2,10 +2,10 @@
  * @fileoverview
  * @summary The messages of the tsdocurator Runner Protocol, version 1.
  * @description
- * A page of the site sends the source of an example to a server, and the server compiles and
- * runs it (P-017, P-032). Every message is JSON-RPC 2.0. The JSON Schema in
- * `schema/messages.schema.json` is made from the types of this file, so a server in any
- * language can check its messages.
+ * A page of the site sends the source of an example to a server, and the server compiles and runs
+ * it (P-017, P-032). Every message is JSON-RPC 2.0. The JSON Schema in
+ * `schema/messages.schema.json` comes from the types of this file, so a server in any language can
+ * check its messages.
  *
  * ```text
  *   client                                    server

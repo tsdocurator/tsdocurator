@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The translation of Markdown files: the parts that `i18n extract` lists, and the texts and marks that the pages show (milestone M8.3).
+ * @summary The translation of Markdown files: the parts that `i18n extract` lists, and the texts and marks that the pages show.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -30,7 +30,8 @@ const titles = new WeakMap<IResource, string | undefined>();
 /**
  * @summary Returns the title of a resource as the text part that translators see.
  * @param {IResource} resource The resource.
- * @returns {string | undefined} The `title` of the front matter, else the first `#` heading, or `undefined` when the title has nothing to translate, such as a package name or the file name.
+ * @returns {string | undefined} The `title` of the front matter, else the first `#` heading. It is
+ * `undefined` for a title with nothing to translate, such as a package name or the file name.
  */
 function titlePart(resource: IResource): string | undefined {
   if (!titles.has(resource)) {

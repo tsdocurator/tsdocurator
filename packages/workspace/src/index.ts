@@ -2,8 +2,7 @@
  * @fileoverview
  * @summary The `@tsdocurator/workspace` entry point: workspace discovery, project roles and module trees.
  * @description
- * This package runs step 1 of the pipeline and builds the module tree of each project
- * (sections 5 and 6 of `docs/ARCHITECTURE.md`).
+ * This package runs step 1 of the pipeline and builds the module tree of each project.
  *
  * | Export                  | Use                                                   |
  * | ----------------------- | ----------------------------------------------------- |

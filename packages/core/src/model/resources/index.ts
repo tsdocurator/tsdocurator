@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The types of the resources of the model: the Markdown documents of a workspace and the local files they link to (milestone M8).
+ * @summary The types of the resources of the model: the Markdown documents of a workspace and the local files they link to.
  * @description
  * A resource is a document that is not a doc comment: a README, or a Markdown file of a
  * resource folder such as `docs/`. `@tsdocurator/resources` finds them and the site gives each

@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of what a reader of TypeDoc or Javadoc expects on a page (M12): the comment of each overload, the inherited members, the links to the source, the logo and the favicon.
+ * @summary Tests of the parts that the pages of TypeDoc or Javadoc also have: the comment of
+ * each overload, the inherited members, the links to the source, the logo and the favicon.
  * @author MathAid
  */
 

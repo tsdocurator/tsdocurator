@@ -118,10 +118,10 @@ export function readTsdocConfig(config: unknown, load?: TTsdocConfigLoader): ITs
  *
  * @description
  * The registry starts with {@linkcode STANDARD_TAGS}, unless the `tsdoc.json` file sets
- * `noStandardTags`. Then it adds the `tsdoc.json` definitions, then the definitions of the
- * `tag` hook of each plugin. The definition of a plugin replaces an earlier one with the
- * same name. A `tsdoc.json` definition of a standard tag does not: TSDoc needs these
- * definitions, but its three kinds do not say that a tag has a name, a type or a link.
+ * `noStandardTags`. Then it adds the `tsdoc.json` definitions, then the definitions of the `tag`
+ * hook of each plugin. The definition of a plugin replaces an earlier one with the same name. A
+ * `tsdoc.json` definition of a standard tag does not. TSDoc needs these definitions, but its three
+ * kinds do not say that a tag has a name, a type or a link.
  *
  * tsdocurator calls this function once for each build and gives the registry to each call of
  * the parser.

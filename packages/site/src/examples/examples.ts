@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Writes the "Examples" section of a module page, from the example files of its folder (milestone M8).
+ * @summary Writes the "Examples" section of a module page, from the example files of its folder.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -53,10 +53,10 @@ function lineHtml(line: ILineText, source: string, html: boolean): string {
  * @summary Writes the "Examples" section of a module page.
  *
  * @description
- * In a target locale, the titles and the texts come from the catalog, and the code stays as
- * it is. A file with no translation at all has the language, the direction and the "not
- * translated" note of a fallback one time, and the labels of tsdocurator in it have the language
- * of the page. In a file with some translations, each part that has none is marked.
+ * In a target locale, the titles and the texts come from the catalog, and the code stays as it is.
+ * A file with no translation has the language and the direction of the source, and one "not
+ * translated" note. The labels of tsdocurator in it have the language of the page. In a file with
+ * some translations, each part that has none gets a mark.
  *
  * @example
  * Example 1: A page with examples

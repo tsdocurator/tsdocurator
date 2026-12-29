@@ -145,14 +145,14 @@ function isOwnOrigin(address) {
  * @param {string} code The code of the module.
  * @param {string} title The accessible name of the frame.
  * @param {{ address: string, tries: number[] } | undefined} sandbox The sandbox page and the time of each try to load it, or `undefined` for a frame with an opaque origin.
- * @param {{ onOutput: Function, onRefused: Function, onBlocked: Function, onEnd: Function }} handlers What gets the output, the first use of something that the frame does not have, the reason why the program did not start, and the end.
+ * @param {{ onOutput: Function, onRefused: Function, onBlocked: Function, onEnd: Function }} handlers The functions for the output, for the first use of a missing part of the browser, for a program that did not start, and for the end.
  * @returns {() => void} Stops the program: it removes the frame.
  */
 function runInFrame(place, code, title, sandbox, handlers) {
   /** The origin of the sandbox page. An opaque origin has no name. */
   const origin = sandbox && new URL(sandbox.address).origin;
-  // allow-same-origin is safe only on another origin: on the origin of the page, the program
-  // could read the storage of the page (R-22).
+  // allow-same-origin is safe only on another origin. On the origin of the page, the program can
+  // read the storage of the page (R-22).
   if (sandbox && isOwnOrigin(sandbox.address)) {
     throw new Error('The sandbox has the origin of the page.');
   }
@@ -490,7 +490,7 @@ function addPlayground(item, { message, addCopy, clientFor, sandboxes, index }) 
           started.module.code,
           message('playground.frame'),
           sandbox
-            ? // A new frame would close the question of the browser.
+            ? // A new frame closes the question of the browser.
               { address: sandbox, tries: isPrompt ? [PERMISSION_MS] : SANDBOX_TRIES }
             : undefined,
           {

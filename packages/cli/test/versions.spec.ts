@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of a site with more than one version (M10.1): two versions of the fixture and a channel, built one after the other (`versioned-site.ts`).
+ * @summary Tests of a site with more than one version: two versions of the fixture and a channel, built one after the other (`versioned-site.ts`).
  * @author MathAid
  */
 

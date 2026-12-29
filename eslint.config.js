@@ -3,7 +3,7 @@
  * @summary The ESLint flat config of the repository.
  * @description
  * The config applies the recommended JavaScript and TypeScript rules, the naming convention
- * (`docs/CONVENTIONS.md` 2.1), and the internal rules of `@tsdocurator/eslint-plugin-internal`. In
+ * of `docs/CONVENTIONS.md`, and the internal rules of `@tsdocurator/eslint-plugin-internal`. In
  * the source of a package, a global with an effect is only in an I/O file.
  * No rule needs the types of the compiler, so ESLint makes no TypeScript program. The fixtures
  * are test inputs, so the config does not lint them.

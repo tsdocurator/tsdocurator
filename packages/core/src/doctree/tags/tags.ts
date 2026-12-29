@@ -13,10 +13,10 @@ import { STANDARD_TAGS } from './tags.const.ts';
  * @summary The lookup table of tag definitions that the parser uses.
  *
  * @description
- * The registry maps tag names to {@linkcode ITagDefinition} values. Lookups ignore case, as
- * in TSDoc. {@linkcode TagRegistry.define} adds a definition or replaces the definition of
- * the same name, so a `tsdoc.json` file or a tag plugin can add tags or change a standard
- * tag. {@linkcode TagRegistry.canonical} follows an alias to its main name.
+ * The registry maps tag names to {@linkcode ITagDefinition} values. Lookups ignore case, as in
+ * TSDoc. {@linkcode TagRegistry.define} adds a definition or replaces the definition of the same
+ * name. So a `tsdoc.json` file or a tag plugin can add tags or change a standard tag.
+ * {@linkcode TagRegistry.canonical} follows an alias to its main name.
  *
  * Make one registry for each configuration and give it to each call of the parser.
  *
@@ -42,7 +42,8 @@ import { STANDARD_TAGS } from './tags.const.ts';
 export class TagRegistry {
   /**
    * @summary The definitions, by their name in lower case.
-   * @description The keys are in lower case, so lookups ignore case.
+   * @description
+   * The keys are in lower case, so lookups ignore case.
    * @type {Map<string, ITagDefinition>}
    * @private
    */
@@ -60,7 +61,8 @@ export class TagRegistry {
 
   /**
    * @summary Adds a definition, or replaces the definition of the same name.
-   * @description The name of the definition must not start with `@`.
+   * @description
+   * The name of the definition must not start with `@`.
    * @param {ITagDefinition} definition The definition to add.
    * @returns {ITagDefinition | undefined} The replaced definition, or `undefined`.
    */

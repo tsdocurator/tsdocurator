@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The types of the example files of the model: the examples of `EXAMPLES.md` and `*.example.md` (milestone M8).
+ * @summary The types of the example files of the model: the examples of `EXAMPLES.md` and `*.example.md`.
  * @description
  * An example file is Markdown beside the code (P-010). `@tsdocurator/resources` finds the files
  * and reads the examples in them. The site shows each one on the page of its folder. The

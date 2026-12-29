@@ -102,7 +102,7 @@ export interface ISitePlan {
   readonly usePathOf: (ref: TSymbolRef) => string | undefined;
   /** The resource pages, by the path of the resource. */
   readonly resources: ReadonlyMap<string, IResourcePage>;
-  /** The whole-file translations, by their path: the resource and the locale (M8.3). */
+  /** The whole-file translations, by their path: the resource and the locale. */
   readonly translations: ReadonlyMap<string, ITranslatedFile>;
   /** The files of the landing page. A link to one of them goes to the overview. */
   readonly landing: ReadonlySet<string>;

@@ -67,11 +67,11 @@ export function builtInMessages(locale: string): Readonly<Record<string, string>
  * @summary Lists the translatable parts of a comment, with the suffixes of their keys.
  *
  * @description
- * The parts are: the summary (the body, else the `@summary` block), the `@description`,
- * `@remarks`, `@returns`, `@throws`, `@deprecated`, `@note` and `@default` blocks and the tags
- * of the project (a second block of the same tag gets `.2`, and so on), and the `@param` and
- * `@template` blocks by name.
- * Examples and `@see` stay as they are: they are code and references.
+ * The first part is the summary (the body, else the `@summary` block). Then come the
+ * `@description`, `@remarks`, `@returns`, `@throws`, `@deprecated`, `@note` and `@default` blocks,
+ * and the tags of the project. A second block of the same tag gets `.2`, and so on. The `@param`
+ * and `@template` blocks have a part for each name. Examples and `@see` stay as they are, because
+ * they are code and references.
  *
  * @example
  * Example 1: The keys of a method comment
@@ -211,10 +211,10 @@ function parseTranslation(text: string, source: readonly TInlineNode[]): TInline
  * @summary Makes the translator of one locale.
  *
  * @description
- * UI messages come from the project catalog, then the catalog of tsdocurator for the locale,
- * its language, the source locale and English. Content comes only from the project catalog:
- * a part with no translation, or a stale one, falls back to the source and is marked. In
- * the source locale nothing is translated and nothing is marked.
+ * UI messages come from the project catalog, then the catalog of tsdocurator for the locale, its
+ * language, the source locale and English. Content comes only from the project catalog. A part with
+ * no translation, or with a stale one, shows the source and has a mark. In the source locale, there
+ * are no translations and no marks.
  *
  * @example
  * Example 1: A UI message with a plural
@@ -389,16 +389,16 @@ function moveChangedParts(
  * @summary Merges the current content of a site into the catalog of a target locale.
  *
  * @description
- * A new key gets an entry with its source, its hash and an empty translation. A known key
- * keeps its translation; when its source changed, the entry gets the new source and hash
- * and `stale: true`, so the site shows the source until a translator checks it and removes
- * the mark. A key that the site no longer has stays in the catalog, and the report lists
- * it as obsolete (A-29: a rename does not move a translation). An entry with no translation
- * has nothing to keep, so it goes. The UI section is kept as it is.
+ * A new key gets an entry with its source, its hash and an empty translation. A known key keeps its
+ * translation. When its source changed, the entry gets the new source and hash and `stale: true`.
+ * The site then shows the source until a translator checks it and removes the mark. A key that the
+ * site no longer has stays in the catalog, and the report lists it as obsolete, because a rename
+ * does not move a translation (A-29). The function removes such an entry when it has no
+ * translation. The UI section does not change.
  *
- * The key of a part of a Markdown file has the hash of its text, so a change of the text
- * makes a new key. The function then looks for the old part of the same file that is most
- * like the new one, and moves its translation to the new key with `stale: true`.
+ * The key of a part of a Markdown file has the hash of its text, so a change of the text makes a
+ * new key. The function then looks in the same file for the old part that is most like the new one.
+ * It moves that translation to the new key, with `stale: true`.
  *
  * @example
  * Example 1: A first extract

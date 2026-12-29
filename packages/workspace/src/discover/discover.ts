@@ -70,20 +70,20 @@ function roleOf(
  * @summary Finds the projects of a workspace, the config of each project, and its role.
  *
  * @description
- * The function asks the `workspace` hook of each plugin, then the built-in hooks (pnpm,
- * npm, Yarn, Bun, TypeScript project references, one package), and uses the first layout
- * that one returns. It expands the globs of the layout to the folders that have a
- * `package.json`, and reads each one:
+ * The function asks the `workspace` hook of each plugin, and then the built-in hooks (pnpm, npm,
+ * Yarn, Bun, TypeScript project references, one package). It uses the first layout that it gets. It
+ * expands the globs of the layout to the folders that have a `package.json`, and reads each one:
  *
- * - the name: the package name, else the folder name;
- * - the config: `options.configs`, else a `tsconfig.json` or `jsconfig.json` in the
- *   folder or in the nearest parent folder;
- * - the role: `options.roles`, else the plugin roles, else the folder convention
- *   (`apps/` is an application, `packages/` is a library), else the manifest (`bin` is a
- *   tool, a private package with no entry point is an application, else a library).
+ * - The name: the package name, else the folder name.
+ * - The config: `options.configs`, else a `tsconfig.json` or `jsconfig.json` in the folder or in the
+ *   nearest parent folder.
+ * - The role. It comes from `options.roles`, else the plugin, else the folder (`apps/` has
+ *   applications, `packages/` has libraries), else the manifest. In the manifest, `bin` is a tool,
+ *   and a private package with no entry point is an application. All others are libraries.
  *
- * It reports a folder with no readable `package.json`, a project with no config, and a
- * Yarn Plug'n'Play workspace, whose imports between packages may not resolve (R-03).
+ * It reports a folder with no readable `package.json`, a project with no config, and a Yarn
+ * Plug'n'Play workspace. In such a workspace, an import of another package can have no target
+ * (R-03).
  *
  * @example
  * Example 1: The default discovery

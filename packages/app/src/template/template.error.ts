@@ -25,7 +25,7 @@
  * ```
  *
  * @example
- * Example 2: Find out if the file is there
+ * Example 2: Look if the file is there
  * ```ts
  * error instanceof AppRecordError && error.cause !== undefined; // the error of the file system or of JSON
  * ```

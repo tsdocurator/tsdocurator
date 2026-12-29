@@ -243,11 +243,11 @@ function splitPages(
  * @summary Makes every file of the static site from the linked model.
  *
  * @description
- * The function plans the pages with `planSite`, then writes the overview, the guide, one
- * page for each planned module and symbol, the sidebar data of each documented project,
- * the static assets, and the files of the root for this version and `options.versions`.
- * Links in comments use the resolved references of the model, so the function does not
- * resolve anything again.
+ * The function plans the pages with `planSite`. Then it writes the overview, the guide, and one
+ * page for each planned module and symbol. It also writes the sidebar data of each documented
+ * project, and the static assets. Last, it writes the files of the root for this version and
+ * `options.versions`. Links in comments use the resolved references of the model, so the function
+ * does not resolve anything again.
  *
  * The CLI `build` command calls this function and then `writeSite`. Other tools can call
  * it to check pages in memory, or to add their own files to the map before they write it.
@@ -328,8 +328,8 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
   );
   images.forEach(([path, image]) => copies.set(path, image.file));
 
-  // The pages name the hash in the addresses of these files, so a browser never uses a file
-  // of an earlier build of the same folder (R-18).
+  // The addresses of these files have the hash. So a browser never uses a file of an earlier build
+  // of the same folder (R-18).
   const build = buildHash(
     new Map([
       ...files,

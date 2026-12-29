@@ -4,7 +4,7 @@
  * @description
  * A build with `signIn` writes the protected pages to a folder of their own. That folder must
  * never be on a public web server. A content server gives its files to a reader with a valid
- * token (section 9.4 of `docs/ARCHITECTURE.md`). The rules are in `openapi.json` of this package.
+ * token. The rules are in `openapi.json` of this package.
  *
  * ```text
  *   middleware.ts    protectedContent: the rules, for Node.js, Express and Connect

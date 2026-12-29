@@ -48,8 +48,8 @@ function commandOf(
 ): ICommand {
   const { config } = loaded;
   const workspace = config.workspace ?? {};
-  // A TypeScript named on the command line resolves from the folder where the user runs
-  // it; one named in the config resolves from the folder of the config.
+  // A TypeScript of the command line resolves from the folder where the user runs the command. A
+  // TypeScript of the config resolves from the folder of the config.
   const typescript =
     values.typescript !== undefined
       ? { typescript: values.typescript, typescriptFrom: startFolder() }
@@ -277,11 +277,11 @@ async function serveCommand({ positionals, values, output }: ICommand): Promise<
  * @summary Runs one command of the CLI.
  *
  * @description
- * The first argument is the command. The next argument that is not an option is the
- * workspace root (default: the current folder). For `serve`, it is the site folder. The
- * function returns `0` on success, `1` when `lint` finds an error (or a warning with
- * `--strict`), `doctor` finds a problem or `build` cannot write its folder, and `2` for
- * wrong arguments. `serve` returns only when the server stops.
+ * The first argument is the command. The next argument that is not an option is the workspace root
+ * (default: the current folder). For `serve`, it is the site folder. The function returns `0` on
+ * success, and `2` for wrong arguments. It returns `1` when `lint` finds an error (or a warning
+ * with `--strict`), when `doctor` finds a problem, or when `build` cannot write its folder. `serve`
+ * returns only when the server stops.
  *
  * @example
  * Example 1: Write the model to a file

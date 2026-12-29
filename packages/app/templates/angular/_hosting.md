@@ -11,4 +11,4 @@ For a folder of a domain, such as `https://example.com/docs/`, change two addres
 1. Set `deployUrl` in `angular.json` to `/docs/`.
 2. Set the address of `boot.js` in `index.html` to `/docs/tsdocurator-data/boot.js`.
 
-Do not use `baseHref`. It adds a `base` element, and then the links to a section of a page would leave the page.
+Do not use `baseHref`. It adds a `base` element, and then the links to a section leave the page.

@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of the past releases: the tags, the choice of the releases, the clean environment, and the exit test of M10.2 on a repository with tags, a fake registry and a fake GitHub.
+ * @summary Tests of the past releases: the tags, the choice of the releases and the clean
+ * environment. The last test uses a repository with tags, a fake registry and a fake GitHub.
  * @author MathAid
  */
 

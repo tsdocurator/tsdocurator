@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary Resolves a reference such as `@fx/lib!Queue#peek` against a linked model: for `{@link}` tags in resources, which have no TypeScript program.
  * @description
- * The linker resolves the references of doc comments while it builds the model. A resource
- * (a Markdown file) is read after that, so its references go through this function, with
- * the same rules as the linker uses when the checker does not help:
+ * The linker resolves the references of doc comments while it builds the model. A resource (a
+ * Markdown file) comes after that, so its references go through this function. The rules are the
+ * ones of the linker with no result of the checker:
  *
  * ```text
  *   "@fx/lib!Queue#peek"   module "@fx/lib", its export Queue, the member peek

@@ -16,11 +16,11 @@ import { descend } from './resolve.utils.ts';
  * @summary Resolves the text of a reference against a linked model.
  *
  * @description
- * The function parses the text as a TSDoc declaration reference. With an import path, it
- * finds the module in the module trees of the projects, then the export and its members.
- * With no import path, it looks for a top-level symbol with the first name, or a name that
- * an entry point exports: first in the given project, then in the whole workspace. A name that more than one symbol has is
- * ambiguous: the result lists the candidates and has no target.
+ * The function parses the text as a TSDoc declaration reference. With an import path, it finds the
+ * module in the module trees of the projects, then the export and its members. With no import path,
+ * it looks for a top-level symbol with the first name, or for a name that an entry point exports.
+ * It looks in the given project first, then in the whole workspace. A name that more than one
+ * symbol has is ambiguous. The result then lists the candidates and has no target.
  *
  * Use it for references that are not in a doc comment, such as the `{@link}` tags of a
  * README or of a guide.

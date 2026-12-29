@@ -8,16 +8,17 @@
  * | --------------------------------- | -------------------------------------------------------- |
  * | text                              | Markdown: paragraphs, lists, tables, emphasis, quotes and links |
  * | code span, `{@code}`              | `<code>`                                                 |
- * | code fence                        | `<pre tabindex="0"><code>` with the language in `data-language` and a class for each part of the code; focusable, so a keyboard can scroll it |
- * | `{@link}`, `{@linkplain}`, `{@linkcode}`, `{@value}` | `<a>` to the target of the model; plain text when unresolved |
+ * | code fence | `<pre tabindex="0"><code>` with the language in `data-language` and a class for
+ * each part of the code. It can have the focus, so a keyboard can scroll it |
+ * | `{@link}`, `{@linkplain}`, `{@linkcode}`, `{@value}` | `<a>` to the target of the model, or
+ * plain text when unresolved |
  * | `{@literal}` and other text tags  | escaped text                                             |
  *
  * A comment in the jsdoc-writer style has no body and puts its text in `@summary` and
  * `@description`. The renderer reads both styles.
  *
- * The comment tree has its tags and its code already apart, so the renderer writes the nodes
- * as Markdown again, with a placeholder for each inline tag, and gives the text to
- * `renderCommentMarkdown` of `@tsdocurator/resources`:
+ * The renderer writes the nodes of the comment tree as Markdown again, with a placeholder for each
+ * inline tag. Then it gives the text to `renderCommentMarkdown` of `@tsdocurator/resources`:
  *
  * ```text
  *   nodes --> Markdown with placeholders --> markdown-it --> HTML with the links of the tags

@@ -4,8 +4,8 @@
  * @fileoverview
  * @summary Reads a news feed in one of three formats: JSON, Markdown with front matter, or an HTML fragment.
  * @description
- * The build reads the feed once, and the enhanced layer of the site reads it again at run
- * time, so this one ES module serves both Node.js and the browser. It has no imports.
+ * The build reads the feed one time, and the enhanced layer of the site reads it again at run time.
+ * So this ES module works in Node.js and in the browser. It has no imports.
  *
  * | Format   | Shape                                                                                  |
  * | -------- | -------------------------------------------------------------------------------------- |
@@ -146,9 +146,9 @@ function htmlEntries(html) {
  * @summary Reads a news feed and returns its entries, newest first.
  *
  * @description
- * The function picks the format from the content type, then from the start of the text:
- * `{` or `[` is JSON, `<` is HTML, and anything else is Markdown. A feed that cannot be read
- * gives no entries.
+ * The function picks the format from the content type, then from the start of the text. `{` or `[`
+ * is JSON, `<` is HTML, and all other text is Markdown. A feed that cannot be read gives no
+ * entries.
  *
  * @example
  * Example 1: A JSON feed

@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/workspace
 
-> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/workspace`.
+> This guide works in a clone of the repository. To make the clone ready, see [Prepare the repository](../../howto.md#prepare-the-repository). For your own project, install `@tsdocurator/workspace`.
 
 In this guide you find the projects of a monorepo, with their roles and their configs.
 

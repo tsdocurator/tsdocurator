@@ -20,7 +20,8 @@ import { bootScript, hashOf, routesModule } from './zone.utils.ts';
  * @summary Finds the generated files that the user changed.
  * @param {string} folder The folder of the code.
  * @param {Iterable<string>} next The names of the files that the build writes.
- * @returns {string[]} The names. A file with no hash in the manifest counts when the build would replace it.
+ * @returns {string[]} The names. A file with no hash in the manifest counts when the build replaces
+ * it.
  */
 function changedFiles(folder: string, next: Iterable<string>): string[] {
   const known = readManifest(folder);
@@ -34,8 +35,8 @@ function changedFiles(folder: string, next: Iterable<string>): string[] {
  * @summary Checks that the user did not change a generated file.
  *
  * @description
- * {@linkcode writeZone} does the same check. A command that works for a long time before it writes
- * calls this function first, so the user does not wait for a problem that is there already.
+ * {@linkcode writeZone} does the same check. A command with much work before it writes calls this
+ * function first. So the user sees the problem at the start.
  *
  * @example
  * Example 1: Before a long build

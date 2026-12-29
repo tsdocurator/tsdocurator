@@ -97,5 +97,5 @@ An Astro project has a document for each page, so it needs no rule and no `query
 
 ## Limits
 
-- **JavaScript is required.** The static site also works without it.
+- **An app needs JavaScript.** The static site also works without it.
 - Another version or language loads the document again, and a log-out does too.

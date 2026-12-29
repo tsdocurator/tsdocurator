@@ -2,18 +2,18 @@
  * @fileoverview
  * @summary The tsdocurator config file: its types, `defineConfig`, and the loader for JSON, YAML, TypeScript and JavaScript.
  * @description
- * A workspace keeps its options in one file at its root (P-018, section 19 of
- * `docs/ARCHITECTURE.md`). The loader looks for these names, in this order:
+ * A workspace keeps its options in one file at its root (P-018). The loader tries these names, in
+ * this order:
  *
  * ```text
  *   tsdocurator.config.ts   tsdocurator.config.mts   tsdocurator.config.mjs   tsdocurator.config.js
  *   tsdocurator.config.json tsdocurator.config.yaml  tsdocurator.config.yml
  * ```
  *
- * The JSON Schema of the file (`schema/config.schema.json` of this package) is generated
- * from {@linkcode ITsdocuratorConfig} by `scripts/build-schemas.ts`, so the types and the
- * schema cannot drift. The loader checks every config against the schema, so a typo in a
- * key is an error with its path, not an option that does nothing.
+ * The JSON Schema of the file (`schema/config.schema.json` of this package) comes from
+ * {@linkcode ITsdocuratorConfig}. The script `scripts/build-schemas.ts` makes it, so the types and
+ * the schema are always equal. The loader checks every config against the schema, so a typo in a
+ * key is an error with its path.
  *
  * Editor completion:
  *

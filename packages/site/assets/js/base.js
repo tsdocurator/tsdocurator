@@ -16,10 +16,10 @@
  *
  * Every page works with no script. The script only adds to the page.
  *
- * A framework project (section 18 of `docs/ARCHITECTURE.md`) shows many pages in one document.
- * It sets `window.__TDC__.app`, and calls `window.__TDC__.mount()` after each page is in the
- * document. So a function here can run more than once: it adds its listeners of the document
- * and the window with `listen`, which removes them before the next page.
+ * A framework project shows many pages in one document. It sets `window.__TDC__.app`, and calls
+ * `window.__TDC__.mount()` after each page is in the document. So a function here can run more than
+ * one time. It adds its listeners of the document and the window with `listen`, which removes them
+ * before the next page.
  * @author MathAid
  */
 
@@ -714,8 +714,8 @@
   /**
    * @summary Returns the contrast to save for a choice of the reader.
    * @description
-   * A choice that is the same as the device is not saved as a choice: the page then follows the
-   * device, also after a later change of the device, such as a contrast theme in Windows.
+   * The script does not save a choice that is the same as the device. The page then follows the
+   * device, also after a later change, such as a contrast theme in Windows.
    * @param {boolean} isHigh `true` when the reader wants high contrast.
    * @returns {string} `system`, `more` or `normal`.
    */
@@ -862,8 +862,8 @@
    * @summary Shows the Appearance panel and makes its controls work.
    * @description
    * Liquid glass and high contrast cannot be on together: turning one on turns the other
-   * off (docs/DESIGN.md section 4). "System" follows the device for the color scheme and for
-   * the contrast (Q-41). Other tabs of the site follow the changes.
+   * off. "System" follows the device for the color scheme and for the contrast (Q-41). Other tabs
+   * of the site follow the changes.
    * @returns {void}
    */
   function setUpAppearance() {
@@ -1009,7 +1009,8 @@
 
   /**
    * @summary Opens the folded sections around the target of the address, and shows the target.
-   * @description A reader can fold a section; a link to a member in it must still lead there.
+   * @description
+   * A reader can fold a section. A link to a member in it must still go there.
    * @returns {void}
    */
   function revealTarget() {
@@ -1055,7 +1056,9 @@
 
   /**
    * @summary Adds a classic script to the document.
-   * @description `window.__TDC__.loads` has a promise for each script, for a sign-in in an app: the complete data must come after the public data.
+   * @description
+   * `window.__TDC__.loads` has a promise for each script, for a sign-in in an app: the complete
+   * data must come after the public data.
    * @param {string} address The address of the script.
    * @param {() => void} then The function to call when the script ran.
    * @param {() => void} [failed] The function to call when the script did not load.
@@ -1081,12 +1084,13 @@
     document.head.appendChild(script);
   }
 
-  /** The callbacks of the classic scripts that are loading, by URL. */
+  /** The callbacks of the classic scripts that are not ready yet, by URL. */
   var loading = {};
 
   /**
    * @summary Forgets the public data after a sign-in in an app, so the parts of the page ask for the complete data.
-   * @description The module trees stay: a page brings the complete one for its own package.
+   * @description
+   * The module trees stay: a page brings the complete one for its own package.
    * @returns {void}
    */
   function forgetData() {
@@ -1132,9 +1136,9 @@
   /**
    * @summary Shows the symbol search: loads the index on first use, finds names as the reader types, and lists the results as links.
    * @description
-   * The engine is `search-core.js`. Over HTTP the enhanced layer runs it in a worker and
-   * puts it in `window.__TDC__.searchProvider`; from disk it runs on the page. Arrow keys
-   * move between the results, Escape closes them, and `/` or Ctrl+K moves to the field.
+   * The engine is `search-core.js`. Over HTTP the enhanced layer runs it in a worker and puts it in
+   * `window.__TDC__.searchProvider`. From disk it runs on the page. Arrow keys move between the
+   * results, Escape closes them, and `/` or Ctrl+K moves to the field.
    * @returns {void}
    */
   function setUpSearch() {
@@ -1214,7 +1218,7 @@
           place: result.place,
         });
         link.appendChild(place);
-        // The worker sends the summary; from disk it comes from the card data of the page.
+        // The worker sends the summary. From disk it comes from the card data of the page.
         var card = cards[result.path];
         var text = result.summary || (card && card[3]);
         if (text) {
@@ -1252,7 +1256,7 @@
             return;
           }
           render(results, text);
-          // The time from the input to the results, for the M6 exit check.
+          // The time from the input to the results, for `pnpm check:site`.
           shared.searchTiming = window.performance.now() - started;
           shared.searchCount = (shared.searchCount || 0) + 1;
         });
@@ -1366,7 +1370,8 @@
 
   /**
    * @summary Keeps the section of the page when the reader picks another language.
-   * @description With no script, the links go to the start of the page.
+   * @description
+   * With no script, the links go to the start of the page.
    * @returns {void}
    */
   function keepSection() {
@@ -1591,9 +1596,9 @@
   /**
    * @summary Gives a block of code a button that copies it.
    * @description
-   * The button is beside the block, not in it: the playground reads the text of the block, and the
-   * button must not scroll with the code. The build does not write the button, because it does
-   * nothing with no script.
+   * The button is beside the block. In the block, it scrolls with the code, and the playground
+   * reads its text as code. The build does not write the button, because it does nothing with no
+   * script.
    * @param {HTMLElement} pre The block.
    * @returns {void}
    */

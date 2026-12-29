@@ -10,7 +10,7 @@ import type { TInlineNode } from '@tsdocurator/core/doctree';
 import type { ILinkTarget } from '@tsdocurator/core/model';
 
 /**
- * @summary What the renderer needs to make links on one page.
+ * @summary The data and the functions for the links of one page.
  * @public
  */
 export interface IRenderContext {

@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M8.3 on the pnpm fixture: translated resources and examples in French, with a whole-file translation, and in Arabic.
+ * @summary End-to-end tests of translated resources and examples in French, with a whole-file translation, and in Arabic.
  * @author MathAid
  */
 

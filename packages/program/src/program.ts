@@ -2,10 +2,9 @@
  * @fileoverview
  * @summary Makes the TypeScript program of one project and collects its compile errors.
  * @description
- * This is step 2 and step 3 of the pipeline (section 5 of `docs/ARCHITECTURE.md`): read
- * the `tsconfig.json` (or `jsconfig.json`) of the project with its own TypeScript, make
- * one program, and collect the errors that a build would report. Nothing is emitted, and
- * the config is used as it is.
+ * This is step 2 and step 3 of the pipeline. The code reads the `tsconfig.json` (or
+ * `jsconfig.json`) of the project with its own TypeScript, and makes one program. Then it collects
+ * the same errors as a build. It emits nothing, and does not change the config.
  *
  * @example
  * Make a program and check it
@@ -91,10 +90,10 @@ function toModel(
  * @summary Makes the program of one project and collects its compile errors.
  *
  * @description
- * The function reads the config file with the `ts` module of the project, including its
- * `extends` chain, and makes a program with the files, options and project references of
- * the config. Then it collects the errors of the config and of the type check, as a build
- * of the project reports them (`getPreEmitDiagnostics`). It emits nothing.
+ * The function reads the config file and its `extends` chain with the `ts` module of the project.
+ * It makes a program with the files, the options and the project references of the config. Then it
+ * collects the errors of the config and of the type check, as a build of the project reports them
+ * (`getPreEmitDiagnostics`). It emits nothing.
  *
  * An empty `diagnostics` list means the project is clean and the extractor can read it.
  *

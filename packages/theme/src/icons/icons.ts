@@ -17,12 +17,11 @@ import type { IBuiltIcons, IIconEntry, IIconOptions } from './icons.types.ts';
  * @summary Makes the icon files of a site from the default set and the options.
  *
  * @description
- * The function reads one SVG file for each name of {@linkcode DEFAULT_ICONS}: from the
- * `icons` folder when it is given, from `iconOverrides` for a single name, else from
- * `@jetbrains/icons`. It writes each file as `assets/icons/<name>.svg`, the map as
- * `assets/icons/map.json`, and `assets/css/icons.css`, which gives each name its class.
- * While any name uses the default set, it also writes the license of that set
- * (Apache-2.0 requires a copy with the files).
+ * The function reads one SVG file for each name of {@linkcode DEFAULT_ICONS}. The file comes from
+ * `iconOverrides` for a single name, from the `icons` folder, or from `@jetbrains/icons`. The
+ * function writes each file as `assets/icons/<name>.svg`, and the map as `assets/icons/map.json`.
+ * `assets/css/icons.css` gives each name its class. While any name uses the default set, the result
+ * also has the license of that set, because Apache-2.0 requires a copy with the files.
  *
  * @example
  * Example 1: The default set

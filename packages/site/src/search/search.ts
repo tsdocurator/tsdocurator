@@ -30,9 +30,9 @@ import { table } from './search.utils.ts';
  * @summary Builds the search index of a site.
  *
  * @description
- * The index has, in this order: the documented packages, the module pages, the site pages
- * (Hierarchy, Deprecated, Index, the local-server guide), then every symbol and member that
- * the pages show. A member has its owner, so "PriorityQueue peek" and "Queue.pe" find it.
+ * The index starts with the documented packages, the module pages and the site pages (Hierarchy,
+ * Deprecated, Index, the local-server guide). Then come every symbol and every member that the
+ * pages show. A member has its owner, so "PriorityQueue peek" and "Queue.pe" find it.
  *
  * @example
  * Example 1: Count the entries
@@ -96,7 +96,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
   for (const [key, path] of sitePages) {
     add(site.i18n.text(key), '', 'page', path, site.title);
   }
-  // A resource is found by its title, and each of its sections by its heading.
+  // A search finds a resource by its title, and each of its sections by its heading.
   for (const page of plan.resources.values()) {
     const { resource } = page;
     const title = resourceTitle(site.i18n, resource).text;
@@ -107,7 +107,7 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
       }
     }
   }
-  // An example is found by its title, and belongs to the module of its page.
+  // A search finds an example by its title. The example belongs to the module of its page.
   for (const [id, files] of plan.examples) {
     const page = plan.modules.get(id);
     for (const file of files) {
@@ -138,7 +138,8 @@ export function buildSearchIndex(site: ISiteContext): ISearchIndex {
 }
 
 /**
- * @summary Packs a search index: folders and owners become tables, a row leaves out what it shares with the row before it, and a page leaves out the name of its symbol.
+ * @summary Packs a search index. Folders and owners become tables. A row leaves out the values that
+ * are the same as in the row before it, and a page leaves out the name of its symbol.
  *
  * @description
  * On the WebKrnl docs the packed index has about a third of the size. The function

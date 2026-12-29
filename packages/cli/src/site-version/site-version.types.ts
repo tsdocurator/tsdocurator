@@ -7,7 +7,7 @@
  */
 
 /**
- * @summary The version of a site, and what the user has to know about it.
+ * @summary The version of a site, and a note for the user.
  * @internal
  */
 export interface ISiteVersion {

@@ -11,10 +11,10 @@
  *   member        anchor on the page of its top-level symbol: ...PriorityQueue.html#peek
  * ```
  *
- * File names are safe on every file system (R-10): characters outside letters, digits,
- * `.`, `_`, `$` and `-` are encoded, Windows device names get a `_` before them, and two
- * names that differ only by case get different files. Links between pages are relative,
- * so the site works from disk and under any base path (R-17).
+ * File names are safe on every file system (R-10). The module encodes each character that is not a
+ * letter, a digit, `.`, `_`, `$` or `-`. A Windows device name gets a `_` before it. Two names that
+ * differ only by case get different files. Links between pages are relative, so the site works from
+ * disk and under any base path (R-17).
  *
  * @example
  * The URL from one page to another

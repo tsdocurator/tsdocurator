@@ -366,7 +366,7 @@ describe('buildIcons', () => {
   it('maps the kinds and the modifiers of the deck legend to @jetbrains/icons', () => {
     const { map, files, defaultNames } = buildIcons();
     expect(map.class).toEqual({ file: 'class.svg', source: '@jetbrains/icons', icon: 'template' });
-    // `map.constructor` would read `Object.prototype.constructor` in the types, so use a Map.
+    // `map.constructor` is `Object.prototype.constructor` in the types, so use a Map.
     expect(new Map(Object.entries(map)).get('constructor')).toEqual({
       file: 'constructor.svg',
       source: '@jetbrains/icons',
@@ -435,7 +435,7 @@ describe('the reader options of the tsdocurator layer (M5.4)', () => {
       expect(shadows.map((name) => mode?.[name])).toEqual(shadows.map(() => '0 0 #0000'));
       expect({ ...DOCS_TOKENS.base, ...mode }['glass.rim']).toBe('0 0 #0000');
     }
-    // A shadow with its own colors would stay in high contrast. A ring and a scrim have no blur.
+    // A shadow with its own colors stays in high contrast. A ring and a scrim have no blur.
     const css = readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
     const own = [...css.matchAll(/(?:box|text)-shadow:\s*([^;]+);|drop-shadow\(([^;]+);/g)]
       .map((match) => match[1] ?? match[2] ?? '')

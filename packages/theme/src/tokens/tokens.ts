@@ -23,9 +23,9 @@ import { readTokenFile } from './tokens.io.ts';
  * Wire One for body text (R-29) and JetBrains Mono for code. Code colors are VS Code
  * Light+, SynthWave '84, and the two VS Code high-contrast themes.
  *
- * A project changes the look with its own token set, or by overriding some tokens
- * (milestone M5.5 adds this to the config). Token names follow the WebKrnl rule
- * `group.name` in lower case. The module checks the set with `checkTokens` when it loads.
+ * A project changes the look with its own token set, or with its own values for some tokens
+ * (`theme.tokens` in the config). Token names follow the WebKrnl rule `group.name` in lower case.
+ * The module checks the set with `checkTokens` when it loads.
  *
  * @example
  * Example 1: Write the CSS of the tokens
@@ -50,15 +50,14 @@ checkTokens(DOCS_TOKENS);
  * @summary Writes the CSS of the liquid-glass extension: solid panels and no gradient when glass is off or not supported.
  *
  * @description
- * The panel tokens of the dark theme are translucent, and `glass.blur` blurs what is
- * behind them. This CSS points the panel tokens at their `-solid` tokens, sets the blur to
- * zero, and takes away the gradient of the page and the rim of the panels (Q-44). It does this
- * when:
+ * The panel tokens of the dark theme are translucent, and `glass.blur` blurs what is behind them.
+ * This CSS gives the panel tokens the values of their `-solid` tokens, and sets the blur to zero.
+ * It also removes the gradient of the page and the rim of the panels (Q-44). It does this when:
  *
- * - the root has `data-glass="off"`, the choice of the reader;
- * - the browser does not support `backdrop-filter`, so text stays readable (R-26);
- * - the browser shows forced colors, such as a contrast theme of Windows;
- * - the device asks for less transparency, and the reader did not turn the glass on.
+ * - The root has `data-glass="off"`, the choice of the reader.
+ * - The browser does not support `backdrop-filter`, so text stays readable (R-26).
+ * - The browser shows forced colors, such as a contrast theme of Windows.
+ * - The device asks for less transparency, and the reader did not turn the glass on.
  *
  * The rules do not name a theme, so they work in all four themes.
  *

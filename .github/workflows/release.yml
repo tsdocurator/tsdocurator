@@ -5,10 +5,10 @@
 #                            DEPLOY_DOCS is "true"
 #   gh workflow run          the registry that you name. A dry run by default.
 #
-# The jobs that publish packages have no token of yours. GitHub makes GITHUB_TOKEN for each run, npm
-# trusts this workflow file (trusted publishing), and JSR trusts this repository. npm knows the name
-# of the file, so do not rename it. notify.yml knows the name of the workflow and of the jobs, and
-# tells the owner how it went.
+# No job that publishes packages has a token of a person. GitHub makes GITHUB_TOKEN for each run,
+# npm trusts this workflow file (trusted publishing), and JSR trusts this repository. npm knows the
+# name of the file, so do not rename it. notify.yml knows the name of the workflow and of the jobs,
+# and sends the result.
 
 name: Release
 
@@ -163,7 +163,8 @@ jobs:
       # The checkout keeps only the commit of the tag. This brings the message of the tag back.
       - run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
       - run: node scripts/release-notes.ts "$TAG" > "$RUNNER_TEMP/notes.md"
-      # A second attempt of the job finds the release of the first one, and writes the notes again.
+      # The second run of a failed job finds the release of the first one, and writes the notes
+      # again.
       - name: Write the release
         run: |
           case "$TAG" in *-*) kind=--prerelease ;; *) kind=--prerelease=false ;; esac

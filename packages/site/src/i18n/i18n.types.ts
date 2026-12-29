@@ -21,7 +21,10 @@ export interface IContentEntry {
   readonly hash: string;
   /** The translation, as doc-comment text. Empty when nobody translated it yet. */
   readonly text: string;
-  /** `true` when the source changed after the translation; the site shows the source until a translator checks it. */
+  /**
+   * `true` when the source changed after the translation. The site then shows the source until a
+   * translator checks it.
+   */
   readonly stale?: boolean;
 }
 
@@ -63,8 +66,8 @@ export interface ITranslator {
   /** The direction of the text of the locale. */
   readonly direction: 'ltr' | 'rtl';
   /**
-   * Formats a UI message as HTML. The text of the message and the parameters are escaped;
-   * the HTML parameters go in as they are.
+   * Formats a UI message as HTML. The function escapes the text of the message and the parameters.
+   * The HTML parameters go in as they are.
    */
   readonly t: (
     key: string,
@@ -78,8 +81,8 @@ export interface ITranslator {
   /** Returns a comment with its parts translated, by the base of its keys, such as `sym:@fx/lib:Queue`. */
   readonly doc: (comment: IDocComment | undefined, base: string) => IDocComment | undefined;
   /**
-   * Returns the translation of a text part of a Markdown file, by the path of the file and
-   * the text of the part, or `undefined` when it has no current translation.
+   * Returns the translation of a text part of a Markdown file, or `undefined` when it has no
+   * current one. The parameters are the path of the file and the text of the part.
    */
   readonly markdown: (path: string, text: string) => string | undefined;
   /** Tells if inline nodes are a fallback to the source text: the site marks them. */

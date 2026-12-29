@@ -17,10 +17,9 @@ import type { ILoadedNews } from './news.types.ts';
  * @summary Loads a news feed from a web address or a file.
  *
  * @description
- * A source that starts with `http:` or `https:` is fetched, with a time limit. Any other
- * source is a file path. The function does not throw: when the feed cannot be read, it
- * returns no entries and a warning, so a build does not fail because a news server is
- * down.
+ * The function fetches a source that starts with `http:` or `https:`, with a time limit. Any other
+ * source is a file path. The function does not throw. When it cannot read the feed, it returns no
+ * entries and a warning, so a build does not fail for a news server.
  *
  * @example
  * Example 1: A feed on a server

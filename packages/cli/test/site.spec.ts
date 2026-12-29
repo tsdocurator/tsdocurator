@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestones M5.1 to M6: the static site of the pnpm fixture, its theme, and the `build` command.
+ * @summary End-to-end tests: the static site of the pnpm fixture, its theme, and the `build` command.
  * @author MathAid
  */
 

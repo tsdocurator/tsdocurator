@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary End-to-end tests of milestone M7: `i18n extract`, a build in English, French and Arabic, and a pseudo-locale that finds hard-coded UI text.
+ * @summary End-to-end tests: `i18n extract`, a build in English, French and Arabic, and a pseudo-locale that finds hard-coded UI text.
  * @author MathAid
  */
 

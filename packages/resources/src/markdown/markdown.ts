@@ -34,10 +34,10 @@ import type {
  * @summary Renders Markdown as the HTML of a page.
  *
  * @description
- * The function returns the HTML, the headings with their ids for the table of contents,
- * the text of the first `#` heading, and the `{@link}` targets that did not resolve. The
- * caller decides the addresses: `href` maps a local file to its page or its copy, and
- * `reference` maps a `{@link}` target to the page of the symbol.
+ * The function returns the HTML, the headings with their ids, the text of the first `#` heading,
+ * and the `{@link}` targets that did not resolve. The caller decides the addresses. `href` maps a
+ * local file to its page or its copy, and `reference` maps a `{@link}` target to the page of the
+ * symbol.
  *
  * @example
  * Example 1: A guide with its title shown by the page

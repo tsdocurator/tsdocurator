@@ -163,9 +163,9 @@ export interface ISiteProblems {
 /**
  * @summary Checks every relative link and anchor of the HTML files of a site, in memory.
  * @description
- * The function reads the `href` and `src` of each page, resolves them against the folder
- * of the page, and checks that the file is in the map and that a fragment names an `id`
- * of the target page. It skips web addresses.
+ * The function resolves the `href` and `src` of each page against the folder of the page. It checks
+ * that the file is in the map, and that a fragment names an `id` of the target page. It skips web
+ * addresses.
  * @param {ReadonlyMap<string, string>} files The files of the site, by path.
  * @param {ReadonlyMap<string, string>} [copies] The files that the build copies, by path. A link to one is good.
  * @returns {ISiteProblems} The broken links and the unlinked references.

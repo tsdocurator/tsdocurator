@@ -47,9 +47,9 @@ function accordionHtml(id: string, title: string, body: string): string {
  * @summary Writes the page of a module: its overview, the barrels it reaches, and the symbols that it exports, by kind.
  *
  * @description
- * The page of the root entry point of a project is also the project page, so it lists the
- * other entry points of the project too. A project with no root entry point gets a page
- * with only that list. The page of an application lists the modules of its folders.
+ * The page of the root entry point of a project is also the project page. So it also lists the
+ * other entry points of the project. A project with no root entry point gets a page with only that
+ * list. The page of an application lists the modules of its folders.
  *
  * A symbol has one page, in the module that a user imports it from. The other modules that
  * export it, such as the barrel of its folder, list it with a link to that page.

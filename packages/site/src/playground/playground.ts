@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The build side of the playground: which examples can run, on which runtimes, and with which packages (milestone M9.2).
+ * @summary The build side of the playground: which examples can run, on which runtimes, and with which packages.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid

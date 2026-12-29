@@ -41,7 +41,7 @@ export const ERROR_CODE = Object.freeze({
   UNKNOWN_RUNTIME: -32005,
   /** The environment is not prepared, or the server does not accept it. */
   UNKNOWN_ENVIRONMENT: -32006,
-  /** The environment could not be installed. */
+  /** The install of the environment failed. */
   ENVIRONMENT_FAILED: -32007,
   /** The source does not compile. `data.diagnostics` has the problems. */
   COMPILE_FAILED: -32008,
@@ -131,6 +131,6 @@ export const EXIT_REASON = Object.freeze({
   TIMEOUT: 'timeout',
   /** The output was larger than the limit, so the server ended the run. */
   OUTPUT_LIMIT: 'output-limit',
-  /** The server could not start the program. */
+  /** The server did not start the program. */
   FAILED: 'failed',
 } as const);

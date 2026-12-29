@@ -1,9 +1,9 @@
 /**
  * @fileoverview
- * @summary Makes the JSON Schemas of the documentation model, the config file and the runner protocol from their TypeScript types, or checks that they are up to date.
+ * @summary Makes the JSON Schemas of the model, the config file and the runner protocol from their
+ * TypeScript types, or checks them.
  * @description
- * Each schema is made from a TypeScript type, so the schema and the types cannot drift
- * apart (P-001, P-018):
+ * Each schema comes from a TypeScript type, so the two are always equal (P-001, P-018):
  *
  * | Type              | Source                                     | Schema                                               |
  * | ----------------- | ------------------------------------------ | ---------------------------------------------------- |

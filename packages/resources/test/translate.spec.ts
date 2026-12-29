@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of translated documents: the text parts, the marks of the parts with no translation, the HTML of a translation, and the ids of the headings.
+ * @summary Tests of translated documents. The tests cover the text parts, the marks of the parts
+ * with no translation, the HTML of a translation, and the ids of the headings.
  * @author MathAid
  */
 

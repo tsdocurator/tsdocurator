@@ -45,9 +45,9 @@ export function readJson(path: string): unknown {
 /**
  * @summary Finds the package manager of a root with a `workspaces` field.
  * @description
- * The `packageManager` field decides first. Then the lock files: a `yarn.lock` with
- * `__metadata` is Yarn 2 or later, another `yarn.lock` is Yarn 1, `.yarnrc.yml` is Yarn 2
- * or later, `bun.lock` or `bun.lockb` is Bun. Else npm.
+ * The `packageManager` field decides first. Then the lock files decide. A `yarn.lock` with
+ * `__metadata` is Yarn 2 or later, and another `yarn.lock` is Yarn 1. `.yarnrc.yml` is Yarn 2 or
+ * later. `bun.lock` or `bun.lockb` is Bun. In all other cases, the result is npm.
  * @param {string} root The root folder.
  * @param {unknown} manifest The parsed `package.json`.
  * @returns {string} The package manager.

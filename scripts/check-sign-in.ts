@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Checks the sign-in of a site in a real browser: the protected pages, the session, the search and the log-out (M10.3).
+ * @summary Checks the sign-in of a site in a real browser: the protected pages, the session, the search and the log-out.
  * @description
  * The script builds the pnpm fixture with protected parts, and starts two servers:
  *
@@ -12,9 +12,9 @@
  *   Chrome --> A: "Sign in to read this page" --> B: login --> B: the complete page
  * ```
  *
- * The way of the reader is in `sign-in-checks.ts`, because `check-apps.ts` does it on each
- * framework project too. This script also looks at the views (the locked page, the dialog, the
- * complete page and the landing page) at every size in every theme, with axe.
+ * The steps of the reader are in `sign-in-checks.ts`, because `check-apps.ts` does them on each
+ * framework project too. This script also checks four views with axe, at every size in every theme:
+ * the locked page, the dialog, the complete page and the landing page.
  *
  * ```bash
  * node scripts/check-sign-in.ts --out .sign-in-check

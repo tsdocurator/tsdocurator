@@ -2,10 +2,9 @@
  * @fileoverview
  * @summary Extracts one project: load its TypeScript, make its program, check it, read it.
  * @description
- * {@linkcode extractProject} runs steps 2 to 4 of the pipeline for one project and always
- * returns an {@linkcode IProjectExtraction}. A project that cannot load TypeScript or that
- * has compile errors gets the status `failed` with its problems, so one bad project does
- * not stop the others (A-03).
+ * {@linkcode extractProject} runs steps 2 to 4 of the pipeline for one project and always returns
+ * an {@linkcode IProjectExtraction}. A project with no TypeScript or with compile errors gets the
+ * status `failed` and its problems. So one bad project does not stop the others (A-03).
  *
  * ```text
  *   request --loadTypeScript--> ts --createProjectProgram--> program + errors

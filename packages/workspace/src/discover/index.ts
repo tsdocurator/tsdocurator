@@ -2,8 +2,7 @@
  * @fileoverview
  * @summary Finds the projects of a workspace, the config of each project, and its role.
  * @description
- * {@linkcode discoverWorkspace} is step 1 of the pipeline (section 5 of
- * `docs/ARCHITECTURE.md`):
+ * {@linkcode discoverWorkspace} is step 1 of the pipeline:
  *
  * ```text
  *   root --workspace hook--> globs --expand--> project folders

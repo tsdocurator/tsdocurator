@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of the version of a site with no version on the command line and in the config: the packages decide, and a private root does not (P-033).
+ * @summary Tests of the version of a site with no version on the command line and in the config.
+ * The packages give it, and a private root does not (P-033).
  * @author MathAid
  */
 

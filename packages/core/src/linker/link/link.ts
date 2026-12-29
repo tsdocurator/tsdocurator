@@ -198,10 +198,10 @@ interface IFound {
 /**
  * @summary Resolves a parsed reference with no help from the checker.
  * @description
- * With an import path, the linker finds the module in the module trees and the name in
- * its exports. With no import path, it tries, in order: a member of the current class,
- * the exports of the current file, a unique top-level name in the project, and a unique
- * top-level name in the workspace.
+ * With an import path, the linker finds the module in the module trees and the name in its exports.
+ * With no import path, it tries a member of the current class, and then the exports of the current
+ * file. Then it looks for a top-level name that only one symbol has, in the project and in the
+ * workspace.
  * @param {IState} state The link state.
  * @param {IReference} reference The parsed reference.
  * @param {IScope} scope Where the reference is.
@@ -346,9 +346,9 @@ function resolveLinks(
 /**
  * @summary Applies `{@inheritDoc}` and the Javadoc inheritance of a comment to every symbol.
  * @description
- * A symbol inherits when its comment has an `{@inheritDoc}` tag (block or inline), or
- * when it is a member with no comment that overrides or implements a documented member.
- * The source is the reference of the tag when it has one, else the overridden member.
+ * A symbol inherits when its comment has an `{@inheritDoc}` tag (block or inline). A member with no
+ * comment also inherits when it overrides or implements a documented member. The source is the
+ * reference of the tag when it has one, else the overridden member.
  * @param {IState} state The link state.
  */
 function inheritDocs(state: IState): void {
@@ -407,12 +407,11 @@ function inheritDocs(state: IState): void {
  * @summary Links the extractions and module trees of a workspace into one documentation model.
  *
  * @description
- * The function gives each documented symbol a reference at its page (the module and name
- * of its module tree), converts the provisional ids and paths of the extractions, resolves
- * every doc comment reference (with the result of the checker when there is one, else by
- * name), picks overloads, applies `{@inheritDoc}` and `@since`, and converts the module
- * trees. It collects every problem of the build in one list: compile errors, comment
- * problems, workspace problems and link problems.
+ * The function gives each documented symbol a reference at its page (the module and the name of its
+ * module tree). It converts the provisional ids and paths of the extractions, and the module trees.
+ * It resolves every reference of a doc comment, with the result of the checker or by name. It also
+ * picks overloads, and applies `{@inheritDoc}` and `@since`. It collects every problem of the build
+ * in one list: compile errors, comment problems, workspace problems and link problems.
  *
  * Projects that share a config share one extraction. Each one links only the symbols of
  * its own module tree.

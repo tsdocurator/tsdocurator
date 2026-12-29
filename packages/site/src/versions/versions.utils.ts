@@ -21,9 +21,9 @@ import type {
  * @summary Checks the name of a version folder.
  *
  * @description
- * The name is a part of every address of the version, and a folder on every file system. So
- * it can have only letters, digits, `.`, `_`, `+` and `-`, it starts with a letter or a digit,
- * and it does not end with a dot. `latest` and the files of the root are not free.
+ * The name is a part of every address of the version, and a folder on every file system. So it can
+ * have only letters, digits, `.`, `_`, `+` and `-`. It starts with a letter or a digit, and it does
+ * not end with a dot. `latest` and the files of the root are not free.
  *
  * @example
  * Example 1: A version
@@ -161,9 +161,9 @@ function newestFirst<T extends IVersionEntry>(entries: readonly T[]): T[] {
  * @summary Returns the version of the alias `latest`.
  *
  * @description
- * It is the release with the highest version, not the last one that was built: a fix for an
+ * It is the release with the highest version, not the release of the last build. So a fix for an
  * old line, such as `1.4.7`, does not hide `2.0.0`. A site with no release uses its newest
- * prerelease, and a site with only channels the channel with the last date.
+ * prerelease. A site with only channels uses the channel with the last date.
  *
  * @example
  * Example 1: A release wins over a newer prerelease
@@ -272,8 +272,8 @@ export function redirectHtml(from: string, to: string, was?: string): string {
 /**
  * @summary Lists the pages of an earlier build that a new build does not have.
  * @description
- * A page whose name differs from a new one only by its case is left out: on Windows and
- * macOS, its redirect would replace the new page.
+ * The function leaves out a page whose name differs from a new one only by its case. On Windows and
+ * macOS, its redirect replaces the new page.
  * @param {IVersionRecord | undefined} before The record of the earlier build of the folder.
  * @param {TVersionPages} pages The pages of the new build.
  * @returns {TVersionPages} The pages that need a redirect.

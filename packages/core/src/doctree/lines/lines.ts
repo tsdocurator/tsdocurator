@@ -39,7 +39,7 @@ interface IRawLine {
  * with the ` * ` prefix of each line removed, and a function that maps offsets. It returns
  * `undefined` when the part is not a doc comment, for example a `/* *\/` comment.
  *
- * The parser calls this function first. The extractor (milestone M2) gives it the whole
+ * The parser calls this function first. The extractor gives it the whole
  * source file and the offsets of one comment, so the ranges are offsets in the file.
  *
  * @example
@@ -103,7 +103,7 @@ export function stripComment(
         position += 1;
       }
     } else if (lines.length > 0) {
-      // Keep the white space of a line with no prefix; the common indentation goes later.
+      // Keep the white space of a line with no prefix. A later step removes the common indentation.
       position = lineStart;
     }
     lines.push({ text: source.slice(position, contentEnd), sourceStart: position, starred });

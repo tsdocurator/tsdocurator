@@ -54,9 +54,9 @@ export const EXTRA_ENTRIES: Readonly<Record<string, Readonly<Record<string, stri
 const JSR_RANGES: Readonly<Record<string, string>> = Object.freeze({ typescript: '^6.0.0' });
 
 /**
- * The packages that no file imports, but that a user must have: the code finds them by their name on
- * the disk, or they hold the types of another package. An `import` type at the end of a declaration
- * file tells JSR about them, and nothing runs.
+ * The packages that no file imports, but that a user must have. The code finds them by their name
+ * on the disk, or they have the types of another package. An `import` type at the end of a
+ * declaration file tells JSR about them, and nothing runs.
  */
 export const HIDDEN_IMPORTS: Readonly<
   Record<

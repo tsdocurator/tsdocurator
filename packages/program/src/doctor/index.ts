@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary Checks projects before a build and explains each problem: the library part of `tsdocurator doctor`.
  * @description
- * {@linkcode runDoctor} checks each project for the problems that stop its extraction, and
- * says what to change. In milestone M2 it checks:
+ * {@linkcode runDoctor} checks each project for the problems that stop its extraction, and says
+ * what to change. It checks:
  *
  * | Code              | Problem                                                     | Risk |
  * | ----------------- | ----------------------------------------------------------- | ---- |
@@ -12,8 +12,8 @@
  * | `compile-errors`  | The project has compile errors, so tsdocurator skips it        | R-57 |
  * | `ok`              | The project is ready                                        |      |
  *
- * The `tsdocurator doctor` command of the CLI package prints this report. Milestone M3 adds
- * the check of entry points that do not map back to source (R-55).
+ * The `tsdocurator doctor` command of the CLI package prints this report, and the problems of the
+ * workspace. One of them is an entry point that does not map back to source (R-55).
  *
  * @example
  * Check two projects

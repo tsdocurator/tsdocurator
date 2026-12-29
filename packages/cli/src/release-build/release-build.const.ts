@@ -13,7 +13,8 @@
 export const TIMEOUT = 15 * 60_000;
 
 /**
- * @summary The environment variables that a program needs to start, find its cache and show text. No other one passes.
+ * @summary The environment variables for the start of a program, its cache and its text. No other
+ * one passes.
  * @type {RegExp}
  */
 export const PLAIN_VARIABLES =

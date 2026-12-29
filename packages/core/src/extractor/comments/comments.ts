@@ -55,7 +55,8 @@ export function docOf(context: IContext, node: TS.Node): IDocComment | undefined
  * @summary Moves the text of an overview tag to the description, for a comment that describes a symbol, and reports the tag.
  * @description
  * A comment such as `@fileoverview A backend for files.` above a class is a mistake, because the
- * file has another comment for that. The pages have no place for the tag, so the text would be lost.
+ * file has another comment for that. The pages have no place for the tag, so the symbol gets the
+ * text.
  * @param {IContext} context The extraction state.
  * @param {IDocComment} doc The comment of a symbol.
  * @param {TS.SourceFile} file The file of the comment.
@@ -210,9 +211,9 @@ function addProblem(context: IContext, file: TS.SourceFile, diagnostic: IDocDiag
 /**
  * @summary Parses one doc comment of a file, keeps its problems, and records what the checker finds for its links.
  * @description
- * When the TypeScript node of the comment is given, the checker resolves each `{@link}`,
- * `{@linkcode}`, `{@linkplain}` and `@see` name of it, and the result is kept by source
- * offset for {@linkcode linksOf}.
+ * With the TypeScript node of the comment, the checker resolves each name of `{@link}`,
+ * `{@linkcode}`, `{@linkplain}` and `@see`. The function keeps the results by source offset, for
+ * {@linkcode linksOf}.
  * @param {IContext} context The extraction state.
  * @param {TS.SourceFile} file The file.
  * @param {number} start The offset of `/**`.
@@ -282,8 +283,8 @@ function recordCheckerLinks(context: IContext, file: TS.SourceFile, comment: TS.
 /**
  * @summary Lists the references of doc comments, with what the checker found for each one.
  * @description
- * A reference is an inline tag with the `reference` syntax that has content, such as
- * `{@link Foo}`, or a block tag with a parsed reference, such as `@see Foo`.
+ * A reference is an inline tag with content and the `reference` syntax, such as `{@link Foo}`. It
+ * is also a block tag with a parsed reference, such as `@see Foo`.
  * @param {IContext} context The extraction state.
  * @param {TS.SourceFile} file The file of the comments.
  * @param {ReadonlyArray<IDocComment | undefined>} docs The parsed comments.

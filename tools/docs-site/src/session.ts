@@ -78,7 +78,7 @@ export function randomText(): string {
  * @summary Makes the key of the signature.
  * @param {string | undefined} secret The setting `SESSION_KEY`.
  * @returns {Promise<CryptoKey>} The key.
- * @throws {SettingError} When the setting is missing or short, because anybody could guess it.
+ * @throws {SettingError} When the setting is missing or short, because anybody can guess it.
  */
 function keyOf(secret: string | undefined): Promise<CryptoKey> {
   if (secret === undefined || secret.length < KEY_LENGTH) {

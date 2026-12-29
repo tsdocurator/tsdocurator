@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Writes the "Examples" section of a module page, from the example files of its folder (milestone M8).
+ * @summary Writes the "Examples" section of a module page, from the example files of its folder.
  * @description
  * The plan gives each example file to a module page (`plan.examples`). The section shows the
  * files in path order, and each example as an accordion:

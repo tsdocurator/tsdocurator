@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The errors of the generated zone.
  * @description
- * Each error has a `name`, so a caller can find out what went wrong with no look at the message.
+ * Each error has a `name`, so a caller can identify it and does not read the message.
  * @author MathAid
  */
 

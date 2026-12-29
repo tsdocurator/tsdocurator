@@ -6,7 +6,7 @@ It checks a server against the runner protocol, one rule at a time, over each tr
 
 <!-- example id="runner-protocol/conformance" runtime="none" -->
 
-With no `rules`, it checks all of them. This server only says hello, so it does not keep the rule.
+With no `rules`, it checks all of them. This server sends the same text to each request, so it does not keep the rule.
 
 ```ts file=main.ts
 import { createServer } from 'node:http';

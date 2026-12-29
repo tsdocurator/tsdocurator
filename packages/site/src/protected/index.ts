@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Splits a model into its public part and its protected part, for a site with sign-in (M10.3).
+ * @summary Splits a model into its public part and its protected part, for a site with sign-in.
  * @description
  * The globs of `signIn.protect` name source files of the workspace. A build with sign-in makes
  * the site two times: one time from the whole model, and one time from the model that

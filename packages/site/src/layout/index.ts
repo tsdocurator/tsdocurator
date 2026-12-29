@@ -3,9 +3,8 @@
  * @summary The frame of each page: the header, the left panel, the main content and the footer.
  * @description
  * Each page module gives its content as an {@linkcode IShell}, and {@linkcode layout} makes one
- * complete HTML document with the anatomy of the design deck (`docs/DESIGN.md` section 3). The
- * documents are readable with no JavaScript (section 9.2 of `docs/ARCHITECTURE.md`). Every text
- * from the model is escaped.
+ * complete HTML document with the anatomy of the design deck. The documents are readable with no
+ * JavaScript. Every text from the model is escaped.
  *
  * ```text
  *   <header>  menu (phone), logo and site name

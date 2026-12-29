@@ -4,7 +4,7 @@
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
-It is a dev tool with a library at its core. Like `ffmpeg` is a CLI over the `libav*` libraries, and like the `javadoc` command sits on the `jdk.javadoc` module and its `jdk.javadoc.doclet` package, the `tsdocurator` CLI is a thin layer over libraries you can use on their own: read a project's doc comments, types, modules and framework surfaces as a typed, serializable model, and use it in a linter, an IDE plugin, a code generator or your own renderer.
+The `tsdocurator` command is a small program over a set of libraries, and you can use each library alone. The libraries read the doc comments, the types and the modules of a project. They give you a typed model that you can save as JSON. Use the model in a linter, an IDE plugin, a code generator or your own renderer.
 
 ```ts
 import { createModel } from '@tsdocurator/cli';
@@ -17,30 +17,30 @@ for (const symbol of Object.values(model.symbols)) {
 
 ## How it reads code
 
-tsdocurator is **program-first**, like TypeDoc: it creates one TypeScript program per project with the project's own TypeScript compiler API, and reads every symbol, type and link from the checker that type-checks the project. A project with compile errors is not documented. Its design follows **Javadoc**: the element and doc-tree models, doclets, taglets, doclint and the `Class#member(Type)` reference syntax.
+tsdocurator reads the code through the compiler, as TypeDoc does. For each project, it makes one TypeScript program with the TypeScript of the project. It reads each symbol, type and link from the checker of that program. It does not document a project with compile errors.
 
 ## What it documents
 
-- **Libraries** (`packages/`, `modules/`): the public API, following `exports` entry points and the barrel files (`index.ts`) in subdirectories.
-- **Applications** (`apps/`, `app/`): their source by folder now, with no config changes; components, HTTP endpoints (including OpenAPI), routes and commands after alpha, through plugins.
-- **Resources:** READMEs, architecture notes, plans, roadmaps, milestones, conventions, tutorials, with their images and videos.
+- **Libraries** (`packages/`, `modules/`): the public API. tsdocurator follows the entry points in `exports` and the barrel files (`index.ts`) of the folders.
+- **Applications** (`apps/`, `app/`): the source by folder, with no change of the config. Components, HTTP endpoints (with OpenAPI), routes and commands come after alpha, through plugins.
+- **Resources:** READMEs, guides, plans, conventions and other Markdown files, with their images and videos.
 
 ## What it generates
 
-By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (one HTML file per page), like Javadoc's HTML output. It has:
+By default, tsdocurator makes a **static site** of plain HTML, CSS and JavaScript, with one HTML file for each page, as Javadoc does. The site has:
 
-- API pages, hierarchy and "Use" pages, an A–Z index and a deprecated list
-- Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
+- API pages, a class hierarchy, "Use" pages, an A–Z index and a list of deprecated symbols
+- The examples, as source. With a runner server of your own, a reader can change an example and run it
 - A copy button on each block of code and each signature
-- Internationalization and localization of all text, with ICU messages
-- Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: light, dark or system colors, high contrast, liquid glass, text size, accent and more
-- Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags.
-- A landing page of your own, and a sign-in for the pages that are not public. A server that you supply gives those pages, only to a reader with a valid token
-- Plumbing from [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
+- Translations of all text, with ICU messages
+- A design system that you can replace: fonts, colors, icons and animations. A reader can set the colors (light, dark or system), high contrast, liquid glass, the text size, the accent and more
+- Search, and the docs of each version with a version picker. A command builds the docs of past releases from their git tags
+- A landing page of your own, and a sign-in for the pages that are not public. A server of your own gives those pages, only to a reader with a valid token
+- Browser modules of [WebKrnl](https://github.com/tonyoruovo/WebKrnl)
 
-It can also create a **separate framework project** (Vue, React, Svelte, Astro, Angular or plain TypeScript) that you edit and build yourself into a single-page app. SSR and prerender plugins are possible for both.
+tsdocurator can also write a **framework project** (Vue, React, Svelte, Astro, Angular or plain TypeScript). You change its code, and build it into a single-page app.
 
-The visual design is in the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc), summarized in [`docs/DESIGN.md`](docs/DESIGN.md).
+[`docs/DESIGN.md`](docs/DESIGN.md) describes the visual design. Its source is the [design deck](https://claude.ai/artifact/EKHP32qqxau9XEgTLbToGc).
 
 ## Start here
 
@@ -96,7 +96,7 @@ pnpm check
 
 Run tsdocurator on a workspace with `pnpm tsdocurator json <root>`, `pnpm tsdocurator lint <root>` or `pnpm tsdocurator doctor <root>` (see [`packages/cli/README.md`](packages/cli/README.md)).
 
-`pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that tsdocurator uses. The fixture check skips the package managers that are not installed; see [`fixtures/README.md`](fixtures/README.md).
+`pnpm typecheck` uses TypeScript 7 (`tsc`). `pnpm typecheck:ts6` uses TypeScript 6 (`tsc6`), the version with the compiler API that tsdocurator uses. The fixture check skips the package managers that are not installed. See [`fixtures/README.md`](fixtures/README.md).
 
 ## License
 

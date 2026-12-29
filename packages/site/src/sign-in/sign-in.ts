@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The generator side of the sign-in: the public page of a protected page, and the addresses that need a token (M10.3).
+ * @summary The generator side of the sign-in: the public page of a protected page, and the addresses that need a token.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid

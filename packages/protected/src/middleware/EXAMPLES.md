@@ -6,7 +6,7 @@ A handler for `node:http` that gives the files of a folder only to a reader with
 
 <!-- example id="protected/middleware" runtime="none" -->
 
-`verify` finds the reader of a token, for example with the public key of your identity provider. `allow` decides which files this reader can have.
+`verify` finds the reader of a token, for example with the public key of your identity server. `allow` decides which files this reader can have.
 
 ```ts file=main.ts
 import { createServer } from 'node:http';

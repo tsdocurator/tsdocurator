@@ -17,11 +17,11 @@ import { at, isPublic } from './lint.utils.ts';
  * @summary Runs the lint rules on a linked model.
  *
  * @description
- * The function reads each symbol of the model and returns one diagnostic for each problem
- * in the table of this file, in the order of the symbols. It does not change the model.
+ * The function reads each symbol of the model. It returns one diagnostic for each problem in the
+ * table of this file, in the order of the symbols. It does not change the model.
  *
- * `tsdocurator lint` prints these diagnostics with the diagnostics of the model, and exits
- * with code 1 when one of them is an error (or a warning, with `--strict`).
+ * `tsdocurator lint` prints these diagnostics with the diagnostics of the model. It exits with code
+ * 1 for an error, or for a warning with `--strict`.
  *
  * @example
  * Example 1: Count the missing comments

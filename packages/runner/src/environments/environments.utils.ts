@@ -7,7 +7,8 @@
  */
 
 /**
- * @summary Removes the packages of the workspace from a manifest: they come from the source, and a registry may not have them.
+ * @summary Removes the packages of the workspace from a manifest. They come from the source, and a
+ * registry does not always have them.
  * @param {string} manifest The text of the manifest.
  * @param {ReadonlySet<string>} local The names of the packages of the workspace.
  * @returns {string} The text of the manifest to install.

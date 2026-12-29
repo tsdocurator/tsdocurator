@@ -2,9 +2,8 @@
  * @fileoverview
  * @summary Builds the module tree of one project: module records, the Imports and Files views, and the page of each symbol.
  * @description
- * {@linkcode buildModuleTree} implements section 6.3 of `docs/ARCHITECTURE.md` (P-024). It
- * gets a project of the workspace and the extraction of its config, and reads only the
- * files in the folder of the project:
+ * {@linkcode buildModuleTree} makes the module tree (P-024). It gets a project of the workspace and
+ * the extraction of its config, and reads only the files in the folder of the project:
  *
  * ```text
  *   entry points (exports) --re-exports--> barrels --re-exports--> ...      Imports view

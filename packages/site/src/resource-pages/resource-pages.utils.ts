@@ -66,7 +66,7 @@ export function isFallback(out: IRenderedMarkdown): boolean {
 /**
  * @summary Groups the resources by folder, in path order, for the sidebar and the list page.
  * @param {ISiteContext} site The site.
- * @returns {Map<string, IResourcePage[]>} The pages, by folder; the root folder is `''`.
+ * @returns {Map<string, IResourcePage[]>} The pages, by folder. The root folder is `''`.
  */
 export function byFolder(site: ISiteContext): Map<string, IResourcePage[]> {
   const groups = new Map<string, IResourcePage[]>();

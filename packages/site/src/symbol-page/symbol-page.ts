@@ -422,11 +422,11 @@ function usesLinkHtml(
  * @summary Writes the page of a top-level symbol and its members.
  *
  * @description
- * The page has the kind, the title row (the kind icon, with the type-parameter icon
- * stacked on it for a generic symbol, the name and the badges), then the details of the
- * symbol, the other places that export it, its source place, and its members in groups
- * (constructors, properties, accessors, methods, and the members of an enum or a
- * namespace). The sidebar shows the symbols of the same module and marks this one.
+ * The page has the kind, and the title row with the icon, the name and the badges. A generic symbol
+ * also has the icon of a type parameter. Then come the details of the symbol, the other places that
+ * export it, and its place in the source. The members are in groups: constructors, properties,
+ * accessors, methods, and the members of an enum or a namespace. The sidebar shows the symbols of
+ * the same module and marks this one.
  *
  * @example
  * Example 1: Write a class page

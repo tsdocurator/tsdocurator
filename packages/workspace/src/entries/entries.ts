@@ -133,14 +133,13 @@ function candidateBases(target: string, layout: ICompilerLayout, sourceRoot: str
  * @summary Turns the `exports` map of a package into entry points mapped to source files.
  *
  * @description
- * For each subpath of `exports` (or of `types`, `module` and `main`), the function lists
- * the targets in the order of `conditions`, and maps each target to a file of `files`:
- * the target itself, or the target with its output folder replaced by the source folder,
- * with each source extension. The first target that maps gives the entry point. A
- * wildcard subpath gives one entry point for each file that its pattern matches. Subpaths
- * that end with `.json`, `null` targets, and wildcard targets with no code extension
- * (asset folders such as `./fixtures/*`) that match nothing are skipped. A subpath that maps to no file
- * gets an `unmapped-entry` problem with the targets that were tried.
+ * The function reads each subpath of `exports` (or of `types`, `module` and `main`). It lists the
+ * targets in the order of `conditions`, and maps each target to a file of `files`. That file is the
+ * target, or the same path in the source folder with a source extension. The first target that maps
+ * gives the entry point. A wildcard subpath gives one entry point for each file that its pattern
+ * matches. The function skips subpaths that end with `.json`, and `null` targets. It also skips a
+ * wildcard target with no code extension that matches nothing, such as the asset folder
+ * `./fixtures/*`. A subpath that maps to no file gets an `unmapped-entry` problem with its targets.
  *
  * @example
  * Example 1: Built targets and a source root

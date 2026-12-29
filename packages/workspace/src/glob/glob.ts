@@ -22,10 +22,10 @@ const MAX_DEPTH = 8;
  * @summary Finds the folders with a `package.json` that workspace globs name.
  *
  * @description
- * The function walks the folders under `root` and keeps each one whose path matches a
- * glob with no `!` and matches no glob with a `!`, and that has a `package.json`. It
- * returns the paths relative to `root`, with `/` separators, sorted. The glob `.` or an
- * empty glob names the root itself, which gives the path `''`.
+ * The function walks the folders under `root`. It keeps a folder with a `package.json` when its
+ * path matches a glob with no `!`, and matches no glob with a `!`. It returns the paths relative to
+ * `root`, with `/` separators, sorted. The glob `.` or an empty glob names the root itself, which
+ * gives the path `''`.
  *
  * @example
  * Example 1: Libraries and applications

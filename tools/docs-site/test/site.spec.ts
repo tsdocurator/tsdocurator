@@ -230,7 +230,7 @@ describe('The session', () => {
     expect((await ask('/auth/session')).status).toBe(401);
   });
 
-  it('ends after 7 days, and when the owner removes the reader', async () => {
+  it('ends after 7 days, and when the reader is not on the list', async () => {
     const headers = { cookie: cookies(await signIn()) };
     expect((await ask('/auth/session', { headers }, { ...ENV, READERS: '17' })).status).toBe(401);
     vi.setSystemTime(NOW + 604_801_000);

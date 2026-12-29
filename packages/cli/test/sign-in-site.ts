@@ -13,8 +13,8 @@
  *   docs/sign-in.js                 the handlers
  * ```
  *
- * {@linkcode identityServer} is the other side of the handlers: it gives a token for a name and
- * a password, and keeps the session in an HttpOnly cookie.
+ * {@linkcode identityServer} is the other side of the handlers. It gives a token for a name and a
+ * password, and keeps the session in an HttpOnly cookie.
  * @author MathAid
  */
 

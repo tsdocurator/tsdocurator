@@ -12,10 +12,9 @@ import type { RESOURCE_TYPE } from './resources.const.ts';
 /**
  * @summary The layout of a resource page, from the `type` of its front matter or from its file name.
  * @description
- * `document` is the default. The others add to it: `architecture`, `conventions` and
- * `guide` number their sections; `plan`, `roadmap` and `milestones` show the status of
- * each section; `tutorial` shows numbered steps; `changelog` shows one entry for each
- * version.
+ * `document` is the default. The others add to it. `architecture`, `conventions` and `guide` number
+ * their sections. `plan`, `roadmap` and `milestones` show the status of each section. `tutorial`
+ * shows numbered steps. `changelog` shows one entry for each version.
  * @public
  */
 export type TResourceType = (typeof RESOURCE_TYPE)[keyof typeof RESOURCE_TYPE];
@@ -83,7 +82,7 @@ export interface ILandingText {
 }
 
 /**
- * @summary The landing page of the site: a file of the workspace that the overview shows in place of the README (M10.3).
+ * @summary The landing page of the site: a file of the workspace that the overview shows in place of the README.
  * @public
  */
 export interface ILandingFile extends ILandingText {

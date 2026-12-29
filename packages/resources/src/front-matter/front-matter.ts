@@ -46,10 +46,10 @@ function toJson(value: unknown): TJsonValue | undefined {
  * @summary Splits a Markdown file into its front matter and its body.
  *
  * @description
- * The front matter starts on the first line with `---` and ends at the next line that is
- * `---` or `...`. A byte order mark before it is removed. With no front matter, the whole
- * text is the body. A front matter that is not valid YAML, or that is not a map, gives an
- * empty `meta` and a `problem`; the body still starts after it.
+ * The front matter starts on the first line with `---` and ends at the next line that is `---` or
+ * `...`. The function removes a byte order mark before it. With no front matter, the whole text is
+ * the body. A front matter that is not valid YAML, or that is not a map, gives an empty `meta` and
+ * a `problem`. The body still starts after it.
  *
  * @example
  * Example 1: A file with front matter

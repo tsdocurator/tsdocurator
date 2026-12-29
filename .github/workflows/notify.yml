@@ -1,4 +1,4 @@
-# Tells the owner how a run went: a summary in Telegram, and the details in Zulip.
+# Sends the result of a run: a summary to Telegram, and the details to Zulip.
 #
 #   a build of main, a release, a deploy of the docs     passed or failed
 #   gh workflow run notify.yml -f run=<id>               the messages of an old run, for a test

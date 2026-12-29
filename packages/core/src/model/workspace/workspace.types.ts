@@ -33,9 +33,9 @@ export type TProjectRole = (typeof PROJECT_ROLE)[keyof typeof PROJECT_ROLE];
 /**
  * @summary Where the role of a project came from.
  * @description
- * In order of precedence: `config` (the `workspace.roles` key), `plugin` (a workspace
- * plugin, such as the Nx `projectType`), `folder` (the folder convention) and `manifest`
- * (hints in `package.json`).
+ * The first source with an answer wins. The order is `config` (the `workspace.roles` key), `plugin`
+ * (a workspace plugin, such as the Nx `projectType`), `folder` (the name of the folder) and
+ * `manifest` (hints in `package.json`).
  * @public
  */
 export type TRoleSource = 'config' | 'plugin' | 'folder' | 'manifest';
@@ -91,7 +91,7 @@ export interface IProjectInfo {
  * | ------------------ | ----------------------------------------------------------------------- |
  * | `no-manifest`      | A workspace folder has no readable `package.json`                       |
  * | `no-config`        | No `tsconfig.json` or `jsconfig.json` covers the project                 |
- * | `pnp-resolution`   | Yarn Plug'n'Play: imports between packages may not resolve (R-03)      |
+ * | `pnp-resolution` | Yarn Plug'n'Play: an import of another package can have no target (R-03) |
  * | `unmapped-entry`   | An `exports` target does not map back to a source file (R-55)          |
  * | `no-entry-points`  | A library has no entry point                                            |
  * | `export-conflict`  | Two `export *` export the same name, and TypeScript drops it (R-04)     |

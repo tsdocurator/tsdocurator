@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The errors of the TypeScript of a project.
  * @description
- * Each error has a `name`, so a caller can find out what went wrong with no look at the message.
+ * Each error has a `name`, so a caller can identify it and does not read the message.
  * @author MathAid
  */
 
@@ -12,8 +12,8 @@ import type { TTypeScriptLoadErrorCode } from './typescript.types.ts';
  * @summary The error that {@linkcode loadTypeScript} throws.
  *
  * @description
- * The message tells the user what to change: install TypeScript in the project, or name a
- * TypeScript with the compiler API in the `typescript` key of the config.
+ * The message tells the user what to do. One way is to install TypeScript in the project. The other
+ * way is to name a TypeScript with the compiler API in the `typescript` key of the config.
  *
  * @example
  * Example 1: Report the error of one project and continue

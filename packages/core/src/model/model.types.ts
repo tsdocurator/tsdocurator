@@ -2,11 +2,10 @@
  * @fileoverview
  * @summary The types of the extracted model: symbols, signatures, decorators, modules and projects.
  * @description
- * The extractor (milestone M2) reads one TypeScript program and writes an
- * {@linkcode IProjectExtraction}: the modules of the project, the symbols they declare, and
- * the problems it found. This is the tsdocurator equivalent of the Javadoc
- * `javax.lang.model.element` API. All values are plain data, so a worker can send them and
- * a file can store them.
+ * The extractor reads one TypeScript program and writes an {@linkcode IProjectExtraction}. It has
+ * the modules of the project, their symbols, and the problems. In Javadoc,
+ * `javax.lang.model.element` has this role. All values are plain data, so a worker can send them
+ * and a file can store them.
  *
  * ```text
  *   IProjectExtraction
@@ -17,16 +16,14 @@
  *       +-- kind, modifiers, signatures, type, members, decorators, doc, source
  * ```
  *
- * Symbol ids in M2 are provisional: the module part is the path of the source file. The
- * linker (milestone M4) gives each symbol its final id at its canonical import path.
+ * The symbol ids are provisional here. Their module part is the path of the source file. The linker
+ * gives each symbol its final id at its canonical import path.
  *
  * @example
  * Read the classes of a project
  * ```ts
  * const classes = Object.values(extraction.symbols).filter((symbol) => symbol.kind === 'class');
  * ```
- *
- * @see [Section 7: The model](/docs/ARCHITECTURE.md)
  * @author MathAid
  */
 
@@ -34,11 +31,11 @@ import type { IDocComment, IDocDiagnostic } from '../doctree/doctree.types.ts';
 import type { SYMBOL_KIND, MODIFIER, SEVERITY } from './model.const.ts';
 
 /**
- * @summary The id of a symbol, in the reference form of section 7.1 of the architecture.
+ * @summary The id of a symbol, in the Javadoc form of a reference.
  * @description
- * In milestone M2 the module part is the path of the declaring file, relative to the
- * project, for example `src/collections/priority-queue.ts:PriorityQueue#enqueue`. Instance
- * members follow `#`. Static members, namespace members and enum members follow `.`.
+ * The module part is the path of the declaring file, relative to the project, for example
+ * `src/collections/priority-queue.ts:PriorityQueue#enqueue`. Instance members follow `#`. Static
+ * members, namespace members and enum members follow `.`.
  * @public
  */
 export type TSymbolId = string;
@@ -46,11 +43,10 @@ export type TSymbolId = string;
 /**
  * @summary The kind of a symbol, from the symbol legend of the design.
  * @description
- * The extractor makes all kinds except `package`, `module-ts`, `module-js`, `directory`
- * and `keyword`: the module tree (milestone M3) makes the first four, and the site uses
- * `keyword` for keywords in code. A type alias of a union is a `union`, and a type alias
- * of an object type is an `object`. A variable with an array value is an `array`, and a
- * variable with an object value is an `object`.
+ * The extractor makes all kinds except `package`, `module-ts`, `module-js`, `directory` and
+ * `keyword`. The module tree makes the first four, and the site uses `keyword` for keywords in
+ * code. A type alias of a union is a `union`, and a type alias of an object type is an `object`. A
+ * variable with an array value is an `array`, and a variable with an object value is an `object`.
  * @public
  */
 export type TSymbolKind = (typeof SYMBOL_KIND)[keyof typeof SYMBOL_KIND];
@@ -67,7 +63,8 @@ export type TModifier = (typeof MODIFIER)[keyof typeof MODIFIER];
 
 /**
  * @summary The severity of a diagnostic.
- * @description `info` is a suggestion.
+ * @description
+ * `info` is a suggestion.
  * @public
  */
 export type TSeverity = (typeof SEVERITY)[keyof typeof SEVERITY];
@@ -122,10 +119,10 @@ export interface ITypeReference {
 /**
  * @summary One reference in a doc comment, such as the target of `{@link}` or `@see`, with what the checker found.
  * @description
- * The extractor lists every reference of the doc comments of a symbol or a module. `at`
- * is the source offset of the tag, which is also the `range.start` of the inline or block
- * tag node, so a page can find the node. When the checker resolves the reference,
- * `target` (a project symbol) or `external` is set. The linker resolves the others.
+ * The extractor lists every reference of the doc comments of a symbol or a module. `at` is the
+ * source offset of the tag. It is equal to the `range.start` of the tag node, so a page can find
+ * the node. When the checker resolves the reference, `target` (a project symbol) or `external` is
+ * set. The linker resolves the others.
  * @public
  */
 export interface ILinkResolution {
@@ -327,7 +324,7 @@ export interface IExportEntry {
 /**
  * @summary One re-export statement of a module, as written.
  * @description
- * The module tree (milestone M3) uses these statements to find barrels. `names` is empty
+ * The module tree uses these statements to find barrels. `names` is empty
  * for `export * from`. `namespace` is set for `export * as name from`.
  * @public
  */
@@ -454,7 +451,7 @@ export interface IProjectExtraction {
   readonly modules: readonly IModuleExtraction[];
   /** The symbols, by id. */
   readonly symbols: Readonly<Record<TSymbolId, ITypeData>>;
-  /** The folders of the compiler options, to map built entry points back to source (milestone M3). */
+  /** The folders of the compiler options, to map built entry points back to source. */
   readonly layout: ICompilerLayout;
 }
 

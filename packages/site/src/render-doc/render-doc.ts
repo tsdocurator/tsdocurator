@@ -73,10 +73,9 @@ function markdownOf(
  * @summary Writes inline nodes as HTML, with their Markdown.
  *
  * @description
- * The result has one block element for each block of the text: `<p>`, `<ul>`, `<table>` and
- * so on. When the nodes are the source text in place of a missing translation, each block
- * has the language and the direction of the source, for screen readers, fonts and layout,
- * and a note.
+ * The result has one block element for each block of the text: `<p>`, `<ul>`, `<table>` and so on.
+ * When the nodes are the source text in place of a missing translation, each block has a note, and
+ * the language and the direction of the source. Screen readers, fonts and the layout use them.
  *
  * @example
  * Example 1: A comment with a list
@@ -178,8 +177,8 @@ let standardNames: ReadonlySet<string> | undefined;
  * @summary Tells if the pages show the text of a tag under the name of the tag.
  *
  * @description
- * These are the tags of the project, from its `tsdoc.json` or from a plugin, the tags that
- * nobody defined, and some standard tags such as `@todo`.
+ * These are the tags of the project (from its `tsdoc.json` or from a plugin), the tags that nobody
+ * defined, and some standard tags such as `@todo`.
  *
  * @example
  * Example 1: A tag of the project
@@ -256,8 +255,8 @@ export function shortSummaryHtml(doc: IDocComment | undefined, context: IRenderC
 /**
  * @summary Writes the description of a comment: the `@description` blocks and the `@remarks` blocks.
  * @description
- * When a comment has a body and a `@summary` too, the body is the summary of the page, and the
- * text of the tag is the start of the description.
+ * When a comment has a body and a `@summary`, the body is the summary of the page. The text of the
+ * tag is the start of the description.
  * @param {IDocComment | undefined} doc The comment.
  * @param {IRenderContext} context The link context.
  * @returns {string} The HTML, or `''`.
@@ -277,8 +276,8 @@ export function descriptionHtml(doc: IDocComment | undefined, context: IRenderCo
  * @summary Writes a type text with links on the names that the model resolved.
  *
  * @description
- * The text is split at the references of the type. Each reference with a page becomes a
- * link; the rest is escaped text. The result has no element around it.
+ * The function splits the text at the references of the type. Each reference with a page becomes a
+ * link, and the rest is escaped text. The result has no element around it.
  *
  * @example
  * Example 1: A generic type
@@ -322,10 +321,9 @@ export function typeHtml(
  * @summary Writes the first paragraph of the summary of a comment as plain text, for a hover card.
  *
  * @description
- * The function reads the body, else the `@summary` block, like `summaryHtml`. It keeps
- * text, code spans and the labels of inline tags, removes the marks of Markdown, leaves out
- * code fences, joins the lines and stops at the first empty line. A text longer than `limit`
- * ends with `…`.
+ * The function reads the body, else the `@summary` block, like `summaryHtml`. It keeps text, code
+ * spans and the labels of inline tags. It removes the marks of Markdown and the code fences. It
+ * joins the lines, and stops at the first empty line. A text longer than `limit` ends with `…`.
  *
  * @example
  * Example 1: A summary with a link

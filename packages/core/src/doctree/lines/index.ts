@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary Removes the comment delimiters and line prefixes, and maps offsets back to the source.
  * @description
- * A doc comment in the source has delimiters and a ` * ` prefix on each line. The parser
- * reads the text without them. This file makes that text and a function that maps each
- * offset of the text back to an offset in the source, so every node gets a source range.
+ * A doc comment in the source has delimiters and a ` * ` prefix on each line. The parser reads the
+ * text without them. This file makes that text. It also makes a function that maps each offset of
+ * the text back to an offset in the source, so every node gets a source range.
  *
  * ```text
  *   source:   /**\n   * First line.\n   *   indented\n   *\/

@@ -23,11 +23,11 @@ import { add, headRef } from './relations.utils.ts';
  * @summary Finds the hierarchy and the uses of the symbols of the site.
  *
  * @description
- * The function reads every symbol that the site shows: top-level symbols with a page and
- * their members that are not private. For a class or an interface it reads the heritage;
- * for every symbol it reads the type texts of its signatures, its type and its heritage,
- * and records a use for each top-level symbol with a page that a text names. A symbol does
- * not use itself, and one symbol records one use of each kind of a type.
+ * The function reads every symbol that the site shows. These are the top-level symbols with a page,
+ * and their members that are not private. It reads the heritage of each class and interface. For
+ * every symbol, it reads the type texts of the signatures, the type and the heritage. It records a
+ * use for each top-level symbol with a page that a text names. A symbol does not use itself, and
+ * one symbol records one use of each kind of a type.
  *
  * @example
  * Example 1: The interfaces that a class implements

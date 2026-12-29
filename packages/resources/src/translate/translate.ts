@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Splits a Markdown document into its text parts, and puts the translations of the parts in place (milestone M8.3).
+ * @summary Splits a Markdown document into its text parts, and puts the translations of the parts in place.
  * @description
  * The overview of the module is in `index.ts`.
  * @author MathAid
@@ -243,7 +243,7 @@ function translatedTokens(text: string, env: IRenderEnv): Token[] {
     }
   }
   if (!closed || open.length > 0) {
-    // An element that stays open would change the look of the text after this part.
+    // An element that stays open changes the look of the text after this part.
     for (const token of tokens) {
       token.type = token.type === TOKEN_TYPE.HTML_INLINE ? TOKEN_TYPE.TEXT : token.type;
     }
@@ -359,9 +359,9 @@ export function translateTokens(
  *
  * @description
  * A link to `GUIDE.md#install` must work in every language. When the translation has the same
- * headings, by number and level, each heading takes the id of the source, and the renderer
- * adds the id of the translated text beside it. When the headings differ, the translation
- * keeps its own ids.
+ * number of headings with the same levels, each heading takes the id of the source. The renderer
+ * adds the id of the translated text beside it. When the headings differ, the translation keeps its
+ * own ids.
  *
  * @example
  * Example 1: Before the render of a translation

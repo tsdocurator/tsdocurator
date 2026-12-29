@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary The versions of a site: the record of each version folder, the list of the root, the order of the versions and the redirects.
  * @description
- * A build makes one version and knows the others from the output folder (A-27). Each version
- * folder describes itself in `data/version.json`, so the list of the site is a function of
- * the folders that are there. Nothing else has to stay in step:
+ * A build makes one version and knows the others from the output folder (A-27). Each version folder
+ * describes itself in `data/version.json`, so the list of the site comes only from the folders that
+ * are there:
  *
  * ```text
  *   <out>/1.0.0/data/version.json  --+

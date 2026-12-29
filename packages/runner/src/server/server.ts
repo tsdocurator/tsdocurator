@@ -53,7 +53,8 @@ import { hostName, isLoopback } from './server.utils.ts';
  * @param {IRunnerOptions} [options] The options.
  * @returns {Promise<IRunningRunner>} The server, when it listens.
  *
- * @throws {TypeError} When an origin of the options is not an origin, or when the sandbox page has the host name of the runner or of a site.
+ * @throws {TypeError} When an origin of the options is not correct. Also when the sandbox page has
+ * the host name of the runner or of a site.
  * @throws {NodeMissingError} When there is no Node.js that takes the rights of a program away.
  * @throws {Error} When the port is taken, or when a manifest cannot be read: the error of the system.
  *

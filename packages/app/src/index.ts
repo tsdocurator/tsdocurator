@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The public entry point of `@tsdocurator/app`: framework projects that show the docs in a single-page app.
  * @description
- * A framework project is a project of the user (section 18 of `docs/ARCHITECTURE.md`).
+ * A framework project is a project of the user.
  * {@linkcode createApp} writes it one time. After that, {@linkcode writeZone} writes only the generated zone.
  * {@linkcode upgradeApp} brings the changes of a newer template, and keeps the changes of the user:
  *

@@ -23,9 +23,9 @@ export function isMarkdown(path: string): boolean {
  * @summary Tells if a file can hold a secret, by its name.
  *
  * @description
- * The names are `.env` and `.env.*`, keys and certificates (`.pem`, `.key`, `.p12`,
- * `.pfx`, `.jks`, `.keystore`, `.kdbx`), SSH keys (`id_rsa`, `id_ed25519` and the others,
- * with or without `.pub`), and `.npmrc` and `.netrc`, which can hold tokens.
+ * These files can hold secrets: `.env` and `.env.*`, keys and certificates (`.pem`, `.key`, `.p12`,
+ * `.pfx`, `.jks`, `.keystore`, `.kdbx`), SSH keys (`id_rsa`, `id_ed25519` and the others, with or
+ * without `.pub`), `.npmrc` and `.netrc`.
  *
  * @example
  * Example 1: A key is a secret

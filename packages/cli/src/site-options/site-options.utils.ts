@@ -128,7 +128,8 @@ export function landingOf(loaded: ILoadedConfig): ILandingOptions | undefined {
  * @param {ILoadedConfig} loaded The loaded config.
  * @param {string} out The output folder of a static site, or the folder of a framework project, as an absolute path. All of it can be on a public web server.
  * @returns {string | undefined} The absolute path, or `undefined` for a site with no sign-in.
- * @throws {ConfigError} When one folder is in the other one, because a web server would give the protected pages to everybody.
+ * @throws {ConfigError} When one folder is in the other one, because a web server then gives the
+ * protected pages to everybody.
  * @internal
  */
 export function protectedFolder(loaded: ILoadedConfig, out: string): string | undefined {
@@ -151,7 +152,9 @@ export function protectedFolder(loaded: ILoadedConfig, out: string): string | un
 
 /**
  * @summary Returns the folder that keeps the facts of the past releases, `releases.json`.
- * @description The notes of the releases are content. So a site that is all protected keeps them with the protected pages.
+ * @description
+ * The notes of the releases are content. So a site that is all protected keeps them with the
+ * protected pages.
  * @param {ILoadedConfig} loaded The loaded config.
  * @param {string} out The folder of the public pages, as an absolute path.
  * @param {string} [closed] The folder of the protected pages, from {@linkcode protectedFolder}.

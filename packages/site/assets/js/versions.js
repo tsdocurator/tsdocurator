@@ -6,8 +6,8 @@
  * `globalThis.TDCVersions` with `nearestPage`, which the build uses for its redirects. On a
  * page, it also does these steps:
  *
- * 1. Read the list of the versions: the copy of the last visit first, so nothing moves on
- *    the page, then `versions.json` (over HTTP) or `versions.js` (from disk).
+ * 1. Read the list of the versions. The copy of the last visit is first, so nothing moves on the
+ *    page. Then comes `versions.json` (over HTTP) or `versions.js` (from disk).
  * 2. Put a menu in place of the link to `versions.html`. The link stays when the list has
  *    one version, when the list cannot load, and in a browser with no popover.
  * 3. Show a banner on a page of an old release, of a prerelease or of a channel.
@@ -20,8 +20,7 @@
  * ```
  *
  * Pages of an old version use the script of that version with the list of a newer build. So
- * the fields that this script reads never change their meaning (section 16.3 of
- * `docs/ARCHITECTURE.md`).
+ * the fields that this script reads never change their meaning.
  * @author MathAid
  */
 

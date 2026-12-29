@@ -18,7 +18,7 @@ Paths in the config are relative to the folder of the config file.
 
 ## Completion in VS Code
 
-The JSON Schema of the config is in the CLI package: `@tsdocurator/cli/schema/config.schema.json`. It is made from the TypeScript types of the config, so it always matches the version that you installed.
+The JSON Schema of the config is in the CLI package: `@tsdocurator/cli/schema/config.schema.json`. A script makes it from the TypeScript types of the config, so it always matches the version that you installed.
 
 - **JSON.** Add a `$schema` line. VS Code completes and checks every option with no extension:
 
@@ -63,7 +63,7 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 | `workers`               | number, 0 or more             | from the number of CPUs                        | The worker threads that read projects. 0 reads them in one thread.       |
 | `workspace.roles`       | glob → role                   | none                                           | The role of the matching project folders: `library`, `application`, `tool` or `ignored`. |
 | `workspace.configs`     | folder → path                 | none                                           | The tsconfig or jsconfig of a project whose config is not found.         |
-| `resources.folders`     | list of folders               | `["docs"]`                                     | The folders of Markdown documents, relative to the workspace root.       |
+| `resources.folders`     | list of folders               | `["docs"]`                                     | The folders of the Markdown documents, relative to the workspace root.       |
 | `resources.readme`      | boolean                       | `true`                                         | Adds the README of the root and of each project.                         |
 | `resources.exclude`     | list of globs                 | none                                           | Markdown files to leave out, for example `docs/drafts/**`.               |
 | `examples.exclude`      | list of globs                 | none                                           | Example files to leave out (`EXAMPLES.md`, `*.example.md`), for example `packages/lab/**`. |
@@ -84,7 +84,7 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 | `site.source`           | web address with `{file}`     | none                                           | Links each symbol and member to its line in your repository (see [Links to the source](#links-to-the-source)). |
 | `site.header.links`     | list of `{ label, href, description?, icon? }` | none                          | The links of the header, such as a store or a blog.                      |
 | `site.social`           | `{ repository?, chat?, video?, feed? }` | none                                 | The floating pill of social links.                                       |
-| `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. A web address is read again in the browser. |
+| `site.news`             | `{ feed, count? }`            | none                                           | The news feed: a web address or a file in JSON, Markdown with front matter, or an HTML fragment. The browser reads a web address again. |
 | `landing`               | path, object or `false`       | the README of the root                         | The first page of the site (see [Landing page and sign-in](#landing-page-and-sign-in)). `false` shows only the title and the packages. |
 | `signIn`                | object                        | none, and every page is public                 | The protected files, and how a reader signs in (see [Protected pages](#protected-pages)). |
 | `releases`              | object                        | see [Past releases](#past-releases)            | Where `tsdocurator releases` finds the past releases, and the ones whose docs it builds. |
@@ -94,7 +94,7 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 ```yaml
 # yaml-language-server: $schema=./node_modules/@tsdocurator/cli/schema/config.schema.json
 title: Strata
-footer: © 2026 Strata · MIT licence
+footer: © 2026 Strata · MIT license
 workspace:
   roles:
     'examples/*': ignored
@@ -117,16 +117,16 @@ site:
 
 ## Resources
 
-The site has a page for each README and for each Markdown file of the resource folders, and for every Markdown file that they link to. The **Docs** link of the header opens the list of all.
+The site has a page for each README and for each Markdown file of the resource folders. It also has one for each Markdown file that they link to. The **Docs** link of the header opens the list of all.
 
-- Front matter can set the `title` and the `type`, the layout of the page: `document`, `architecture`, `plan`, `roadmap`, `milestones`, `conventions`, `tutorial`, `changelog` or `guide`. With no `type`, the file name decides: `CHANGELOG.md` is a changelog, `MILESTONES.md` shows the status of each milestone.
-- Links between documents, with their anchors, work as on GitHub. Images and other linked files are copied to the site. A link to a source file goes to the page of its module.
+- Front matter can set the `title` and the `type`, the layout of the page: `document`, `architecture`, `plan`, `roadmap`, `milestones`, `conventions`, `tutorial`, `changelog` or `guide`. With no `type`, the file name gives the layout. For example, `CHANGELOG.md` is a changelog, and `MILESTONES.md` shows the status of each milestone.
+- Links between documents, with their anchors, work as on GitHub. The build copies images and other linked files to the site. A link to a source file goes to the page of its module.
 - `{@link Queue}`, `{@linkcode Queue#peek}` and `{@link @strata/core!Queue | the queue}` link to the pages of symbols.
-- `tsdocurator lint` reports links to missing files, to files out of the workspace, and to files that can hold secrets, such as `.env` or a key. The site never copies such a file. This rule includes `.env.example` (owner decision, 2026-12-26).
+- `tsdocurator lint` reports links to missing files, to files out of the workspace, and to files that can hold secrets, such as `.env` or a key. The site never copies such a file. This rule includes `.env.example`.
 
 ## Languages
 
-A site has one source locale and any number of target locales. Each locale gets its own pages under `<version>/<locale>/`, and the root page sends a reader to the first locale that matches the language of their browser.
+A site has one source locale and any number of target locales. Each locale gets its own pages under `<version>/<locale>/`. The root page sends a reader to the first locale that matches the language of the browser.
 
 1. Set the locales in the config:
 
@@ -134,13 +134,13 @@ A site has one source locale and any number of target locales. Each locale gets 
    { "locales": { "source": "en", "targets": ["fr", "ar"] } }
    ```
 
-2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`, with one entry for each part of each doc comment, each document and each example that the site shows:
+2. Write the catalogs. The command writes `i18n/fr.json` and `i18n/ar.json`. A file has one entry for each part of the doc comments, the documents and the examples of the site:
 
    ```bash
    tsdocurator i18n extract
    ```
 
-3. Fill in the `text` of the entries, and build.
+3. Write the translation in the `text` of each entry, and build.
 
 An entry looks like this:
 
@@ -149,15 +149,15 @@ An entry looks like this:
 ```
 
 - The keys are stable: `sym:<symbol>#summary`, `#description`, `#param:<name>`, `#returns`, `#throws.<n>`, `#remarks`, `#deprecated`, `#note.<n>` and `#template:<name>`. An overload adds `(<n>)` after the symbol. A module uses `mod:<module>`.
-- The `text` is doc-comment text, not ICU. Keep the `{@link}` tags: a link in the translation goes to the same place as the source link with the same target.
-- Run `tsdocurator i18n extract` again after a change to the code. A new part gets an empty entry. A part whose source changed gets the new source and `"stale": true`: check the translation, then remove the mark. A part that the site no longer has stays in the file, and the command lists it as obsolete.
+- The `text` is doc-comment text, not ICU. Keep the `{@link}` tags. A link in the translation goes to the same place as the source link with the same target.
+- Run `tsdocurator i18n extract` again after a change to the code. A new part gets an empty entry. A part whose source changed gets the new source and `"stale": true`. Check its translation, then remove the mark. A part that the site no longer has stays in the file, and the command lists it as obsolete.
 - A part with no translation, or a stale one, shows the source text with a "Not translated" note.
-- The UI text of tsdocurator comes in English, French and Arabic. To change a UI message, or to add a language that tsdocurator does not have, put ICU messages in the `ui` section of the catalog, for example `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@tsdocurator/site/i18n/en.json`.
+- The UI text of tsdocurator comes in English, French and Arabic. To change a UI message or to add another language, put ICU messages in the `ui` section of the catalog. An example is `"ui": { "nav.tree": "Arborescence" }`. The keys are in `node_modules/@tsdocurator/site/i18n/en.json`.
 - Right-to-left locales (Arabic, Hebrew, Persian, Urdu) get `dir="rtl"`. Code and names stay left to right. The site loads a Noto font for Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic text.
 
 ### Documents and examples
 
-A document has two ways to be translated:
+There are two ways to translate a document:
 
 - **The whole file.** Write `docs/GUIDE.fr.md` or `docs/fr/GUIDE.md` beside `docs/GUIDE.md`. The same works for a README: `README.fr.md`. Keep the same headings, so that links to the sections work.
 
@@ -178,13 +178,13 @@ A document has two ways to be translated:
   "res:docs/GUIDE.md#9c41d0b7e2aa": { "source": "Run `pnpm install`.", "hash": "9c41d0b7e2aa", "text": "Exécutez `pnpm install`." }
   ```
 
-  The `text` is Markdown for one line of text: emphasis, code, links and `{@link}` tags work, and headings and lists do not. HTML shows as text, except elements such as `<kbd>` and `<br>` with no attributes. When a part changes a little, `i18n extract` keeps its translation as stale.
+  The `text` is Markdown for one line of text. Emphasis, code, links and `{@link}` tags work. Headings and lists do not. HTML shows as text, except elements such as `<kbd>` and `<br>` with no attributes. When a part changes a little, `i18n extract` keeps its translation as stale.
 
 Code is never translated.
 
 ## The playground
 
-With a runner server, a reader can edit and run the examples. With no `playground` in the config, the examples are source code with no Run button, and the site has no code for it.
+With a runner server, a reader can edit and run the examples. With no `playground` in the config, the examples are source code with no Run button.
 
 ```yaml
 playground:
@@ -195,9 +195,9 @@ playground:
       files: ['packages/ui/**']
 ```
 
-- `server` is the address of a server for the [Runner Protocol](../packages/runner-protocol/README.md). Use `wss:` or `https:`. A page on https cannot use `ws:` or `http:`, except for a server on the computer of the reader, such as `ws://127.0.0.1:4280`. The address is public: do not put a token in it.
+- `server` is the address of a server for the [Runner Protocol](../packages/runner-protocol/README.md). Use `wss:` or `https:`. A page on https cannot use `ws:` or `http:`, except for a server on the computer of the reader, such as `ws://127.0.0.1:4280`. The address is public, so do not put a token in it.
 - `runtimes` are the runtimes that a reader can choose, the first one selected. Default: `node` and `web`. An example with the runtime `browser` gets only `web`, and an example with the runtime `none` gets no Run button.
-- `environments` give the packages of the examples. The first one that matches an example file is used. The site has a copy of each `package.json`, so each reader can see it. A file with no environment uses the packages of the server.
+- `environments` give the packages of the examples. An example file uses the first one that matches it. The site has a copy of each `package.json`, so each reader can see it. A file with no environment uses the packages of the server.
 
 The page connects only when the reader selects Run.
 
@@ -219,7 +219,7 @@ playground:
   sandbox: https://docs-sandbox.example.net/
 ```
 
-- **For the reference server** on the computer of the reader, use `http://sandbox.localhost:4280/`. The server gives the page, and you have nothing more to do. Chrome, Edge and Firefox know this name. Safari on a macOS before version 26 needs the line `127.0.0.1 sandbox.localhost` in `/etc/hosts`.
+- **For the reference server** on the computer of the reader, use `http://sandbox.localhost:4280/`. The server gives the page. Chrome, Edge and Firefox know this name. Safari on a macOS before version 26 needs the line `127.0.0.1 sandbox.localhost` in `/etc/hosts`.
 - **For every other address,** `tsdocurator build` writes the page to `<out>-sandbox/index.html`, for example `docs-out-sandbox/index.html`. Put this file at the address. The page works only on the origin in the config, so build again when the address changes.
 
 Obey these rules for the origin:
@@ -241,7 +241,7 @@ tsdocurator build --version-name 2.0.0
 tsdocurator build --channel canary   # docs-out/canary/, replaced by each build
 ```
 
-- The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the site is `current`, and the build asks you to name one. Use `versionPackage`, `version` or `--version-name`.
+- The version is the one that the **published packages** share. The root `package.json` of a monorepo is private, so its version does not count. When the packages have more than one version, the version of the site is `current`, and the build asks you for a name. Use `versionPackage`, `version` or `--version-name`.
 - Use a **channel** for builds that come often, such as `canary`, `next` or `main`. The label shows the version of the code too: `canary (2.1.0-dev)`.
 - `latest` is the release with the highest version. The address `latest/en/…` always goes to it, so use that address for links from your README.
 - A page that moved or that is gone redirects to the nearest page, and says so.
@@ -263,12 +263,12 @@ steps:
   # Commit docs-out and push it to gh-pages here.
 ```
 
-The first time, make the branch with two empty files: `.tsdocurator-output`, which lets tsdocurator write to a folder that is not empty, and `.nojekyll`, which stops GitHub Pages from leaving out names that start with `_`.
+The first time, make the branch with two empty files. With `.tsdocurator-output`, tsdocurator can write to a folder that is not empty. With `.nojekyll`, GitHub Pages keeps the names that start with `_`.
 
 - **One build at a time.** Two builds that publish at the same time can lose a version from the list. The next build puts it back, because each folder describes itself.
 - **Publish all files together.** When your host copies file by file, copy `versions.json` last.
 - **Cache.** Scripts, styles and data have the hash of the build in their address (`?v=…`), so a host can cache them for a long time. Give the HTML files, `versions.json` and `versions.js` a short time, for example `Cache-Control: max-age=60`.
-- **Size.** Each version is a complete copy. The option `releases.limit` sets the most past releases to have docs for. A site from GitHub Pages can have at most 1 GB. WebKrnl needs about 110 MB for each version, so nine versions are the limit there.
+- **Size.** Each version is a complete copy. The option `releases.limit` sets the largest number of past releases with docs. A site from GitHub Pages can have at most 1 GB. WebKrnl needs about 110 MB for each version, so nine versions are the limit there.
 
 ## Past releases
 
@@ -311,7 +311,7 @@ releases:
 | `releases.newestOf`    | `minor`                                              | Builds the newest release of each `major`, `minor` or `patch` version. |
 | `releases.prereleases` | `false`                                              | Builds prereleases too, such as `2.0.0-rc.1`.                          |
 | `releases.range`       | every version                                        | Comparisons that must all be true, such as `>=1.2.0 <3.0.0`.           |
-| `releases.exclude`     | none                                                 | Versions to never build.                                               |
+| `releases.exclude`     | none                                                 | Versions that never get docs.                                               |
 | `releases.limit`       | no limit                                             | The most releases to have docs for, the newest first.                  |
 | `releases.env`         | none                                                 | The names of environment variables that the install of a release gets. |
 
@@ -321,10 +321,10 @@ releases:
 2. It installs the packages from the lockfile of the commit with pnpm, npm, Yarn or Bun. **No install script runs.** A commit with no lockfile has no install.
 3. It runs `tsdocurator build` on that folder, with your config of today, and adds the version to the site.
 
-A release that cannot be built is reported, and the next one still builds. The exit code is then 1. A release that needs a build step for its types cannot be documented.
+When a release does not build, tsdocurator reports it and builds the next one. The exit code is then 1. A release that needs a build step for its types gets no docs.
 
-- **Secrets.** The install and the build get only plain variables, such as `PATH` and `HOME`. A token in the environment does not go to them. When an old release needs one for a private registry, name the variable in `releases.env`. Then the install gets it, and the build does not.
-- **The page of the releases.** `releases build` writes `releases.json` and the page `releases.html`: the date, the npm tags, the deprecation and the GitHub notes of each release. The page has a link from the list of all versions. HTML in the notes shows as text, and the page loads no image.
+- **Secrets.** The install and the build get only plain variables, such as `PATH` and `HOME`. A token in the environment does not go to them. When an old release needs one for a private registry, name the variable in `releases.env`. Then only the install gets it.
+- **The page of the releases.** `releases build` writes `releases.json` and the page `releases.html`. The page shows the date, the npm tags, the deprecation and the GitHub notes of each release. The page has a link from the list of all versions. HTML in the notes shows as text, and the page loads no image.
 - **GitHub without a token** answers 60 requests in an hour for one address. Set `GITHUB_TOKEN` to get more. tsdocurator sends it only to GitHub.
 - **A registry that needs a token**, such as GitHub Packages, does not answer tsdocurator. When the packages are on npm too, set `registry: https://registry.npmjs.org`. WebKrnl needs this line.
 - **Canaries.** A GitHub release whose tag is not a version is in the list, and it has no docs by default. Use a [channel](#versions) for canaries.
@@ -374,8 +374,8 @@ site:
 ```
 
 - **The files** can be SVG, PNG, ICO, WebP, AVIF, GIF or JPEG, and their paths start at the folder of the config. Another type of file is an error, so a wrong path never puts a file such as `.env` on the site.
-- **`dark`** is not necessary. The dark logo shows with the dark themes of the site, also when the reader changes the theme. The dark favicon shows when the system has dark colors, because it is on the tab of the browser and not on the page.
-- **The best favicon needs no dark image:** a letter or a sign on its own solid shape is easy to see on each tab. A browser can also have a theme of its own, which a page cannot always know.
+- **`dark`** is not necessary. The dark logo shows with the dark themes of the site, also when the reader changes the theme. The dark favicon shows when the system has dark colors, because it is on the tab of the browser.
+- **A favicon with no dark image** is the safe choice, because a browser can have a theme that the page does not know. Put a letter or a sign on a solid shape. It is easy to see on each tab.
 - **`title: false`** hides the title beside a logo that has the name in it. Screen readers still get the title.
 - **The size** of a logo is 32 px high, and 28 px on a phone. A wide logo gets smaller, so give the file a `viewBox`, or a width and a height.
 - **Each version has its own copy.** An old version keeps its logo until you build it again. The pages with all versions use the logo of the newest one.
@@ -390,7 +390,7 @@ site:
 ```
 
 - `{file}` is the path from the workspace root. When the workspace is in a folder of the repository, write that folder before it.
-- `{commit}` is the commit of the build, so the line stays correct after later changes. The docs of a past release get the commit of that release. A commit that is not in the remote repository gives a page that is not there, so push before you publish.
+- `{commit}` is the commit of the build, so the line stays correct after later changes. The docs of a past release get the commit of that release. The commit must be in the remote repository, so push before you publish.
 - Any host works: `https://gitlab.com/owner/name/-/blob/{commit}/{file}#L{line}`.
 
 ## Landing page and sign-in
@@ -415,7 +415,7 @@ landing: docs/landing.md
 
 ### Protected pages
 
-A static host gives every file to every reader, so a sign-in alone protects nothing. With `signIn`, the build writes two folders:
+A static host gives every file to every reader. So a sign-in needs a second server, and with `signIn`, the build writes two folders:
 
 | Folder                | Has                                                                        | Goes to                               |
 | --------------------- | -------------------------------------------------------------------------- | ------------------------------------- |
@@ -480,13 +480,13 @@ export const handlers = {
 - `login` gets `{ username, password }` from the dialog. With `form: none` it gets nothing, and it can send the reader to another page.
 - `restore` gives the session back on the next page, or `null` for a reader with no session. The tokens stay in the memory of one page, and never go to storage. So keep the session in an `HttpOnly` cookie of your identity server. Without `restore`, a reader must sign in on each page.
 - `user.picture` is optional: the address of a picture of the reader, for the header. It starts with `https:`, or it is on the origin of the site. The browser gets the picture from that address, and does not tell its server which page is open. With no picture, or with one that does not load, the header has an icon.
-- A token that ends is renewed one time with `refresh`. Then the reader must sign in again.
+- When a token ends, the page calls `refresh` one time. If that fails, the reader must sign in again.
 
-**The content server.** For Node.js, use [`@tsdocurator/protected`](../packages/protected/README.md). It also has the rules for a server in another language, and a check for them. The content server must allow the origin of the site (CORS), or be on the same origin.
+**The content server.** For Node.js, use [`@tsdocurator/protected`](../packages/protected/README.md). It also has the rules for a server in another language, and a check for them. The content server must accept the origin of the site (CORS), or be on the same origin.
 
 **What stays public.** Check this list before you protect something secret:
 
-- **The addresses of the protected pages.** An address has the names of the package, the module and the symbol, or the path of the document.
+- **The addresses of the protected pages.** An address has the name of the package, the module and the symbol, or the path of the document.
 - **Public code that uses protected code.** A signature shows the names of its types, and a comment shows its text. A link to a protected page goes to the page that asks for a sign-in.
 - **A version that you built before.** The option does not change the folders of older versions. Build them again, or remove them.
 - **The notes of your releases** on `releases.html`, unless you protect `**`.

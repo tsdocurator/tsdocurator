@@ -16,7 +16,8 @@
  * | Markdown      | In a doc comment                                                        |
  * | ------------- | ----------------------------------------------------------------------- |
  * | a heading     | three levels down (`#` is `<h4>`), with no id                           |
- * | HTML          | formatting elements in lowercase stay when each one is closed; all other tags are text, so `Promise<T>` keeps its `<T>` |
+ * | HTML | formatting elements in lowercase stay when each one is closed. All other tags are text,
+ * so `Promise<T>` keeps its `<T>` |
  * | a line break  | a space                                                                 |
  *
  * @example

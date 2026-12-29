@@ -1,6 +1,7 @@
 /**
  * @fileoverview
- * @summary Tests of the comment that a symbol gets when a file has more than one place for it: parameter properties, overloads, file overviews, typedefs and the keys of an object.
+ * @summary Tests of the comment that a symbol gets when a file has more than one place for it. The
+ * cases are parameter properties, overloads, file overviews, typedefs and the keys of an object.
  * @author MathAid
  */
 

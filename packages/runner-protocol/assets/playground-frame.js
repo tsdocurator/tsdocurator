@@ -348,8 +348,8 @@
       run(code);
       return;
     }
-    // On the origin of the docs, a program could read the storage of the docs (R-22). The page
-    // checks this too, but another site can also show this document in a frame.
+    // On the origin of the docs, a program can read the storage of the docs (R-22). The page checks
+    // this too, but another site can also show this document in a frame.
     if (window.origin !== home || event.origin === window.origin) {
       send({ tsdocurator: 'blocked', reason: 'origin' });
       return;

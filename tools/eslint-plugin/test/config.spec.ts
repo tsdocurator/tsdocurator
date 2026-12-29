@@ -3,7 +3,7 @@
  * @summary Tests of the naming convention and of the rule for effects in the ESLint config of the repository.
  * @description
  * ESLint reads the real `eslint.config.js` and checks one line of code for each row of the table
- * in section 2.1 of `docs/CONVENTIONS.md`. So a change of the config that breaks the convention
+ * of prefixes in `docs/CONVENTIONS.md`. So a change of the config that breaks the convention
  * makes a test fail. In the source of a package, a global with an effect is only in an I/O file.
  * @author MathAid
  */

@@ -16,7 +16,7 @@ describe('the sandbox page', () => {
     expect(scripts.map(([name]) => name)).toEqual(['console-format.js', 'playground-frame.js']);
     for (const [name, text] of scripts) {
       expect(html, name).toContain(text);
-      // Such a text would end the script, or start a comment in it.
+      // Such a text ends the script, or starts a comment in it.
       expect(text, name).not.toMatch(/<\/script|<!--/i);
     }
     expect(html.match(/<script>/g)).toHaveLength(2);

@@ -62,7 +62,7 @@ export interface ISiteContext {
   readonly playground?: IPlaygroundPlan;
   /** The options of the landing page. */
   readonly landing?: ILandingOptions;
-  /** The sign-in, for a site with protected pages (M10.3). */
+  /** The sign-in, for a site with protected pages. */
   readonly signIn?: ISignInPlan;
   /** The logo and the favicon, when the config has them. */
   readonly brand?: IBrandRecord;
@@ -73,7 +73,7 @@ export interface ISiteContext {
 }
 
 /**
- * @summary The options of the landing page: the overview of the site (M10.3).
+ * @summary The options of the landing page: the overview of the site.
  * @public
  */
 export interface ILandingOptions {

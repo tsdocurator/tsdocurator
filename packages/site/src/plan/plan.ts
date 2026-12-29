@@ -35,9 +35,9 @@ import { exampleFileAnchor, isPrivate, topOf } from './plan.utils.ts';
 /**
  * @summary Finds the module page that shows an example file.
  * @description
- * `NAME.example.md` belongs to the module `NAME` beside it, when that module has a page. Any
- * other file belongs to the module of its folder. A folder whose `index` module has no page
- * is part of the entry point above it, so the function goes up, one folder at a time:
+ * `NAME.example.md` belongs to the module `NAME` beside it, when that module has a page. Any other
+ * file belongs to the module of its folder. When the `index` module of a folder has no page, the
+ * folder is a part of the entry point above it. So the function goes up, one folder at a time:
  *
  * ```text
  *   packages/core/src/testing/EXAMPLES.md --> src/testing/index.ts  @webkrnl/core/testing
@@ -114,11 +114,11 @@ function exportsOf(
  * @summary Plans the pages of the site from the linked model.
  *
  * @description
- * The function gives a page to every entry point of every documented project, to every barrel
- * that an entry point reaches, to every public module that holds the page of a top-level
- * symbol, and to every top-level symbol on such a module. In a project that is not a library,
- * every module counts as public, because an application has no entry points. A project with no
- * root entry point gets a project page at the folder of its name.
+ * The function gives a page to every entry point of every documented project, and to every barrel
+ * that an entry point reaches. It also gives a page to every top-level symbol on a public module,
+ * and to that module. In a project that is not a library, every module counts as public, because an
+ * application has no entry points. A project with no root entry point gets a project page at the
+ * folder of its name.
  *
  * @example
  * Example 1: Count the pages

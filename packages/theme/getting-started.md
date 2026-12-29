@@ -1,6 +1,6 @@
 # Get started with @tsdocurator/theme
 
-> This guide works in a clone of the repository. To make the clone ready, see [Set up the repository](../../howto.md#set-up-the-repository). For your own project, install `@tsdocurator/theme`.
+> This guide works in a clone of the repository. To make the clone ready, see [Prepare the repository](../../howto.md#prepare-the-repository). For your own project, install `@tsdocurator/theme`.
 
 In this guide you change the primary color of the default theme, and see the files that a site gets.
 

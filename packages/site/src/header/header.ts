@@ -60,20 +60,19 @@ function switchHtml(option: string, label: string, switchIcon: string): string {
 }
 
 /**
- * @summary Writes the Appearance panel of the deck (section 4 of `docs/DESIGN.md`).
+ * @summary Writes the Appearance panel of the deck.
  *
  * @description
- * The panel has the text size, the text style, the accent of the runtime set, the
- * surfaces, the color scheme (light, dark or system), liquid glass, high contrast and the
- * layout width. It is hidden in the HTML, because its controls need the base script, which
- * shows it.
+ * The panel has the options of the reader: the text size, the text style, the accent, the surfaces,
+ * the color scheme, liquid glass, high contrast and the layout width. The HTML hides it, because
+ * its controls need the base script. That script shows it.
  *
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML.
  */
 export function appearanceHtml(site: ISiteContext): string {
   const text = site.i18n.text;
-  // A built-in accent has a message; an accent of the project keeps its own label.
+  // A built-in accent has a message. An accent of the project keeps its own label.
   const accents = Object.entries(site.accents).map(([name, accent]) => {
     const key = `accent.${name}`;
     const label = text(key);
@@ -111,7 +110,8 @@ ${choicesHtml('width', text('appearance.layoutWidth'), 'layout-width', [
 
 /**
  * @summary Writes the news section: the newest entries that the build loaded.
- * @description The enhanced layer loads the feed again over HTTP and replaces the entries.
+ * @description
+ * The enhanced layer loads the feed again over HTTP and replaces the entries.
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML, or `''` when the site has no news.
  */
@@ -182,13 +182,13 @@ export function socialRegion(site: ISiteContext): IPageRegion | undefined {
 }
 
 /**
- * @summary Writes the symbol search of the header (M6), and the search button of small screens.
+ * @summary Writes the symbol search of the header, and the search button of small screens.
  *
  * @description
- * The form is a search landmark with a labelled search field, a status line that screen
- * readers announce, and a panel of result links. The base script loads the index on first
- * use and fills the panel. With no script, the form opens the A–Z index, where the browser
- * can find a name. On tablets and phones, the search button opens the form.
+ * The form is a search landmark. It has a search field with a label, a status line for screen
+ * readers, and a panel of result links. The base script loads the index on first use and fills the
+ * panel. With no script, the form opens the A–Z index, where the browser can find a name. On
+ * tablets and phones, the search button opens the form.
  *
  * @param {ISiteContext} site The site.
  * @param {(to: string) => string} url Makes the relative URL of a site path from the page.
@@ -209,7 +209,8 @@ ${icon('search')}
 
 /**
  * @summary Writes the language picker of the header: the language of the page, and links to the same page in the other languages.
- * @description A site with one locale has no picker. The links work with no script.
+ * @description
+ * A site with one locale has no picker. The links work with no script.
  * @param {ISiteContext} site The site.
  * @param {IShell} shell The parts of the page.
  * @returns {string} The HTML, or `''`.
@@ -244,7 +245,8 @@ export function versionHtml(site: ISiteContext, url: (to: string) => string): st
 
 /**
  * @summary Writes the account part of the header: the sign-in button, and the menu of a signed-in reader.
- * @description Both are hidden until `assets/js/sign-in.js` knows if the reader has a session.
+ * @description
+ * Both are hidden until `assets/js/sign-in.js` knows if the reader has a session.
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML, or `''` for a site with no sign-in.
  */

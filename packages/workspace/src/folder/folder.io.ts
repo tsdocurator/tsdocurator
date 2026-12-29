@@ -49,8 +49,8 @@ export function folderEntries(folder: string): Dirent[] {
  * @summary Tells if a folder is a framework project that `tsdocurator create-app` made.
  *
  * @description
- * Such a project shows the docs, so it is not a part of them. Without this check, its generated
- * files would come back into the docs with the next build.
+ * Such a project shows the docs, so it is not a part of them. Without this check, the next build
+ * documents the generated files.
  *
  * @example
  * Example 1: Leave the app out of a list of projects

@@ -2,10 +2,9 @@
  * @fileoverview
  * @summary The `@tsdocurator/program` entry point: the TypeScript loader, the program, the extraction pool and the doctor.
  * @description
- * This package runs steps 2 to 4 of the pipeline for each project (section 5 of
- * `docs/ARCHITECTURE.md`). It loads the project's own TypeScript, makes one program for
- * each project, skips projects with compile errors, and extracts the others, in parallel
- * worker threads.
+ * This package runs steps 2 to 4 of the pipeline for each project. It loads the TypeScript of the
+ * project, and makes one program for each project. It skips projects with compile errors, and
+ * extracts the others in parallel worker threads.
  *
  * | Export                | Use                                                 |
  * | --------------------- | --------------------------------------------------- |

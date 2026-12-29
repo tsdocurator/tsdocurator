@@ -40,8 +40,8 @@ export function createMarkdownIt(html: boolean): MarkdownIt {
     return referenceHtml(meta, href);
   };
 
-  // A link to a file that the site does not have becomes text, as an unresolved
-  // reference of a doc comment does; its closing token is marked too.
+  // A link to a file that the site does not have becomes text, as an unresolved reference of a doc
+  // comment does. Its closing token gets a mark too.
   rules[TOKEN_TYPE.LINK_OPEN] = (tokens, index, options, env: IRenderEnv, self) => {
     const token = tokens[index] as Token;
     const href = token.attrGet('href');

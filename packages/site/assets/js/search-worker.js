@@ -2,8 +2,7 @@
  * @fileoverview
  * @summary The search worker of the enhanced layer: it runs the search engine off the main thread.
  * @description
- * The enhanced layer starts this classic worker over HTTP (section 11 of
- * `docs/ARCHITECTURE.md`). Messages:
+ * The enhanced layer starts this classic worker over HTTP. Messages:
  *
  * | From the page                                | To the page                    |
  * | -------------------------------------------- | ------------------------------ |

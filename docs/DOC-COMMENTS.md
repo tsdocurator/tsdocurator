@@ -1,12 +1,12 @@
 # JS/TSDoc: a manifesto and a convention
 
-- **Status:** draft 1 for the review of the owner. **Date:** 2026-12-28.
+- **Status:** draft 1, for review. **Date:** 2026-12-28.
 - **For:** each person who writes a doc comment in JavaScript or TypeScript, and each person who writes a tool that reads one.
-- **Not only for tsdocurator.** The convention needs no tool of this project. tsdocurator is its reference implementation, and the last section says what it does not do yet.
+- **Tools:** the convention needs no tool of this project. tsdocurator is the reference implementation, and the last section says what it does not do yet.
 
 ## Why this document exists
 
-A doc comment in JavaScript has no single standard. Three of them share the same `/** */`:
+JavaScript has three standards for a doc comment, and all of them use `/** */`:
 
 | Standard | It is good at                                                     | It has no answer for                                                                  |
 | -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -14,22 +14,22 @@ A doc comment in JavaScript has no single standard. Three of them share the same
 | TSDoc    | A strict grammar, release tags, a config file for new tags        | Types in braces, plain JavaScript, a summary tag, overloads with a readable reference |
 | Javadoc  | Precise references, inherited comments, a check of the comments   | Modules, functions outside a class, types in JavaScript                               |
 
-So one comment is correct in the editor, wrong in the linter, and partly missing on the page. Writers learn the dialect of a tool, and not a language.
+So the same comment can be correct in the editor, an error in the linter, and incomplete on the page. A writer must know the rules of each tool.
 
-This convention joins the three. It takes the model of Javadoc, the names that JavaScript code already uses, and the strictness of TSDoc. Where the three give no answer, it takes the answer that tsdocurator uses, because that answer runs on real code.
+This convention joins the three. It takes the model from Javadoc, the names from JSDoc, and the strict grammar from TSDoc. Where the three have no rule, it takes the rule of tsdocurator, because that rule works on real projects.
 
 ## The manifesto
 
-1. **A comment is for a reader who cannot see the code.** It says what the code is for, when to use it, and what goes wrong. It does not tell the code again.
-2. **The code owns the types. The comment owns the meaning.** When a compiler knows a fact, the comment does not have to repeat it, and it never wins against the compiler.
-3. **One meaning has one tag.** A tool reads all the old names. A writer writes one.
-4. **One thing has one reference.** The same text finds a class, a member or an overload in the editor, in the linter and on the page.
-5. **No text is lost in silence.** A tool shows what a person wrote, or it says why it does not. An unknown tag is a warning with its text, and not a hole.
+1. **A comment is for a reader who cannot see the code.** It says what the code is for, when to use it, and what can go wrong. It does not repeat the code.
+2. **The code owns the types. The comment owns the meaning.** The comment does not repeat a fact that the compiler knows. When the two disagree, the compiler is right.
+3. **One meaning has one tag.** A tool reads all the old names. A writer uses one of them.
+4. **One thing has one reference.** The same text finds a class, a member or an overload in the editor, the linter and the page.
+5. **A tool reports each text that it does not show.** For an unknown tag, it gives a warning, and the page shows the text of the tag.
 6. **A comment belongs to no tool.** A project can add tags. It declares them in a file that each tool can read.
 7. **An example is code.** It has a name, it is complete, and a reader can copy it.
-8. **A comment is data.** People search it, translate it and compare it between versions. So its parts have names and a fixed order.
-9. **Silence can be correct.** A member that overrides a documented member needs no comment. It inherits one.
-10. **Plain words win.** Short sentences, active voice, one name for one thing, and no word that only sells.
+8. **A comment has a structure.** People search it, translate it and compare it between versions, so its parts have names and a fixed order.
+9. **A member can inherit its comment.** A member that overrides a documented member needs no comment of its own.
+10. **Use plain words.** Write short sentences in the active voice. Use one name for one thing, and no words of advertising.
 
 ## The shape of a comment
 
@@ -80,12 +80,12 @@ readonly concurrency?: number;
 
 The rules of the shape:
 
-1. The comment stands on its own lines, above the declaration. In `{ /** The name. */ name: string }`, all on one line, the TypeScript compiler gives the comment to nobody.
+1. The comment stands on its own lines, above the declaration. In `{ /** The name. */ name: string }`, all on one line, the TypeScript compiler ignores the comment.
 2. The text of the body and the text of `@summary` have the same role. Do not write both. When a comment has both, the body is the summary, and `@summary` is the start of the description.
 3. The first paragraph of the summary must be enough on its own. Lists, search results and hover cards show only that.
 4. A block tag starts its own line. An inline tag stands in braces: `{@link Queue}`.
-5. The text is Markdown: paragraphs, lists, tables, code spans, fenced code. A heading in a comment is a part of a page, so do not use one to give the comment a title.
-6. A tag in a code span or in fenced code is code, and not a tag.
+5. The text is Markdown: paragraphs, lists, tables, code spans, fenced code. A heading in a comment is a part of a page, so do not use it as a title of the comment.
+6. A tag in a code span or in fenced code is code.
 7. Generics are safe in text: `Promise<T>` keeps its `<T>`. Put them in a code span, because that is easier to read.
 8. A line comment (`//`) and a plain block comment (`/* */`) are for the person who changes the code. No tool shows them.
 
@@ -93,7 +93,7 @@ The order of the tags is: `@summary`, `@description`, `@example`, `@template`, `
 
 ## The tags
 
-Write the name in the first column. A tool also reads the names in the second. Names have no regard to case.
+Write the name in the first column. A tool also reads the names in the second. The case of a name has no effect.
 
 ### The text
 
@@ -104,7 +104,7 @@ Write the name in the first column. A tool also reads the names in the second. N
 | `@example`     |                                | One use, with a title and fenced code. See [Examples](#examples).                   |
 | `@note`        |                                | A limit or a surprise that the reader must know.                                    |
 | `@see`         |                                | A reference, a link or a text, for more to read.                                    |
-| `@deprecated`  |                                | Do not use it. The text says what to use instead.                                   |
+| `@deprecated`  |                                | Do not use it. The text says what to use in its place.                                   |
 | `@since`       |                                | The version that added it. The text is the version only: `@since 1.2.0`.            |
 | `@version`     |                                | The version of a file that has its own versions. A library uses `@since`.           |
 | `@author`      |                                | Who wrote it. Most projects write it in the comment of a file only.                 |
@@ -123,9 +123,9 @@ Write the name in the first column. A tool also reads the names in the second. N
 | `@yields`       | `@yield`                 | What a generator gives at each step.                                                          |
 | `@defaultValue` | `@default`               | The value when the caller gives none. Write the value as a code span. The form in braces, `@default {5}`, means the same. |
 
-- Document all the parameters or none. A list with a hole looks like a mistake, and usually it is one.
-- For a parameter that is an object, `@param {string} options.name` documents one field. When the object has a named type, document the fields on that type instead.
-- `@throws` is a promise, and no compiler checks it. List the errors that a caller can handle.
+- Document all the parameters or none. A list with a missing parameter looks like a mistake.
+- For a parameter that is an object, `@param {string} options.name` documents one field. When the object has a named type, document the fields on that type.
+- No compiler checks `@throws`. List the errors that a caller can handle.
 
 ### Who can use it
 
@@ -139,25 +139,25 @@ Write the name in the first column. A tool also reads the names in the second. N
 
 These tags take no text. Put the reason in the description.
 
-### Tags that a compiler makes unnecessary
+### Tags that TypeScript does not need
 
-TypeScript, and modern JavaScript, already say these. Do not write them there: `@abstract`, `@async`, `@class`, `@constructor`, `@enum`, `@extends`, `@function`, `@generator`, `@implements`, `@interface`, `@member`, `@method`, `@name`, `@namespace`, `@override`, `@readonly`, `@static`, `@type`. A tool reads them and does not complain, because old code has them.
+TypeScript and modern JavaScript have syntax for these facts. Do not write the tags there: `@abstract`, `@async`, `@class`, `@constructor`, `@enum`, `@extends`, `@function`, `@generator`, `@implements`, `@interface`, `@member`, `@method`, `@name`, `@namespace`, `@override`, `@readonly`, `@static`, `@type`. A tool reads them with no warning, because old code has them.
 
-The text of most of these tags is a name or a relation, such as `@name queue` or `@implements {IQueue}`. The code has the fact, so a page shows it from there. `@type`, `@constant`, `@enum` and `@member` can have a sentence after the type, and that sentence is for the reader. It is a part of the description. It is the summary when the comment has no other text:
+The text of most of these tags is a name or a relation, such as `@name queue` or `@implements {IQueue}`. The code has the fact, so a page shows it from there. `@type`, `@constant`, `@enum` and `@member` can have a sentence after the type, and that sentence is a part of the description. It is the summary when the comment has no other text:
 
 ```js
 /** @type {number} The largest number of jobs. */
 export const LIMIT = 10;
 ```
 
-`@decorator` is the exception. A function that is a decorator looks like each other function, so the tag tells the reader.
+`@decorator` is the exception. A decorator looks like any other function, so the tag tells the reader.
 
 ## Types in a comment
 
 | Language   | The type in braces                                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | JavaScript | Write it. It is the only place for the type, and the TypeScript compiler reads it from there.                       |
-| TypeScript | Optional. A project chooses one style and keeps it. The page always shows the type of the compiler, and not the text. |
+| TypeScript | Optional. A project chooses one style and keeps it. The page always shows the type of the compiler. |
 | `@throws`  | Write it in both languages. No compiler knows it.                                                                   |
 
 In JavaScript, `@typedef`, `@property`, `@callback`, `@type`, `@satisfies` and `@import` declare types. Use them only for that.
@@ -186,9 +186,9 @@ Queue#add(IJob)                            one overload
 | `{@link https://a.example A}` | A link to a web address. The Markdown form `[A](https://a.example)` works also. |
 | `{@inheritDoc Base#run}`      | The text of another comment, in this place.                                |
 
-- A tool also reads the older forms: `Queue~add` and `module:path~Queue#add` of JSDoc, and `@scope/pkg!Queue#add` of TSDoc. It can suggest the new form, and it must not refuse the old one.
+- A tool also reads the older forms: `Queue~add` and `module:path~Queue#add` of JSDoc, and `@scope/pkg!Queue#add` of TSDoc. It can suggest the new form, but it must accept the old one.
 - The compiler finds the name first, from the place of the comment, so an import that the file has is enough. When it does not, a tool looks in the entry points, then in the project, then in the workspace.
-- Two things with the same name are a problem to report. A tool must not choose one in silence.
+- When two things have the same name, a tool reports it. It does not choose one.
 - Link a name at its first use in a comment. After that, a code span is enough.
 
 ## Files and modules
@@ -207,9 +207,9 @@ The first comment of a file describes the file when it has one of these tags: `@
 
 - A comment with no such tag belongs to the first declaration, even when it is the first text of the file.
 - Such a tag above a class or a function is a mistake. A tool reports it, and it keeps the text for the symbol.
-- When more than one entry point exports a symbol, `@canonical @scope/pkg/path:` names the import path that a user should write. The page of the symbol is there. The colon at the end says that the reference is a module.
+- When more than one entry point exports a symbol, `@canonical @scope/pkg/path:` names the import path for the user. The page of the symbol is there. The colon at the end says that the reference is a module.
 - The other tags work here also: `@example`, `@throws`, `@note`, `@see`, `@since`, `@deprecated` and the release tags. They speak about the module as a whole.
-- The page of a module shows the overview of its barrel, `index.ts`. So write the text for a user there, and the text for the next developer in the other files.
+- The page of a module shows the overview of its barrel, `index.ts`. So write the text for a user there. In the other files, write for the next developer.
 
 ## Overloads, inheritance and members
 
@@ -232,9 +232,9 @@ The first comment of a file describes the file when it has one of these tags: `@
  */
 ````
 
-1. The text before the code is the title. It names the use, and not the function.
+1. The text before the code is the title. It names the use, for example "Stop after the first error".
 2. The code is in a fence with its language. `<caption>` and code with no fence are the older form of JSDoc, and a tool still reads them.
-3. The code is complete enough to copy. It uses real names, and not `foo`.
+3. The code is complete enough to copy. It uses real names. It does not use `foo`.
 4. When the result matters, a comment at the end of the line gives it: `limit(12, 0, 10); // 10`.
 5. An example that is longer than about 15 lines goes into a file. `EXAMPLES.md` belongs to the module of its folder, and `queue.example.md` belongs to `queue.ts`.
 
@@ -249,7 +249,7 @@ A project can need a tag that nobody defined, such as `@route` or `@rateLimit`. 
 }
 ```
 
-- Look first for a tag in this document. A second name for the same meaning helps nobody.
+- Look first for a tag in this document. Do not make a second name for the same meaning.
 - Use camelCase, and a name that a reader understands. The page shows `@rateLimit` with the title "Rate limit".
 - A project tag cannot change the meaning of a tag of this document.
 
@@ -258,11 +258,11 @@ A project can need a tag that nobody defined, such as `@route` or `@rateLimit`. 
 - One idea in one sentence. At most 25 words, and 20 for an instruction.
 - Active voice and the present tense: "Returns the queue", "The parser reads the file".
 - No contraction, no semicolon, and no dash between two parts of a sentence. Make two sentences.
-- No "simply", "just", "easily", "powerful" or "robust". When it is easy, the example shows it.
+- No "simply", "just", "easily", "powerful" or "robust". Show an example in their place.
 - One name for one thing, in all the comments of the project.
-- Say what happens at the limits: an empty list, a missing file, a value that is too large. Those are the questions of a reader.
+- Say what happens at the limits: an empty list, a missing file, a value that is too large.
 
-The rules come from ASD-STE100 Simplified Technical English. Writers and readers with another first language, and tools that translate, need the same thing: text with one meaning.
+The rules come from ASD-STE100 Simplified Technical English. They give each text one meaning. This helps people with another first language, and tools that translate.
 
 ## What a tool must do
 
@@ -270,8 +270,8 @@ The rules come from ASD-STE100 Simplified Technical English. Writers and readers
 2. **Report, and continue.** A problem has a code, a severity, a file and a line. One bad comment never stops the docs.
 3. **Show the text.** An unknown tag gives a warning, and the page shows its text under its name.
 4. **Prefer the compiler.** Use its types, its defaults and its modifiers.
-5. **Resolve, or say that you did not.** A reference with no target is a warning, and its text stays.
-6. **Never run the code** of a comment while the docs are made.
+5. **Report a reference with no target.** Give a warning, and keep its text.
+6. **Never run the code** of a comment during a build of the docs.
 
 These are the problems to look for. The names are the codes of tsdocurator:
 
@@ -289,13 +289,13 @@ These are the problems to look for. The names are the codes of tsdocurator:
 
 ## What tsdocurator does not do yet
 
-The manifesto says that no text is lost in silence. These parts of tsdocurator do not obey it yet. Each one was tested with a build:
+These parts of tsdocurator do not obey the manifesto yet. A build with each one gave this result:
 
 | Part                                                                                | Today                                                          |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `@hidden` and `@ignore`                                                             | The symbol stays in the docs (M13). Only `@internal` works, with `visibility: 'public'`. |
-| Private members, and declarations with no `export`                                  | No page shows them (M13).                                      |
-| The overview of a file whose symbols all have their page at a barrel                | The file has no page, so nobody sees it (M13).                 |
+| `@hidden` and `@ignore`                                                             | The symbol stays in the docs. Only `@internal` works, with `visibility: 'public'`. |
+| Private members, and declarations with no `export`                                  | No page shows them.                                      |
+| The overview of a file whose symbols all have their page at a barrel                | The file has no page, so the site does not show it.                 |
 
 ## Sources
 

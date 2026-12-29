@@ -6,7 +6,7 @@ The past releases come from git, from npm and from GitHub.
 
 <!-- example id="cli/npm-package" runtime="none" -->
 
-Without `isPublic: false`, each registry would get the name of the package. No request goes out for this one.
+With `isPublic: false`, no request goes out, so no registry gets the name of the package.
 
 ```ts file=main.ts
 import { findReleases, NPM_REGISTRY, type INpmPackage } from '@tsdocurator/cli';

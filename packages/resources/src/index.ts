@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The public API of `@tsdocurator/resources`: finds the resources and the examples of a workspace, and renders Markdown (milestone M8).
+ * @summary The public API of `@tsdocurator/resources`: finds the resources and the examples of a workspace, and renders Markdown.
  * @description
  * ```text
  *   discoverResources   READMEs + resource folders + their links --> resources, assets, diagnostics

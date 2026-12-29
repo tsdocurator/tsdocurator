@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Tests of milestone M5.5: the config file in every format, its schema, the site options, and a build with a config.
+ * @summary Tests of the config file in every format, its schema, the site options, and a build with a config.
  * @author MathAid
  */
 
@@ -324,8 +324,8 @@ describe('tsdocurator build with a config', () => {
     const cwd = process.cwd();
     process.chdir(TYPESCRIPT_FROM);
     try {
-      // The config names "typescript"; it resolves from the config folder, which has none,
-      // so the command line names it again from the folder of the tests.
+      // The config names "typescript", and it resolves from the config folder. That folder has
+      // none, so the command line names it again from the folder of the tests.
       expect(await run(['build', fixture.dir, '--typescript', 'typescript'], output)).toBe(0);
     } finally {
       process.chdir(cwd);

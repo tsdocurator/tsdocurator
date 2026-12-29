@@ -211,7 +211,9 @@ function signInOf(
 
 /**
  * @summary Tells if the folder of the protected pages has the pages of another kind of site.
- * @description A static site and a framework project of the same config can have the same `signIn.out`. Each build would remove the pages of the other one.
+ * @description
+ * A static site and a framework project of the same config can have the same `signIn.out`. Each
+ * build then removes the pages of the other one.
  * @param {string} closed The folder of the protected pages.
  * @param {boolean} isApp `true` for the build of a framework project.
  * @returns {boolean} `true` when the folder has HTML documents and the build writes records, or the other way.
@@ -228,11 +230,10 @@ export function hasOtherPages(closed: string, isApp: boolean): boolean {
  * @summary Makes the options of `generateSite` from a loaded config.
  *
  * @description
- * The function maps the theme, the header links, the social links, the footer, the locales
- * and the title of the config (see the table of this file). It reads the news feed now,
- * so the pages have the entries with no script. A feed that cannot be read gives a warning
- * and no news. The version and the output folder stay with the caller, because the command
- * line can override them.
+ * The table of this file shows which option of the config becomes which option of the site. It
+ * reads the news feed now, so the pages have the entries with no script. A feed that cannot be read
+ * gives a warning and no news. The version and the output folder stay with the caller, because the
+ * command line can override them.
  *
  * @example
  * Example 1: Build with the config of a workspace

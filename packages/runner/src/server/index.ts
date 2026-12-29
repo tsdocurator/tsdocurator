@@ -11,9 +11,9 @@
  *            "null" is never on the list           any site can make a sandboxed frame
  * ```
  *
- * The server also gives the sandbox page for the `web` examples (P-034). The page has a host
- * name of its own, so it has an origin of its own, and that origin is never on the list: a
- * program in the page cannot start a program on the server.
+ * The server also gives the sandbox page for the `web` examples (P-034). The page has a host name
+ * of its own, so it has an origin of its own. That origin is never on the list, so a program in the
+ * page cannot start a program on the server.
  *
  * ```text
  *   Host: 127.0.0.1:4280           the runner

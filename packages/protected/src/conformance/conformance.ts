@@ -13,9 +13,9 @@ import type { IContentCheck, IContentCheckOptions } from './conformance.types.ts
  * @summary Sends requests to a content server, and checks the rules of the contract.
  *
  * @description
- * The function does not change anything on the server. It does not follow redirects, so a
- * server that sends a reader to a sign-in page does not keep the rules: the script of the site
- * needs the answer 401.
+ * The function does not change anything on the server. It does not follow redirects. A server that
+ * sends a reader to a sign-in page does not keep the rules, because the script of the site needs
+ * the answer 401.
  *
  * @example
  * Example 1: Check a server before a release

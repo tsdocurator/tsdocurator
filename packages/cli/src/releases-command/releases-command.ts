@@ -215,7 +215,7 @@ export async function releasesCommand(
   let facts: string;
   try {
     if (app !== undefined && !command.isForced) {
-      // Else every release would fail for the same reason, each one after its install.
+      // Without this check, every release fails for the same reason, each one after its install.
       checkZone(app);
     }
     closed = protectedFolder(loaded, app ?? out);
@@ -248,7 +248,8 @@ export async function releasesCommand(
 }
 
 /**
- * @summary Builds releases, one after the other. Two builds at the same time would write the same list of versions.
+ * @summary Builds releases, one after the other. Two builds at the same time write the same list of
+ * versions.
  * @param {readonly IReleaseStatus[]} todo The releases.
  * @param {IReleasesCommand} command The command.
  * @returns {Promise<number>} The number of releases that the site did not get.
@@ -261,7 +262,7 @@ async function buildAll(
   const say = (text: string): unknown => output.stderr.write(`${text}\n`);
   const shown = new Set<string>();
   const stopped = new AbortController();
-  // Without this, Ctrl+C would leave the temporary worktree of the release.
+  // Without this, the temporary worktree of the release stays after Ctrl+C.
   const ignore = onInterrupt(() => stopped.abort());
   let failed = 0;
   try {

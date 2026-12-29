@@ -42,8 +42,8 @@ export function sandboxPage(address: string): string {
   // A host name can have these two characters, and no other one that HTML reads.
   const home = origin.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const scripts = [...sandboxScripts().values()].map((text) => `<script>\n${text}</script>`);
-  // Nothing after the body: a space there would be a text node of the body, and the frame shows
-  // a body that has content.
+  // Nothing after the body. A space there is a text node of the body, and the frame shows a body
+  // that has content.
   return `<!doctype html>
 <html lang="en" data-origin="${home}">
 <head>

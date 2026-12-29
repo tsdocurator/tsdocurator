@@ -62,7 +62,7 @@ function codeDate(root: string): string {
   const epoch = environment()['SOURCE_DATE_EPOCH'];
   let time = epoch !== undefined && /^\d+$/.test(epoch) ? Number(epoch) : undefined;
   if (time === undefined) {
-    // No signature check: it would start the program that the git config names.
+    // No signature check, because it starts the program that the git config names.
     const { ok, text } = git(root, ['-c', 'log.showSignature=false', 'log', '-1', '--format=%ct']);
     const seconds = ok ? text : '';
     time = /^\d+$/.test(seconds) ? Number(seconds) : Date.now() / SECOND;
@@ -165,7 +165,7 @@ function writeSandbox(sandbox: string | undefined, site: string, output: IOutput
   if (sandbox === undefined || isLoopback(sandbox)) {
     return;
   }
-  // Never in the site: on the origin of the docs, a program could read their storage (R-22).
+  // Never in the site, because a program on the origin of the docs can read their storage (R-22).
   // The folder "public" of a framework project is a part of its site.
   const folder = `${site}-sandbox`;
   writeSite(new Map([['index.html', sandboxPage(sandbox)]]), folder);
@@ -228,7 +228,7 @@ export async function buildCommand(command: ICommand, isNew: boolean): Promise<n
 
   const title = values.title ?? config.title ?? manifest.name;
   const model = await createModel(root, command.model);
-  // A site with no symbol would replace a good one, for example when TypeScript is missing.
+  // A site with no symbol must not replace a good one, for example when TypeScript is missing.
   if (!isUsable(model, output)) {
     return fail(1, 'No package could be read, so the site stays as it is.');
   }

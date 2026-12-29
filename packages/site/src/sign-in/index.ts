@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The generator side of the sign-in: the public page of a protected page, and the addresses that need a token (M10.3).
+ * @summary The generator side of the sign-in: the public page of a protected page, and the addresses that need a token.
  * @description
  * A static web server gives every file to everybody. So a protected page is not in the output
  * folder at all. In its place there is a page that only asks the reader to sign in. The complete

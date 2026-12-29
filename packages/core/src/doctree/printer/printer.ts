@@ -15,10 +15,10 @@ import { escapeText, printCodeSpan } from './printer.utils.ts';
  * @summary Writes inline nodes as the text of a doc comment, so the parser reads the same nodes back.
  *
  * @description
- * Text is escaped where the parser would read it another way (`{@`, backticks, a `@` at
- * the start of a line). Code spans get enough backticks for the code inside, inline tags
- * keep their name and content, and a code fence starts and ends on its own line. The
- * translation catalogs use this text as the source of a part of a comment (P-019).
+ * The function escapes text that has a meaning for the parser (`{@`, backticks, a `@` at the start
+ * of a line). A code span gets enough backticks for the code in it. An inline tag keeps its name
+ * and its content. A code fence starts and ends on its own line. The translation catalogs use this
+ * text as the source of a part of a comment (P-019).
  *
  * @example
  * Example 1: The summary of a comment
@@ -114,10 +114,10 @@ function printBlock(block: IBlockTagNode): string {
  * @summary Writes a comment tree as the text of a doc comment.
  *
  * @description
- * The function writes the body, an empty line, and each block tag, with a ` * ` prefix on
- * each line. It escapes the text so that {@linkcode parseDocComment} reads it as the same
- * tree. It does not keep the line breaks and spaces of the original text where the tree
- * does not record them, for example the space between a tag name and its content.
+ * The function writes the body, an empty line, and each block tag, with a ` * ` prefix on each
+ * line. It escapes the text so that {@linkcode parseDocComment} reads it as the same tree. It does
+ * not keep the line breaks and the spaces that are not in the tree. An example is the space between
+ * a tag name and its content.
  *
  * Use it to write a comment that a tool changed, for example a comment with a converted
  * `{@link}` reference, and in the round-trip tests.

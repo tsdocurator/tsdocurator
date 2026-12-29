@@ -2,8 +2,8 @@
  * @fileoverview
  * @summary The `field-docs` lint rule: every field has its own doc comment.
  * @description
- * This file holds the rule that enforces the field rule of section 3 of
- * `docs/CONVENTIONS.md`. The rule reports each of these declarations when no `/** *\/`
+ * This file holds the rule that enforces the field rule of `docs/CONVENTIONS.md`.
+ * The rule reports each of these declarations when no `/** *\/`
  * comment comes directly before it:
  *
  * | Declaration                                   | Example                          |
@@ -31,7 +31,8 @@ import { ESLintUtils, type TSESTree } from '@typescript-eslint/utils';
 
 /**
  * @summary Makes the URL of the documentation of a rule.
- * @description Every rule of this plugin links to the conventions document.
+ * @description
+ * Every rule of this plugin links to the conventions document.
  * @param {string} _name The name of the rule.
  * @returns {string} The path of the conventions document.
  */
@@ -70,7 +71,7 @@ export const fieldDocs = createRule({
   name: 'field-docs',
   /** The data that ESLint shows about the rule. */
   meta: {
-    /** The rule asks for documentation; it does not find a bug. */
+    /** The rule asks for documentation. It does not find a bug. */
     type: 'suggestion',
     /** The documentation of the rule. */
     docs: {
@@ -82,7 +83,7 @@ export const fieldDocs = createRule({
     messages: {
       /** A field has no doc comment of its own. */
       missingDoc:
-        'Add a /** */ doc comment to "{{name}}". Every field has its own doc comment (docs/CONVENTIONS.md 3).',
+        'Add a /** */ doc comment to "{{name}}". Every field has its own doc comment (docs/CONVENTIONS.md).',
     },
     /** The rule has no options. */
     schema: [],

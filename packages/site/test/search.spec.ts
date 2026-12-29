@@ -50,7 +50,7 @@ interface ISandbox {
 }
 
 /**
- * @summary The engine, loaded in a sandbox as a page would load it.
+ * @summary The engine, loaded in a sandbox as a page loads it.
  * @type {IEngine}
  */
 const engine = ((): IEngine => {

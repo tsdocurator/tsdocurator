@@ -22,7 +22,7 @@ export interface IWorkspaceConfig {
 }
 
 /**
- * @summary The resources of the site: Markdown documents and READMEs (M8).
+ * @summary The resources of the site: Markdown documents and READMEs.
  * @public
  */
 export interface IResourcesConfig {
@@ -35,7 +35,7 @@ export interface IResourcesConfig {
 }
 
 /**
- * @summary The example files of the site: `EXAMPLES.md` and `*.example.md` beside the code (M8).
+ * @summary The example files of the site: `EXAMPLES.md` and `*.example.md` beside the code.
  * @public
  */
 export interface IExamplesConfig {
@@ -194,7 +194,11 @@ export interface IFaviconConfig {
 export interface ISiteConfig {
   /** The logo in the header: an image, relative to this file, or an object with an image for each theme. Default: the first letter of the title. */
   readonly logo?: string | ILogoConfig;
-  /** The icon in the tabs of a browser: an SVG, PNG or ICO image, relative to this file, or an object with an image for light and for dark colors. It follows the system, because a tab has the colors of the system and not of the page. Default: none. */
+  /**
+   * The icon in the tabs of a browser. The value is an SVG, PNG or ICO image, relative to this
+   * file, or an object with an image for light and for dark colors. The icon follows the colors of
+   * the system, because a tab has them. Default: none.
+   */
   readonly favicon?: string | IFaviconConfig;
   /**
    * The web address of a line of the source, for links to your repository. `{file}` is the path from the workspace root, `{line}` the line, and `{commit}` the commit of the build, such as `https://github.com/owner/name/blob/{commit}/{file}#L{line}`. Default: none, and a page shows the path with no link.

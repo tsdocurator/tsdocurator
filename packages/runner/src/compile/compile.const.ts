@@ -15,7 +15,7 @@ export const LANGUAGES: readonly string[] = Object.freeze(['ts', 'tsx', 'mts', '
 
 /**
  * @summary The start of the module ids of the files of a run. No file on a disk has such a path, and an example cannot import one.
- * @description The usual `\\0` of a virtual module would leave the files out of the source map.
+ * @description The usual `\\0` of a virtual module leaves the files out of the source map.
  * @type {string}
  */
 export const PREFIX = 'tsdocurator-run:/';

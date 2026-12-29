@@ -1,6 +1,6 @@
 # Examples: the parser of doc comments
 
-`parseDocComment` reads one comment. It does not throw: it gives the problems beside the tree.
+`parseDocComment` reads one comment. It does not throw. It returns the problems beside the tree.
 
 ## Read the tags of a comment
 

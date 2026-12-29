@@ -2,9 +2,9 @@
  * @fileoverview
  * @summary Round-trip tests: parse, print and parse again give the same tree, for every standard tag.
  * @description
- * For each definition in `STANDARD_TAGS`, the test makes a comment that uses the tag in
- * each placement that the definition allows, with content that fits its syntax. Then it
- * checks that `parseDocComment(printDocComment(tree))` equals `tree`, apart from ranges.
+ * For each definition in `STANDARD_TAGS`, the test makes a comment with the tag in each placement
+ * of the definition. The content has the correct syntax. Then it checks that
+ * `parseDocComment(printDocComment(tree))` equals `tree`, apart from ranges.
  * @author MathAid
  */
 

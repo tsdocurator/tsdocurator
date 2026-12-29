@@ -124,7 +124,7 @@ const QUEUE = '1.1.0/en/api/@fx/lib-barrels/PriorityQueue.html';
 /** The folder of the server with no rules. */
 const FOLDER = '/sub/';
 
-/** The most parts of the check that run at the same time. More would make the pages too slow. */
+/** The most parts of the check that run at the same time. With more, the pages are too slow. */
 const AT_ONCE = 5;
 
 /** The script of Vite in a project. */

@@ -10,8 +10,9 @@ import { layout, titleHtml } from '../layout/index.ts';
 import type { ISiteContext } from '../site.types.ts';
 
 /**
- * @summary Writes the guide page: how to start a local server, for all features (section 9.5).
- * @description The page works from disk too, because the limited-mode banner links to it.
+ * @summary Writes the guide page: how to start a local server, for all features.
+ * @description
+ * The page works from disk too, because the limited-mode banner links to it.
  * @param {ISiteContext} site The site.
  * @returns {string} The HTML document.
  * @public

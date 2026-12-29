@@ -1,10 +1,11 @@
 /**
  * @fileoverview
- * @summary The exit tests of milestones M4, M5.1, M6 and M8.2 for WebKrnl: the model validates, every link resolves, the site has no broken link, the search is fast, and every example is on a page.
+ * @summary The tests of the model and the site of WebKrnl. The model validates, every link
+ * resolves, and the site has no broken link. The search is fast, and every example is on a page.
  * @description
- * Set `WEBKRNL_DIR` to a WebKrnl checkout at the commit of the CI job `webkrnl`, which is the
- * commit of the canary release that tsdocurator uses (A-36). The test makes the linked model of
- * WebKrnl with its own TypeScript and checks it against the model schema.
+ * Set `WEBKRNL_DIR` to a WebKrnl checkout at the commit of the CI job `webkrnl`. It is the commit
+ * of the canary release that tsdocurator uses (A-36). The test makes the linked model of WebKrnl
+ * with its own TypeScript and checks it against the model schema.
  * @author MathAid
  */
 
@@ -61,7 +62,7 @@ describe.skipIf(!READY)('the WebKrnl model (WEBKRNL_DIR)', () => {
     model ??= await createModel(WEBKRNL_DIR as string);
     const site = generateSite(model, { version: '0.0.0' });
     const script = site.files.get('0.0.0/data/search/en.js') ?? '';
-    // R-20: the index is one file that every search loads; 200 KB keeps it light on phones.
+    // R-20: the index is one file that every search loads. At 200 KB, it loads fast on a phone.
     expect(script.length).toBeLessThan(200_000);
     const { index, query: find } = loadSearch(site, '0.0.0/data/search/en.js');
     expect(find('createqueue')[0]?.name).toBe('createQueue');

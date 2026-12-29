@@ -2,7 +2,7 @@
  * @fileoverview
  * @summary The types of the workspace and the module tree: projects, roles, entry points, views and canonical places.
  * @description
- * Milestone M3 adds the workspace layer of the model (section 6 of `docs/ARCHITECTURE.md`):
+ * This is the workspace layer of the model:
  *
  * ```text
  *   IWorkspace                       IModuleTree (one for each project)

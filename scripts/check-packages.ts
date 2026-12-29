@@ -1,10 +1,11 @@
 /**
  * @fileoverview
- * @summary Checks the packages as a user gets them: it publishes them to a registry on this computer, installs them in an empty project, and uses them.
+ * @summary Checks the packages as a user gets them. It publishes them to a registry on this
+ * computer, installs them in an empty project, and uses them.
  * @description
- * A package can work in the repository and fail after an install: a file that is not in `files`, a
- * dependency that is not named, or an address that only the repository has. This script finds that
- * before a release:
+ * A package can work in the repository and fail after an install. The cause can be a file that is
+ * not in `files`, a dependency with no entry, or an address that only the repository has. This
+ * script finds that before a release:
  *
  * ```text
  *   scripts/publish.ts --registry http://127.0.0.1:<port>/     the real script, with a token for the test

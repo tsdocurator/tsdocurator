@@ -6,7 +6,7 @@ The rules that a content server must keep, for a server in any language.
 
 <!-- example id="protected/conformance" runtime="none" -->
 
-Write the server that you want, and let `checkContentServer` ask it. This server forgets one rule: it tells the reader nothing about the token that it needs.
+Write the server that you want, and let `checkContentServer` ask it. This server does not keep one rule: its answer does not say that it needs a token.
 
 ```ts file=main.ts
 import { createServer } from 'node:http';

@@ -4,7 +4,7 @@ Short answers for each task. Every command here runs in a clone of this reposito
 
 **Start**
 
-- [Set up the repository](#set-up-the-repository)
+- [Prepare the repository](#prepare-the-repository)
 - [Make the docs of your project](#make-the-docs-of-your-project)
 - [Find and correct problems](#find-and-correct-problems)
 
@@ -37,7 +37,7 @@ Short answers for each task. Every command here runs in a clone of this reposito
 - [Work on tsdocurator](#work-on-tsdocurator)
 - [Release tsdocurator](#release-tsdocurator)
 
-## Set up the repository
+## Prepare the repository
 
 You need Node.js 22.18 or later, and pnpm 11.
 
@@ -111,7 +111,7 @@ tsdocurator reads TSDoc and JSDoc. Write the comment above the code:
 
 ## Add guides and other documents
 
-Put Markdown files in the folder `docs/` of your project. tsdocurator adds them, the README of each package, and every Markdown file that they link to. The front matter can set the title and the layout:
+Put Markdown files in the folder `docs/` of your project. tsdocurator adds them and the README of each package, and it follows their links to other Markdown files. The front matter can set the title and the layout:
 
 ```yaml
 ---
@@ -157,7 +157,7 @@ tsdocurator does not run the code, so run it one time before you publish it.
    pnpm tsdocurator i18n extract ../my-project
    ```
 
-3. Fill in each `text` in `i18n/fr.json` and `i18n/ar.json`. Then build.
+3. Write the translation in each `text` of `i18n/fr.json` and `i18n/ar.json`. Then build.
 
 A part with no translation shows the source text with a note. [Languages](docs/CONFIG.md#languages) has the rules.
 
@@ -403,7 +403,7 @@ A job starts with an empty folder, so it must get the published site first, buil
 
 ## Release tsdocurator
 
-A tag such as `v1.0.0` publishes the packages from GitHub Actions. To see what a publish would do, run this on your computer:
+A tag such as `v1.0.0` publishes the packages from GitHub Actions. To see the steps of a publish, run this on your computer. It publishes nothing:
 
 ```bash
 pnpm release:publish --registry github --dry-run

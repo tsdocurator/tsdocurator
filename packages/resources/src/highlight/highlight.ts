@@ -77,9 +77,9 @@ function loadLanguage(core: HighlighterCore, language: string): boolean {
  * @summary Writes code as HTML, with a class for the role of each part.
  *
  * @description
- * The text of the HTML is always the text of the code, so a copy of a block gives the code. Code
- * in a language with no grammar gives escaped text with no classes, and so does code with no
- * language: it is often a diagram or the output of a program. The same code always gives the
+ * The text of the HTML is always the text of the code, so a copy of a block gives the code. Code in
+ * a language with no grammar gives escaped text with no classes. Code with no language does the
+ * same, because it is often a diagram or the output of a program. The same code always gives the
  * same HTML. The caller puts it in a `<pre><code>` block.
  *
  * @example
@@ -142,7 +142,7 @@ function colored(core: HighlighterCore, code: string, language: string): string 
     lang: language,
     theme: 'tsdocurator',
     tokenizeMaxLineLength: MAX_LINE,
-    // A limit of time would give another result on a slow computer.
+    // A limit of time gives another result on a slow computer.
     tokenizeTimeLimit: 0,
   });
   const parts: Array<[role: string, text: string]> = [];

@@ -3,7 +3,7 @@
  * @summary Runs the whole pipeline on a workspace and returns the linked model: the library form of `tsdocurator json`.
  * @description
  * {@linkcode createModel} is the tsdocurator equivalent of `javax.tools.DocumentationTool`: one
- * call that runs steps 1 to 6 of the pipeline (section 5 of `docs/ARCHITECTURE.md`):
+ * call that runs steps 1 to 6 of the pipeline:
  *
  * ```text
  *   discoverWorkspace --> one request for each config --> extractProjects (workers)

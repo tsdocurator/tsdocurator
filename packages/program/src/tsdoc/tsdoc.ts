@@ -20,10 +20,10 @@ import type { IProjectTags, IProjectTagsOptions } from './tsdoc.types.ts';
  * @summary Reads the tags of a project: the standard tags, its `tsdoc.json` and the tags of plugins.
  *
  * @description
- * The function reads the file with the JSON reader of TypeScript, so comments and commas at
- * the end of a list are correct, as in a `tsconfig.json`. It follows `extends` from the
- * folder of the file that has the entry. A problem never throws. It goes to `problems`, and
- * the other tags of the file still work.
+ * The function reads the file with the JSON reader of TypeScript. So a comment or a comma at the
+ * end of a list is correct, as in a `tsconfig.json`. It follows `extends` from the folder of the
+ * file that has the entry. A problem never throws. It goes to `problems`, and the other tags of the
+ * file still work.
  *
  * @example
  * The registry for the extractor

@@ -1,12 +1,12 @@
 /**
  * @fileoverview
- * @summary The exit test of milestone M1: every doc comment of WebKrnl parses with no unknown tag.
+ * @summary The test of the parser on WebKrnl: every doc comment of WebKrnl parses with no unknown tag.
  * @description
  * The test reads the declaration files of the canary build of `@webkrnl/*`, which keep
  * the doc comments of the source. It parses every doc comment with the standard tags and
  * checks two things:
  *
- * 1. No comment has an `unknown-tag` diagnostic (the exit criterion of milestone M1).
+ * 1. No comment has an `unknown-tag` diagnostic.
  * 2. Each comment survives a round trip: parse, print, parse gives the same tree.
  *
  * The packages are dev dependencies of `@tsdocurator/core`, at the canary of the `webkrnl`

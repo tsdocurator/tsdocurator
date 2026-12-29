@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary The exit check of milestone M9: a reader edits and runs the examples of a built site in Chrome, with the reference runner.
+ * @summary Checks the playground: a reader edits and runs the examples of a built site in Chrome, with the reference runner.
  * @description
  * Build the site first, with the addresses of a runner on this computer in the config:
  *
@@ -791,7 +791,8 @@ async function checkPublicSite(
 }
 
 /**
- * @summary Runs every example of a page on `web`, and compares its stdout with the output that its authors wrote, as the test of the runner does for `node`.
+ * @summary Runs every example of a page on `web`, and compares its stdout with the output in the
+ * example file. The test of the runner does the same for `node`.
  * @param {Page} page A new page.
  * @param {string} base The address of the site.
  * @param {IExamplePage} entry The page.

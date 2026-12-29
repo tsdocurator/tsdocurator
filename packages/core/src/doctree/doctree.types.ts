@@ -16,8 +16,8 @@
  *       +-- @example Title ...       title, content (code fences)
  * ```
  *
- * Every node has a {@linkcode ISourceRange}: the offsets of the node in the source text, so
- * a message can point at the exact place in the file.
+ * Every node has a {@linkcode ISourceRange} with the offsets of the node in the source text. So a
+ * message can give the exact place in the file.
  *
  * @example
  * Walk the block tags of a parsed comment
@@ -27,8 +27,6 @@
  *   console.log(block.canonicalName, block.range.start);
  * }
  * ```
- *
- * @see [Section 2: Javadoc as the model](/docs/ARCHITECTURE.md)
  * @author MathAid
  */
 
@@ -70,14 +68,16 @@ export type TTagSyntax = (typeof TAG_SYNTAX)[keyof typeof TAG_SYNTAX];
 
 /**
  * @summary Where a tag can stand.
- * @description `block`: at the start of a line, `@name`. `inline`: inside text, `{@name}`.
+ * @description
+ * `block`: at the start of a line, `@name`. `inline`: inside text, `{@name}`.
  * @public
  */
 export type TTagPlacement = (typeof TAG_PLACEMENT)[keyof typeof TAG_PLACEMENT];
 
 /**
  * @summary The standard that defines a tag.
- * @description `custom` is for tags from a `tsdoc.json` file or from a tag plugin.
+ * @description
+ * `custom` is for tags from a `tsdoc.json` file or from a tag plugin.
  * @public
  */
 export type TTagStandard = (typeof TAG_STANDARD)[keyof typeof TAG_STANDARD];
@@ -86,10 +86,10 @@ export type TTagStandard = (typeof TAG_STANDARD)[keyof typeof TAG_STANDARD];
  * @summary The definition of one tag: its name, syntax and placements.
  *
  * @description
- * The parser looks up each tag that it finds in a tag registry. The definition tells the
- * parser how to read the content (`syntax`) and where the tag can stand (`placements`).
- * An alias, such as `@return`, names its main tag in `canonical`. Names are matched with
- * no regard to case, as in TSDoc, so `@inheritdoc` and `@inheritDoc` are the same tag.
+ * The parser finds the definition of each tag in a tag registry. The definition tells the parser
+ * how to read the content (`syntax`) and where the tag can stand (`placements`). An alias, such as
+ * `@return`, names its main tag in `canonical`. The case of a name has no effect, as in TSDoc, so
+ * `@inheritdoc` and `@inheritDoc` are the same tag.
  *
  * This is the tsdocurator equivalent of a Javadoc taglet. A `tsdoc.json` file or a tag plugin
  * adds definitions to the registry.
@@ -145,9 +145,8 @@ export type TReferenceSyntax = (typeof REFERENCE_SYNTAX)[keyof typeof REFERENCE_
  * @summary A reference to a symbol, a module or a web page, from a `{@link}` or a `@see`.
  *
  * @description
- * The parser reads the reference text into parts. It does not resolve the reference to a
- * symbol: the linker does that with the type checker (milestone M4). The parts follow the
- * Javadoc form of section 7.1 of `docs/ARCHITECTURE.md`:
+ * The parser reads the reference text into parts. It does not resolve the reference to a symbol.
+ * The type checker and the linker do that. The parts follow the Javadoc form:
  *
  * ```text
  *   @scope/pkg/path : Outer.Inner # member ( Type, Type )
@@ -198,7 +197,8 @@ export interface IReference {
 
 /**
  * @summary A run of plain text.
- * @description The text can have line breaks. Markdown in it is kept as written.
+ * @description
+ * The text can have line breaks. Markdown in it is kept as written.
  * @public
  */
 export interface ITextNode {
@@ -212,7 +212,8 @@ export interface ITextNode {
 
 /**
  * @summary Code between backticks, such as `` `value` ``.
- * @description The parser does not look for tags in a code span.
+ * @description
+ * The parser does not look for tags in a code span.
  * @public
  */
 export interface ICodeSpanNode {
@@ -296,14 +297,16 @@ export interface IInlineTagNode {
 
 /**
  * @summary One node of inline content.
- * @description A union of the four inline node shapes. Use `kind` to tell them apart.
+ * @description
+ * A union of the four inline node shapes. Use `kind` to tell them apart.
  * @public
  */
 export type TInlineNode = ITextNode | ICodeSpanNode | ICodeFenceNode | IInlineTagNode;
 
 /**
  * @summary A type expression between braces, such as the `{string}` of `@param {string} x`.
- * @description `text` is the expression without the braces.
+ * @description
+ * `text` is the expression without the braces.
  * @public
  */
 export interface ITypeExpression {
@@ -335,11 +338,10 @@ export interface ITagName {
  * @summary A block tag and its content, such as `@param {string} name The name.`
  *
  * @description
- * `known` is `false` when the tag registry has no definition of the name. The parser then
- * reads the content as text and reports an `unknown-tag` diagnostic. The other optional
- * members depend on the syntax of the tag: `type` for a type expression, `parameter` for a
- * name, `reference` for a `@see`, and `title` for an `@example`. `content` is the rest of
- * the tag.
+ * `known` is `false` when the tag registry has no definition of the name. The parser then reads the
+ * content as text and reports an `unknown-tag` diagnostic. The other optional members depend on the
+ * syntax of the tag. They are `type` for a type expression, `parameter` for a name, `reference` for
+ * a `@see`, and `title` for an `@example`. `content` is the rest of the tag.
  *
  * @example
  * Example 1: A parameter

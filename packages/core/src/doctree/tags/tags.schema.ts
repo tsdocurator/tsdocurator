@@ -10,13 +10,13 @@ import type { TTagStandard, TTagSyntax } from '../doctree.types.ts';
 import { STANDARDS, SYNTAXES } from './tags.const.ts';
 
 /**
- * @summary Finds every problem in a value that should be a tag definition.
+ * @summary Finds every problem in the value of a tag definition.
  *
  * @description
- * The function checks that `name` is a tag name with no `@`, that `syntax` is a
- * {@linkcode TTagSyntax}, that `placements` lists `block` or `inline` or both, that
- * `standards` lists known standards, and that `canonical`, when it is there, is a name.
- * It returns one message for each problem, or an empty array. It does not throw.
+ * The function checks these members. `name` is a tag name with no `@`. `syntax` is a
+ * {@linkcode TTagSyntax}. `placements` lists `block`, `inline` or both. `standards` lists known
+ * standards. The optional `canonical` is a name. It returns one message for each problem, or an
+ * empty array. It does not throw.
  *
  * The plugin checks call this function for each definition of a `tag` hook.
  *
