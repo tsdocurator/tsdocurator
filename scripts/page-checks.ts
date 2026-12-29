@@ -58,6 +58,16 @@ export interface IViolation {
 }
 
 /**
+ * @summary The result of the check of the copy buttons.
+ */
+export interface ICopyCheck {
+  /** The number of blocks of code in the pages. */
+  readonly count: number;
+  /** One line for each problem. */
+  readonly problems: readonly string[];
+}
+
+/**
  * @summary Opens a page, and waits for the complete page.
  *
  * @description
@@ -367,4 +377,142 @@ export async function checkPhone(
   // A phone in both directions, and a tablet.
   await Promise.all([check(360, 612), check(740, 288), check(1024, 700)]);
   return problems.sort();
+}
+
+/**
+ * @summary Finds the blocks of code that a reader cannot copy.
+ *
+ * @description
+ * Each block must have one button, and the button must copy the text of its own block. The check has
+ * its own clipboard, so it does not change the clipboard of the person at the computer.
+ *
+ * ```text
+ *   computer   the button shows when the pointer or the focus is in the block
+ *   phone      the button always shows, and it does not cover the code
+ *   http       with no Clipboard API, the old way copies the text
+ *   refused    the reader sees that the copy failed
+ * ```
+ *
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The pages.
+ * @returns {Promise<ICopyCheck>} The number of blocks, and one line for each problem.
+ */
+export async function checkCopy(
+  browser: Browser,
+  addresses: readonly string[],
+): Promise<ICopyCheck> {
+  const problems: string[] = [];
+  let count = 0;
+  const check = async (device: string, clipboard: 'api' | 'field' | 'refused'): Promise<void> => {
+    const isPhone = device === 'phone';
+    const context = await browser.newContext({
+      viewport: isPhone ? { width: 360, height: 740 } : { width: 1440, height: 900 },
+      isMobile: isPhone,
+      hasTouch: isPhone,
+      reducedMotion: 'reduce',
+    });
+    await shareFonts(context);
+    await context.addInitScript((kind) => {
+      const copied: string[] = [];
+      Object.assign(window, { copied });
+      const write = async (text: string): Promise<void> => {
+        if (kind === 'refused') {
+          throw new DOMException('The check refuses it.', 'NotAllowedError');
+        }
+        copied.push(text);
+      };
+      Object.defineProperty(navigator, 'clipboard', {
+        value: kind === 'field' ? undefined : { writeText: write },
+      });
+      document.execCommand = () => {
+        const field = document.activeElement;
+        if (kind !== 'field' || !(field instanceof HTMLTextAreaElement)) {
+          return false;
+        }
+        copied.push(field.value.slice(field.selectionStart, field.selectionEnd));
+        return true;
+      };
+    }, clipboard);
+    const page = await context.newPage();
+    for (const address of addresses) {
+      await openPage(page, address);
+      const found = await page.evaluate(
+        async ({ isPhone, clipboard }) => {
+          const out: string[] = [];
+          const copied: readonly string[] = Reflect.get(window, 'copied');
+          const blocks = [...document.querySelectorAll('pre')];
+          const wait = async (done: () => boolean): Promise<void> => {
+            for (let tries = 0; tries < 60 && !done(); tries += 1) {
+              await new Promise((next) => {
+                requestAnimationFrame(next);
+              });
+            }
+          };
+          for (const [index, pre] of blocks.entries()) {
+            const name = `block ${index + 1}`;
+            const buttons = pre.parentElement?.querySelectorAll<HTMLElement>('.tdc-copy-button');
+            const button = buttons?.[0];
+            if (button === undefined || buttons?.length !== 1) {
+              out.push(`${name} has ${buttons?.length ?? 0} buttons`);
+              continue;
+            }
+            if ((button.getAttribute('aria-label') ?? '').startsWith('copy.')) {
+              out.push(`${name} has a button with no text`);
+            }
+            // A block in a closed accordion has no place on the page.
+            if (pre.offsetParent !== null) {
+              const place = button.getBoundingClientRect();
+              if (place.width < 24 || place.height < 24) {
+                out.push(`${name} has a small button`);
+              }
+              if (isPhone && place.left < pre.getBoundingClientRect().right) {
+                out.push(`the button of ${name} covers the code`);
+              }
+              if (!isPhone && getComputedStyle(button).opacity !== '0') {
+                out.push(`the button of ${name} shows with no pointer there`);
+              }
+              button.focus();
+              await wait(() => getComputedStyle(button).opacity === '1');
+              if (getComputedStyle(button).opacity !== '1') {
+                out.push(`the button of ${name} does not show with the focus`);
+              }
+            }
+            // The blocks are many, and one is sufficient for each way to copy.
+            if (index > 2 && clipboard !== 'api') {
+              continue;
+            }
+            const status = button.nextElementSibling;
+            const before = copied.length;
+            button.click();
+            await wait(() => status?.textContent !== '');
+            const wanted = clipboard === 'refused' ? 'failed' : 'copied';
+            if (button.dataset['result'] !== wanted || status?.textContent === '') {
+              out.push(`the button of ${name} says "${button.dataset['result'] ?? ''}"`);
+            }
+            if (
+              clipboard !== 'refused' &&
+              (copied.length !== before + 1 ||
+                copied.at(-1) !== (pre.textContent ?? '').replace(/\n+$/, ''))
+            ) {
+              out.push(`the button of ${name} copies another text`);
+            }
+            if (pre.offsetParent !== null && document.activeElement !== button) {
+              out.push(`the button of ${name} loses the focus`);
+            }
+          }
+          return { count: blocks.length, out };
+        },
+        { isPhone, clipboard },
+      );
+      count += clipboard === 'api' && !isPhone ? found.count : 0;
+      problems.push(...found.out.map((text) => `${address} (${device}, ${clipboard}): ${text}`));
+    }
+    await context.close();
+  };
+  await Promise.all([
+    check('computer', 'api'),
+    check('phone', 'api'),
+    check('computer', 'field').then(async () => check('computer', 'refused')),
+  ]);
+  return { count, problems: problems.sort() };
 }

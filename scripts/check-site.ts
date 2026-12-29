@@ -61,6 +61,7 @@ import type { Browser } from 'playwright-core';
 
 import {
   axeSource,
+  checkCopy,
   checkPhone,
   launchChrome,
   openPage,
@@ -68,6 +69,7 @@ import {
   shareFonts,
   SIZES,
   THEMES,
+  type ICopyCheck,
   type IViolation,
 } from './page-checks.ts';
 
@@ -402,6 +404,8 @@ async function checkForcedIcons(
     const reader = await browser.newPage();
     for (const address of addresses) {
       await openPage(page, address);
+      // The button that copies a block is transparent until the reader is there.
+      await page.addStyleTag({ content: '.tdc-copy-button { opacity: 1; transition: none; }' });
       // A font that comes late moves the icons.
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -902,6 +906,7 @@ async function main(): Promise<number> {
   let colors: readonly number[];
   let frame: readonly string[];
   let phone: readonly string[];
+  let copy: ICopyCheck;
   let appearance: readonly string[];
   try {
     // Each size and theme has its own browser context, so a few of them can run together.
@@ -971,6 +976,10 @@ async function main(): Promise<number> {
       browser,
       pages.map((path) => `${server.url}${path}`),
     );
+    copy = await checkCopy(
+      browser,
+      pages.map((path) => `${server.url}${path}`),
+    );
     appearance =
       pages[0] === undefined ? [] : await checkAppearance(browser, `${server.url}${pages[0]}`);
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
@@ -1029,6 +1038,11 @@ async function main(): Promise<number> {
       .join('')}`,
   );
   console.log(
+    `${copy.problems.length > 0 ? 'FAIL' : 'ok  '} a reader can copy each of the ${copy.count} blocks of code${copy.problems
+      .map((problem) => `\n     ${problem}`)
+      .join('')}`,
+  );
+  console.log(
     `${appearance.length > 0 ? 'FAIL' : 'ok  '} the Appearance panel works, and "System" follows the device${appearance
       .map((problem) => `\n     ${problem}`)
       .join('')}`,
@@ -1039,6 +1053,7 @@ async function main(): Promise<number> {
     isIconHidden ||
     frame.length > 0 ||
     phone.length > 0 ||
+    copy.problems.length > 0 ||
     appearance.length > 0
     ? 1
     : 0;

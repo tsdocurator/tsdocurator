@@ -31,6 +31,7 @@ By default, a **static multi-page site** in vanilla HTML, CSS and JavaScript (on
 
 - API pages, hierarchy and "Use" pages, an A–Z index and a deprecated list
 - Examples placed in the pages as source; with a runner server you supply, readers can edit and run them
+- A copy button on each block of code and each signature
 - Internationalization and localization of all text, with ICU messages
 - Theming from a replaceable design system (fonts, colors, icons, animations), and reader options: light, dark or system colors, high contrast, liquid glass, text size, accent and more
 - Search, and versioned docs with a version picker. A command builds the docs of past releases from their git tags.

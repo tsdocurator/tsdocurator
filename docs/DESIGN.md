@@ -34,7 +34,7 @@ All three become tokens (`font.heading`, `font.body`, `font.code`). By default t
    - Breadcrumb: `package / module / Symbol`.
    - Title with the symbol icon and modifier badges (for example `exported`).
    - Summary paragraph.
-   - Signature block with syntax highlighting. The code blocks have the same colors (M8.4). Linked types show a **hover card** with kind, module and summary (for example `Comparator<T>`).
+   - Signature block with syntax highlighting. The code blocks have the same colors (M8.4). Each block has a button that copies it. With a pointer, the button shows when the reader is in the block. On a phone, it is always beside the block. Linked types show a **hover card** with kind, module and summary (for example `Comparator<T>`).
    - Members table (*Methods*: signature and one-line summary).
    - **Playground** with runtime tabs (node, web, deno, bun), a Run control and an output line such as `node 22 · 38 ms`.
    - **News** feed: dated items labelled Release, Guide or Deprecation, from a configured feed URL (JSON, HTML or Markdown).

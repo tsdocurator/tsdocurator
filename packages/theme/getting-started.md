@@ -33,7 +33,7 @@ assets/icons/map.json
 assets/icons/LICENSE-jetbrains-icons.txt
 assets/css/site.css
 assets/js/theme.js
-icons: 82
+icons: 83
 needs the icon notice: true
 ```
 

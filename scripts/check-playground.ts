@@ -299,6 +299,33 @@ async function checkReader(page: Page, url: string, id: string): Promise<void> {
       .first()
       .evaluate((field: HTMLTextAreaElement) => field.selectionEnd === 0 && field.scrollLeft === 0),
   );
+  // The check has its own clipboard, so the one of the person at the computer does not change.
+  const copied = await item.evaluate(async (part) => {
+    let text = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string): Promise<void> => {
+          text = value;
+        },
+      },
+    });
+    const field = part.querySelector('textarea') as HTMLTextAreaElement;
+    const before = field.value;
+    field.value = `// My change.\n${before}`;
+    const button = field.closest('.tdc-copyable')?.querySelector('button');
+    button?.click();
+    await new Promise((next) => {
+      setTimeout(next);
+    });
+    field.value = before;
+    return text;
+  });
+  record(
+    'the copy button of the editor copies the text of the reader',
+    copied.startsWith('// My change.\n') && source.startsWith(copied.slice(14)),
+    copied,
+  );
   for (const runtime of ['node', 'web']) {
     const { output } = await runCode(item, runtime, `${source}\nconsole.log('edited', { a: 1 });`);
     record(

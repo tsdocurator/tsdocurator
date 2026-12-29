@@ -929,6 +929,12 @@ async function checkFeatures(
   await page.waitForFunction(() =>
     document.querySelector('#main h1')?.textContent?.includes('twice'),
   );
+  await ready(page);
+  same(
+    `${name}: after a change of page, each block of code has its copy button`,
+    await page.locator('#main .tdc-copyable > .tdc-copy').count(),
+    await page.locator('#main pre').count(),
+  );
   same(
     `${name}: the search opens a page with no load of the document`,
     [place(), await isMarked(page), await page.title()],

@@ -12,6 +12,7 @@
  * 3. Make the module tree of the sidebar from the data in `window.__TDC__.nav`.
  * 4. Show a hover card for a link to a symbol: its kind, name, module and summary. The card
  *    data (`<version>/data/cards.js`) loads the first time the reader points at a link.
+ * 5. Give each block of code and each signature a button that copies it.
  *
  * Every page works with no script. The script only adds to the page.
  *
@@ -1489,6 +1490,168 @@
     apply();
   }
 
+  /** The time that the result of a copy shows, in milliseconds. */
+  var COPY_RESULT_TIME = 2000;
+
+  /** The result that a screen reader read last. See `showCopyResult`. */
+  var lastCopyResult = '';
+
+  /** The timers that hide the result of a copy, by button. */
+  var copyTimers = new WeakMap();
+
+  /**
+   * @summary Copies a text with a hidden text field, the way of before the Clipboard API.
+   * @param {string} text The text.
+   * @returns {boolean} `true` when the browser copied it.
+   */
+  function copyWithField(text) {
+    var focused = document.activeElement;
+    var field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    try {
+      return document.execCommand('copy');
+    } finally {
+      field.remove();
+      if (focused) {
+        focused.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  /**
+   * @summary Puts a text in the clipboard.
+   * @description
+   * The Clipboard API is only on `https:`, on this computer and in a file. The owner of a site can
+   * have it on an `http:` address of an office, so the old way is the fallback.
+   * @param {string} text The text.
+   * @returns {Promise<void>} Rejects when the browser did not copy the text.
+   */
+  function copyText(text) {
+    var written = navigator.clipboard
+      ? navigator.clipboard.writeText(text)
+      : Promise.reject(new Error('The page has no clipboard.'));
+    return written.catch(function (error) {
+      if (!copyWithField(text)) {
+        throw error;
+      }
+    });
+  }
+
+  /**
+   * @summary Shows the result of a copy beside its button. A screen reader reads the same text.
+   * @param {HTMLButtonElement} button The button.
+   * @param {boolean} isCopied `false` when the browser did not copy the text.
+   * @returns {void}
+   */
+  function showCopyResult(button, isCopied) {
+    var icon = button.firstElementChild;
+    var status = button.nextElementSibling;
+    var clear = function () {
+      button.removeAttribute('data-result');
+      icon.classList.replace('tdc-i-copied', 'tdc-i-copy');
+      status.textContent = '';
+    };
+    clearTimeout(copyTimers.get(button));
+    clear();
+    button.setAttribute('data-result', isCopied ? 'copied' : 'failed');
+    if (isCopied) {
+      icon.classList.replace('tdc-i-copy', 'tdc-i-copied');
+    }
+    var text = message(isCopied ? 'copy.copied' : 'copy.failed');
+    // VoiceOver does not read the same text two times. A space at the end makes a different text.
+    lastCopyResult = text === lastCopyResult ? text + '\u00a0' : text;
+    requestAnimationFrame(function () {
+      status.textContent = lastCopyResult;
+    });
+    copyTimers.set(button, setTimeout(clear, COPY_RESULT_TIME));
+  }
+
+  /**
+   * @summary Returns the name of the button of a block, so that the buttons of a page are not all the same.
+   * @param {HTMLElement} pre The block.
+   * @returns {string} The name, for example "Copy queue.ts".
+   */
+  function copyLabel(pre) {
+    var figure = pre.closest('figure');
+    var file = figure && figure.getAttribute('data-file');
+    if (file) {
+      return message('copy.file', { file: file });
+    }
+    if (pre.classList.contains('tdc-signature')) {
+      return message('copy.signature');
+    }
+    var isOutput = figure && figure.matches('.tdc-example-output, .tdc-play-output');
+    return message(isOutput ? 'copy.output' : 'copy.code');
+  }
+
+  /**
+   * @summary Gives a block of code a button that copies it.
+   * @description
+   * The button is beside the block, not in it: the playground reads the text of the block, and the
+   * button must not scroll with the code. The build does not write the button, because it does
+   * nothing with no script.
+   * @param {HTMLElement} pre The block.
+   * @returns {void}
+   */
+  function addCopy(pre) {
+    if (pre.parentElement.classList.contains('tdc-copyable')) {
+      return;
+    }
+    var label = copyLabel(pre);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tdc-copy-button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    var icon = document.createElement('span');
+    icon.className = 'tdc-icon tdc-icon-small tdc-i-copy';
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon);
+    var status = document.createElement('span');
+    status.className = 'tdc-copy-status';
+    status.setAttribute('role', 'status');
+    var copy = document.createElement('span');
+    copy.className = 'tdc-copy';
+    // The block can be in a text with no translation, which has another language.
+    copy.lang = root.lang;
+    copy.dir = root.dir;
+    copy.append(button, status);
+    var block = document.createElement('div');
+    block.className = 'tdc-copyable';
+    pre.before(block);
+    block.append(pre, copy);
+  }
+
+  /**
+   * @summary Gives each block of code and each signature of the page a button that copies it.
+   * @returns {void}
+   */
+  function setUpCopy() {
+    document.querySelectorAll('pre.tdc-code, pre.tdc-signature').forEach(addCopy);
+    listen(document, 'click', function (event) {
+      var button = event.target.closest && event.target.closest('.tdc-copy-button');
+      if (!button) {
+        return;
+      }
+      var block = button.closest('.tdc-copyable');
+      // The editor of the playground takes the place of the block, and the reader wants their own text.
+      var field = block.querySelector('textarea');
+      var text = field ? field.value : block.querySelector('pre').textContent;
+      copyText(text.replace(/\n+$/, '')).then(
+        function () {
+          showCopyResult(button, true);
+        },
+        function () {
+          showCopyResult(button, false);
+        },
+      );
+    });
+  }
+
   // A reader with a session does not see the page that asks for a sign-in, while the complete page loads.
   try {
     if (localStorage.getItem('tdc:signed-in') !== null) {
@@ -1503,6 +1666,7 @@
   window.__TDC__.loads = window.__TDC__.loads || [];
   window.__TDC__.message = message;
   window.__TDC__.sectionHash = sectionHash;
+  window.__TDC__.addCopy = addCopy;
 
   /**
    * @summary Takes the listeners of the page away. An app calls it before it shows another page.
@@ -1526,6 +1690,7 @@
     keepSection();
     keepHeading();
     setUpSince();
+    setUpCopy();
     setUpSearch();
     showFileBanner();
     setUpIconNotice();

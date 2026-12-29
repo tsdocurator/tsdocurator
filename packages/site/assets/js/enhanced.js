@@ -340,7 +340,7 @@ function startPage() {
     import('./playground.js')
       .then(({ startPlayground }) => {
         if (!isGone) {
-          stopPage = startPlayground({ message: shared.message });
+          stopPage = startPlayground({ message: shared.message, addCopy: shared.addCopy });
         }
       })
       .catch((error) => {

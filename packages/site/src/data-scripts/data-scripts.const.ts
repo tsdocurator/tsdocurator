@@ -32,6 +32,12 @@ export const RUNTIME_MESSAGES: readonly string[] = Object.freeze([
   'nav.modules',
   'search.results',
   'card.place',
+  'copy.code',
+  'copy.copied',
+  'copy.failed',
+  'copy.file',
+  'copy.output',
+  'copy.signature',
   ...[...Object.values(SYMBOL_KIND), 'page', 'resource', 'section', 'example'].map(
     (kind) => `kind.${kind}`,
   ),

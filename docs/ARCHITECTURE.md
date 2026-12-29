@@ -422,7 +422,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
 - **Doc comments** use the same renderer since M8.2 (`renderCommentMarkdown`): lists, tables, quotes, emphasis, links and headings. The comment tree has the tags, the code spans and the code blocks already apart, so the site writes the nodes as Markdown again, with a placeholder for each inline tag. Headings go three levels down. Formatting elements of HTML stay when each one is closed, and other tags are text, so `Promise<T>` keeps its `<T>`. The HTML of a translation is always text (R-21).
 - **Not yet:** resource-format plugins (MDX, HTML, notebooks) come with the plugin hooks after alpha.
 
-**Code blocks (M8.4, P-035).** `highlightCode` of `@tsdocurator/resources` writes every code block of the site: in doc comments, documents, examples and release notes.
+**Code blocks (M8.4, P-035).** `highlightCode` of `@tsdocurator/resources` writes every code block of the site: in doc comments, documents, examples and release notes. The base script gives each code block and each signature a button that copies the text. The build does not write the button, because it does nothing with no script. In the editor of the playground, the button copies the text of the reader.
 
 ```text
   code + language --> Shiki --> the role of each part --> <span class="tdc-string"> --> --ds-code-string

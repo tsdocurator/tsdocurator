@@ -241,12 +241,13 @@ function runInFrame(place, code, title, sandbox, handlers) {
  * @param {HTMLElement} item The accordion of the example.
  * @param {object} options What the examples of the page share.
  * @param {(key: string, params?: object) => string} options.message Returns a UI message.
+ * @param {(pre: HTMLElement) => void} options.addCopy Gives a block of code a button that copies it.
  * @param {(address: string) => object} options.clientFor Returns the client of a server.
  * @param {{ clear: () => void }} options.sandboxes Removes the frame of the program that has the storage of the sandbox page.
  * @param {number} options.index The number of the example, for the names of the inputs.
  * @returns {void}
  */
-function addPlayground(item, { message, clientFor, sandboxes, index }) {
+function addPlayground(item, { message, addCopy, clientFor, sandboxes, index }) {
   const file = item.closest('[data-runner]');
   const address = file.getAttribute('data-runner');
   const sandbox = file.getAttribute('data-sandbox');
@@ -293,6 +294,7 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
     element('div', { class: 'tdc-play-bar' }, runtimes, run, stop, edit, reset, status),
     output,
   );
+  addCopy(output.querySelector('pre'));
   stop.hidden = true;
   reset.hidden = true;
   output.hidden = true;
@@ -577,9 +579,10 @@ function addPlayground(item, { message, clientFor, sandboxes, index }) {
  * @summary Adds the playground to every example of the page that can run.
  * @param {object} options The options.
  * @param {(key: string, params?: object) => string} options.message Returns a UI message in the language of the page.
+ * @param {(pre: HTMLElement) => void} options.addCopy Gives a block of code a button that copies it.
  * @returns {() => void} Closes the connections to the runner. An app calls it when the page goes away.
  */
-export function startPlayground({ message }) {
+export function startPlayground({ message, addCopy }) {
   /** One client for each server, so the examples of a page share a connection. */
   const clients = new Map();
   const clientFor = (url) => {
@@ -603,7 +606,7 @@ export function startPlayground({ message }) {
   };
   const sandboxes = { clear: () => {} };
   document.querySelectorAll('[data-runner] [data-play]').forEach((item, index) => {
-    addPlayground(item, { message, clientFor, sandboxes, index });
+    addPlayground(item, { message, addCopy, clientFor, sandboxes, index });
   });
   const close = () => {
     for (const client of clients.values()) {

@@ -1102,6 +1102,97 @@
     }
   }
 
+  /*
+   * The button that copies a block of code. The script of the page puts the block in
+   * `.tdc-copyable`, and the button after it. The code is left to right in every language, so the
+   * button is always at the right.
+   *
+   * A device with no pointer shows the button beside the code, where it covers nothing. With a
+   * pointer, the button is over the corner of the block, and it shows when the reader is there.
+   */
+  .tdc-copyable {
+    display: flex;
+    align-items: start;
+    gap: var(--ds-space-2);
+    direction: ltr;
+  }
+
+  .tdc-copyable > :is(pre, textarea) {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .tdc-copy {
+    position: relative;
+    flex: none;
+  }
+
+  .tdc-copy-button {
+    display: grid;
+    place-items: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding: 0;
+    /* A long line of code can go on under the button, so the button has an edge that shows. */
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-code-bg);
+    color: var(--ds-color-code-text);
+    cursor: pointer;
+  }
+
+  /* The result, beside the button. A screen reader reads it, so it is transparent and not hidden. */
+  .tdc-copy-status {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + var(--ds-space-2));
+    padding: 0.125rem var(--ds-space-2);
+    /* Forced colors take the background away, and show this border. */
+    border: 1px solid transparent;
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-primary);
+    color: var(--ds-color-on-primary);
+    font-size: var(--ds-font-size-label);
+    font-weight: var(--ds-font-weight-prose);
+    letter-spacing: var(--ds-font-tracking-prose);
+    white-space: nowrap;
+    opacity: 0;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .tdc-copy-button[data-result] + .tdc-copy-status:not(:empty) {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .tdc-copyable {
+      display: block;
+      position: relative;
+    }
+
+    /* Room for the button at the end of the longest line. */
+    .tdc-copyable > :is(pre, textarea) {
+      padding-right: 3rem;
+    }
+
+    .tdc-copy {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+    }
+
+    .tdc-copy-button {
+      opacity: 0;
+      transition: opacity 150ms;
+    }
+
+    .tdc-copyable:is(:hover, :focus-within) .tdc-copy-button,
+    .tdc-copy-button[data-result] {
+      opacity: 1;
+    }
+  }
+
   /* Sections that fold: the title is the summary, with an arrow that turns when the section opens. */
   .tdc-accordion > summary {
     display: flex;
@@ -1143,8 +1234,8 @@
   }
 
   /* Space between the signature of a symbol and the text above and below it. */
-  .tdc-symbol > * + .tdc-signature,
-  .tdc-symbol > .tdc-signature + * {
+  .tdc-symbol > * + :is(.tdc-signature, .tdc-copyable),
+  .tdc-symbol > :is(.tdc-signature, .tdc-copyable) + * {
     margin-block-start: 0.875rem;
   }
 
@@ -2648,7 +2739,7 @@
   .tdc-document li + li,
   .tdc-document li > :is(ul, ol, p),
   .tdc-md > li + li,
-  .tdc-md > li > :is(ul, ol, p, pre) {
+  .tdc-md > li > :is(ul, ol, p, pre, .tdc-copyable) {
     margin-block-start: 0.375rem;
   }
 
@@ -2726,7 +2817,8 @@
     font-weight: var(--ds-font-weight-prose);
   }
 
-  :is(p, .tdc-md, .tdc-code, .tdc-table-wrap) + :is(p, .tdc-md, .tdc-code, .tdc-table-wrap) {
+  :is(p, .tdc-md, .tdc-code, .tdc-copyable, .tdc-table-wrap)
+    + :is(p, .tdc-md, .tdc-code, .tdc-copyable, .tdc-table-wrap) {
     margin-block-start: 0.75rem;
   }
 
@@ -2810,7 +2902,7 @@
     font-size: var(--ds-font-size-small);
   }
 
-  .tdc-example-output > .tdc-code {
+  .tdc-example-output .tdc-code {
     border-style: dashed;
   }
 
@@ -2898,7 +2990,7 @@
     resize: vertical;
   }
 
-  .tdc-play-output > .tdc-code {
+  .tdc-play-output .tdc-code {
     max-block-size: 24rem;
     overflow: auto;
   }
@@ -3457,6 +3549,7 @@
     .tdc-kind,
     .tdc-signature,
     .tdc-code,
+    .tdc-copyable,
     .tdc-play,
     .tdc-params,
     .tdc-block-title,
@@ -3531,6 +3624,7 @@
     .tdc-sidebar,
     .tdc-rail,
     .tdc-play-bar,
+    .tdc-copy,
     .tdc-heading-bar,
     .tdc-banner {
       display: none;

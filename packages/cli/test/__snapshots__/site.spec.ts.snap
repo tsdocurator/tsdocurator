@@ -18,6 +18,7 @@ exports[`the static site of the pnpm fixture > has the reviewed list of files 1`
   "1.0.0/assets/icons/close.svg",
   "1.0.0/assets/icons/constructor.svg",
   "1.0.0/assets/icons/contents.svg",
+  "1.0.0/assets/icons/copied.svg",
   "1.0.0/assets/icons/copy.svg",
   "1.0.0/assets/icons/dark-mode.svg",
   "1.0.0/assets/icons/decorator.svg",

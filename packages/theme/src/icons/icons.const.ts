@@ -149,6 +149,8 @@ export const DEFAULT_ICONS: Readonly<Record<string, string>> = Object.freeze({
   link: 'link',
   /** Copies text. */
   copy: 'copy',
+  /** The text is in the clipboard. */
+  copied: 'checkmark',
   /** The language picker. */
   language: 'earth',
   /** The signed-in reader. */
