@@ -188,6 +188,8 @@ workspace:
 
 Check the contrast of a new color in light, dark and the two high-contrast themes.
 
+[Make your own design system](docs/DESIGN-SYSTEM.md) has a complete example, the ways in code and in CSS, and the list of all tokens. The [cookbook](docs/COOKBOOK.md) has recipes for one part of the page, such as the header.
+
 ## Add your logo
 
 Name the images in the config. The dark ones are not necessary:
