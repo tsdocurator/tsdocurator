@@ -246,6 +246,8 @@ Name one file in `theme.css`. The build puts it after the theme:
 }
 ```
 
+The [cookbook](COOKBOOK.md) has complete rules for the background and the text of the header, the nav bar, the side panels and the main part.
+
 ### The rules
 
 - **A token is a variable.** Write `--ds-` before the name, and `-` in place of each dot: `color.on-primary` is `var(--ds-color-on-primary)`.
