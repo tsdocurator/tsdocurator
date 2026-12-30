@@ -15,7 +15,14 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import {
+  chromium,
+  errors,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from 'playwright-core';
 
 /**
  * @summary One size of the check.
@@ -75,6 +82,10 @@ export interface ICopyCheck {
  * computer, Chrome can still read a large page then. The end of the page is not there, and its
  * scripts did not run. So this function waits for the `load` event first.
  *
+ * Sometimes a page loads, and then never gets quiet. It is rare, and the reason is not known. Then the
+ * function writes the addresses of the open requests, and loads the page one more time. A page with a
+ * request that really has no end fails, because it does not get quiet the second time either.
+ *
  * @example
  * Example 1: Open a page of the site
  * ```ts
@@ -90,14 +101,39 @@ export interface ICopyCheck {
  * @param {Page} page The page of the browser.
  * @param {string} [address] The address to open. With no address, the page loads again.
  * @returns {Promise<void>} Resolves when the page is complete.
+ * @throws {Error} When a request of the page has no end, two times. The message names the requests.
  */
 export async function openPage(page: Page, address?: string): Promise<void> {
   // The full index of a large project takes long on a slow computer that opens some pages at once.
   const timeout = 120_000;
-  await (address === undefined
-    ? page.reload({ waitUntil: 'load', timeout })
-    : page.goto(address, { waitUntil: 'load', timeout }));
-  await page.waitForLoadState('networkidle');
+  const open = new Set<Request>();
+  const add = (request: Request): void => void open.add(request);
+  const remove = (request: Request): void => void open.delete(request);
+  page.on('request', add).on('requestfinished', remove).on('requestfailed', remove);
+  try {
+    for (let isSecond = false; ; isSecond = true) {
+      open.clear();
+      await (address === undefined || isSecond
+        ? page.reload({ waitUntil: 'load', timeout })
+        : page.goto(address, { waitUntil: 'load', timeout }));
+      try {
+        await page.waitForLoadState('networkidle');
+        return;
+      } catch (error) {
+        if (!(error instanceof errors.TimeoutError)) {
+          throw error;
+        }
+        const urls = [...open].map((request) => request.url()).join(', ') || 'none that is known';
+        const problem = `${page.url()} has requests with no end: ${urls}`;
+        if (isSecond) {
+          throw new Error(problem, { cause: error });
+        }
+        console.log(`note ${problem}. The page loads one more time.`);
+      }
+    }
+  } finally {
+    page.off('request', add).off('requestfinished', remove).off('requestfailed', remove);
+  }
 }
 
 /**
