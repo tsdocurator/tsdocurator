@@ -248,7 +248,10 @@ function prepare(): string[] {
     new Map(
       open
         .map((path) => [relative(PUBLIC, path).replaceAll(sep, '/'), path] as const)
-        .filter(([name]) => name.endsWith('.html') || /^[^/]+\/assets\/js\/base\.js$/.test(name))
+        .filter(
+          ([name]) =>
+            name.endsWith('.html') || /^[^/]+\/assets\/(?:js\/base\.js|css\/site\.css)$/.test(name),
+        )
         .map(([name, path]) => [name, readFileSync(path, 'utf8')]),
     ),
   );

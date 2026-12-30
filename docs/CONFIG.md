@@ -72,7 +72,7 @@ tsdocurator checks every config against the schema. A key with a typo stops the 
 | `playground.sandbox`    | web address                   | none                                           | The page on another origin that runs `web` examples with storage (see [Storage for web examples](#storage-for-web-examples)). |
 | `playground.runtimes`   | list of runtimes              | `["node", "web"]`                              | The runtimes that a reader can choose. The first one is selected.         |
 | `playground.environments` | list of `{ manifest, files? }` | none                                       | The packages of the examples: a `package.json`, and globs of the example files that use it. |
-| `theme.fonts`           | object, or `false`            | Google Fonts                                   | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the font link. |
+| `theme.fonts`           | object, or `false`            | the site has them                              | `stylesheet` (a URL, or `false`), and the `heading`, `body` and `code` font families. `false` removes the default fonts. |
 | `theme.tokens`          | `base`, `dark`, `contrast`, `darkContrast` | none                              | Token values over the default theme, for example `{ "base": { "color.primary": "#7a3db8" } }`. |
 | `theme.accents`         | name → `{ label, light, dark }` | six accents                                  | The accents that a reader can pick. Check their contrast (4.5:1 on the panels). |
 | `theme.icons`           | folder                        | `@jetbrains/icons`                             | A folder with one `<name>.svg` for every icon name. Replaces all icons.  |

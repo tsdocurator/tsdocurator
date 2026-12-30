@@ -270,7 +270,7 @@
               "const": false
             }
           ],
-          "description": "The fonts, or `false` for no font link and the default families."
+          "description": "The fonts, or `false` for no fonts of the theme and the default families."
         },
         "tokens": {
           "$ref": "#/definitions/ITokenOverrides",
@@ -314,7 +314,7 @@
               "const": false
             }
           ],
-          "description": "The URL of a font style sheet, or `false` for no font link (system fonts, or faces in `theme.css`). Default: Google Fonts."
+          "description": "The URL of a font style sheet, or `false` for no fonts of the theme (system fonts, or faces in `theme.css`). Default: the site serves the fonts itself."
         },
         "heading": {
           "type": "string",

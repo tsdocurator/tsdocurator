@@ -12,6 +12,11 @@
  * ```
  *
  * A line of `_headers` has a limit, so each folder of the site has a policy of its own.
+ *
+ * The pages of a version also have a `Link` header with their fonts. A browser finds a font only when it
+ * has the style sheet, and then the text changes its look on the screen. With the header, the browser
+ * loads both at the same time. The header is not in the pages, because Chrome refuses such a link in a
+ * page from the disk.
  * @author MathAid
  */
 
@@ -90,9 +95,29 @@ function originsOf(html: string): string[] {
 }
 
 /**
+ * @summary Writes the `Link` header with the fonts that each page of a version shows at once.
+ * @description
+ * They are the upright faces with the Latin letters: one for the headings, one for the text and one for the code.
+ * @param {string} css The style sheet of the version.
+ * @param {string} folder The folder of the version, with its `/`.
+ * @returns {string} The value of the header, or `''` for a style sheet with no fonts.
+ */
+export function fontLinks(css: string, folder: string): string {
+  return [...css.matchAll(/@font-face\{([^}]*)\}/g)]
+    .map(([, rule = '']) => rule)
+    .filter((rule) => rule.includes('font-style:normal') && rule.includes('unicode-range:U+0000-'))
+    .map((rule) => /url\(\.\.\/([^)]+)\)/.exec(rule)?.[1] ?? '')
+    .map(
+      (file) =>
+        `</${encodeURI(folder)}assets/${file}>; rel=preload; as=font; type="font/woff2"; crossorigin`,
+    )
+    .join(', ');
+}
+
+/**
  * @summary Writes the headers of a site.
  * @param {string} template The file `_headers` with the headers of all files. Its policy allows no script in a page.
- * @param {ReadonlyMap<string, string>} files The pages, and `assets/js/base.js` of each version. The names have `/`.
+ * @param {ReadonlyMap<string, string>} files The pages, and `assets/js/base.js` and `assets/css/site.css` of each version. The names have `/`.
  * @returns {ISiteHeaders} The complete file, and the problems.
  */
 export function siteHeaders(template: string, files: ReadonlyMap<string, string>): ISiteHeaders {
@@ -103,6 +128,7 @@ export function siteHeaders(template: string, files: ReadonlyMap<string, string>
   }
   const hashes = new Map<string, Record<keyof typeof PLACES, Set<string>>>();
   const maps = new Set<string>();
+  const locales = new Set<string>();
   for (const [path, html] of files) {
     if (!path.endsWith('.html')) {
       continue;
@@ -116,6 +142,9 @@ export function siteHeaders(template: string, files: ReadonlyMap<string, string>
     }
     const build = rootAttribute(html, 'data-build');
     const root = rootAttribute(html, 'data-root');
+    if (root !== '') {
+      locales.add(path.split('/').slice(0, 2).join('/'));
+    }
     if (build !== '' && !maps.has(`${folder}|${root}|${build}`)) {
       maps.add(`${folder}|${root}|${build}`);
       const base = files.get(`${folder}assets/js/base.js`) ?? '';
@@ -137,7 +166,12 @@ export function siteHeaders(template: string, files: ReadonlyMap<string, string>
       // "!" removes the policy of the template. With two policies, a browser obeys both.
       return `/${folder}${folder.endsWith('/') ? '*' : ''}\n  ! ${POLICY}\n  ${POLICY}: ${complete}`;
     });
-  const text = `${[template.trimEnd(), ...rules].join('\n\n')}\n`;
+  const fonts = [...locales].sort().flatMap((locale) => {
+    const folder = locale.slice(0, locale.indexOf('/') + 1);
+    const links = fontLinks(files.get(`${folder}assets/css/site.css`) ?? '', folder);
+    return links === '' ? [] : [`/${locale}/*\n  Link: ${links}`];
+  });
+  const text = `${[template.trimEnd(), ...rules, ...fonts].join('\n\n')}\n`;
   for (const line of text.split('\n').filter((each) => each.length > LINE_LIMIT)) {
     problems.add(
       `A line of _headers has ${line.length} characters, and Cloudflare takes ${LINE_LIMIT}.`,

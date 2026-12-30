@@ -52,6 +52,7 @@ export function isRecord(value: unknown): value is IVersionRecord {
     typeof record.build === 'string' &&
     isPages(record.pages) &&
     isPages(record.moved) &&
-    (record.brand === undefined || isBrand(record.brand))
+    (record.brand === undefined || isBrand(record.brand)) &&
+    (record.hasFonts === undefined || typeof record.hasFonts === 'boolean')
   );
 }

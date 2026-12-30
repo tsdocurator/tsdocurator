@@ -8,6 +8,9 @@
 
 /**
  * @summary The Google Fonts style sheet of the three faces of the deck.
+ * @description
+ * A site serves these faces itself. Give this address as the `fonts` option to load them from Google.
+ * Then each page waits for the server of Google.
  * @type {string}
  * @public
  */

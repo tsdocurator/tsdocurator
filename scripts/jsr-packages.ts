@@ -73,7 +73,15 @@ export const HIDDEN_IMPORTS: Readonly<
     file: 'dist/index.d.ts',
     modules: ['@shikijs/langs/json', '@types/markdown-it'],
   },
-  theme: { file: 'dist/index.d.ts', modules: ['@jetbrains/icons'] },
+  theme: {
+    file: 'dist/index.d.ts',
+    modules: [
+      '@fontsource/instrument-serif',
+      '@fontsource/wire-one',
+      '@fontsource-variable/jetbrains-mono',
+      '@jetbrains/icons',
+    ],
+  },
 });
 
 /**

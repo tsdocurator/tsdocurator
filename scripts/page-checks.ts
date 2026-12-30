@@ -173,7 +173,7 @@ export async function runAxe(page: Page, axe: string, part?: string): Promise<IV
 }
 
 /**
- * @summary The argument of a Chrome that finds no Google Fonts. A page waits for their server, and only a check of the layout needs the fonts.
+ * @summary The argument of a Chrome that finds no Google Fonts. A site has its fonts, but a page in some languages needs one of Google, and waits for that server.
  * @type {string}
  */
 export const NO_FONTS =

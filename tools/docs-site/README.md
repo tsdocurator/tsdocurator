@@ -50,11 +50,13 @@ Each file has these headers. `_headers` has the ones of the public files, and `s
 - **`X-Content-Type-Options`**: a browser does not guess the type of a file.
 - **`Referrer-Policy`**: another site gets only the address of the site, and not of the page.
 - **`X-Frame-Options`** and `frame-ancestors`: another site cannot show a page in a frame.
-- **`Content-Security-Policy`**: a page runs only the scripts of the site. It loads fonts only from Google Fonts, and one picture from GitHub: the one of the signed-in reader.
+- **`Content-Security-Policy`**: a page runs only the scripts of the site. It loads its fonts from the site too, and one picture from GitHub: the one of the signed-in reader.
 
 A page has at most one script and one style in its text. `pnpm site:prepare` puts their hashes in the policy. It stops the deploy when a page loads a file from a server that the policy does not name. The policy has no place for the playground, because this site has none.
 
 The address `/` leads to the newest version. `pnpm site:prepare` writes this redirect in the file `_redirects`, so Cloudflare sends the reader to the page at once. A site with more than one language has no such file, because only the browser knows the language of the reader.
+
+The pages load faster with two more headers. A browser keeps a font for one year (`Cache-Control`), because the address of the font has its version. And a browser loads the fonts of a page at the same time as the style sheet (`Link`). `pnpm site:prepare` writes the second one.
 
 The site answers on two addresses: the one of its domain, and the one of `workers.dev`. The second one has `X-Robots-Tag: noindex`, so a search engine shows only the first one.
 

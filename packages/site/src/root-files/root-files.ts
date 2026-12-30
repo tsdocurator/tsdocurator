@@ -14,7 +14,8 @@ import { protection } from '../protected/index.ts';
 import { rootPages } from '../version-pages/index.ts';
 import { latestFiles, latestOf, versionList } from '../versions/index.ts';
 import type { IVersionRecord } from '../versions/versions.types.ts';
-import { localeFonts, wholeRecords, writerOf } from './root-files.utils.ts';
+import type { TThemeFonts } from './root-files.types.ts';
+import { localeFonts, rootFonts, wholeRecords, writerOf } from './root-files.utils.ts';
 
 /**
  * @summary Makes the files of the root that every version shares.
@@ -22,7 +23,7 @@ import { localeFonts, wholeRecords, writerOf } from './root-files.utils.ts';
  * @param {readonly IVersionRecord[]} whole The versions of the site, with every page: a redirect of `latest` leads to a protected page too.
  * @param {IVersionRecord} assets The version whose styles the root pages use.
  * @param {IGenerateOptions} options The title, the footer and the releases.
- * @param {string | undefined} fontsHref The font style sheet of the theme.
+ * @param {TThemeFonts} theme The fonts of the theme.
  * @returns {Map<string, string>} The files. The list of the versions is last.
  */
 export function rootFiles(
@@ -30,12 +31,13 @@ export function rootFiles(
   whole: readonly IVersionRecord[],
   assets: IVersionRecord,
   options: IGenerateOptions,
-  fontsHref: string | undefined,
+  theme: TThemeFonts,
 ): Map<string, string> {
   const list = versionList(records);
   // The notes of the releases are content too, so a site that is all protected does not have them.
   const isClosed = options.signIn !== undefined && protection(options.signIn.protect).everything;
   const writer = writerOf(options);
+  const fonts = rootFonts(theme, assets);
   const pages = [
     ...latestFiles(whole, writer.redirect),
     ...rootPages({
@@ -45,7 +47,7 @@ export function rootFiles(
       ...(options.releases === undefined || isClosed ? {} : { releases: options.releases }),
       ...(options.title === undefined ? {} : { title: options.title }),
       footer: options.footer,
-      fontsHref: (locale) => localeFonts(fontsHref, locale),
+      fontsHref: (locale) => localeFonts(fonts, locale),
     }),
   ];
   return new Map([
@@ -91,6 +93,6 @@ export function refreshRoot(options: IGenerateOptions): Map<string, string> {
         wholeRecords(records, options),
         latest,
         options,
-        buildTheme(options.theme).fontsHref,
+        buildTheme(options.theme),
       );
 }

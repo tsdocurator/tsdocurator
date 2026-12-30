@@ -24,7 +24,7 @@ The site is responsive from watch size to 4K (Q-15, decided).
 | Body text           | Wire One        |
 | Every code symbol   | JetBrains Mono  |
 
-All three become tokens (`font.heading`, `font.body`, `font.code`). By default they load from Google Fonts through a `<link>` tag. The config can name other fonts (Q-23, decided).
+All three become tokens (`font.heading`, `font.body`, `font.code`). By default, the site serves them itself (Q-58). The config can name other fonts (Q-23, decided).
 
 ## 3. Page anatomy (desktop)
 

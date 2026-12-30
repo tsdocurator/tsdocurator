@@ -6,11 +6,14 @@
  * @author MathAid
  */
 
+import { GOOGLE_FONTS_HREF } from '@tsdocurator/theme';
+
 import type { IGenerateOptions } from '../generate/generate.types.ts';
 import { HTML_WRITER, RECORD_WRITER } from '../page-writer/index.ts';
 import type { IPageWriter } from '../page-writer/page-writer.types.ts';
 import type { IVersionRecord } from '../versions/versions.types.ts';
 import { SCRIPT_FONTS } from './root-files.const.ts';
+import type { TThemeFonts } from './root-files.types.ts';
 
 /**
  * @summary Returns the writer of the pages for the options of a site.
@@ -22,13 +25,24 @@ export function writerOf(options: IGenerateOptions): IPageWriter {
 }
 
 /**
- * @summary Adds the font of the script of a locale to the Google Fonts style sheet, when the site uses Google Fonts.
- * @param {string | undefined} href The font style sheet of the theme.
+ * @summary Returns the font style sheet that the pages of a locale load from another server.
+ * @description
+ * The site serves the faces of the deck itself, so most locales need none. The faces do not have the
+ * letters of each script (R-28). A locale with such a script gets the font of its letters from Google Fonts.
+ * @param {TThemeFonts} theme The theme.
  * @param {string} locale The locale.
- * @returns {string | undefined} The style sheet for the locale.
+ * @returns {string | undefined} The style sheet for the locale, or `undefined` for none.
  */
-export function localeFonts(href: string | undefined, locale: string): string | undefined {
+export function localeFonts(
+  { fontsHref: href, hasFonts }: TThemeFonts,
+  locale: string,
+): string | undefined {
   const family = SCRIPT_FONTS[locale.split('-')[0]?.toLowerCase() ?? ''];
+  if (hasFonts) {
+    return family === undefined
+      ? undefined
+      : `https://fonts.googleapis.com/css2?family=${family}&display=swap`;
+  }
   if (
     href === undefined ||
     family === undefined ||
@@ -37,6 +51,21 @@ export function localeFonts(href: string | undefined, locale: string): string | 
     return href;
   }
   return href.replace('&display=swap', `&family=${family}&display=swap`);
+}
+
+/**
+ * @summary Returns the fonts of the pages of the root, which use the style sheet of a version.
+ * @description
+ * An earlier release of tsdocurator can be the maker of that version. Its style sheet has no fonts, so
+ * the pages need the link to Google Fonts, as the pages of that version have it.
+ * @param {TThemeFonts} theme The theme of this build.
+ * @param {IVersionRecord} assets The version whose style sheet the pages use.
+ * @returns {TThemeFonts} The fonts, for {@linkcode localeFonts}.
+ */
+export function rootFonts(theme: TThemeFonts, assets: IVersionRecord): TThemeFonts {
+  return theme.hasFonts && assets.hasFonts !== true
+    ? { hasFonts: false, fontsHref: GOOGLE_FONTS_HREF }
+    : theme;
 }
 
 /**

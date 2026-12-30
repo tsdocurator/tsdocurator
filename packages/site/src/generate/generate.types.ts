@@ -150,7 +150,7 @@ export interface IGeneratedSite {
   readonly folder: string;
   /** The content of every file, by its path in the output folder, with `/` separators. The list of the versions is last. */
   readonly files: ReadonlyMap<string, string>;
-  /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. The logo and the favicon have the path of the options. */
+  /** The files to copy as they are, such as the images of the resources: by output path, the path in the workspace. The logo and the favicon have the path of the options, and the fonts have an absolute path. Use `resolve(workspace, path)`, which keeps an absolute path. */
   readonly copies: ReadonlyMap<string, string>;
   /** The files of the protected folder, for a site with sign-in. They must never be on the public web server. */
   readonly protectedPart?: IProtectedPart;

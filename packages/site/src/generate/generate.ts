@@ -119,7 +119,7 @@ function planPart(
       ...(catalog === undefined ? {} : { catalog }),
     });
     plans.set(locale, plan);
-    const fontsHref = localeFonts(theme.fontsHref, locale);
+    const fontsHref = localeFonts(theme, locale);
     const context: ISiteContext = {
       model,
       plan,
@@ -327,6 +327,8 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
     ([path, image]) => [`${folder}/${path}`, image] as const,
   );
   images.forEach(([path, image]) => copies.set(path, image.file));
+  // The style sheet names the fonts, so they are public too.
+  theme.copies.forEach((file, path) => copies.set(`${folder}/${path}`, file));
 
   // The addresses of these files have the hash. So a browser never uses a file of an earlier build
   // of the same folder (R-18).
@@ -407,6 +409,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       every,
     ),
     ...(brand === undefined ? {} : { brand: brand.record }),
+    ...(theme.hasFonts ? { hasFonts: true } : {}),
   });
   const record = recordOf(listOf(named), others);
   const wholeRecord = guard === undefined ? record : recordOf(every, wholeRecords(others, options));
@@ -428,7 +431,7 @@ export function generateSite(model: IDocModel, options: IGenerateOptions = {}): 
       [wholeRecord, ...wholeRecords(records.slice(1), options)],
       record,
       options,
-      theme.fontsHref,
+      theme,
     ),
   ]) {
     files.set(path, content);

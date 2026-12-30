@@ -16,7 +16,7 @@
 
 import { createHash } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 import type { IDocModel } from '@tsdocurator/core/model';
 import {
@@ -101,7 +101,7 @@ export async function buildVersionedSite(out: string): Promise<IVersionedSite> {
     writeSite(site.files, out, {
       replace: [site.folder, LATEST],
       copies: new Map(
-        [...site.copies].map(([path, source]) => [path, join(fixture.dir, source)] as const),
+        [...site.copies].map(([path, source]) => [path, resolve(fixture.dir, source)] as const),
       ),
     });
   };

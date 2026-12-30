@@ -136,7 +136,7 @@ An accent changes `color.primary`, `color.focus` and `color.accent-line`. It cha
 
 ### 3. Change the fonts
 
-1. Write the address of the font style sheet in `theme.fonts.stylesheet`. With `false`, the site loads no font from another server.
+1. Write the address of the font style sheet in `theme.fonts.stylesheet`. The site then has no copy of the default fonts. With `false`, it has no fonts of its own, and it loads none from another server.
 2. Write the families in `heading`, `body` and `code`. End each list with a general family, such as `sans-serif`.
 3. Set the four tokens of the body text again: `font.size.prose`, `font.weight.prose`, `font.tracking.prose` and `text.opacity.prose`.
 

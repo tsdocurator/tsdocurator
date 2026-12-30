@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * @summary Makes the files of the design system of a site: the style sheet, the theme script, the icons and the font link.
+ * @summary Makes the files of the design system of a site: the style sheet, the theme script, the icons and the fonts.
  * @description
  * {@linkcode buildTheme} returns everything that a generator needs from the theme:
  *
@@ -9,9 +9,11 @@
  *   glass extension -----------------------------------+--> assets/css/site.css
  *   icon classes (buildIcons) -------------------------+
  *   assets/css/theme.css (components, layered) --------+
+ *   font rules (buildFonts) ---------------------------+
  *
  *   renderThemeScript + tsdocurator extension --> assets/js/theme.js (before first paint)
  *   icons --> assets/icons/<name>.svg, map.json, license
+ *   fonts --> assets/fonts/<name>.woff2, licenses
  * ```
  *
  * The theme script is the WebKrnl script, so the settings of the reader (`@webkrnl/branding`,
@@ -28,13 +30,9 @@
  */
 
 import { appearanceCss, DEFAULT_ACCENTS } from './appearance/index.ts';
+import { buildFonts } from './fonts/index.ts';
 import { buildIcons } from './icons/index.ts';
-import {
-  APPEARANCE_STORAGE_KEY,
-  GOOGLE_FONTS_HREF,
-  ICON_NOTICE_STORAGE_KEY,
-  LAYER_ORDER,
-} from './theme.const.ts';
+import { APPEARANCE_STORAGE_KEY, ICON_NOTICE_STORAGE_KEY, LAYER_ORDER } from './theme.const.ts';
 import { readComponentCss } from './theme.io.ts';
 import type { IBuiltTheme, IThemeOptions } from './theme.types.ts';
 import { darkContrastCss, DOCS_TOKENS, glassCss } from './tokens/index.ts';
@@ -97,6 +95,9 @@ window.__TDC__.icons(document.querySelectorAll('link[rel="icon"][data-scheme]'))
  * one request. The script `assets/js/theme.js` comes from `renderThemeScript` of WebKrnl and the
  * tsdocurator extension. `buildIcons` makes the icon files.
  *
+ * With no `fonts` option, the site serves the fonts itself (Q-58). The style sheet has the rules, and
+ * `copies` names the font files. The caller must copy them.
+ *
  * While any icon comes from `@jetbrains/icons`, `iconNotice` is `true` and `warnings` has
  * the build warning of R-25.
  *
@@ -108,13 +109,13 @@ window.__TDC__.icons(document.querySelectorAll('link[rel="icon"][data-scheme]'))
  * ```
  *
  * @example
- * Example 2: Self-hosted fonts and a project icon set
+ * Example 2: Fonts of the project and a project icon set
  * ```ts
  * buildTheme({ fonts: false, icons: 'design/icons', css: "@font-face{font-family:'Wire One';src:url(...)}" });
  * ```
  *
  * @param {IThemeOptions} [options] The theme options.
- * @returns {IBuiltTheme} The files, the font link, the notice flag and the warnings.
+ * @returns {IBuiltTheme} The files, the fonts, the notice flag and the warnings.
  *
  * @throws {RangeError} When the token set breaks the WebKrnl naming rules.
  * @throws {IconError} When an icon option names a missing or unknown icon.
@@ -127,18 +128,20 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
   checkTokens(tokens);
   const icons = buildIcons(options);
   const components = readComponentCss();
+  const fonts = options.fonts === undefined ? buildFonts() : undefined;
   const iconCss = icons.files.get('assets/css/icons.css') ?? '';
   const css = [
     '/* Made by tsdocurator from the design system. Edit the tokens or add a project style sheet. */',
     // The order of the layers must come before the first layer block.
     LAYER_ORDER,
+    ...(fonts === undefined ? [] : [fonts.css]),
     `@layer tdc.tokens {\n${renderThemeCss(tokens)}\n${darkContrastCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
     `@layer tdc.components {\n${iconCss}}`,
     components,
     options.css ?? '',
   ].join('\n');
   const script = renderThemeScriptBody(tokens);
-  const files = new Map<string, string>();
+  const files = new Map<string, string>(fonts?.files);
   for (const [path, content] of icons.files) {
     if (path !== 'assets/css/icons.css') {
       files.set(path, content);
@@ -149,7 +152,6 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     Object.entries(tokens.base).filter(([name]) => name.startsWith('font.size.')),
   );
   files.set('assets/js/theme.js', `${script}\n${extensionScript(fontTokens)}`);
-  const fontsHref = options.fonts === undefined ? GOOGLE_FONTS_HREF : options.fonts || undefined;
   const warnings =
     icons.defaultNames.length === 0
       ? []
@@ -158,7 +160,9 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
         ];
   return {
     files,
-    ...(fontsHref === undefined ? {} : { fontsHref }),
+    copies: fonts?.copies ?? new Map(),
+    hasFonts: fonts !== undefined,
+    ...(options.fonts ? { fontsHref: options.fonts } : {}),
     iconNotice: icons.defaultNames.length > 0,
     accents,
     warnings,

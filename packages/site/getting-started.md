@@ -27,7 +27,7 @@ const [, , modelFile = 'model.json', out = 'site'] = process.argv;
 const model = JSON.parse(readFileSync(modelFile, 'utf8'));
 
 const site = generateSite(model, { title: 'Greetings', version: '1.0.0' });
-writeSite(site.files, out);
+writeSite(site.files, out, { copies: site.copies });
 
 console.log([...site.files.keys()].filter((path) => path.includes('/api/')).join('\n'));
 ```
@@ -48,7 +48,7 @@ latest/en/api/@fx-npm/a/index.html
 
 ## What happened
 
-- `generateSite` returns every file of the site, by its path. It writes nothing and reads no source code.
+- `generateSite` returns every file of the site, by its path. `copies` names the files that are not text, such as the fonts. It writes nothing and reads no source code.
 - `writeSite` writes the files. It writes only to a folder that is empty or that tsdocurator made, so it cannot delete your own files.
 - The pages are in the folder of the version and the language. The files in `latest/` send a reader to the newest version.
 

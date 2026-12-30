@@ -17,7 +17,7 @@ const site = generateSite(model, {
   releases: readReleases('docs-out'),
 });
 
-// The images of the documents: from a path in the workspace to a path in the site.
+// The fonts, and the images of the documents. An image has a path in the workspace, and a font has an absolute path.
 const copies = new Map([...site.copies].map(([path, source]) => [path, resolve('/repo', source)]));
 writeSite(site.files, 'docs-out', { replace: [site.folder, LATEST], copies });
 ```

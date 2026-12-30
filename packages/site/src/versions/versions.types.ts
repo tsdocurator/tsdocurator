@@ -53,6 +53,8 @@ export interface IVersionRecord extends IVersionEntry {
   readonly moved: TVersionPages;
   /** The logo and the favicon of the version. The pages of the root show the ones of the newest version. */
   readonly brand?: IBrandRecord;
+  /** `true` when the style sheet of the version has the fonts. The pages of the root use the style sheet of the newest version. */
+  readonly hasFonts?: boolean;
 }
 
 /**

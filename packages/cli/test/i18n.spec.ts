@@ -208,7 +208,9 @@ describe('tsdocurator i18n extract and a build in three locales', () => {
     expect(ar).toMatch(/data\/cards\/ar\.js/);
     expect(ar).toMatch(/data\/i18n\/ar\.js/);
     expect(ar).toMatch(/Noto\+Sans\+Arabic/);
-    expect(fr).not.toMatch(/Noto\+Sans\+Arabic/);
+    // The site has the other fonts, so only the letters of the script come from another server.
+    expect(ar).not.toMatch(/Wire\+One|Instrument\+Serif/);
+    expect(fr).not.toMatch(/fonts\.googleapis\.com/);
     for (const locale of ['en', 'fr', 'ar']) {
       expect([...files.keys()].some((name) => name.endsWith(`/data/search/${locale}.js`))).toBe(
         true,

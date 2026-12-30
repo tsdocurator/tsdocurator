@@ -9,8 +9,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { buildTheme } from '../../packages/theme/src/index.ts';
 import { docsAddress } from '../docs-address.ts';
-import { hashOf, importMapOf, siteHeaders, siteRedirects } from '../docs-headers.ts';
+import { fontLinks, hashOf, importMapOf, siteHeaders, siteRedirects } from '../docs-headers.ts';
 import {
   findLeaks,
   plainText,
@@ -122,6 +123,8 @@ describe('The security headers', () => {
   const root = join(import.meta.dirname, '..', '..');
   const template = readFileSync(join(root, 'tools/docs-site/_headers'), 'utf8');
   const base = readFileSync(join(root, 'packages/site/assets/js/base.js'), 'utf8');
+  const face = (name: string, style: string, range: string): string =>
+    `@font-face{font-family:'A';font-style:${style};src:url(../fonts/${name}.woff2?v=1.0.0) format('woff2');unicode-range:${range}}`;
   const pageAt = (depth: string): string =>
     `<html lang="en" data-root="${depth}" data-version="1.0.0" data-build="ab12"><script src="x.js"></script>`;
 
@@ -130,6 +133,7 @@ describe('The security headers', () => {
       template,
       new Map([
         ['1.0.0/assets/js/base.js', base],
+        ['1.0.0/assets/css/site.css', face('a', 'normal', 'U+0000-00FF')],
         ['1.0.0/en/index.html', pageAt('../../')],
         ['1.0.0/en/tree.html', pageAt('../../')],
         ['1.0.0/en/guide/local-server.html', pageAt('../../../')],
@@ -145,8 +149,12 @@ describe('The security headers', () => {
       '/1.0.0/*',
       '/index.html',
       '/latest/*',
+      '/1.0.0/en/*',
     ]);
-    for (const rule of rules) {
+    expect(rules[3]).toContain(
+      '\n  Link: </1.0.0/assets/fonts/a.woff2?v=1.0.0>; rel=preload; as=font;',
+    );
+    for (const rule of rules.slice(0, 3)) {
       expect(rule.split('\n')[1]).toBe('  ! Content-Security-Policy');
     }
     const maps = ['../../', '../../../'].map((depth) =>
@@ -155,10 +163,39 @@ describe('The security headers', () => {
     expect([...(rules[0] ?? '').matchAll(/'sha256-[^']+'/g)].map(String).sort()).toEqual(
       maps.sort(),
     );
-    expect(rules[1]).toContain(`style-src 'self' ${hashOf('b{}')} https://fonts.googleapis.com;`);
+    expect(rules[1]).toContain(`style-src 'self' ${hashOf('b{}')};`);
     expect(rules[1]).toContain("script-src 'self' blob:;");
-    expect(rules[2]).toContain(`style-src 'self' ${hashOf('a{}')} https://fonts.googleapis.com;`);
+    expect(rules[2]).toContain(`style-src 'self' ${hashOf('a{}')};`);
     expect(rules[2]).toContain(`script-src 'self' ${hashOf('go()')} blob:;`);
+  });
+
+  it('load the upright Latin fonts with the page', () => {
+    const css = [
+      face('a', 'normal', 'U+0000-00FF'),
+      face('b', 'italic', 'U+0000-00FF'),
+      face('c', 'normal', 'U+0370-0377'),
+      face('d', 'normal', 'U+0000-00FF'),
+    ].join('\n');
+    expect(fontLinks(css, '1.0.0/')).toBe(
+      ['a', 'd']
+        .map(
+          (name) =>
+            `</1.0.0/assets/fonts/${name}.woff2?v=1.0.0>; rel=preload; as=font; type="font/woff2"; crossorigin`,
+        )
+        .join(', '),
+    );
+    expect(fontLinks('a{}', '1.0.0/')).toBe('');
+    expect(
+      fontLinks(buildTheme().files.get('assets/css/site.css') ?? '', '1.0.0/').split(', '),
+    ).toHaveLength(3);
+  });
+
+  it('let a page load its fonts only from the site, and keep them', () => {
+    expect(template).toContain("font-src 'self';");
+    expect(template).not.toContain('googleapis');
+    expect(template).toMatch(
+      /\n\/:version\/assets\/fonts\/\*\n {2}Cache-Control: public, max-age=31536000, immutable\n/,
+    );
   });
 
   it('have the import map that the page writes', () => {

@@ -27,6 +27,9 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
+    "@fontsource/wire-one": "5.3.1",
     "@jetbrains/icons": "5.23.4"
   },
   "devDependencies": {

@@ -3,6 +3,9 @@
 exports[`the static site of the pnpm fixture > has the reviewed list of files 1`] = `
 [
   "1.0.0/assets/css/site.css",
+  "1.0.0/assets/fonts/instrument-serif-license.txt",
+  "1.0.0/assets/fonts/jetbrains-mono-license.txt",
+  "1.0.0/assets/fonts/wire-one-license.txt",
   "1.0.0/assets/icons/LICENSE-jetbrains-icons.txt",
   "1.0.0/assets/icons/abstract.svg",
   "1.0.0/assets/icons/accent.svg",

@@ -366,7 +366,7 @@ Every panel color has a `-solid` token. One rule of `glassCss` sets the solid co
 
 The glass of the header is on a `::before`. An element with `backdrop-filter` limits the blur of its children. With the glass on the header itself, a menu of the header blurs only the header. The page goes on under the header only in a browser that can style its scroll bars (`::-webkit-scrollbar`). In Firefox, the page starts below the header.
 
-**Fonts.** Default: Google Fonts through a `<link>` tag (Instrument Serif, Wire One, JetBrains Mono). Custom fonts come from the config (a URL or local files). The theme option `fonts` takes a URL, or `false` for no link.
+**Fonts.** By default, the site serves its fonts itself (Instrument Serif, Wire One, JetBrains Mono). They come from the `@fontsource` packages, and each version has a copy in `assets/fonts` with the licenses. So a page does not wait for another server (Q-58). Custom fonts come from the config (a URL or local files). The theme option `fonts` takes a URL, or `false` for no fonts of the theme.
 
 **Icons.** The only built-in set is `@jetbrains/icons`. These icons belong to their owners. Do not use them in a licensed design, and do not claim them as your own. A banner on the site, a warning of `tsdocurator build`, the README and the docs of the theme say this. There are two ways to change icons **(P-029)**:
 
@@ -408,7 +408,7 @@ Built at generate time, one index per locale and version, over **symbols, surfac
   - An inherited comment has the keys of the symbol it comes from, so a translator writes it one time. Private members are not in the catalog.
   - Resources (`res:<path>#<hash>`) and whole-file translations are in the same catalog (§13.2).
 - **Pages.** Each locale gets `<version>/<locale>/…`, its cards, its search index and its messages. The navigation data is shared: its paths are relative to the locale folder. Each page has `lang`, `dir`, `hreflang` alternates and a language picker. The root page picks the locale from `navigator.languages`: an exact match first, then the language. With no script, it goes to the source locale.
-- **Scripts and directions (R-28).** For Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic, the CSS puts the Noto font of the script first. The build adds the font to the Google Fonts link. Arabic and the other connected scripts get no letter spacing. Code, signatures and symbol names stay left to right. Arrows turn on right-to-left pages.
+- **Scripts and directions (R-28).** For Arabic, Hebrew, CJK, Thai, Devanagari and Cyrillic, the CSS puts the Noto font of the script first. These files are large, so the pages in such a language load that font from Google Fonts. Arabic and the other connected scripts get no letter spacing. Code, signatures and symbol names stay left to right. Arrows turn on right-to-left pages.
 
 ## 13. Resources
 

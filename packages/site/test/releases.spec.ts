@@ -183,6 +183,14 @@ describe('the root of a site with releases', () => {
     expect(files.get('releases.fr.html')).toMatch(/<p lang="en"[^>]*>A queue\.<\/p>/);
   });
 
+  it('links the fonts only for a version of an earlier tsdocurator, whose styles do not have them', () => {
+    expect(files.get('versions.en.html')).toContain('family=Instrument+Serif');
+    const own = refreshRoot({ versions: [{ ...RECORD, hasFonts: true }] });
+    expect(own.get('versions.en.html')).not.toContain('fonts.googleapis.com');
+    const none = refreshRoot({ versions: [RECORD], theme: { fonts: false } });
+    expect(none.get('versions.en.html')).not.toContain('fonts.googleapis.com');
+  });
+
   it('has no page and no link when the site knows no release', () => {
     const plain = refreshRoot({ versions: [RECORD] });
     expect([...plain.keys()].filter((path) => path.startsWith('releases'))).toEqual([]);

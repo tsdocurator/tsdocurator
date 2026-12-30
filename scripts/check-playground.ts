@@ -187,7 +187,7 @@ async function useSandbox(page: Page, address?: string): Promise<void> {
  * @returns {Promise<void>}
  */
 async function open(page: Page, url: string): Promise<void> {
-  // Not the load event: it waits for the fonts, which come from another server.
+  // Not the load event: it also waits for the fonts.
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.locator('.tdc-play').first().waitFor({ state: 'attached' });
 }

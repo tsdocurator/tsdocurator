@@ -3,14 +3,15 @@
  * @summary The public entry point of `@tsdocurator/theme`: the default design system of tsdocurator.
  * @description
  * The package has the tokens of the four themes (`tokens.json`) and the component CSS in layers. It
- * also has the font link, and the icon map with the icons of `@jetbrains/icons`. A generator calls
- * {@linkcode buildTheme} and adds the files to the site.
+ * also has the fonts, and the icon map with the icons of `@jetbrains/icons`. A generator calls
+ * {@linkcode buildTheme}, adds the files to the site, and copies the font files.
  *
  * @example
  * Add the theme to a site
  * ```ts
  * const theme = buildTheme();
  * for (const [path, content] of theme.files) files.set(path, content);
+ * for (const [path, source] of theme.copies) copies.set(path, source);
  * ```
  * @author MathAid
  */

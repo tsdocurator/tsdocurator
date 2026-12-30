@@ -22,7 +22,7 @@ A mode has only the tokens that change. A token has a dotted name, such as `colo
 ```ts
 import { buildTheme } from '@tsdocurator/theme';
 
-const { files, fontsHref, iconNotice, warnings } = buildTheme({
+const { files, copies, iconNotice, warnings } = buildTheme({
   css: '.tdc-footer { text-align: center; }',
 });
 ```
@@ -30,13 +30,21 @@ const { files, fontsHref, iconNotice, warnings } = buildTheme({
 | Option          | Default            | Does                                                                  |
 | --------------- | ------------------ | --------------------------------------------------------------------- |
 | `tokens`        | `DOCS_TOKENS`      | The token set.                                                        |
-| `fonts`         | Google Fonts       | The address of a font style sheet, or `false` for no link.            |
+| `fonts`         | in the site        | The address of a font style sheet, or `false` for no fonts.           |
 | `css`           | none               | CSS after the theme. It is in no layer, so its rules win.             |
 | `accents`       | `DEFAULT_ACCENTS`  | The accents that a reader can pick.                                   |
 | `icons`         | `@jetbrains/icons` | A folder with one `<name>.svg` for each name. It replaces every icon. |
 | `iconOverrides` | none               | An SVG file for single icons.                                         |
 
 The [config file](../../docs/CONFIG.md#options) has the same options under `theme`.
+
+`files` has the text files. `copies` names the font files on your computer, so copy each one to its path in the site.
+
+## The fonts
+
+The three fonts come from the `@fontsource` packages, with the SIL Open Font License. The site has a copy of the files and of the licenses in `assets/fonts`, so no page waits for another server. To load them from Google again, set `fonts` to `GOOGLE_FONTS_HREF`.
+
+The fonts have no Arabic, Hebrew, Chinese, Japanese, Korean, Thai or Devanagari letters, and two of them have no Cyrillic or Greek letters. A page in such a language loads a Noto font from Google Fonts.
 
 ## The CSS
 

@@ -83,7 +83,7 @@ export interface IPlaygroundConfig {
  * @public
  */
 export interface IFontsConfig {
-  /** The URL of a font style sheet, or `false` for no font link (system fonts, or faces in `theme.css`). Default: Google Fonts. */
+  /** The URL of a font style sheet, or `false` for no fonts of the theme (system fonts, or faces in `theme.css`). Default: the site serves the fonts itself. */
   readonly stylesheet?: string | false;
   /** The font family of headings. Default: Instrument Serif. */
   readonly heading?: string;
@@ -113,7 +113,7 @@ export interface ITokenOverrides {
  * @public
  */
 export interface IThemeConfig {
-  /** The fonts, or `false` for no font link and the default families. */
+  /** The fonts, or `false` for no fonts of the theme and the default families. */
   readonly fonts?: IFontsConfig | false;
   /** Token values that replace the values of the default theme. A token name must exist in the theme. */
   readonly tokens?: ITokenOverrides;

@@ -6,7 +6,7 @@
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 
 import type { IDocModel } from '@tsdocurator/core/model';
 import { generateSite, type IGeneratedSite, type ISearchIndex } from '@tsdocurator/site';
@@ -219,10 +219,24 @@ describe('the static site of the pnpm fixture', () => {
   it('loads the theme script before the style sheet, and shows the icon notice', () => {
     const html = file('1.0.0/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(html.indexOf('assets/js/theme.js')).toBeLessThan(html.indexOf('assets/css/site.css'));
-    expect(html).toContain('href="https://fonts.googleapis.com/css2?family=Instrument+Serif');
     expect(html).toContain('class="tdc-banner tdc-icons-notice"');
     expect(html).toContain('href="../../../../assets/icons/LICENSE-jetbrains-icons.txt"');
     expect(site.warnings).toHaveLength(1);
+  });
+
+  it('has its fonts, so no page asks another server for them', () => {
+    for (const [path, html] of site.files) {
+      if (path.endsWith('.html')) {
+        expect(html, path).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com/);
+      }
+    }
+    const fonts = [...site.copies].filter(([path]) => path.startsWith('1.0.0/assets/fonts/'));
+    expect(fonts.length).toBeGreaterThan(3);
+    expect(fonts.every(([, source]) => isAbsolute(source) && existsSync(source))).toBe(true);
+    const css = file('1.0.0/assets/css/site.css');
+    for (const [, name] of css.matchAll(/url\(\.\.\/(fonts\/[^?)]+)/g)) {
+      expect(site.copies.has(`1.0.0/assets/${name}`), name).toBe(true);
+    }
   });
 
   it('marks the current package, module and symbol, and stacks the type-parameter icon', () => {

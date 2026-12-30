@@ -460,6 +460,15 @@ importers:
 
   packages/theme:
     dependencies:
+      '@fontsource-variable/jetbrains-mono':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/instrument-serif':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/wire-one':
+        specifier: 5.3.1
+        version: 5.3.1
       '@jetbrains/icons':
         specifier: 5.23.4
         version: 5.23.4
@@ -769,6 +778,15 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
+  '@fontsource/instrument-serif@5.3.1':
+    resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
+
+  '@fontsource/wire-one@5.3.1':
+    resolution: {integrity: sha512-+q171Ia9y9WljPFXiMbupJDfT1TGnLrQPJ9WkT95arVbxRKj9fv3L5NsXe9RePU63ZpRfEQdGb4GYW81DacQmA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2410,6 +2428,12 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
+  '@fontsource/instrument-serif@5.3.1': {}
+
+  '@fontsource/wire-one@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

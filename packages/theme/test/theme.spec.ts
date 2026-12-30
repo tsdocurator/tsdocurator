@@ -17,7 +17,6 @@ import {
   DEFAULT_ICONS,
   appearanceCss,
   DOCS_TOKENS,
-  GOOGLE_FONTS_HREF,
   buildIcons,
   buildTheme,
   type IIconEntry,
@@ -345,12 +344,6 @@ describe('buildTheme', () => {
     system.matches = true;
     change();
     expect(shown()).toEqual([['data-scheme', 'dark']]);
-  });
-
-  it('links Google Fonts by default and none when fonts is false', () => {
-    expect(buildTheme().fontsHref).toBe(GOOGLE_FONTS_HREF);
-    expect(buildTheme({ fonts: false }).fontsHref).toBeUndefined();
-    expect(buildTheme({ fonts: 'fonts/faces.css' }).fontsHref).toBe('fonts/faces.css');
   });
 
   it('adds project CSS after the layers, so it wins', () => {

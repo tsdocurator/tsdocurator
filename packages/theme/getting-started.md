@@ -41,7 +41,7 @@ needs the icon notice: true
 
 - `DOCS_TOKENS` is the default token set. It has the values of the light theme in `base`, and the changes of the dark and the high-contrast themes in `modes`.
 - `buildTheme` returns the files, by their path in the site. It writes nothing.
-- With `fonts: false`, the site has no link to Google Fonts.
+- With `fonts: false`, the site has no font files. The default is a copy of three fonts, and `copies` names their files.
 - The icons come from `@jetbrains/icons`, so the site shows a notice about their owners. When you replace all of them, `iconNotice` is `false`.
 
 ## Next steps

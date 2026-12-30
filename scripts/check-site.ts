@@ -14,7 +14,7 @@
  * a phone, the page must fit in the window under the address bar, also after a shelf closes. The
  * dropdowns of the package bar must not overlap. The script also uses the Appearance panel as a
  * reader does. Then it changes the colors and the contrast of the device, and the page must follow
- * both with "System".
+ * both with "System". The site must have its fonts, so a page asks no other server for a file.
  *
  * ```text
  *   sizes:  desktop 1920x1080 (the deck draws 4K at this size)  tablet 1024x768
@@ -962,6 +962,47 @@ async function checkFirstTheme(browser: Browser, address: string): Promise<strin
 }
 
 /**
+ * @summary Checks that a page gets its fonts from the site, over HTTP and from the disk, and that it asks no other server.
+ * @param {Browser} browser The browser.
+ * @param {readonly string[]} addresses The addresses of one page.
+ * @returns {Promise<string[]>} The problems.
+ */
+async function checkFonts(browser: Browser, addresses: readonly string[]): Promise<string[]> {
+  const problems: string[] = [];
+  for (const address of addresses) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const { protocol, host } = new URL(address);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (
+        !/^(?:data|blob):$/.test(url.protocol) &&
+        (url.protocol !== protocol || url.host !== host)
+      ) {
+        problems.push(`${protocol} the page asks ${url.host} for a file`);
+      }
+    });
+    await openPage(page, address);
+    const missing = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const loaded = new Set(
+        [...document.fonts]
+          .filter((font) => font.status === 'loaded')
+          .map((font) => font.family.replaceAll(/["']/g, '')),
+      );
+      const style = getComputedStyle(document.documentElement);
+      return ['heading', 'body', 'code']
+        .map((role) => style.getPropertyValue(`--ds-font-family-${role}`))
+        .map((families) => (families.split(',')[0] ?? '').replaceAll(/["']/g, '').trim())
+        .filter((family) => !loaded.has(family));
+    });
+    problems.push(...missing.map((family) => `${protocol} the font "${family}" does not load`));
+    await context.close();
+  }
+  return problems;
+}
+
+/**
  * @summary Runs the check: reads the arguments, serves the site, checks every page view, and writes the report and the review page.
  * @returns {Promise<number>} The exit code: 0 when every page view passes, 1 when one fails, 2 for wrong arguments.
  */
@@ -1074,11 +1115,15 @@ async function main(): Promise<number> {
       pages[0] === undefined
         ? []
         : (
-            await Promise.all(
-              [checkAppearance, checkFirstTheme].map((check) =>
+            await Promise.all([
+              ...[checkAppearance, checkFirstTheme].map((check) =>
                 check(browser, `${server.url}${pages[0]}`),
               ),
-            )
+              checkFonts(browser, [
+                `${server.url}${pages[0]}`,
+                pathToFileURL(join(site, pages[0])).href,
+              ]),
+            ])
           ).flat();
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
     search =
