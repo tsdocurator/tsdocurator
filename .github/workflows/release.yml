@@ -179,4 +179,8 @@ jobs:
     needs: release
     if: "!cancelled() && needs.release.result == 'success'"
     uses: ./.github/workflows/docs.yml
+    # The job of docs.yml needs both, and a workflow cannot give more than it has.
+    permissions:
+      contents: read
+      actions: read
     secrets: inherit

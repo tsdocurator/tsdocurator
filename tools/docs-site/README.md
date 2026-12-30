@@ -31,6 +31,8 @@ This folder is not a package that you install. It is an example of the config op
 | `../../scripts/docs-site.ts`       | The check for leaks, the deploy, and the check of the live site               |
 | `../../.github/workflows/docs.yml` | Does all of it after a push to `main` or to `docs/main`, and for each release |
 
+A push to `main` publishes the newest commit that passed CI. So the site is also correct when an older run of CI ends last.
+
 ## What protects the internal documents
 
 - **They are not in the public files.** The build puts them in another folder. `pnpm site:prepare` looks for each long line of them in each public file, and stops the deploy when it finds one.

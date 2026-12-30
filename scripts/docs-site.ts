@@ -343,7 +343,9 @@ function deploy(): string[] {
     }
   }
   if (docsAddress(process.env) === undefined) {
-    problems.push('The secret CLOUDFLARE_SUBDOMAIN needs the name before ".workers.dev".');
+    problems.push(
+      'The address of the site is not known. Set the variable DOCS_URL to it, such as "https://docs.example.com". For an address of workers.dev, set the secret CLOUDFLARE_SUBDOMAIN to the name before ".workers.dev".',
+    );
   }
   if (problems.length > 0) {
     return problems;

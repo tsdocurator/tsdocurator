@@ -37,6 +37,10 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # For the list of the runs of CI.
+      actions: read
     # One deploy at a time. The group is on the job. So a run that skips this job waits for nothing,
     # and does not take the place of a deploy that waits.
     concurrency:
@@ -49,6 +53,22 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
+      # The runs of CI can end in another order than their commits. So a later commit of main that
+      # passed CI takes the place of this one, and an old commit never replaces a newer site.
+      - name: Take the newest commit
+        if: github.event_name == 'workflow_run' || github.ref == 'refs/heads/docs/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/ci.yml/runs
+        run: |
+          gh api "$RUNS?branch=main&event=push&status=success&per_page=50" --jq '.workflow_runs[].head_sha' > "$RUNNER_TEMP/commits"
+          while read -r commit; do
+            if git merge-base --is-ancestor HEAD "$commit" 2> /dev/null; then
+              git checkout --quiet "$commit"
+            fi
+          done < "$RUNNER_TEMP/commits"
+          git log --oneline -1
       # The internal documents. The key can only read this one repository.
       - uses: actions/checkout@v7
         with:
