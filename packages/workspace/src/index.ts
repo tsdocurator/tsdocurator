@@ -13,6 +13,7 @@
  * | `BUILT_IN_WORKSPACES`   | The built-in workspace hooks                          |
  * | `folderEntries`         | Read a folder in one order on every runtime           |
  * | `isAppProject`          | Find a framework project, which is not documented     |
+ * | `dataFilePath`          | Find a script or a template that is only data          |
  *
  * @example
  * Discover a workspace and build the tree of each documented project
@@ -28,6 +29,7 @@
  * @author MathAid
  */
 
+export { DATA_ENDING, dataFileName, dataFilePath } from './data-file/index.ts';
 export { discoverWorkspace, type IDiscoverOptions } from './discover/index.ts';
 export {
   DEFAULT_CONDITIONS,

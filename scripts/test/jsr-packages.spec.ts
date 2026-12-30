@@ -5,7 +5,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -13,9 +21,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   absoluteLinks,
+  DATA_FOLDERS,
   EXTRA_ENTRIES,
   HIDDEN_IMPORTS,
   jsrConfig,
+  stageForJsr,
+  toDenoForm,
   toNpmForm,
   withSelfTypes,
   type IPublishManifest,
@@ -152,9 +163,86 @@ describe('toNpmForm', () => {
     });
   });
 
-  it('gives those files the new names, and leaves the others', () => {
+  it('gives those files the names on npm, and leaves the addresses of Deno in the others', () => {
     expect(readFileSync(join(dir, 'dist/index.js'), 'utf8')).toContain("'@jsr/s__two/model'");
-    expect(readFileSync(join(dir, 'dist/alone.js'), 'utf8')).toBe("import '@s/two';\n");
+    expect(readFileSync(join(dir, 'dist/alone.js'), 'utf8')).toBe("import 'jsr:@s/two@^1.0.0';\n");
+  });
+});
+
+describe('The code files that are only data', () => {
+  let dir = '';
+  const vite = "import { defineConfig } from 'vite';\nexport default defineConfig({});\n";
+  const files: Readonly<Record<string, string>> = {
+    'README.md': '# App\n',
+    'dist/index.js': "import { shared } from '../assets/shared.js';\nexport const a = shared;\n",
+    'dist/index.d.ts': 'export declare const a: number;\n',
+    'assets/shared.js': 'export const shared = 1;\n',
+    'assets/shared.d.ts': 'export declare const shared: number;\n',
+    'assets/client.js': "import { Kernel } from '@webkrnl/core';\nKernel;\n",
+    'templates/vue/vite.config.ts': vite,
+    'templates/vue/index.html': '<p></p>\n',
+    'templates/react/App.tsx': 'export const App = () => <p />;\n',
+  };
+  const read = (path: string): string => readFileSync(join(dir, 'out/app', path), 'utf8');
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'tsdocurator-jsr-data-'));
+    const manifest = {
+      name: '@s/app',
+      version: '1.0.0',
+      license: 'ISC',
+      files: ['dist', 'assets', 'templates'],
+      publishConfig: {
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      },
+    };
+    const all = { ...files, 'package.json': JSON.stringify(manifest) };
+    for (const [path, text] of Object.entries(all)) {
+      mkdirSync(dirname(join(dir, 'app', path)), { recursive: true });
+      writeFileSync(join(dir, 'app', path), text);
+    }
+    stageForJsr(join(dir, 'out'), [{ folder: 'app', dir: join(dir, 'app'), manifest }]);
+  });
+
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('get a second ending, when no entry point reaches them', () => {
+    const names = readdirSync(join(dir, 'out/app'), { recursive: true, encoding: 'utf8' })
+      .map((name) => name.replaceAll('\\', '/'))
+      .filter((name) => /^(?:assets|templates)\/.*\./.test(name));
+    expect(names.sort()).toEqual([
+      'assets/client.js.txt',
+      'assets/shared.d.ts',
+      'assets/shared.js',
+      'templates/react/App.tsx.txt',
+      'templates/vue/index.html',
+      'templates/vue/vite.config.ts.txt',
+    ]);
+  });
+
+  it('stay the same through Deno and JSR', () => {
+    toNpmForm(join(dir, 'out/app'));
+    for (const name of ['assets/client.js', 'templates/vue/vite.config.ts']) {
+      expect(read(`${name}.txt`)).toBe(files[name]);
+    }
+    expect(read('assets/shared.js')).toBe(files['assets/shared.js']);
+  });
+
+  it('get wrong imports and comments when they keep their names, as 1.0.0 did on JSR', () => {
+    writeFileSync(join(dir, 'out/app/templates/vite.config.ts'), vite);
+    writeFileSync(join(dir, 'out/app/templates/App.tsx'), files['templates/react/App.tsx'] ?? '');
+    toDenoForm(join(dir, 'out/app'));
+    expect(read('templates/vite.config.ts')).toContain("from './vite'");
+    expect(read('templates/App.tsx')).toMatch(/^\/\*\* @jsxRuntime classic \*\//);
+  });
+
+  it('are in folders that the packages publish', () => {
+    for (const [folder, folders] of Object.entries(DATA_FOLDERS)) {
+      const published = MANIFESTS.get(folder)?.files ?? [];
+      for (const path of folders) {
+        expect(published).toContain(path.split('/')[0]);
+      }
+    }
   });
 });
 

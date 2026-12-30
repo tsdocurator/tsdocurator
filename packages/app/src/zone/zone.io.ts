@@ -10,6 +10,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { dataFilePath } from '@tsdocurator/workspace';
+
 import { MANIFEST } from './zone.const.ts';
 import type { IManifest } from './zone.types.ts';
 
@@ -61,5 +63,5 @@ export function writeManifest(
  * @returns {string} The text.
  */
 export function readAsset(name: string): string {
-  return readFileSync(join(ASSETS, name), 'utf8');
+  return readFileSync(dataFilePath(join(ASSETS, name)), 'utf8');
 }

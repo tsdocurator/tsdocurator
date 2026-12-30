@@ -22,14 +22,26 @@
  *   code finds only by its name on the disk needs an import too ({@linkcode HIDDEN_IMPORTS}).
  * - **The entry points.** JSR reads only the files that an entry point reaches. So the command and
  *   the worker are entry points there ({@linkcode EXTRA_ENTRIES}).
+ * - **The code that is only data.** Deno changes the imports of every code file, also of the scripts for
+ *   the browser and of the templates. So these files get a second ending ({@linkcode DATA_FOLDERS}).
  * - **No commands.** An npm package of JSR has no `bin`.
  * @author MathAid
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 import { BROWSER_COPY } from '../packages/site/src/vendor/index.ts';
+import { DATA_ENDING } from '../packages/workspace/src/data-file/index.ts';
 import { ROOT, type IManifest, type IWorkspacePackage } from './workspace-packages.ts';
 
 /** The address of the repository, for the links of a README. */
@@ -82,6 +94,16 @@ export const HIDDEN_IMPORTS: Readonly<
       '@jetbrains/icons',
     ],
   },
+});
+
+/**
+ * The folders with code files that the package reads as text, and never runs. A file that an entry point
+ * reaches keeps its name. The code of the package finds both names (`dataFilePath` of
+ * `@tsdocurator/workspace`).
+ */
+export const DATA_FOLDERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  app: Object.freeze(['assets', 'templates']),
+  site: Object.freeze(['assets', `dist/${BROWSER_COPY}`]),
 });
 
 /**
@@ -209,6 +231,24 @@ export function withSelfTypes(text: string, types: string): string {
 }
 
 /**
+ * @summary Gives the code files that are only data a second ending, so that Deno leaves them as they are.
+ * @param {string} dir The folder of the staged package.
+ * @param {readonly string[]} folders The folders with such files, in the package.
+ * @param {ReadonlySet<string>} reached The files that an entry point reaches. They keep their names.
+ * @returns {void}
+ */
+function hideData(dir: string, folders: readonly string[], reached: ReadonlySet<string>): void {
+  for (const folder of folders) {
+    for (const name of readdirSync(join(dir, folder), { recursive: true, encoding: 'utf8' })) {
+      const file = join(dir, folder, name);
+      if (CODE_FILE.test(name) && !reached.has(file) && statSync(file).isFile()) {
+        renameSync(file, `${file}${DATA_ENDING}`);
+      }
+    }
+  }
+}
+
+/**
  * @summary Writes the packages into a folder, as one Deno workspace that `deno publish` takes.
  *
  * @description
@@ -254,10 +294,9 @@ export function stageForJsr(out: string, packages: readonly IWorkspacePackage[])
       );
       writeFileSync(file, readFileSync(file, 'utf8') + lines.join(''));
     }
-    writeFileSync(
-      join(target, 'deno.json'),
-      `${JSON.stringify(jsrConfig(folder, manifest), null, 2)}\n`,
-    );
+    const config = jsrConfig(folder, manifest);
+    writeFileSync(join(target, 'deno.json'), `${JSON.stringify(config, null, 2)}\n`);
+    hideData(target, DATA_FOLDERS[folder] ?? [], reachedFiles(target, config));
   }
   writeFileSync(
     join(out, 'deno.json'),
@@ -273,17 +312,131 @@ export function stageForJsr(out: string, packages: readonly IWorkspacePackage[])
   );
 }
 
-/** An import, an export or an `import()` of another package, in JavaScript or in a declaration file. */
-const PACKAGE_IMPORT =
-  /(^(?:import|export)\s+(?:[^"';]*?\sfrom\s+)?|^\}\s*from\s+|\bimport\(\s*)(["'])([^"'\n]+)\2/gm;
+/** The specifier of an import, an export or an `import()`, in JavaScript or in TypeScript. */
+const MODULE_SPECIFIER =
+  /(^[ \t]*(?:import|export)\s+(?:[^"';]*?\sfrom\s+)?|^[ \t]*\}\s*from\s+|\bimport\(\s*)(["'])([^"'\n]+)\2/gm;
+
+/** A file that Deno reads as code: JavaScript, TypeScript, or a declaration file. */
+const CODE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+
+/** The comments that Deno puts before the code of a file with JSX, when the package has no JSX settings. */
+const JSX_COMMENTS =
+  '/** @jsxRuntime classic *//** @jsxFactory React.createElement *//** @jsxFragmentFactory React.Fragment */';
+
+/** An address of a package in the form of Deno: the registry, the name, the range, and the path in it. */
+const PACKAGE_ADDRESS = /^(jsr|npm):\/?((?:@[^/@]+\/)?[^/@]+)@([^/]+)(\/.*)?$/;
+
+/**
+ * @summary Changes the specifier of each import in a file, and not the examples in its comments.
+ * @param {string} text The code.
+ * @param {(specifier: string) => string} change Returns the new specifier.
+ * @returns {string} The code with the new specifiers.
+ */
+function changeSpecifiers(text: string, change: (specifier: string) => string): string {
+  return text.replace(
+    MODULE_SPECIFIER,
+    (all: string, start: string, quote: string, specifier: string, offset: number) => {
+      const line = text.slice(text.lastIndexOf('\n', offset) + 1, offset);
+      return /^\s*(?:\*|\/[/*])/.test(line) ? all : `${start}${quote}${change(specifier)}${quote}`;
+    },
+  );
+}
+
+/**
+ * @summary Finds the files that the entry points of a staged package reach. The search follows the declaration files too.
+ * @param {string} dir The folder of the staged package.
+ * @param {IJsrConfig} config Its config.
+ * @returns {Set<string>} The paths of the files.
+ */
+function reachedFiles(dir: string, config: IJsrConfig): Set<string> {
+  const seen = new Set(Object.values(config.exports).map((path) => join(dir, path)));
+  // A set gives the values that the loop adds too.
+  for (const file of seen) {
+    const text = readFileSync(file, 'utf8');
+    const isTypes = file.endsWith('.d.ts');
+    const add = (path: string): void => {
+      if (existsSync(path)) {
+        seen.add(path);
+      }
+    };
+    if (!isTypes && text.includes(SELF_TYPES)) {
+      add(typesOf(file));
+    }
+    changeSpecifiers(text, (specifier) => {
+      if (specifier.startsWith('.')) {
+        const target = join(dirname(file), specifier);
+        add(isTypes ? typesOf(target) : target);
+        // A script with no comment for its types can have a declaration file beside it.
+        add(isTypes ? target : typesOf(target));
+      }
+      return specifier;
+    });
+  }
+  return seen;
+}
+
+/**
+ * @summary Returns the path of the declaration file of a JavaScript file.
+ * @param {string} file The path of the JavaScript file.
+ * @returns {string} The path.
+ */
+function typesOf(file: string): string {
+  return file.replace(/\.js$/, '.d.ts');
+}
+
+/**
+ * @summary Changes a staged package as `deno publish` does before it sends the files.
+ *
+ * @description
+ * Deno reads **every** file of the package that has the name of a code file, and not only the files that
+ * an entry point reaches. In each one it writes the full address of the packages:
+ *
+ * | Import                   | In the import map             | Becomes                    |
+ * | ------------------------ | ----------------------------- | -------------------------- |
+ * | `yaml`                   | `npm:yaml@2.0.0`              | `npm:yaml@2.0.0`           |
+ * | `@tsdocurator/core/model`| `jsr:@tsdocurator/core@^1.0.0`| `jsr:@tsdocurator/core@^1.0.0/model` |
+ * | `vite`                   | No                            | `./vite`, which is wrong   |
+ *
+ * It also puts comments about JSX at the start of a `.tsx` file.
+ *
+ * The last line of the table broke 1.0.0 on JSR (B-021): the scripts for the browser and the templates import
+ * packages that the package itself does not use.
+ *
+ * @param {string} dir The folder of the staged package. The function changes it.
+ * @returns {void}
+ */
+export function toDenoForm(dir: string): void {
+  const { imports } = JSON.parse(readFileSync(join(dir, 'deno.json'), 'utf8')) as IJsrConfig;
+  const names = Object.keys(imports).filter((key) => !key.endsWith('/'));
+  for (const path of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    const file = join(dir, path);
+    if (!CODE_FILE.test(path) || !statSync(file).isFile()) {
+      continue;
+    }
+    const text = readFileSync(file, 'utf8');
+    const changed = changeSpecifiers(text, (specifier) => {
+      if (/^(?:\.|\/|#|[a-z][\w+.-]*:)/i.test(specifier)) {
+        return specifier;
+      }
+      const name = names.find((key) => specifier === key || specifier.startsWith(`${key}/`));
+      return name === undefined
+        ? `./${specifier}`
+        : `${imports[name] as string}${specifier.slice(name.length)}`;
+    });
+    if (changed !== text || path.endsWith('x')) {
+      writeFileSync(file, `${path.endsWith('x') ? JSX_COMMENTS : ''}${changed}`);
+    }
+  }
+}
 
 /**
  * @summary Turns a staged package into the npm package that JSR makes from it.
  *
  * @description
- * This is a model of npm.jsr.io for the package check, because nothing can run JSR on a computer. It
- * follows what the npm packages of ESLint and WebKrnl on JSR show:
+ * This is a model of `deno publish` and of npm.jsr.io for the package check, because nothing can run
+ * JSR on a computer. It follows what the npm packages of ESLint, WebKrnl and tsdocurator on JSR show:
  *
+ * - Deno changes the imports of every code file first ({@linkcode toDenoForm}).
  * - The name is `@jsr/<scope>__<name>`, and there is no `bin`.
  * - The dependencies are only the ones that the files import. The search starts at the entry points,
  *   and follows the declaration files too.
@@ -295,48 +448,19 @@ const PACKAGE_IMPORT =
 export function toNpmForm(dir: string): void {
   const config = JSON.parse(readFileSync(join(dir, 'deno.json'), 'utf8')) as IJsrConfig;
   const npmName = (name: string): string => `@jsr/${name.slice(1).replace('/', '__')}`;
-  const typesOf = (file: string): string => file.replace(/\.js$/, '.d.ts');
   const dependencies: Record<string, string> = {};
-  const queue = Object.values(config.exports).map((path) => join(dir, path));
-  const seen = new Set(queue);
-  const add = (file: string): void => {
-    if (!seen.has(file) && existsSync(file)) {
-      seen.add(file);
-      queue.push(file);
-    }
-  };
-  for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
-    const text = readFileSync(file, 'utf8');
-    const place = dirname(file);
-    if (file.endsWith('.js') && text.includes(SELF_TYPES)) {
-      add(typesOf(file));
-    }
-    const changed = text.replace(
-      PACKAGE_IMPORT,
-      (all: string, start: string, quote: string, specifier: string, offset: number) => {
-        const line = text.slice(text.lastIndexOf('\n', offset) + 1, offset);
-        if (/^\s*\*/.test(line)) {
-          return all;
-        }
-        if (specifier.startsWith('.')) {
-          const target = join(place, specifier);
-          add(file.endsWith('.d.ts') ? typesOf(target) : target);
-          return all;
-        }
-        const name = Object.keys(config.imports).find(
-          (key) => !key.endsWith('/') && (specifier === key || specifier.startsWith(`${key}/`)),
-        );
-        if (name === undefined) {
-          return all;
-        }
-        const [, kind, range = ''] =
-          /^(jsr|npm):@?[^@]+@(.+)$/.exec(config.imports[name] as string) ?? [];
-        const actual = kind === 'jsr' ? npmName(name) : name;
-        dependencies[actual] = range;
-        return `${start}${quote}${actual}${specifier.slice(name.length)}${quote}`;
-      },
-    );
-    writeFileSync(file, changed);
+  toDenoForm(dir);
+  for (const file of reachedFiles(dir, config)) {
+    const text = changeSpecifiers(readFileSync(file, 'utf8'), (specifier) => {
+      const [, kind, name = '', range = '', path = ''] = PACKAGE_ADDRESS.exec(specifier) ?? [];
+      if (kind === undefined) {
+        return specifier;
+      }
+      const actual = kind === 'jsr' ? npmName(name) : name;
+      dependencies[actual] = range;
+      return `${actual}${path}`;
+    });
+    writeFileSync(file, text);
   }
   writeFileSync(
     join(dir, 'package.json'),

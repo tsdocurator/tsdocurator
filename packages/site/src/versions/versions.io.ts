@@ -6,7 +6,10 @@
  * @author MathAid
  */
 
+import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+
+import { dataFilePath } from '@tsdocurator/workspace';
 
 import { readText } from '../site.io.ts';
 import type { IPageMatch } from './versions.types.ts';
@@ -24,6 +27,7 @@ export function loadPageMatch(): IPageMatch {
     /** The functions that the script adds. */
     TDCVersions?: IPageMatch;
   } = {};
-  runInNewContext(readText(new URL('../../assets/js/versions.js', import.meta.url)), sandbox);
+  const script = fileURLToPath(new URL('../../assets/js/versions.js', import.meta.url));
+  runInNewContext(readText(dataFilePath(script)), sandbox);
   return sandbox.TDCVersions as IPageMatch;
 }

@@ -6,10 +6,12 @@
  * @author MathAid
  */
 
-import { isThere, readText } from '../site.io.ts';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { dataFilePath } from '@tsdocurator/workspace';
+
+import { isThere, readText } from '../site.io.ts';
 import {
   BROWSER_COPY,
   IMPORT,
@@ -104,7 +106,7 @@ export function vendorFiles(options: IVendorOptions = {}): Map<string, string> {
     }
     const name = path.slice(0, path.indexOf('/'));
     const dist = distOf(name);
-    const source = join(dist, path.slice(name.length + 1));
+    const source = dataFilePath(join(dist, path.slice(name.length + 1)));
     if (!isThere(source)) {
       throw new VendorError(
         'no-module',

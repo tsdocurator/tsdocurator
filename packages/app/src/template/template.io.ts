@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { folderEntries } from '@tsdocurator/workspace';
+import { dataFileName, folderEntries } from '@tsdocurator/workspace';
 
 /** The folder of the templates. The path is the same from `src` and from `dist`. */
 export const TEMPLATES = fileURLToPath(new URL('../../templates/', import.meta.url));
@@ -39,7 +39,7 @@ export function readLayer(layer: string): Map<string, string> {
   const folder = join(TEMPLATES, layer);
   return new Map(
     filesIn(folder).map((path) => [
-      path,
+      dataFileName(path),
       readFileSync(join(folder, path), 'utf8').replace(/\r\n/g, '\n'),
     ]),
   );

@@ -247,9 +247,12 @@ function writeProject(dir: string, registry: string, form: TForm): void {
 /**
  * @summary Reads every file of a folder.
  * @param {string} dir The folder.
- * @returns {Map<string, string>} The text of each file, by path.
+ * @returns {Map<string, string>} The text of each file, by path. Empty when a command failed and there is no folder.
  */
 function readTree(dir: string): Map<string, string> {
+  if (!existsSync(dir)) {
+    return new Map();
+  }
   return new Map(
     readdirSync(dir, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
