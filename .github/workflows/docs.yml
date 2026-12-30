@@ -1,8 +1,12 @@
 # Publishes the website of tsdocurator on Cloudflare (tools/docs-site/README.md).
 #
 #   a push to main                              publishes main, after CI passed
+#   a push to docs/main                         publishes docs/main, after the check of the docs
 #   release.yml                                 calls it for each release
 #   gh workflow run docs.yml --ref v1.0.0       publishes the site of that release again
+#
+# docs/main has changes of documents for the version that is out. It starts no CI and no release. The site
+# has the files of the last deploy, so a push to main removes these changes until docs/main is merged.
 #
 # It does nothing until the variable DEPLOY_DOCS is "true". Each deploy replaces all files of the site,
 # so the job builds the docs of the past releases too.
@@ -10,6 +14,8 @@
 name: Docs
 
 on:
+  push:
+    branches: [docs/main]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -58,6 +64,9 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # No CI ran for this branch.
+      - if: github.ref == 'refs/heads/docs/main'
+        run: pnpm self:docs:lint --strict
       - run: pnpm site:build
       - run: pnpm site:releases
         env:

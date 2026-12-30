@@ -28,7 +28,7 @@ This folder is not a package that you install. It is an example of the config op
 | `_headers`                         | The security headers of the public files                                      |
 | `../../tsdocurator.site.ts`        | The config of the build: the usual config, and `signIn`                       |
 | `../../scripts/docs-site.ts`       | The check for leaks, the deploy, and the check of the live site               |
-| `../../.github/workflows/docs.yml` | Does all of it after each push to `main` that CI passed, and for each release |
+| `../../.github/workflows/docs.yml` | Does all of it after a push to `main` or to `docs/main`, and for each release |
 
 ## What protects the internal documents
 
