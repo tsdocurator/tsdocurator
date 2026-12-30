@@ -109,6 +109,10 @@ describe('a site with more than one version', () => {
     const root = read('index.html');
     expect(root).toContain('url=1.1.0/en/index.html');
     expect(root).toContain('"fr":"1.1.0/fr/index.html"');
+    // The page has the style that hides its list while the browser waits (B-020).
+    const [style = ''] = /<style>[^]*<\/style>/.exec(read('latest/index.html')) ?? [];
+    expect(style).toContain('visibility:hidden');
+    expect(root).toContain(style);
   });
 
   it('writes the list as a page in every language that any version has', () => {

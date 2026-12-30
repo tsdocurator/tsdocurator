@@ -8,7 +8,14 @@
 
 import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { relativeUrl } from '../urls/index.ts';
-import { LATEST, REDIRECT_SCRIPT, RESERVED, VERSION, VERSION_KIND } from './versions.const.ts';
+import {
+  LATEST,
+  REDIRECT_SCRIPT,
+  REDIRECT_STYLE,
+  RESERVED,
+  VERSION,
+  VERSION_KIND,
+} from './versions.const.ts';
 import type {
   IVersionEntry,
   IVersionList,
@@ -249,7 +256,7 @@ export function pagePaths(pages: TVersionPages): string[] {
  * @summary Writes a page that sends the browser to another page.
  * @description
  * The script keeps the section of the address, which a refresh loses. With no script, the
- * refresh goes to the start of the page.
+ * refresh goes to the start of the page. {@linkcode REDIRECT_STYLE} hides the link while the browser waits.
  * @param {string} from The output path of the page.
  * @param {string} to The output path of the target.
  * @param {string} [was] The page that the reader wanted, when the target is another one. The target shows a note.
@@ -262,6 +269,7 @@ export function redirectHtml(from: string, to: string, was?: string): string {
 <meta charset="utf-8">
 <title>${escapeHtml(to)}</title>
 <link rel="canonical" href="${escapeUrl(relativeUrl(from, to))}">
+<style>${REDIRECT_STYLE}</style>
 <noscript><meta http-equiv="refresh" content="0; url=${escapeUrl(url)}"></noscript>
 <a href="${escapeUrl(url)}">${escapeHtml(to)}</a>
 <script>${REDIRECT_SCRIPT}</script>

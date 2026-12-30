@@ -13,7 +13,7 @@ import { createTranslator } from '../i18n/index.ts';
 import { languageName } from '../languages/index.ts';
 import { HTML_WRITER } from '../page-writer/index.ts';
 import { releaseSections } from '../release-pages/index.ts';
-import { VERSION_KIND } from '../versions/versions.const.ts';
+import { REDIRECT_STYLE, VERSION_KIND } from '../versions/versions.const.ts';
 import type { IVersionEntry } from '../versions/versions.types.ts';
 import type { IRootOptions } from './version-pages.types.ts';
 import {
@@ -28,7 +28,8 @@ import {
  * @summary Makes the root page: it sends the browser to the newest release in the language of the reader, else in its source language.
  * @description
  * A short script compares `navigator.languages` with the locales of the version. With no
- * script, the refresh goes to the source language, and the page lists every language.
+ * script, the refresh goes to the source language. The page lists every language, for a browser that
+ * does neither. {@linkcode REDIRECT_STYLE} hides the list while the browser waits.
  * @param {IVersionEntry} latest The newest release.
  * @param {ReadonlyMap<string, ITranslator>} translators The translations, by locale.
  * @param {string} title The title of the site.
@@ -61,6 +62,7 @@ for(var i=0;i<w.length;i++){var t=String(w[i]).toLowerCase();for(var p=0;p<2;p++
 <meta charset="utf-8">
 ${pick}<meta http-equiv="refresh" content="0; url=${url}">
 <title>${escapeHtml(title)}</title>
+<style>${REDIRECT_STYLE}</style>
 </head>
 <body>
 <ul>${links}</ul>

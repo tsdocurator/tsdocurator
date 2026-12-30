@@ -43,6 +43,16 @@ export const REDIRECT_SCRIPT =
   "var a=document.querySelector('a');location.replace(a.search?a.href:a.href+location.hash)";
 
 /**
+ * @summary The style of a page that sends the browser to another page.
+ * @description
+ * A browser shows such a page while it gets the next one. So the page stays empty, in the color scheme
+ * of the device. Its links show after 5 seconds, for a browser that did not go to the next page.
+ * @type {string}
+ */
+export const REDIRECT_STYLE =
+  ':root{color-scheme:light dark}body{margin:2rem;font:1rem/1.5 system-ui,sans-serif;animation:tdc-wait 0s 5s both}@keyframes tdc-wait{from{visibility:hidden}}';
+
+/**
  * @summary The kinds of a version, by name.
  * @description
  * The type {@linkcode TVersionKind} is a value of this list.

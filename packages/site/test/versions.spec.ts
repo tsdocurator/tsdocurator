@@ -305,7 +305,7 @@ describe('the redirects', () => {
     expect(redirectHtml('a.html', '</script><b>.html')).not.toContain('</script><b>');
   });
 
-  it.each(['script'])(
+  it.each(['script', 'style'])(
     'have the same %s on each page, so a security policy needs one hash',
     (tag) => {
       const partOf = (html: string): string | undefined =>

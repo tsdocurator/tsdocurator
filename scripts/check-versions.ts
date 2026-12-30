@@ -12,6 +12,7 @@
  *           the nearest page of a page that moved or is gone, the banner, the keyboard
  *   stale   the banner when the list of the last visit is older than the site
  *   links   the redirects of `latest`, of the root and of a channel, and a page with no script
+ *   wait    a page that redirects shows nothing while the browser gets the next page
  *   since   the filter of the index
  *   views   axe and sideways scroll with an open menu, at four sizes in four themes, and in Arabic
  * ```
@@ -34,6 +35,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -401,6 +403,64 @@ async function checkStaleList(page: Page, base: string): Promise<void> {
 }
 
 /**
+ * @summary Checks that a page with a redirect stays empty while the browser gets the next page.
+ * @description
+ * The next page comes after 7 seconds. After 5 seconds, the link must show, for a browser that does
+ * not go to the next page (B-020).
+ *
+ * The root page of this site has a script that picks the language, and Chrome reads no more of the page
+ * after it. So the check takes the script out, as in a site with one language.
+ * @param {Page} page A new page.
+ * @param {string} base The address of the site, with `/` at its end.
+ * @param {string} from The page with the redirect.
+ * @param {string} to The next page.
+ * @returns {Promise<void>}
+ */
+async function checkWait(page: Page, base: string, from: string, to: string): Promise<void> {
+  // The page writes its own state, because Playwright waits for the next page before it answers.
+  await page.addInitScript(
+    (path) => {
+      if (location.pathname !== path) {
+        return;
+      }
+      const states: Array<readonly [time: number, isShown: boolean | undefined]> = [];
+      setInterval(() => {
+        const link = document.querySelector('a');
+        states.push([performance.now(), link?.checkVisibility({ visibilityProperty: true })]);
+        sessionStorage.setItem('states', JSON.stringify(states));
+      }, 100);
+    },
+    new URL(`${base}${from}`).pathname,
+  );
+  if (from === '') {
+    await page.route(base, async (route) => {
+      const answer = await route.fetch();
+      const body = (await answer.text()).replace(/<script>[^]*?<\/script>/, '');
+      await route.fulfill({ response: answer, body });
+    });
+  }
+  await page.route(`${base}${to}`, async (route) => {
+    await sleep(7_000);
+    await route.continue();
+  });
+  await page.goto(`${base}${from}`, { waitUntil: 'commit' });
+  await page.waitForURL(`${base}${to}`);
+  same(`wait: "${from}" goes to the next page`, placeOf(page, base), to);
+  const states = await page.evaluate(
+    () =>
+      JSON.parse(sessionStorage.getItem('states') ?? '[]') as Array<
+        readonly [time: number, isShown: boolean]
+      >,
+  );
+  const shownAt = states.find(([, isShown]) => isShown)?.[0] ?? 0;
+  same(
+    `wait: "${from}" shows nothing at first, and its link after 5 seconds`,
+    states.length > 20 && shownAt > 4_500 && shownAt < 6_500,
+    true,
+  );
+}
+
+/**
  * @summary Checks the pages in a browser with no JavaScript, and the page of the list.
  * @param {Browser} browser The browser.
  * @param {string} base The address of the site.
@@ -603,6 +663,8 @@ async function main(): Promise<number> {
       inPage((page) => checkPicker(page, 'file', file)),
       inPage((page) => checkStaleList(page, server.url)),
       inPage((page) => checkSince(page, server.url)),
+      inPage((page) => checkWait(page, server.url, '', '1.1.0/en/index.html')),
+      inPage((page) => checkWait(page, server.url, 'latest/en/tree.html', '1.1.0/en/tree.html')),
       checkNoScript(browser, server.url),
     ]);
     const views: Array<readonly [name: string, path: string]> = [
