@@ -57,12 +57,20 @@ const LONG = 604_800;
 /** The longest time for an answer of GitHub, in milliseconds. */
 const TIMEOUT = 10_000;
 
-/** The headers of every answer of this code. */
-const HEADERS = Object.freeze({
-  'cache-control': 'no-store',
+/**
+ * The security headers of every answer of this code. `_headers` has the ones of the public files. An answer
+ * is never a page with a script, so the policy allows nothing.
+ */
+const SECURITY = Object.freeze({
+  'strict-transport-security': 'max-age=31536000',
   'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
   'referrer-policy': 'same-origin',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
 });
+
+/** The headers of an answer that no cache can keep. */
+const HEADERS = Object.freeze({ ...SECURITY, 'cache-control': 'no-store' });
 
 /**
  * @summary Makes an answer with text.
@@ -392,7 +400,7 @@ async function folder(url: URL, env: ISiteEnv): Promise<Response> {
     ? page
     : new Response(null, {
         status: 301,
-        headers: { location: `${url.origin}${url.pathname}/${url.search}` },
+        headers: { ...SECURITY, location: `${url.origin}${url.pathname}/${url.search}` },
       });
 }
 

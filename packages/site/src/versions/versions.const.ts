@@ -32,6 +32,17 @@ export const VERSION = /^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.
 export const RESERVED = /^(?:latest|index\.html|(?:versions|releases)\..*)$/i;
 
 /**
+ * @summary The script of a page that sends the browser to another page.
+ * @description
+ * It reads the address from the link before it. So all these pages have the same script, and a server
+ * with a strict security policy names it with one hash. The script keeps the section of the address,
+ * but not when the target is another page than the reader wanted (`?was=`).
+ * @type {string}
+ */
+export const REDIRECT_SCRIPT =
+  "var a=document.querySelector('a');location.replace(a.search?a.href:a.href+location.hash)";
+
+/**
  * @summary The kinds of a version, by name.
  * @description
  * The type {@linkcode TVersionKind} is a value of this list.

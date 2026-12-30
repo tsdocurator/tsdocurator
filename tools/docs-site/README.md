@@ -26,6 +26,7 @@ This folder is not a package that you install. It is an example of the config op
 | `src/internal.ts`                  | The code of the private Worker                                                |
 | `sign-in.js`                       | The handlers of `signIn`. They run in the browser, so they hold no secret.    |
 | `_headers`                         | The security headers of the public files                                      |
+| `../../scripts/docs-headers.ts`    | Writes the policy of each version, and the redirect of the start page         |
 | `../../tsdocurator.site.ts`        | The config of the build: the usual config, and `signIn`                       |
 | `../../scripts/docs-site.ts`       | The check for leaks, the deploy, and the check of the live site               |
 | `../../.github/workflows/docs.yml` | Does all of it after each push to `main` that CI passed, and for each release |
@@ -40,6 +41,22 @@ This folder is not a package that you install. It is an example of the config op
 - **GitHub gives no rights.** The OAuth app asks for no scope, so it can read only the public profile.
 
 The names of the internal files are not a secret. A public page with the same name asks for the sign-in, and the search does not know its text.
+
+## The security headers
+
+Each file has these headers. `_headers` has the ones of the public files, and `src/site.ts` has the ones of its own answers.
+
+- **`Strict-Transport-Security`**: a browser uses only HTTPS for the site.
+- **`X-Content-Type-Options`**: a browser does not guess the type of a file.
+- **`Referrer-Policy`**: another site gets only the address of the site, and not of the page.
+- **`X-Frame-Options`** and `frame-ancestors`: another site cannot show a page in a frame.
+- **`Content-Security-Policy`**: a page runs only the scripts of the site. It loads fonts only from Google Fonts, and one picture from GitHub: the one of the signed-in reader.
+
+A page has at most one script and one style in its text. `pnpm site:prepare` puts their hashes in the policy. It stops the deploy when a page loads a file from a server that the policy does not name. The policy has no place for the playground, because this site has none.
+
+The address `/` leads to the newest version. `pnpm site:prepare` writes this redirect in the file `_redirects`, so Cloudflare sends the reader to the page at once. A site with more than one language has no such file, because only the browser knows the language of the reader.
+
+The site answers on two addresses: the one of its domain, and the one of `workers.dev`. The second one has `X-Robots-Tag: noindex`, so a search engine shows only the first one.
 
 ## Limits of the free plan
 

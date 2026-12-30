@@ -957,6 +957,38 @@
     });
   }
 
+  /**
+   * @summary Writes the import map of the modules of a version.
+   * @description
+   * A server with a strict security policy must name the text by its hash. So the text depends only on
+   * the parameters, and the function uses nothing from outside.
+   * @param {string} folder The address of the version folder, from the page.
+   * @param {string} stamp The end of the address of a script.
+   * @returns {string} The import map, as JSON.
+   */
+  function importMap(folder, stamp) {
+    var scripts = folder + 'assets/js/';
+    var vendor = scripts + 'vendor/webkrnl/';
+    // A copy of VENDORED_MODULES in packages/site/src/vendor.
+    var imports = {
+      '@webkrnl/core': vendor + 'core/index.js',
+      // Only a site with sign-in has this one.
+      '@webkrnl/security/auth': vendor + 'security/auth/index.js',
+      '@webkrnl/security/consent': vendor + 'security/consent/index.js',
+      '@webkrnl/state/settings': vendor + 'state/settings/index.js',
+      '@webkrnl/branding/design-system': vendor + 'branding/design-system/index.js',
+      // Only the playground loads this one, and only a site with a runner server has it.
+      '@webkrnl/transport/realtime': vendor + 'transport/realtime/index.js',
+    };
+    // The scripts import each other with no hash in the address, so the map adds it.
+    ['news.js', 'playground.js', 'runner-client.js', 'sign-in.js', 'sign-in-handlers.js'].forEach(
+      function (name) {
+        imports[scripts + name] = scripts + name + stamp;
+      },
+    );
+    return JSON.stringify({ imports: imports });
+  }
+
   /** `true` after the page asked for the enhanced layer. Its module can still load. */
   var enhancedAsked = false;
 
@@ -987,35 +1019,16 @@
       return;
     }
     enhancedAsked = true;
-    var scripts = folder + 'assets/js/';
-    var vendor = scripts + 'vendor/webkrnl/';
-    // A copy of VENDORED_MODULES in packages/site/src/vendor.
-    var imports = {
-      '@webkrnl/core': vendor + 'core/index.js',
-      // Only a site with sign-in has this one.
-      '@webkrnl/security/auth': vendor + 'security/auth/index.js',
-      '@webkrnl/security/consent': vendor + 'security/consent/index.js',
-      '@webkrnl/state/settings': vendor + 'state/settings/index.js',
-      '@webkrnl/branding/design-system': vendor + 'branding/design-system/index.js',
-      // Only the playground loads this one, and only a site with a runner server has it.
-      '@webkrnl/transport/realtime': vendor + 'transport/realtime/index.js',
-    };
-    // The scripts import each other with no hash in the address, so the map adds it.
-    ['news.js', 'playground.js', 'runner-client.js', 'sign-in.js', 'sign-in-handlers.js'].forEach(
-      function (name) {
-        imports[scripts + name] = scripts + name + stamp;
-      },
-    );
     // An app has the map in its document already: a map must come before the first module.
     if (!document.querySelector('script[type="importmap"][data-tsdocurator]')) {
       var map = document.createElement('script');
       map.type = 'importmap';
-      map.textContent = JSON.stringify({ imports: imports });
+      map.textContent = importMap(folder, stamp);
       document.head.appendChild(map);
     }
     var module = document.createElement('script');
     module.type = 'module';
-    module.src = scripts + 'enhanced.js' + stamp;
+    module.src = folder + 'assets/js/enhanced.js' + stamp;
     document.head.appendChild(module);
   }
 

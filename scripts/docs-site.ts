@@ -9,7 +9,8 @@
  * ```
  *
  * `prepare` stops the deploy when a line of an internal document is in a public file. The build does not
- * put one there. This check is a second one, because nobody can take back a page that was public.
+ * put one there. This check is a second one, because nobody can take back a page that was public. Then it
+ * writes the security headers and the redirect of the root (`docs-headers.ts`).
  *
  * The script writes only the name of a document and the number of a line, because everybody can read
  * the log of a job.
@@ -18,7 +19,6 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -33,6 +33,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 import { docsAddress } from './docs-address.ts';
+import { siteHeaders, siteRedirects } from './docs-headers.ts';
 import { ROOT, runProgram } from './workspace-packages.ts';
 
 /** The clone of the private repository. */
@@ -64,6 +65,14 @@ const ATTEMPTS = 6;
 
 /** The time between two tries, in milliseconds. */
 const PAUSE = 10_000;
+
+/** The headers that each file of the live site must have. */
+const SECURITY_HEADERS = Object.freeze([
+  'strict-transport-security',
+  'x-content-type-options',
+  'referrer-policy',
+  'content-security-policy',
+]);
 
 /** The secrets of the public Worker, and the secret of GitHub that has each one. A secret of GitHub cannot start with `GITHUB_`. */
 const SECRETS = Object.freeze({
@@ -188,7 +197,7 @@ function publicRepository(): string {
 }
 
 /**
- * @summary Checks both folders, and adds the headers of the site.
+ * @summary Checks both folders, and adds the headers and the redirects of the site.
  * @returns {string[]} The problems. An empty list means that the deploy can start.
  */
 function prepare(): string[] {
@@ -234,8 +243,22 @@ function prepare(): string[] {
   if (documents.length === 0 || seen < wanted * 0.9) {
     problems.push(`The protected folder has only ${seen} of ${wanted} internal texts.`);
   }
+  const headers = siteHeaders(
+    readFileSync(join(ROOT, 'tools', 'docs-site', '_headers'), 'utf8'),
+    new Map(
+      open
+        .map((path) => [relative(PUBLIC, path).replaceAll(sep, '/'), path] as const)
+        .filter(([name]) => name.endsWith('.html') || /^[^/]+\/assets\/js\/base\.js$/.test(name))
+        .map(([name, path]) => [name, readFileSync(path, 'utf8')]),
+    ),
+  );
+  problems.push(...headers.problems.slice(0, 20));
   if (problems.length === 0) {
-    copyFileSync(join(ROOT, 'tools', 'docs-site', '_headers'), join(PUBLIC, '_headers'));
+    writeFileSync(join(PUBLIC, '_headers'), headers.text);
+    writeFileSync(
+      join(PUBLIC, '_redirects'),
+      siteRedirects(readFileSync(join(PUBLIC, 'index.html'), 'utf8')),
+    );
     for (const folder of [PUBLIC, PROTECTED]) {
       writeFileSync(join(folder, '.assetsignore'), '.tsdocurator-output\n');
     }
@@ -378,12 +401,23 @@ async function live(address: string): Promise<string[]> {
       problems.push(`${path} gives no answer.`);
     }
   };
+  const isSafe = (answer: Response): boolean =>
+    SECURITY_HEADERS.every((name) => answer.headers.has(name));
   const isRefusal = (answer: Response): boolean =>
-    answer.headers.get('www-authenticate')?.startsWith('Bearer') === true;
+    isSafe(answer) && answer.headers.get('www-authenticate')?.startsWith('Bearer') === true;
 
   await Promise.all([
-    ask('/', 200),
-    ask(`/${page}`, 200, (_, text) => text.includes('Sign in to read this page')),
+    ask('/', 302, (answer) => /\/index\.html$/.test(answer.headers.get('location') ?? '')),
+    ask('/versions.html', 200, isSafe),
+    // The policy of a version has the hashes of its scripts.
+    ask(
+      `/${page}`,
+      200,
+      (answer, text) =>
+        isSafe(answer) &&
+        /'sha256-/.test(answer.headers.get('content-security-policy') ?? '') &&
+        text.includes('Sign in to read this page'),
+    ),
     ask(`/protected/${page}`, 401, isRefusal),
     ask(`/protected/${page}`, 401, isRefusal, { headers: { authorization: 'Bearer wrong.token' } }),
     ask('/protected/no-such-file.html', 401, isRefusal),
@@ -393,7 +427,7 @@ async function live(address: string): Promise<string[]> {
         'https://github.com/login/oauth/authorize?',
       ),
     ),
-    ask('/no-such-file.html', 404),
+    ask('/no-such-file.html', 404, isSafe),
   ]);
   return problems;
 }

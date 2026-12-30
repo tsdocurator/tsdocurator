@@ -126,7 +126,7 @@ describe('a site with more than one version', () => {
   it('leads each address of `latest` to the newest release, also when a page moved or is gone', () => {
     const queue = read('latest/en/api/@fx/lib-barrels/PriorityQueue.html');
     expect(queue).toContain(
-      'location.replace("../../../../../1.1.0/en/api/@fx/lib-barrels/PriorityQueue.html"+location.hash)',
+      '<a href="../../../../../1.1.0/en/api/@fx/lib-barrels/PriorityQueue.html">',
     );
     expect(read('latest/en/api/@fx/lib-barrels/limit.html')).toContain(
       '1.1.0/en/api/@fx/lib-flat/math/limit.html?was=api%2F%40fx%2Flib-barrels%2Flimit.html',
@@ -138,7 +138,7 @@ describe('a site with more than one version', () => {
 
   it('writes a redirect in a channel for a page that the new build does not have', () => {
     expect(read('canary/en/api/@fx/lib-barrels/limit.html')).toContain(
-      'location.replace("../lib-flat/math/limit.html?was=',
+      '<a href="../lib-flat/math/limit.html?was=',
     );
     const record = readVersions(out).find((each) => each.folder === 'canary');
     expect(record?.moved['api/@fx/lib-barrels']).toEqual(['RingBuffer', 'limit']);

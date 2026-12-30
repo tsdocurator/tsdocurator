@@ -7,6 +7,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 import { describe, expect, it } from 'vitest';
 
@@ -258,7 +259,7 @@ describe('the redirects', () => {
     );
     expect([...files.keys()]).toEqual(['canary/en/api/a/Queue.html', 'canary/fr/api/a/Queue.html']);
     expect(files.get('canary/fr/api/a/Queue.html')).toContain(
-      'location.replace("../b/Queue.html?was=api%2Fa%2FQueue.html")',
+      '<a href="../b/Queue.html?was=api%2Fa%2FQueue.html">',
     );
   });
 
@@ -279,17 +280,41 @@ describe('the redirects', () => {
       ].sort(),
     );
     expect(files.get('latest/fr/api/a/Gone.html')).toContain(
-      '"../../../../2.0.0/fr/api/a/index.html?was=api%2Fa%2FGone.html"',
+      '<a href="../../../../2.0.0/fr/api/a/index.html?was=api%2Fa%2FGone.html"',
     );
     // The newest release has no Arabic pages, so the address goes to its source language.
-    expect(files.get('latest/ar/index.html')).toContain('"../../2.0.0/en/index.html"');
+    expect(files.get('latest/ar/index.html')).toContain('<a href="../../2.0.0/en/index.html"');
   });
 
   it('keep the section only when the page is the same, and write no markup from a path', () => {
-    expect(redirectHtml('a.html', 'b.html')).toContain('location.replace("b.html"+location.hash)');
-    expect(redirectHtml('a.html', 'b.html', 'c.html')).not.toContain('location.hash');
+    const addressOf = (html: string, hash: string): string => {
+      const [, script = ''] = /<script>([^]*?)<\/script>/.exec(html) ?? [];
+      const [, href = ''] = /<a href="([^"]*)"/.exec(html) ?? [];
+      const { search } = new URL(href, 'https://docs.test');
+      let address = '';
+      runInNewContext(script, {
+        document: { querySelector: () => ({ href, search }) },
+        location: { hash, replace: (to: string) => void (address = to) },
+      });
+      return address;
+    };
+    expect(addressOf(redirectHtml('a.html', 'b.html'), '#peek')).toBe('b.html#peek');
+    expect(addressOf(redirectHtml('a.html', 'b.html', 'c.html'), '#peek')).toBe(
+      'b.html?was=c.html',
+    );
     expect(redirectHtml('a.html', '</script><b>.html')).not.toContain('</script><b>');
   });
+
+  it.each(['script'])(
+    'have the same %s on each page, so a security policy needs one hash',
+    (tag) => {
+      const partOf = (html: string): string | undefined =>
+        new RegExp(`<${tag}>[^]*</${tag}>`).exec(html)?.[0];
+      const part = partOf(redirectHtml('a.html', 'b.html'));
+      expect(part).toBeDefined();
+      expect(partOf(redirectHtml('x/a.html', 'y/b.html', 'c.html'))).toBe(part);
+    },
+  );
 });
 
 describe('the versions of an output folder', () => {

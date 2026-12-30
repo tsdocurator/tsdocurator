@@ -4,9 +4,13 @@
  * @author MathAid
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { docsAddress } from '../docs-address.ts';
+import { hashOf, importMapOf, siteHeaders, siteRedirects } from '../docs-headers.ts';
 import {
   findLeaks,
   plainText,
@@ -112,6 +116,90 @@ describe('The address of the website', () => {
       expect(docsAddress(env)).toBeUndefined();
     },
   );
+});
+
+describe('The security headers', () => {
+  const root = join(import.meta.dirname, '..', '..');
+  const template = readFileSync(join(root, 'tools/docs-site/_headers'), 'utf8');
+  const base = readFileSync(join(root, 'packages/site/assets/js/base.js'), 'utf8');
+  const pageAt = (depth: string): string =>
+    `<html lang="en" data-root="${depth}" data-version="1.0.0" data-build="ab12"><script src="x.js"></script>`;
+
+  it('name the import map of each depth, and the script of a redirect', () => {
+    const { text, problems } = siteHeaders(
+      template,
+      new Map([
+        ['1.0.0/assets/js/base.js', base],
+        ['1.0.0/en/index.html', pageAt('../../')],
+        ['1.0.0/en/tree.html', pageAt('../../')],
+        ['1.0.0/en/guide/local-server.html', pageAt('../../../')],
+        ['latest/en/index.html', '<style>a{}</style><a href="b.html">b</a><script>go()</script>'],
+        ['index.html', '<style>b{}</style><a href="1.0.0/en/index.html">Open</a>'],
+        ['versions.html', '<html lang="en"><a href="1.0.0/en/index.html">1.0.0</a>'],
+      ]),
+    );
+    expect(problems).toEqual([]);
+    expect(text.startsWith(template.trimEnd())).toBe(true);
+    const rules = text.slice(template.trimEnd().length).trim().split('\n\n');
+    expect(rules.map((rule) => rule.split('\n')[0])).toEqual([
+      '/1.0.0/*',
+      '/index.html',
+      '/latest/*',
+    ]);
+    for (const rule of rules) {
+      expect(rule.split('\n')[1]).toBe('  ! Content-Security-Policy');
+    }
+    const maps = ['../../', '../../../'].map((depth) =>
+      hashOf(importMapOf(base, `${depth}1.0.0/`, '?v=ab12')),
+    );
+    expect([...(rules[0] ?? '').matchAll(/'sha256-[^']+'/g)].map(String).sort()).toEqual(
+      maps.sort(),
+    );
+    expect(rules[1]).toContain(`style-src 'self' ${hashOf('b{}')} https://fonts.googleapis.com;`);
+    expect(rules[1]).toContain("script-src 'self' blob:;");
+    expect(rules[2]).toContain(`style-src 'self' ${hashOf('a{}')} https://fonts.googleapis.com;`);
+    expect(rules[2]).toContain(`script-src 'self' ${hashOf('go()')} blob:;`);
+  });
+
+  it('have the import map that the page writes', () => {
+    expect(JSON.parse(importMapOf(base, '../../1.0.0/', '?v=ab12'))).toMatchObject({
+      imports: {
+        '@webkrnl/core': '../../1.0.0/assets/js/vendor/webkrnl/core/index.js',
+        '../../1.0.0/assets/js/news.js': '../../1.0.0/assets/js/news.js?v=ab12',
+      },
+    });
+    expect(() => importMapOf('var a;', '', '')).toThrow('importMap');
+  });
+
+  it('stop the deploy for a file of another server, and for a line that is too long', () => {
+    const image = '<img alt="" src="https://img.test/badge.svg">';
+    const script = (index: number): string => `<script>go(${index})</script>`;
+    const { problems } = siteHeaders(
+      template,
+      new Map([
+        ['1.0.0/en/a.html', image],
+        ['1.0.0/en/b.html', Array.from({ length: 40 }, (_, index) => script(index)).join('')],
+      ]),
+    );
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain('1.0.0/en/a.html loads from https://img.test');
+    expect(problems[1]).toContain('Cloudflare takes 2000');
+  });
+});
+
+describe('The redirect of the start page', () => {
+  const root = '<meta http-equiv="refresh" content="0; url=1.0.0/en/index.html"><title>x</title>';
+
+  it('goes to the newest version', () => {
+    expect(siteRedirects(root)).toBe(
+      '/ /1.0.0/en/index.html 302\n/index.html /1.0.0/en/index.html 302\n',
+    );
+  });
+
+  it('stays in the page when the browser picks the language', () => {
+    expect(siteRedirects(`<script>pick()</script>${root}`)).toBe('');
+    expect(siteRedirects('<title>x</title>')).toBe('');
+  });
 });
 
 describe('The release notes', () => {

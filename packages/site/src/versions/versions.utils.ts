@@ -6,9 +6,9 @@
  * @author MathAid
  */
 
-import { escapeHtml, escapeUrl, scriptJson } from '../html/index.ts';
+import { escapeHtml, escapeUrl } from '../html/index.ts';
 import { relativeUrl } from '../urls/index.ts';
-import { LATEST, RESERVED, VERSION, VERSION_KIND } from './versions.const.ts';
+import { LATEST, REDIRECT_SCRIPT, RESERVED, VERSION, VERSION_KIND } from './versions.const.ts';
 import type {
   IVersionEntry,
   IVersionList,
@@ -258,14 +258,13 @@ export function pagePaths(pages: TVersionPages): string[] {
  */
 export function redirectHtml(from: string, to: string, was?: string): string {
   const url = `${relativeUrl(from, to)}${was === undefined ? '' : `?was=${encodeURIComponent(was)}`}`;
-  const script = scriptJson(url);
   return `<!doctype html>
 <meta charset="utf-8">
 <title>${escapeHtml(to)}</title>
 <link rel="canonical" href="${escapeUrl(relativeUrl(from, to))}">
-<script>location.replace(${script}${was === undefined ? '+location.hash' : ''})</script>
 <noscript><meta http-equiv="refresh" content="0; url=${escapeUrl(url)}"></noscript>
 <a href="${escapeUrl(url)}">${escapeHtml(to)}</a>
+<script>${REDIRECT_SCRIPT}</script>
 `;
 }
 
