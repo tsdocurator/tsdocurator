@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The model, the comment tree, the extractor and the plugin interface of tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",

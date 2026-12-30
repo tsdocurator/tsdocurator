@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/resources",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Finds and renders the resources of a workspace (Markdown documents, READMEs and their assets) and its examples for tsdocurator.",
   "type": "module",
   "main": "./src/index.ts",

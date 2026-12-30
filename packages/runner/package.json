@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/runner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The reference server of the tsdocurator Runner Protocol: compiles examples, and runs them on Node.js or for the page. Not hardened for a public network.",
   "type": "module",
   "main": "./src/index.ts",

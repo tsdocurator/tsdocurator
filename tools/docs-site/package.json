@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/docs-site",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The website of tsdocurator on Cloudflare: the public docs, the sign-in with GitHub, and the internal documents for signed-in readers.",
   "type": "module",

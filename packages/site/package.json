@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/site",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The default generator of tsdocurator: a static multi-page documentation site from the linked model.",
   "type": "module",
   "main": "./src/index.ts",

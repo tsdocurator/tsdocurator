@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/protected",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The reference middleware for the protected pages of a tsdocurator site: it gives a page only to a reader with a valid token.",
   "type": "module",
   "main": "./src/index.ts",

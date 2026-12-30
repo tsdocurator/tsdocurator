@@ -1,6 +1,6 @@
 {
   "name": "@tsdocurator/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The tsdocurator command and the createModel library call that runs the whole pipeline.",
   "type": "module",
   "main": "./src/index.ts",
