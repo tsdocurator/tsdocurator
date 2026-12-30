@@ -390,6 +390,24 @@ function sourceLinkHtml(site: ISiteContext, member: IDocSymbol): string {
 }
 
 /**
+ * @summary Writes what comes after the name in the heading of a page: the badges, then the link to the line in the repository.
+ * @description
+ * The link looks like a badge, and it is the last one of the stack. So no badge covers a part of it.
+ * @param {ISiteContext} site The site.
+ * @param {IDocSymbol} symbol The symbol of the page.
+ * @returns {string} The HTML. A site with no address of the repository has only the badges.
+ */
+function headingMarksHtml(site: ISiteContext, symbol: IDocSymbol): string {
+  const badges = badgesHtml(site, symbol);
+  const url = site.sourceUrl?.(symbol.source.file, symbol.source.line);
+  if (url === undefined) {
+    return badges;
+  }
+  const label = site.i18n.t('doc.sourceOf', { name: symbol.page.name });
+  return `<div class="tdc-title-marks">${badges}<a class="tdc-badge" data-badge="source" href="${escapeUrl(url)}" rel="noopener" title="${label}">${icon('repository', true)}<span class="tdc-badge-text">${label}</span></a></div>`;
+}
+
+/**
  * @summary Writes the link to the "Use" page of a symbol, when other symbols use it.
  * @param {ISiteContext} site The site.
  * @param {string} path The output path of the page.
@@ -422,8 +440,8 @@ function usesLinkHtml(
  * @summary Writes the page of a top-level symbol and its members.
  *
  * @description
- * The page has the kind, and the title row with the icon, the name and the badges. A generic symbol
- * also has the icon of a type parameter. Then come the details of the symbol, the other places that
+ * The page has the kind, and the title row with the icon, the name, the badges and the link to the
+ * source. A generic symbol also has the icon of a type parameter. Then come the details of the symbol, the other places that
  * export it, and its place in the source. The members are in groups: constructors, properties,
  * accessors, methods, and the members of an enum or a namespace. The sidebar shows the symbols of
  * the same module and marks this one.
@@ -474,7 +492,7 @@ export function symbolPage(site: ISiteContext, page: ISymbolPage): string {
   const main = `<article class="tdc-symbol" data-kind="${escapeHtml(symbol.kind)}">
 <header class="tdc-symbol-header" id="overview">
 <p class="tdc-kind">${t(`kind.${symbol.kind}`)}</p>
-${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, badgesHtml(site, symbol))}
+${titleHtml(icons, `${escapeHtml(symbol.page.name)}${generic}`, headingMarksHtml(site, symbol))}
 </header>
 ${detailsHtml(site, path, symbol, true)}
 ${also.length === 0 ? '' : `<h4 class="tdc-block-title">${t('doc.alsoExportedFrom')}</h4><ul class="tdc-block-list">${also.join('')}</ul>`}

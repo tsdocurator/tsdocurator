@@ -485,6 +485,11 @@ describe('site.source', () => {
     );
     expect(page).toContain(`href="${address}${lineOf('override read')}" rel="noopener"`);
     expect(page).toContain('aria-label="Source of read"');
+    // The heading of the page has the link too, as the last badge.
+    const [heading = ''] = /<div class="tdc-title">.*<\/div>/.exec(page) ?? [];
+    expect(heading).toContain(
+      `</ul><a class="tdc-badge" data-badge="source" href="${address}${lineOf('export class NamedStore')}" rel="noopener" title="Source of NamedStore">`,
+    );
   });
 
   it('shows the path with no link when there is no address, and refuses one with no file', async () => {
@@ -492,7 +497,7 @@ describe('site.source', () => {
     expect(code, err).toBe(0);
     const page = read('plain/1.0.0/en/api/@fx/store/NamedStore.html');
     expect(page).toContain('Source: <code>src/a#b.ts:');
-    expect(page).not.toContain('tdc-source-link');
+    expect(page).not.toMatch(/tdc-source-link|data-badge="source"/);
     const wrong = await build('wrong', { site: { source: 'https://git.example/fx' } });
     expect(wrong.code).toBe(2);
     expect(wrong.err).toContain('/site/source');

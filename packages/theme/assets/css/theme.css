@@ -1002,6 +1002,21 @@
     opacity: 1;
   }
 
+  /* In the heading of a symbol, the link to the source is the last badge of the stack. */
+  .tdc-title-marks {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .tdc-main a.tdc-badge {
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .tdc-title-marks > .tdc-badge:only-child {
+    margin-inline-start: 0;
+  }
+
   .tdc-badge[data-badge='deprecated'] {
     border-color: var(--ds-color-danger);
     color: var(--ds-color-danger);
