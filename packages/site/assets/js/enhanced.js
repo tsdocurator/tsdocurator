@@ -65,11 +65,14 @@ const WEBKRNL_KEYS = {
   fontScale: 'appearance.fontScale',
 };
 
-/** The tsdocurator options: the setting key, the pattern of a value and the default. */
+/**
+ * The tsdocurator options: the setting key, the pattern of a value and the default. The accent has no
+ * default, because each project has its own list. An empty accent is one that the reader did not choose.
+ */
 const TDC_OPTIONS = {
   glass: ['tsdocurator.glass', /^(auto|on|off)$/, 'auto'],
   textStyle: ['tsdocurator.textStyle', /^(regular|italic|bold)$/, 'regular'],
-  accent: ['tsdocurator.accent', /^[a-z][a-z0-9-]*$/, 'periwinkle'],
+  accent: ['tsdocurator.accent', /^(?:[a-z][a-z0-9-]*)?$/, ''],
   surfaces: ['tsdocurator.surfaces', /^(flat|outlined|raised)$/, 'outlined'],
   width: ['tsdocurator.width', /^(compact|comfort|wide)$/, 'wide'],
 };
@@ -157,12 +160,15 @@ async function startAppearance() {
   if (!settings || !designSystem) {
     return;
   }
-  // The tsdocurator options are not in WebKrnl's store, so this layer saves them.
+  // The tsdocurator options are not in WebKrnl's store, so this layer saves them. An option with no
+  // choice stays out, so the page keeps the colors of the project.
   settings.views.values.subscribe(() => {
     const values = settings.views.values.getSnapshot();
     const out = {};
     for (const [short, [key]] of Object.entries(TDC_OPTIONS)) {
-      out[short] = values[key];
+      if (values[key] !== '') {
+        out[short] = values[key];
+      }
     }
     try {
       localStorage.setItem('tdc:appearance', JSON.stringify(out));

@@ -645,8 +645,18 @@
     width: ['data-width', /^(compact|comfort|wide)$/],
   };
 
-  /** The values that the panel shows when nothing is saved. */
-  var DEFAULTS = { textStyle: 'regular', surfaces: 'outlined', width: 'wide' };
+  /**
+   * The values of the options when nothing is saved. The enhanced layer gets them for an option that
+   * the reader takes back, because a WebKrnl setting cannot be `undefined`. An empty accent is the color
+   * of the project.
+   */
+  var DEFAULTS = {
+    glass: 'auto',
+    textStyle: 'regular',
+    accent: '',
+    surfaces: 'outlined',
+    width: 'wide',
+  };
 
   /**
    * @summary Reads a saved JSON object, or returns an empty object.
@@ -808,13 +818,7 @@
     if (enhanced) {
       var forward = Object.assign({}, themeChanges);
       Object.keys(optionChanges).forEach(function (name) {
-        // WebKrnl settings cannot be empty, so a removed glass choice is "auto".
-        forward[name] =
-          optionChanges[name] === undefined
-            ? name === 'glass'
-              ? 'auto'
-              : DEFAULTS[name]
-            : optionChanges[name];
+        forward[name] = optionChanges[name] === undefined ? DEFAULTS[name] : optionChanges[name];
       });
       enhanced.set(forward).catch(function () {
         // The page already shows the change, and the base layer saved it.
@@ -830,8 +834,16 @@
   function showAppearance(panel) {
     var theme = loadObject(THEME_KEY);
     var options = loadObject(OPTIONS_KEY);
-    var first = panel.querySelector('input[data-option="accent"]');
-    var defaults = Object.assign({}, DEFAULTS, { accent: first ? first.value : '' });
+    // A saved accent that this site does not have changes no color, so the first one is the choice.
+    var accents = Array.prototype.map.call(
+      panel.querySelectorAll('input[data-option="accent"]'),
+      function (input) {
+        return input.value;
+      },
+    );
+    if (accents.indexOf(options.accent) < 0) {
+      options.accent = accents[0];
+    }
     Array.prototype.forEach.call(panel.querySelectorAll('input[data-option]'), function (input) {
       var name = input.getAttribute('data-option');
       if (name === 'fontScale') {
@@ -839,7 +851,7 @@
       } else if (name === 'colorScheme') {
         input.checked = input.value === chosenScheme();
       } else if (input.type === 'radio') {
-        var picked = options[name] || defaults[name];
+        var picked = options[name] || DEFAULTS[name];
         if (name === 'surfaces' && !hasEffects()) {
           // A raised surface with no shadow is an outlined one. The saved choice comes back later.
           picked = picked === 'raised' ? 'outlined' : picked;

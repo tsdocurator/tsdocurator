@@ -693,7 +693,8 @@ interface IAppearance {
  * @description
  * The device is light and has normal contrast at first. With "System", the page follows the color
  * scheme and the contrast of the device. It also does this when the reader has another accent,
- * raised surfaces and liquid glass (Q-41, Q-43, B-012). Only liquid glass has a gradient (Q-44).
+ * raised surfaces and liquid glass (Q-41, Q-43, B-012). Only liquid glass has a gradient (Q-44). A
+ * change of one option does not save an accent.
  * @param {Browser} browser The browser.
  * @param {string} address The page, over HTTP.
  * @returns {Promise<string[]>} One line for each problem.
@@ -848,6 +849,23 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
   );
   await openPage(page);
   await expect('system on the next page', system);
+
+  // An accent that the reader did not choose stays out of the storage, also after a reset. So the page
+  // keeps the color of the project (B-017).
+  await page.evaluate(() => localStorage.clear());
+  await openPage(page);
+  const pickWidth = async (width: string): Promise<void> => {
+    await page.locator(`label:has([data-option="width"][value="${width}"])`).click();
+    await openPage(page);
+    const accent = await page.locator('html').getAttribute('data-accent');
+    if (accent !== null) {
+      problems.push(`the width "${width}" saves the accent "${accent}", which nobody chose`);
+    }
+  };
+  await pickWidth('comfort');
+  await page.locator('.tdc-swatches label').last().click();
+  await page.locator('[data-option-reset]').click();
+  await pickWidth('compact');
 
   // Dark has glass by default, but not when the device asks for less transparency.
   await page.evaluate(() => localStorage.clear());
