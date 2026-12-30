@@ -32,4 +32,4 @@
  * @author MathAid
  */
 
-export { DOCS_TOKENS, glassCss } from './tokens.ts';
+export { DOCS_TOKENS, darkContrastCss, glassCss } from './tokens.ts';

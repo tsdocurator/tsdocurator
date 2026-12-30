@@ -575,7 +575,7 @@ async function countCodeColors(
 }
 
 /**
- * @summary Finds the pages whose heading goes out of view, or whose footer is not at the bottom.
+ * @summary Finds the pages whose heading goes out of view, whose footer is not at the bottom, or whose text fades two times.
  * @description
  * On a page that scrolls, the bar with the heading is not there at the start. At the end of the
  * page, it is at the top of the main part. The footer ends where the main part ends.
@@ -613,6 +613,17 @@ async function checkFrame(browser: Browser, addresses: readonly string[]): Promi
         });
         if (lost.length > 0) {
           out.push(`${lost.length} permalinks are not beside their names`);
+        }
+        // The prose has an opacity, and a text in two such elements is too light (B-019).
+        const prose = 'p, li, td, .tdc-prose';
+        const isFaded = (element: Element): boolean =>
+          Number(getComputedStyle(element).opacity) < 1;
+        const faded = [...main.querySelectorAll(prose)].filter(isFaded);
+        const twice = faded.filter((element) =>
+          faded.some((other) => other !== element && other.contains(element)),
+        );
+        if (twice.length > 0) {
+          out.push(`${twice.length} texts fade two times`);
         }
         scroller.scrollTop = scroller.scrollHeight;
         const edge = scroller.getBoundingClientRect();
@@ -888,6 +899,69 @@ async function checkAppearance(browser: Browser, address: string): Promise<strin
 }
 
 /**
+ * @summary Finds the states in which a page has the wrong theme before the enhanced layer starts.
+ * @description
+ * Until then, the page has only the attributes that the reader chose, and the CSS must read the rest
+ * from the device (B-018). The check compares each state with the same theme by choice of the reader.
+ * @param {Browser} browser The browser.
+ * @param {string} address The page, over HTTP.
+ * @returns {Promise<string[]>} One line for each problem.
+ */
+async function checkFirstTheme(browser: Browser, address: string): Promise<string[]> {
+  const problems: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.route('**/assets/js/enhanced.js*', (route) => route.abort());
+  const page = await context.newPage();
+  await openPage(page, address);
+  const names = await page.evaluate(() => [
+    ...new Set(
+      [...document.styleSheets]
+        .flatMap((sheet) => (sheet.href?.startsWith(location.origin) ? [...sheet.cssRules] : []))
+        .flatMap((rule) => rule.cssText.match(/--ds-(?:color|glass|code)-[a-z-]+(?=:)/g) ?? []),
+    ),
+  ]);
+  const themeOf = (scheme?: string, contrast?: string): Promise<string> =>
+    page.evaluate(
+      ({ tokens, attributes }) => {
+        const root = document.documentElement;
+        for (const [name, value] of Object.entries(attributes)) {
+          if (value === null) {
+            root.removeAttribute(name);
+          } else {
+            root.setAttribute(name, value);
+          }
+        }
+        const style = getComputedStyle(root);
+        return tokens.map((name) => `${name}:${style.getPropertyValue(name)}`).join(';');
+      },
+      {
+        tokens: names,
+        attributes: { 'data-color-scheme': scheme ?? null, 'data-contrast': contrast ?? null },
+      },
+    );
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const contrast of ['no-preference', 'more'] as const) {
+      await page.emulateMedia({ colorScheme, contrast });
+      for (const scheme of [undefined, 'light', 'dark']) {
+        for (const chosen of [undefined, 'normal', 'more']) {
+          const wanted = await themeOf(
+            scheme ?? colorScheme,
+            chosen ?? (contrast === 'more' ? 'more' : 'normal'),
+          );
+          if (names.length === 0 || (await themeOf(scheme, chosen)) !== wanted) {
+            problems.push(
+              `the device has ${colorScheme} and ${contrast}, the reader chose ${scheme ?? 'no scheme'} and ${chosen ?? 'no contrast'}: the page starts with another theme`,
+            );
+          }
+        }
+      }
+    }
+  }
+  await context.close();
+  return problems;
+}
+
+/**
  * @summary Runs the check: reads the arguments, serves the site, checks every page view, and writes the report and the review page.
  * @returns {Promise<number>} The exit code: 0 when every page view passes, 1 when one fails, 2 for wrong arguments.
  */
@@ -997,7 +1071,15 @@ async function main(): Promise<number> {
       pages.map((path) => `${server.url}${path}`),
     );
     appearance =
-      pages[0] === undefined ? [] : await checkAppearance(browser, `${server.url}${pages[0]}`);
+      pages[0] === undefined
+        ? []
+        : (
+            await Promise.all(
+              [checkAppearance, checkFirstTheme].map((check) =>
+                check(browser, `${server.url}${pages[0]}`),
+              ),
+            )
+          ).flat();
     const searchPage = pages.find((path) => path.includes('/api/')) ?? pages[0];
     search =
       searchPage === undefined
@@ -1044,7 +1126,7 @@ async function main(): Promise<number> {
     );
   }
   console.log(
-    `${frame.length > 0 ? 'FAIL' : 'ok  '} the heading stays in view, and the footer is at the bottom${frame
+    `${frame.length > 0 ? 'FAIL' : 'ok  '} the heading stays in view, the footer is at the bottom, and no text fades two times${frame
       .map((problem) => `\n     ${problem}`)
       .join('')}`,
   );

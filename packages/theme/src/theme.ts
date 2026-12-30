@@ -37,7 +37,7 @@ import {
 } from './theme.const.ts';
 import { readComponentCss } from './theme.io.ts';
 import type { IBuiltTheme, IThemeOptions } from './theme.types.ts';
-import { DOCS_TOKENS, glassCss } from './tokens/index.ts';
+import { darkContrastCss, DOCS_TOKENS, glassCss } from './tokens/index.ts';
 import { checkTokens, renderThemeCss, renderThemeScriptBody } from './webkrnl/index.ts';
 
 /**
@@ -132,7 +132,7 @@ export function buildTheme(options: IThemeOptions = {}): IBuiltTheme {
     '/* Made by tsdocurator from the design system. Edit the tokens or add a project style sheet. */',
     // The order of the layers must come before the first layer block.
     LAYER_ORDER,
-    `@layer tdc.tokens {\n${renderThemeCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
+    `@layer tdc.tokens {\n${renderThemeCss(tokens)}\n${darkContrastCss(tokens)}\n${glassCss()}\n${appearanceCss(accents)}\n}`,
     `@layer tdc.components {\n${iconCss}}`,
     components,
     options.css ?? '',

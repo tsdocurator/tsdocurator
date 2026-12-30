@@ -128,6 +128,15 @@
     opacity: 1;
   }
 
+  /* A cell has the tone of the prose already. A paragraph or a list in it must not fade again. */
+  .tdc-main td p {
+    opacity: 1;
+  }
+
+  .tdc-main td :is(.tdc-md, .tdc-document) li {
+    color: inherit;
+  }
+
   /* Muted text has its own color. With the opacity of the prose, its contrast is too low (WCAG
      1.4.3). */
   .tdc-main :is(.tdc-kind, .tdc-source, .tdc-news-meta, .tdc-footer p, .tdc-muted) {

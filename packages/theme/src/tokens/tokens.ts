@@ -6,7 +6,7 @@
  * @author MathAid
  */
 
-import { checkTokens, type ITokenSet } from '../webkrnl/index.ts';
+import { checkTokens, cssVar, type ITokenSet } from '../webkrnl/index.ts';
 import { readTokenFile } from './tokens.io.ts';
 
 /**
@@ -45,6 +45,46 @@ import { readTokenFile } from './tokens.io.ts';
 export const DOCS_TOKENS: ITokenSet = readTokenFile();
 
 checkTokens(DOCS_TOKENS);
+
+/**
+ * @summary Writes the CSS of the dark high-contrast theme for a device that asks for the theme, or for one half of it.
+ *
+ * @description
+ * With the CSS of WebKrnl alone, a page has wrong colors in these states until the enhanced layer
+ * starts. In two of them it has no rule. In all states with a dark device, it leaves the tokens that
+ * only the light high-contrast theme changes, such as `color.danger`.
+ *
+ * | The reader chose | The device has                    |
+ * | ---------------- | --------------------------------- |
+ * | high contrast    | the dark scheme                   |
+ * | the dark scheme  | high contrast                     |
+ * | nothing          | the dark scheme and high contrast |
+ *
+ * @example
+ * Add the rules after the WebKrnl CSS
+ * ```ts
+ * const css = `${renderThemeCss(tokens)}\n${darkContrastCss(tokens)}`;
+ * ```
+ *
+ * @param {ITokenSet} tokens The token set.
+ * @returns {string} The CSS, or `''` for a token set with no dark high-contrast theme.
+ * @internal
+ */
+export function darkContrastCss(tokens: ITokenSet): string {
+  const { dark, contrast, darkContrast } = tokens.modes ?? {};
+  if (darkContrast === undefined) {
+    return '';
+  }
+  // A token of the light high-contrast theme gets its value of the dark theme back.
+  const values = [...new Set([...Object.keys(contrast ?? {}), ...Object.keys(darkContrast)])]
+    .map((name) => `${cssVar(name)}:${darkContrast[name] ?? dark?.[name] ?? tokens.base[name]};`)
+    .join('');
+  return [
+    `@media (prefers-color-scheme:dark){:root[data-contrast="more"]:not([data-color-scheme="light"]){${values}}}`,
+    `@media (prefers-contrast:more){:root[data-color-scheme="dark"]:not([data-contrast="normal"]){${values}}}`,
+    `@media (prefers-color-scheme:dark) and (prefers-contrast:more){:root:not([data-color-scheme="light"]):not([data-contrast="normal"]){${values}}}`,
+  ].join('\n');
+}
 
 /**
  * @summary Writes the CSS of the liquid-glass extension: solid panels and no gradient when glass is off or not supported.

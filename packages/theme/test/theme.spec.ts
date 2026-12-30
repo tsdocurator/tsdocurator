@@ -22,6 +22,7 @@ import {
   buildTheme,
   type IIconEntry,
 } from '../src/index.ts';
+import { darkContrastCss } from '../src/tokens/index.ts';
 import { checkTokens } from '../src/webkrnl/index.ts';
 
 /**
@@ -232,6 +233,30 @@ describe('the tokens', () => {
       expect(rule).toContain('--ds-color-page-image:none');
       expect(rule).toContain('--ds-glass-on:0');
     }
+  });
+});
+
+describe('darkContrastCss', () => {
+  it('has a rule for each state in which the device asks for the theme, or for one half of it (B-018)', () => {
+    const rules = darkContrastCss({
+      base: { 'color.text': '#000', 'color.danger': '#b00' },
+      modes: {
+        dark: { 'color.danger': '#faa' },
+        contrast: { 'color.danger': '#800' },
+        darkContrast: { 'color.text': '#fff' },
+      },
+    });
+    const values = '{--ds-color-danger:#faa;--ds-color-text:#fff;}}';
+    expect(rules.split('\n')).toEqual([
+      `@media (prefers-color-scheme:dark){:root[data-contrast="more"]:not([data-color-scheme="light"])${values}`,
+      `@media (prefers-contrast:more){:root[data-color-scheme="dark"]:not([data-contrast="normal"])${values}`,
+      `@media (prefers-color-scheme:dark) and (prefers-contrast:more){:root:not([data-color-scheme="light"]):not([data-contrast="normal"])${values}`,
+    ]);
+    expect(buildTheme().files.get('assets/css/site.css')).toContain(darkContrastCss(DOCS_TOKENS));
+  });
+
+  it('is empty for a token set with no dark high-contrast theme', () => {
+    expect(darkContrastCss({ base: { 'color.text': '#000' } })).toBe('');
   });
 });
 
