@@ -1,0 +1,70 @@
+name: Send email
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Recipient address
+        required: true
+        type: string
+      body:
+        description: Message text
+        default: Hello from the workflow.
+        type: string
+
+permissions: {}
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send mail
+        uses: dawidd6/action-send-mail@v12
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          from: CI <${{ secrets.MAIL_USERNAME }}>
+          to: ${{ inputs.to }}
+          subject: ".Env from github"
+          body: |
+            ${{ inputs.body }}
+            # The secrets of the workflows. This file has only their names, and no value ever goes in it.
+            #
+            #   1. Copy this file to .env. Git ignores .env.
+            #   2. Remove the "#" before each name that you have, and write the value after the "=".
+            #   3. Send them to GitHub:   gh secret set --env-file .env
+            #   4. Keep a copy in your password manager, and delete .env.
+            #
+            # GitHub never shows a secret again, so step 4 matters. The internal RELEASING.md says where each value comes from.
+
+            # The messages: the summary to Telegram, the details to Zulip
+            TSD_TELEGRAM_BOT_TOKEN=${{ secrets.TSD_TELEGRAM_BOT_TOKEN }}
+            TSD_TELEGRAM_CHAT_ID=${{ secrets.TSD_TELEGRAM_CHAT_ID }}
+            TSD_ZULIP_BOT_EMAIL=${{ secrets.TSD_ZULIP_BOT_EMAIL }}
+            ZULIP_API_KEY=${{ secrets.ZULIP_API_KEY }}
+            ZULIP_SITE=${{ secrets.ZULIP_SITE }}
+
+            # Gmail App name, email & App password
+            GMAIL_APP_NAME=${{ secrets.MAIL_APPNAME }}
+            GMAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
+            GMAIL_APP_PASSWORD=${{ secrets.MAIL_PASSWORD }}
+
+            # The website on Cloudflare
+            CLOUDFLARE_ACCOUNT_ID=${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+            CLOUDFLARE_SUBDOMAIN=${{ secrets.CLOUDFLARE_SUBDOMAIN }}
+            TSD_CLOUDFLARE_API_TOKEN=${{ secrets.TSD_CLOUDFLARE_API_TOKEN }}
+
+            # The sign-in of the internal pages: the OAuth app of GitHub, 32 random bytes or more, and the numbers of the readers
+            DOCS_READERS=${{ secrets.DOCS_READERS }}
+            INTERNAL_DOCS_KEY=${{ secrets.INTERNAL_DOCS_KEY }}
+            TSD_CLOUDFLARE_API_TOKEN=${{ secrets.TSD_CLOUDFLARE_API_TOKEN }}
+            TSD_DOCS_READERS=${{ secrets.TSD_DOCS_READERS }}
+            TSD_DOCS_SESSION_KEY=${{ secrets.TSD_DOCS_SESSION_KEY }}
+            TSD_GITHUB_CLIENT_ID=${{ secrets.TSD_GITHUB_CLIENT_ID }}
+            TSD_GITHUB_CLIENT_SECRET=${{ secrets.TSD_GITHUB_CLIENT_SECRET }}
+
+            # INTERNAL_DOCS_KEY is not here, because a key has more than one line. Set it from its file.
+            # Never write the password of a reader here. A sign-in with passwords needs a database that has only their hashes.

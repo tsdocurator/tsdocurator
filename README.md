@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo.svg" alt="tsdocurator" height="64"></picture>
 
-> **Version:** `1.0.0` is the first release.
+> **Version:** `1.0.1`. The first release was `1.0.0`.
 
 **tsdocurator** is a documentation tool for JavaScript and TypeScript monorepos, modeled after Javadoc.
 
